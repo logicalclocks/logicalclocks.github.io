@@ -486,12 +486,13 @@ Its pages:
 **Add Source** takes a data source's name, optional schemas and an optional table filter, connects to the source once, and starts the ingest job for it.
 It refuses, with HTTP 422, a source of an unsupported type, one with PROVIDED credentials, and one that reads a database another source already reads, and, with HTTP 502, one it cannot reach.
 **Remove** starts the reset job, which deletes what was ingested from that source: its catalog, its part of the ontology, and their vectors.
-The `sources` of `ontology.yaml` seed a new system only: once the app has a source, **Sources** is the record, so a source removed there stays removed.
+The `sources` of `ontology.yaml` seed a new system once: from the first ingest that adds one of them, **Sources** is the record, so a source removed there stays removed, the last one included.
 
 **Semantic Compilation** has **Enable Semantic Compilation**: the compile job compiles only while it is on, and switching it on starts a compile run.
 A new system starts with it on, from `semantic_compilation: true` in its `ontology.yaml`; the `pii_detection` and `distinct_value_probing` answers set **PII Settings** and **Semantic Input** the same way, and a later change in **Settings** stays.
 **Reset** there deletes the ontology of every database and compiles it again.
-An edit in the app re-embeds the edited object, so it shows in the catalog and in the vector search at once; an edit whose embedding fails is embedded again by the next compile or embed run.
+An edit in the app re-embeds the edited object, so it shows in the catalog and in the vector search at once.
+If the embedding of an edited term or column attribute fails, the next compile or embed run embeds it again; an edited SQL expression or saved analysis whose embedding failed is embedded again only when it is saved again.
 **Import / Export** exports the catalog and the ontology as YAML, in the native format or Apache Ossie's, and imports such a file.
 
 The app answers at most four questions at a time; past that it answers HTTP 429 with `Retry-After`.
@@ -586,7 +587,7 @@ One job works on the ontology at a time: a job that starts while another runs fa
 - `<name>-compile [--force]` compiles the catalog into terms, joins and SQL expressions, and embeds them into `<name_>_semantic`.
   It compiles only while **Enable Semantic Compilation** is on, and `--force` compiles regardless.
   It runs on its schedule, after ingest, and when compilation is switched on, and exits 1 when the compilation fails.
-- `<name>-embed [--database <database>]` embeds every ontology row whose text changed since it was last embedded, of one database with `--database`.
+- `<name>-embed [--database <database>]` embeds every term and column attribute whose text changed since it was last embedded, of one database with `--database`.
   It fails when a row is left without its vector.
 - `<name>-reset --semantic [--database <database>]` deletes the ontology and its vectors, of one database with `--database`, and compiles it again; **Reset** starts it.
   `<name>-reset --all --database <database>` deletes a database's catalog, ontology and vectors; **Remove** on **Sources** starts it.
