@@ -388,7 +388,7 @@ A project can hold several ontology systems, and each one builds:
 | App: the HTTP API, the web UI and the chat | `<name>`, a custom app in that environment |
 | App tables: the catalog, the ontology, conversations and settings | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-graph` |
-| The ontology as a read-only graph | `relate.db`, a [relate](https://github.com/relatedb/relate) graph store in the system's directory |
+| The ontology as a read-only graph | the newest `checkpoint-*` [relate](https://github.com/relatedb/relate) graph store in `relate.db`, in the system's directory |
 | Online feature groups, each with an embedding index | `<name_>_data_objects` (tables and columns), `<name_>_semantic` (the ontology) |
 | Models in the Model Registry, imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
 | vLLM deployments | `nemotronembed`, `nemotronllm` |
@@ -534,22 +534,26 @@ The Hopsworks MCP server, `hopsworks-mcp`, which ships with the `hopsworks` libr
 
 #### Query the ontology graph
 
-The graph job publishes the ontology as a [relate](https://github.com/relatedb/relate) graph, `relate.db` in the system's directory, so a job, an app, an agent or a terminal reads it with Cypher, without the app.
-The graph job is its only writer: it rebuilds the graph from the app's tables on the container's own disk and replaces `relate.db` with one checkpoint whose write-ahead log is empty.
-Everything else opens it read-only, which loads the graph into memory once; open it again to see a newer graph.
+The graph job publishes the ontology as a [relate](https://github.com/relatedb/relate) graph in `relate.db` in the system's directory, so a job, an app, an agent or a terminal reads it with Cypher, without the app.
+The graph job is its only writer: it rebuilds the graph from the app's tables on the container's own disk and publishes it as one checkpoint, a store whose write-ahead log is empty, in a new `checkpoint-<UTC time>-<id>` directory of `relate.db`, then removes the previous checkpoint.
+A checkpoint never reuses an earlier name, since a HopsFS mount keeps the file sizes of a path it has read, and a store rewritten under the same path would read back corrupt in a long-running pod.
+Everything else opens the newest checkpoint read-only, which loads the graph into memory once; to see a newer graph, find the newest checkpoint again and open it.
 The `relate` CLI and the `relate-db` Python package are in the `python-feature-pipeline`, `python-app-pipeline` and `python-agent-pipeline` environments and in the terminal, whose coding agents also have relate's skill.
 
 ```bash
-G=/hopsfs/Users/<user>/sales-ontology/relate.db
+G=$(ls -d /hopsfs/Users/<user>/sales-ontology/relate.db/checkpoint-* | tail -1)
 relate --read-only -d $G "MATCH (o:Ontology) RETURN o.published_at AS published_at"
 relate --read-only -d $G --json "MATCH (t:Table)-[:REPRESENTS]->(term:Term) RETURN t.name AS table, term.name AS term, term.synonyms AS synonyms"
 ```
 
 ```python
+import pathlib
+
 import relate
 
 
-graph = relate.connect("/hopsfs/Users/<user>/sales-ontology/relate.db", read_only=True)
+published = pathlib.Path("/hopsfs/Users/<user>/sales-ontology/relate.db")
+graph = relate.connect(str(max(published.glob("checkpoint-*"))), read_only=True)
 measures = graph.execute(
     "MATCH (a:SqlAttribute)-[:PROPERTY_OF]->(t:Term {name: $term}) "
     "RETURN a.name AS measure, a.expression AS sql",
@@ -560,10 +564,10 @@ for row in measures:
 graph.close()
 ```
 
-Open the graph read-only: a writable open writes a write-ahead log beside the checkpoint on HopsFS, and the graph job's next run replaces whatever it wrote.
+Open the graph read-only: a writable open writes a write-ahead log into the checkpoint on HopsFS, and the graph job's next run removes it.
 The graph keeps Auto-Ontology's labels and relationship types:
 
-- **Nodes**: `Database`, `Schema`, `Table`, `Column`, `Term`, `ColumnAttribute`, `SqlAttribute` (a reviewed SQL expression of a term), `Sql` (a statement from the query history), `CustomAnalysis`, `PqlAnalysis`, `Tag`, `Acronym`, and one `Ontology` node with the system's name, `published_at` and `graph_model`.
+- **Nodes**: `Database`, `Schema`, `Table`, `Column`, `Term`, `ColumnAttribute`, `SqlAttribute` (a reviewed SQL expression of a term), `Sql` (a statement from the query history), `CustomAnalysis`, `PqlAnalysis`, `Tag`, `Acronym`, and one `Ontology` node with the system's name, `checkpoint`, `published_at` and `graph_model`.
 - **Relationships**: `CONTAINS` from a database down to its columns, `FOREIGN_KEY` and `JOIN` between columns, `JOIN` between tables of an imported model, `UNION`, `SQL` from a statement to what it reads, `REPRESENTS` from a table to its term, `HAS_ATTRIBUTE` and `SEMANTIC_FK` from a column to an attribute, `PROPERTY_OF` from an attribute to its term, `HAS_SQL`, and `TAGGED` to a tag.
 
 Columns have no sample values in the graph, since Observers can read the system's directory and the app does not show them sample values.
@@ -587,8 +591,8 @@ One job works on the ontology at a time: a job that starts while another runs fa
   `<name>-reset --all --database <database>` deletes a database's catalog, ontology and vectors; **Remove** on **Sources** starts it.
 - `<name>-import --file <path> [--merge]` imports an export, native or Apache Ossie YAML, from a file in the project, for a file too large to upload on **Import / Export**, and embeds it.
   The file's definitions replace the existing ones, and `--merge` keeps the ones the file does not mention.
-- `<name>-graph` rebuilds the ontology graph from the app's tables and publishes it as `relate.db` in the system's directory.
-  Compile, reset and import start it when they end, and ingest does when compilation is off; `POST api/graph/publish` on the app starts it too, and `GET api/graph` says when the graph was published and what it holds.
+- `<name>-graph` rebuilds the ontology graph from the app's tables and publishes it as a new checkpoint in `relate.db` in the system's directory.
+  Compile, reset and import start it when they end, and ingest does when compilation is off; `POST api/graph/publish` on the app starts it too, and `GET api/graph` names the checkpoint and says when the graph was published and what it holds.
   A system built before the graph job existed has none: build it again to add it.
 
 An execution runs with the arguments it is given instead of the job's default arguments, so arguments given by hand repeat `--config`:
