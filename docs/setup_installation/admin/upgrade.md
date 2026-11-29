@@ -267,11 +267,13 @@ Kubernetes rejects a Pod whose request is above its limit, so if you raised a co
   JVM `G` and `m` heap suffixes are binary units; Kubernetes memory `G` is decimal, so use `Gi` or `Mi` when matching them.
 - For generated workload containers, the four `hopsworks.variables.kube_container_*` settings supply missing CPU and memory fields.
   Their CPU defaults are a `100m` request and a `1` limit, and memory defaults are `128Mi` and `2Gi`.
+  Each must be a positive Kubernetes quantity, such as `500m` or `4Gi`; the chart refuses other values.
   Positive per-workload resource settings take priority.
   A missing memory limit is raised to at least twice an existing memory request to leave headroom for containers that were previously unlimited.
-  For CPU and memory, an existing limit supplies a missing request, matching standard Kubernetes defaulting.
+  For CPU and memory, an existing limit supplies a missing request, matching standard Kubernetes defaulting, and an explicit `0` request is kept.
 - The HopsFS mount CPU limit defaults to `hopsworks.variables.kube_scheduling_hopsfsmount_cpu_limits: 4`, and the job-init CPU limit to `hopsworks.variables.kube_scheduling_jobinit_cpu_limits: 1`.
-  Legacy negative values now use the configured container defaults, so set positive per-workload values for workloads that need different limits.
+  A negative request now takes the limit, or the `kube_container_*` request when the limit is negative too.
+  A negative limit takes the `kube_container_*` limit, raised above a request as described above, so set positive values for workloads that need other limits.
 - Supply your usual values files with `helm upgrade` so Helm merges the new chart defaults.
   With `--reuse-values`, explicitly add missing CPU and memory fields to retained component resource maps; shared init-container helpers supply compatibility defaults, but custom container lists and dependency resource maps still need complete settings.
 
