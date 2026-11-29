@@ -257,11 +257,13 @@ Kubernetes rejects a Pod whose request is above its limit, so if you raised a co
   Registry node-configuration init containers accept partial resource overrides under `docker-registry.tamperContainerEngine.initContainerResources`.
   The backup namespace-filter Job accepts partial resource overrides under `hopsworks.velero.backup.dynamicNamespaceFilter.resources`, with a `256Mi` memory request and a `1Gi` memory limit.
 - Review existing JVM heap customizations before accepting the new memory limits.
-  Trino defaults to an `8G` heap with a `10Gi` container limit.
+  A container limit needs room above the heap for native and direct memory, metaspace and thread stacks.
+  The memory limits of the Hive metastore, the HopsFS namenode and datanode, and OpenSearch follow their heap settings, and a larger configured limit is kept.
+  The Hive metastore, namenode and datanode get their heap and direct memory plus a third of the heap, at least `768Mi`, and OpenSearch gets twice its heap.
+  Trino defaults to an `8G` heap with a `10Gi` container limit, and the chart refuses to render a heap above 85% of its limit.
   Kafka brokers default to a `6Gi` limit; when `jvmOptions` sets no heap, Strimzi sets it to half the limit, up to 5GiB.
   Logstash keeps its image's `1g` heap with a `3Gi` limit.
-  A container limit needs room above the heap for native and direct memory, metaspace and thread stacks.
-  Keep your existing heaps, and set a larger limit explicitly for a heap that does not fit, validated under representative load.
+  For Trino and Kafka, keep your existing heaps, and set a larger limit explicitly for a heap that does not fit, validated under representative load.
   For Trino, set `trino.trino.coordinator.resources.limits.memory` and `trino.trino.worker.resources.limits.memory`, and size `trino.trinotest.coordinator.resources.limits.memory` separately if its heap is customized.
   For Kafka, set both `kafka.cluster.kafka.resources.limits.memory` and `kafka.cluster.zookeeper.resources.limits.memory`: the controller pool uses the latter resource map and inherits `kafka.cluster.kafka.jvmOptions`.
   JVM `G` and `m` heap suffixes are binary units; Kubernetes memory `G` is decimal, so use `Gi` or `Mi` when matching them.
