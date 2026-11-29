@@ -254,12 +254,15 @@ Kubernetes rejects a Pod whose request is above its limit, so if you raised a co
 - Init containers have their own waiter, tool and runtime tiers under `global._hopsworks.initContainerResources`.
   The model-serving authenticator and webhook have separate resource maps under `kserve.servingAuthenticator.resources` and `kserve.servingWebhook.resources`.
   Istiod's resources are under `kserve.istio.pilot.resources`: it keeps Istio's `500m` CPU and `2Gi` memory requests and gets a `2` CPU and `2Gi` memory limit.
+  The Superset web server now has its own resource map under `superset.superset.supersetNode.resources`, with a `250m` CPU and `512Mi` memory request and a `4` CPU and `12Gi` memory limit.
+  It takes precedence over the shared `superset.superset.resources`, so move any web-server sizing you set there to the new map.
   Registry node-configuration init containers accept partial resource overrides under `docker-registry.tamperContainerEngine.initContainerResources`.
   The backup namespace-filter Job accepts partial resource overrides under `hopsworks.velero.backup.dynamicNamespaceFilter.resources`, with a `256Mi` memory request and a `1Gi` memory limit.
 - Review existing JVM heap customizations before accepting the new memory limits.
   A container limit needs room above the heap for native and direct memory, metaspace and thread stacks.
-  The memory limits of the Hive metastore, the HopsFS namenode and datanode, and OpenSearch follow their heap settings, and a larger configured limit is kept.
-  The namenode and datanode get their heap and direct memory plus a third of the heap, at least `768Mi`, the Hive metastore gets its heap plus 20%, and OpenSearch gets twice its heap.
+  The memory limits of the HopsFS namenode and datanode and OpenSearch follow their heap settings, and a larger configured limit is kept.
+  The namenode and datanode get their heap and direct memory plus a third of the heap, at least `768Mi`, and OpenSearch gets twice its heap.
+  The Hive metastore's limit is its heap plus 20%: raise `hive.metastore.deployment.jvm_resources.xmx` to raise it, since `hive.metastore.deployment.resources.limits.memory` is ignored while `jvm_resources` is set.
   Trino defaults to an `8G` heap with a `10Gi` container limit, and the chart refuses to render a heap above 85% of its limit.
   Kafka brokers default to a `6Gi` limit; when `jvmOptions` sets no heap, Strimzi sets it to half the limit, up to 5GiB.
   Logstash keeps its image's `1g` heap with a `3Gi` limit.
