@@ -56,14 +56,14 @@ Then provide the script under `Agent script file` by clicking on `From project`,
 The script runs in one of the [Python Environments](../../projects/python/python_env_overview.md) available in your project.
 This environment must have all the necessary dependencies for your Python program.
 
-Select an environment from the `Python Environment` dropdown.
+Select an environment from the `Predictor Python environment` dropdown.
 Hopsworks provides built-in environments such as `python-agent-pipeline` and the `*-inference-pipeline` environments, each with a different set of libraries pre-installed.
 
 To create your own environment it is recommended to [clone](../../projects/python/python_env_clone.md) the `minimal-inference-pipeline` or `pandas-inference-pipeline` environment and install additional dependencies needed for your Python program.
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_endp_env.png" alt="Python environment in the deployment form">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_endp_env.png" alt="Python environment in the deployment form">
     <figcaption>Select a Python environment for the program</figcaption>
   </figure>
 </p>

@@ -55,7 +55,7 @@ Then click on `Create` to create the deployment, or go on to Step 3 to configure
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Simplified deployment creation form with the Transformer field and advanced options">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Simplified deployment creation form with the Transformer field and advanced options">
     <figcaption>The Transformer field and advanced options in the simplified creation form</figcaption>
   </figure>
 </p>
@@ -66,7 +66,7 @@ To configure the transformer's Python environment, resources or autoscaling, cli
 
 <p align="center">
   <figure>
-    <img style="max-width: 85%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_trans.png" alt="Transformer script in advanced deployment form">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_trans.png" alt="Transformer script in advanced deployment form">
     <figcaption>The transformer script in the advanced deployment form</figcaption>
   </figure>
 </p>
