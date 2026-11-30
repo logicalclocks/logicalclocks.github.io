@@ -82,6 +82,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][sql-server-specific-notes]
 
+- :simple-clickhouse:{ .lg .middle } **ClickHouse**
+
+    ---
+
+    Query ClickHouse databases and tables using SQL, over the HTTP interface.
+
+    [:octicons-arrow-right-24: Configure][clickhouse-specific-notes]
+
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
     ---
