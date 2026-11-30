@@ -696,6 +696,10 @@ The tool has one argument, the request in words, and returns the remote agent's 
 Write the `description` yourself: it is what the model decides by, and the default only names the agent.
 When the remote agent fails, the tool returns a sentence saying so, for the model to act on, instead of raising.
 
+The tool is `ask` made for a model, and differs from it in two ways.
+A model words its call anew each time the turn runs, so the tool follows the [recorded task](#a-turn-that-runs-again-asks-once) by the call's place in the turn rather than by its words.
+And most frameworks turn an exception raised in a tool into a message for the model, so the tool does not raise when the remote agent [asks a question](#the-remote-agents-questions): it tells the model the person is being asked, and the turn pauses with that question once the handler returns.
+
 ### A turn that runs again asks once
 
 A handler can run more than once for one turn.
