@@ -671,7 +671,7 @@ Nothing is contacted until the first call, so `remote_agent(...)` can sit at the
 | Call | What it does |
 | --- | --- |
 | `await agent.ask(text)` | Asks, waits for the remote task to complete, and returns the text of its reply |
-| `await agent.run(text)` | The same, returning the completed A2A task with its artifacts |
+| `await agent.ask_task(text)` | The same, returning the completed A2A task with its artifacts |
 | `agent.as_tool(framework)` | `ask` as a tool a model can call |
 | `agent.stream(text)` | The remote task's events as they come: `task`, `status`, `delta`, `artifact`, `message` |
 | `await agent.send(message)` | One `SendMessage`, answered as the protocol answers it; nothing is recorded or waited for |
@@ -701,7 +701,7 @@ A handler can run more than once for one turn.
 [`ctx.interrupt`][a2a-questions-for-a-person] replays it from the start when the person answers, and a [lost task][a2a-lost-tasks] of an agent declared idempotent is run again.
 Each run would open another task on the remote agent, and a remote agent that books, pays or writes would do so again.
 
-So `ask`, `run` and the tool record the remote task under the turn and the call that opened it, before the handler sees it.
+So `ask`, `ask_task` and the tool record the remote task under the turn and the call that opened it, before the handler sees it.
 A later run of the same turn finds the record and follows the task that already exists.
 
 - A call is named by its place among the turn's calls to that agent, or by `key=` when the order of the calls may change between runs.
