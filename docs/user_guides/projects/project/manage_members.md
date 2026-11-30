@@ -139,17 +139,18 @@ A member who owns semantic projects and leaves the project themselves names a da
 
 Each member reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
 When the member loses the access a connection relies on, Hopsworks deletes it.
-Superset refuses to delete a connection that datasets use, so the datasets on it and the charts built on them are deleted with it.
+Superset deletes the saved queries and SQL Lab tabs on the connection with it, so copy the SQL you want to keep before the change.
+Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks first deletes the datasets on the connection, the charts built on them, and the alerts and reports on those charts or on the connection.
 Dashboards keep their other charts.
 
 | Change | Connections deleted |
 | --- | --- |
 | The member is removed | The online feature store and Trino connections |
 | The member's role changes to Observer, or to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since these roles hold no privilege in the project's online database |
-| A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing] | The online feature store connection |
+| A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing], or that feature group is deleted or stops serving online | The online feature store connection |
 
-When the member's connections are in use, the remove dialog warns how many datasets and charts are deleted and how many dashboards lose charts.
-A role change that deletes Superset content asks you to type a confirmation first, with the same warning.
+When the member has a connection to lose, the remove dialog warns that its saved queries and SQL Lab tabs go with it, how many datasets, charts, alerts and reports are deleted, and how many dashboards lose charts.
+A role change that deletes a connection asks you to type a confirmation first, with the same warning.
 When Hopsworks cannot check the connection, the dialog says Superset content may be deleted.
 The Python SDK and the REST API make the same changes without a warning.
 
