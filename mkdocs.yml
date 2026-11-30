@@ -81,6 +81,7 @@ nav:
                   - BigQuery: user_guides/fs/data_source/creation/bigquery.md
                   - GCS: user_guides/fs/data_source/creation/gcs.md
                   - SQL: user_guides/fs/data_source/creation/sql.md
+                  - Elasticsearch: user_guides/fs/data_source/creation/elasticsearch.md
                   - CRM, Sales & Analytics: user_guides/fs/data_source/creation/crm_sales_analytics.md
                   - REST API: user_guides/fs/data_source/creation/rest_api.md
                   - Unity Catalog: user_guides/fs/data_source/creation/unity_catalog.md

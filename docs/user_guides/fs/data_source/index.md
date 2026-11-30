@@ -90,6 +90,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][clickhouse-specific-notes]
 
+- :simple-elasticsearch:{ .lg .middle style="color:#005571" } **Elasticsearch**
+
+    ---
+
+    Read Elasticsearch indices, aliases and data streams as external feature groups.
+
+    [:octicons-arrow-right-24: Configure][data-source-elasticsearch]
+
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
     ---
