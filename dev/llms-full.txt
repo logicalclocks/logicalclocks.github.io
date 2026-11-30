@@ -54071,7 +54071,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 ## Common values { #helm-values-common }
 
@@ -54119,7 +54119,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.
 | [`prometheus`][helm-values-prometheus] | [`prometheus` 25.20.2](https://artifacthub.io/packages/helm/prometheus-community/prometheus/25.20.2), [`prometheus-adapter` 4.11.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-adapter/4.11.0) | 9 |
 | [`ray`][helm-values-ray] | [`kuberay-operator` 1.7.3](https://artifacthub.io/packages/helm/kuberay-operator/kuberay-operator/1.7.3) | 14 |
 | [`rondb`][helm-values-rondb] | [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) | 500 |
-| [`semantic-gateway`][helm-values-semantic-gateway] |  | 57 |
+| [`semantic-gateway`][helm-values-semantic-gateway] |  | 58 |
 | [`spark`][helm-values-spark] | [`spark-operator` 2.5.1](https://github.com/kubeflow/spark-operator/blob/v2.5.1/charts/spark-operator-chart/README.md) | 169 |
 | [`superset`][helm-values-superset] | [`mysql` 12.3.5](https://artifacthub.io/packages/helm/bitnami/mysql/12.3.5), [`superset` 0.15.0](https://artifacthub.io/packages/helm/superset/superset/0.15.0) | 36 |
 | [`trino`][helm-values-trino] | [`trino` 1.41.0](https://artifacthub.io/packages/helm/trino/trino/1.41.0) | 41 |
@@ -54153,7 +54153,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -54246,7 +54246,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.
             enabled: true
         securityContextEnabled: true
         semanticLayer:
-          enabled: false
+          enabled: null
         serviceAccount:
           annotations: {}
           create: true
@@ -54493,12 +54493,12 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.
     Flag to disable templating SecurityContext for Openshift
 
 `global._hopsworks.semanticLayer` <a class="headerlink" href="#helm.global._hopsworks.semanticLayer" title="Permanent link">#</a> { #helm.global._hopsworks.semanticLayer }
-:   Type `object`, default `{"enabled":false}`.
-    The semantic layer, off unless `enabled`. Optional, so an upgrade that reuses the values of a release without it still renders.
+:   Type `object`, default `{"enabled":null}`.
+    The semantic layer. Optional, so an upgrade that reuses the values of a release without it still renders.
 
 `global._hopsworks.semanticLayer.enabled` <a class="headerlink" href="#helm.global._hopsworks.semanticLayer.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.semanticLayer.enabled }
-:   Type `bool`, default `false`.
-    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled).
+:   Type `string`, default `nil`.
+    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled). Its queries run on Trino. Null, the default, installs it with the full platform (global._hopsworks.full_platform) and Trino (global._hopsworks.trino.enabled), and serves it when the Hopsworks ingress class is nginx; true installs and serves it with any ingress class, failing the render without Trino or on a satellite; false leaves it out.
 
 `global._hopsworks.serviceAccount.annotations` <a class="headerlink" href="#helm.global._hopsworks.serviceAccount.annotations" title="Permanent link">#</a> { #helm.global._hopsworks.serviceAccount.annotations }
 :   Type `object`, default `{}`.
@@ -55496,7 +55496,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -56524,7 +56524,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -56806,7 +56806,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -56994,7 +56994,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -57328,7 +57328,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -57779,7 +57779,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -58301,7 +58301,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -58719,7 +58719,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -59884,7 +59884,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -60154,7 +60154,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62834,12 +62834,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         graphqlIngress:
           annotations:
             nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+            nginx.ingress.kubernetes.io/proxy-body-size: 1m
             nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
             nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
             nginx.ingress.kubernetes.io/ssl-redirect: 'true'
         ingress:
           annotations:
             nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+            nginx.ingress.kubernetes.io/proxy-body-size: 1m
             nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
             nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
             nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -62865,12 +62867,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.semanticLayer.graphqlIngress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.graphqlIngress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.graphqlIngress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/api/graphql (dbt's GraphQL metadata API) on the ingress hosts to the semantic gateway, rendered with global._hopsworks.semanticLayer.enabled. The gateway serves TLS only. Timeouts as for semanticLayer.ingress.
+    annotations of the Ingress that routes /semantic-layer/api/graphql (dbt's GraphQL metadata API) on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer, over ingress.annotations as for semanticLayer.ingress. The gateway serves TLS only. Timeouts and body size as for semanticLayer.ingress.
 
     ??? note "Default"
 
         ```yaml
         nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+        nginx.ingress.kubernetes.io/proxy-body-size: 1m
         nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
         nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
         nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -62878,12 +62881,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.semanticLayer.ingress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.ingress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.ingress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered with global._hopsworks.semanticLayer.enabled. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin.
+    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer. They apply over ingress.annotations, so the main Ingress's access rules and load balancer settings hold here too, all but its session affinity (affinity*, session-cookie*, upstream-hash-by*), since any gateway replica answers any request; with an ingress class other than nginx, add that controller's backend TLS setting. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin. proxy-body-size keeps nginx's default against the main Ingress's unlimited one.
 
     ??? note "Default"
 
         ```yaml
         nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+        nginx.ingress.kubernetes.io/proxy-body-size: 1m
         nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
         nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
         nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -64680,7 +64684,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.loadbalancer_external_domain_semantic_gateway` <a class="headerlink" href="#helm.hopsworks.variables.loadbalancer_external_domain_semantic_gateway" title="Permanent link">#</a> { #helm.hopsworks.variables.loadbalancer_external_domain_semantic_gateway }
 :   Type `string`, default `nil`.
-    The domain name of the semantic gateway's external load balancer for Arrow Flight SQL clients. Set it to semantic-gateway.externalLoadBalancer.hostname, the name in the gateway's certificate, since clients check it; otherwise, with global._hopsworks.semanticLayer.enabled, the hopsworks-update-lb-domains job will discover the load balancer's address and set it automatically
+    The domain name of the semantic gateway's external load balancer for Arrow Flight SQL clients. Set it to semantic-gateway.externalLoadBalancer.hostname, the name in the gateway's certificate, since clients check it. Unset, Hopsworks gives clients the gateway's Service, which only clients inside the cluster reach; the hopsworks-update-lb-domains job does not set it, since the address a load balancer gets after install is not in the certificate
 
 `hopsworks.variables.loadbalancer_external_domain_trino` <a class="headerlink" href="#helm.hopsworks.variables.loadbalancer_external_domain_trino" title="Permanent link">#</a> { #helm.hopsworks.variables.loadbalancer_external_domain_trino }
 :   Type `string`, default `nil`.
@@ -65912,7 +65916,7 @@ The LLM Gateway's controller ships in the same subchart, and its values, under `
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: `global._hopsworks.envoyGateway.enabled`, [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -66352,7 +66356,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -66862,7 +66866,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -67269,7 +67273,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -67655,7 +67659,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -68157,7 +68161,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -68292,7 +68296,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -69182,7 +69186,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -71155,7 +71159,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -71410,7 +71414,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -72386,7 +72390,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -72921,7 +72925,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -73075,7 +73079,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -73334,7 +73338,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -76262,9 +76266,9 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
-Deployed according to the first of these values that is set: [`global._hopsworks.semanticLayer.enabled`](global.md#helm.global._hopsworks.semanticLayer.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
+Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
 ## General { #helm-values-semantic-gateway-general }
 
@@ -76331,7 +76335,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         minAvailable: 1
       queryConcurrency: 16
       queryTimeoutSeconds: 300
-      replicas: 2
+      replicas: 1
       resources:
         limits:
           cpu: '2'
@@ -76348,6 +76352,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         existingSecret: null
       tolerations: []
       topologySpreadConstraint: {}
+      ttlSecondsAfterFinished: null
     ```
 
 <div class="hops-values" markdown>
@@ -76542,8 +76547,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     seconds a query may run on Trino before the gateway cancels it (QUERY_TIMEOUT_SECONDS), counted after the up to 30 s it may wait for a slot. The read and send timeouts of the Ingresses in front of the gateway (hopsworks.semanticLayer) must exceed this plus 30, or nginx answers 504 for a query that then succeeds: raise them with it
 
 `semantic-gateway.replicas` <a class="headerlink" href="#helm.semantic-gateway.replicas" title="Permanent link">#</a> { #helm.semantic-gateway.replicas }
-:   Type `int`, default `2`.
-    Number of replicas. Not rendered while the HPA is enabled: the HPA then owns spec.replicas and this value is its minReplicas.
+:   Type `int`, default `1`.
+    Number of replicas. One by default, since every full platform install gets the gateway; two or more keep queries running through a pod's restart. Not rendered while the HPA is enabled: the HPA then owns spec.replicas and this value is its minReplicas.
 
 `semantic-gateway.resources.limits` <a class="headerlink" href="#helm.semantic-gateway.resources.limits" title="Permanent link">#</a> { #helm.semantic-gateway.resources.limits }
 :   Type `object`, default `{"cpu":"2","memory":"4Gi"}`.
@@ -76571,7 +76576,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 
 `semantic-gateway.signingKey.existingSecret` <a class="headerlink" href="#helm.semantic-gateway.signingKey.existingSecret" title="Permanent link">#</a> { #helm.semantic-gateway.signingKey.existingSecret }
 :   Type `string`, default `nil`.
-    Secret holding the key the gateway signs handles (Flight tickets, prepared statements) with, under `current`, and optionally a key it also accepts, under `previous`. Null: the chart creates the Secret semantic-gateway-signing with a random `current` and keeps both keys across upgrades by reading it back, which needs global._hopsworks.mode auto; any other mode (ArgoCD) fails the render until this names a Secret you create. Rotate in two rollouts: first add the new key as `previous`, then make it `current` and the old key `previous`. After each edit of the Secret, roll the pods: a helm upgrade does it for the Secret the chart created, whose keys the pods carry a checksum of; for an existingSecret, restart the Deployment. Handles signed with the old key stay valid until they expire (handleTtlSeconds).
+    Secret holding the key the gateway signs handles (Flight tickets, prepared statements) with, under `current`, and optionally a key it also accepts, under `previous`. Null: a pre-install and pre-upgrade hook Job, semantic-gateway-signing-init, creates the Secret semantic-gateway-signing with a random `current` when it holds no key, in every global._hopsworks.mode, and leaves a key that exists alone; the hopsworks chart's post-delete teardown deletes that Secret. Rotate in two rollouts: first add the new key as `previous`, then make it `current` and the old key `previous`. The gateway reads its keys only at start, so restart the Deployment after each edit of the Secret. Handles signed with the old key stay valid until they expire (handleTtlSeconds).
 
 `semantic-gateway.tolerations` <a class="headerlink" href="#helm.semantic-gateway.tolerations" title="Permanent link">#</a> { #helm.semantic-gateway.tolerations }
 :   Type `list`, default `[]`.
@@ -76580,6 +76585,10 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 `semantic-gateway.topologySpreadConstraint` <a class="headerlink" href="#helm.semantic-gateway.topologySpreadConstraint" title="Permanent link">#</a> { #helm.semantic-gateway.topologySpreadConstraint }
 :   Type `object`, default `{}`.
     The default topology spread constraint. If not defined the global topology spread constraint would be used instead.
+
+`semantic-gateway.ttlSecondsAfterFinished` <a class="headerlink" href="#helm.semantic-gateway.ttlSecondsAfterFinished" title="Permanent link">#</a> { #helm.semantic-gateway.ttlSecondsAfterFinished }
+:   Type `string`, default `nil`.
+    Seconds the semantic-gateway-signing-init hook Job is kept after it finishes. Null uses global._hopsworks.jobs.ttlSecondsAfterFinished
 
 </div>
 
@@ -76592,7 +76601,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
       externalLoadBalancer:
         annotations: {}
         class: null
-        enabled: null
+        enabled: false
         hostname: null
         managed: null
         nodePort: null
@@ -76610,8 +76619,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     load balancer class name. If not set, global._hopsworks.externalLoadBalancers.class is used
 
 `semantic-gateway.externalLoadBalancer.enabled` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.enabled" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.enabled }
-:   Type `string`, default `nil`.
-    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. If not set, global._hopsworks.externalLoadBalancers.enabled is used
+:   Type `bool`, default `false`.
+    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. Off by default, since REST and GraphQL reach the gateway through the Hopsworks ingress; null follows global._hopsworks.externalLoadBalancers.enabled
 
 `semantic-gateway.externalLoadBalancer.hostname` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.hostname" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.hostname }
 :   Type `string`, default `nil`.
@@ -76643,7 +76652,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -78325,7 +78334,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -80037,7 +80046,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -80365,7 +80374,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 

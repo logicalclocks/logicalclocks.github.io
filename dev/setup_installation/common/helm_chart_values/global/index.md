@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -97,7 +97,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.
             enabled: true
         securityContextEnabled: true
         semanticLayer:
-          enabled: false
+          enabled: null
         serviceAccount:
           annotations: {}
           create: true
@@ -344,12 +344,12 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.
     Flag to disable templating SecurityContext for Openshift
 
 `global._hopsworks.semanticLayer` <a class="headerlink" href="#helm.global._hopsworks.semanticLayer" title="Permanent link">#</a> { #helm.global._hopsworks.semanticLayer }
-:   Type `object`, default `{"enabled":false}`.
-    The semantic layer, off unless `enabled`. Optional, so an upgrade that reuses the values of a release without it still renders.
+:   Type `object`, default `{"enabled":null}`.
+    The semantic layer. Optional, so an upgrade that reuses the values of a release without it still renders.
 
 `global._hopsworks.semanticLayer.enabled` <a class="headerlink" href="#helm.global._hopsworks.semanticLayer.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.semanticLayer.enabled }
-:   Type `bool`, default `false`.
-    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled).
+:   Type `string`, default `nil`.
+    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled). Its queries run on Trino. Null, the default, installs it with the full platform (global._hopsworks.full_platform) and Trino (global._hopsworks.trino.enabled), and serves it when the Hopsworks ingress class is nginx; true installs and serves it with any ingress class, failing the render without Trino or on a satellite; false leaves it out.
 
 `global._hopsworks.serviceAccount.annotations` <a class="headerlink" href="#helm.global._hopsworks.serviceAccount.annotations" title="Permanent link">#</a> { #helm.global._hopsworks.serviceAccount.annotations }
 :   Type `object`, default `{}`.

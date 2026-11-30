@@ -4,9 +4,9 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
-Deployed according to the first of these values that is set: [`global._hopsworks.semanticLayer.enabled`](global.md#helm.global._hopsworks.semanticLayer.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
+Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
 ## General { #helm-values-semantic-gateway-general }
 
@@ -73,7 +73,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         minAvailable: 1
       queryConcurrency: 16
       queryTimeoutSeconds: 300
-      replicas: 2
+      replicas: 1
       resources:
         limits:
           cpu: '2'
@@ -90,6 +90,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         existingSecret: null
       tolerations: []
       topologySpreadConstraint: {}
+      ttlSecondsAfterFinished: null
     ```
 
 <div class="hops-values" markdown>
@@ -284,8 +285,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     seconds a query may run on Trino before the gateway cancels it (QUERY_TIMEOUT_SECONDS), counted after the up to 30 s it may wait for a slot. The read and send timeouts of the Ingresses in front of the gateway (hopsworks.semanticLayer) must exceed this plus 30, or nginx answers 504 for a query that then succeeds: raise them with it
 
 `semantic-gateway.replicas` <a class="headerlink" href="#helm.semantic-gateway.replicas" title="Permanent link">#</a> { #helm.semantic-gateway.replicas }
-:   Type `int`, default `2`.
-    Number of replicas. Not rendered while the HPA is enabled: the HPA then owns spec.replicas and this value is its minReplicas.
+:   Type `int`, default `1`.
+    Number of replicas. One by default, since every full platform install gets the gateway; two or more keep queries running through a pod's restart. Not rendered while the HPA is enabled: the HPA then owns spec.replicas and this value is its minReplicas.
 
 `semantic-gateway.resources.limits` <a class="headerlink" href="#helm.semantic-gateway.resources.limits" title="Permanent link">#</a> { #helm.semantic-gateway.resources.limits }
 :   Type `object`, default `{"cpu":"2","memory":"4Gi"}`.
@@ -313,7 +314,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 
 `semantic-gateway.signingKey.existingSecret` <a class="headerlink" href="#helm.semantic-gateway.signingKey.existingSecret" title="Permanent link">#</a> { #helm.semantic-gateway.signingKey.existingSecret }
 :   Type `string`, default `nil`.
-    Secret holding the key the gateway signs handles (Flight tickets, prepared statements) with, under `current`, and optionally a key it also accepts, under `previous`. Null: the chart creates the Secret semantic-gateway-signing with a random `current` and keeps both keys across upgrades by reading it back, which needs global._hopsworks.mode auto; any other mode (ArgoCD) fails the render until this names a Secret you create. Rotate in two rollouts: first add the new key as `previous`, then make it `current` and the old key `previous`. After each edit of the Secret, roll the pods: a helm upgrade does it for the Secret the chart created, whose keys the pods carry a checksum of; for an existingSecret, restart the Deployment. Handles signed with the old key stay valid until they expire (handleTtlSeconds).
+    Secret holding the key the gateway signs handles (Flight tickets, prepared statements) with, under `current`, and optionally a key it also accepts, under `previous`. Null: a pre-install and pre-upgrade hook Job, semantic-gateway-signing-init, creates the Secret semantic-gateway-signing with a random `current` when it holds no key, in every global._hopsworks.mode, and leaves a key that exists alone; the hopsworks chart's post-delete teardown deletes that Secret. Rotate in two rollouts: first add the new key as `previous`, then make it `current` and the old key `previous`. The gateway reads its keys only at start, so restart the Deployment after each edit of the Secret. Handles signed with the old key stay valid until they expire (handleTtlSeconds).
 
 `semantic-gateway.tolerations` <a class="headerlink" href="#helm.semantic-gateway.tolerations" title="Permanent link">#</a> { #helm.semantic-gateway.tolerations }
 :   Type `list`, default `[]`.
@@ -322,6 +323,10 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 `semantic-gateway.topologySpreadConstraint` <a class="headerlink" href="#helm.semantic-gateway.topologySpreadConstraint" title="Permanent link">#</a> { #helm.semantic-gateway.topologySpreadConstraint }
 :   Type `object`, default `{}`.
     The default topology spread constraint. If not defined the global topology spread constraint would be used instead.
+
+`semantic-gateway.ttlSecondsAfterFinished` <a class="headerlink" href="#helm.semantic-gateway.ttlSecondsAfterFinished" title="Permanent link">#</a> { #helm.semantic-gateway.ttlSecondsAfterFinished }
+:   Type `string`, default `nil`.
+    Seconds the semantic-gateway-signing-init hook Job is kept after it finishes. Null uses global._hopsworks.jobs.ttlSecondsAfterFinished
 
 </div>
 
@@ -334,7 +339,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
       externalLoadBalancer:
         annotations: {}
         class: null
-        enabled: null
+        enabled: false
         hostname: null
         managed: null
         nodePort: null
@@ -352,8 +357,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     load balancer class name. If not set, global._hopsworks.externalLoadBalancers.class is used
 
 `semantic-gateway.externalLoadBalancer.enabled` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.enabled" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.enabled }
-:   Type `string`, default `nil`.
-    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. If not set, global._hopsworks.externalLoadBalancers.enabled is used
+:   Type `bool`, default `false`.
+    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. Off by default, since REST and GraphQL reach the gateway through the Hopsworks ingress; null follows global._hopsworks.externalLoadBalancers.enabled
 
 `semantic-gateway.externalLoadBalancer.hostname` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.hostname" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.hostname }
 :   Type `string`, default `nil`.

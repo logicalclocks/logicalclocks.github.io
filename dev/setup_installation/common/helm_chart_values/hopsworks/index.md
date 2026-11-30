@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1795867152` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -2684,12 +2684,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         graphqlIngress:
           annotations:
             nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+            nginx.ingress.kubernetes.io/proxy-body-size: 1m
             nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
             nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
             nginx.ingress.kubernetes.io/ssl-redirect: 'true'
         ingress:
           annotations:
             nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+            nginx.ingress.kubernetes.io/proxy-body-size: 1m
             nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
             nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
             nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -2715,12 +2717,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.semanticLayer.graphqlIngress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.graphqlIngress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.graphqlIngress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/api/graphql (dbt's GraphQL metadata API) on the ingress hosts to the semantic gateway, rendered with global._hopsworks.semanticLayer.enabled. The gateway serves TLS only. Timeouts as for semanticLayer.ingress.
+    annotations of the Ingress that routes /semantic-layer/api/graphql (dbt's GraphQL metadata API) on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer, over ingress.annotations as for semanticLayer.ingress. The gateway serves TLS only. Timeouts and body size as for semanticLayer.ingress.
 
     ??? note "Default"
 
         ```yaml
         nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+        nginx.ingress.kubernetes.io/proxy-body-size: 1m
         nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
         nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
         nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -2728,12 +2731,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.semanticLayer.ingress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.ingress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.ingress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered with global._hopsworks.semanticLayer.enabled. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin.
+    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer. They apply over ingress.annotations, so the main Ingress's access rules and load balancer settings hold here too, all but its session affinity (affinity*, session-cookie*, upstream-hash-by*), since any gateway replica answers any request; with an ingress class other than nginx, add that controller's backend TLS setting. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin. proxy-body-size keeps nginx's default against the main Ingress's unlimited one.
 
     ??? note "Default"
 
         ```yaml
         nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+        nginx.ingress.kubernetes.io/proxy-body-size: 1m
         nginx.ingress.kubernetes.io/proxy-read-timeout: '360'
         nginx.ingress.kubernetes.io/proxy-send-timeout: '360'
         nginx.ingress.kubernetes.io/ssl-redirect: 'true'
@@ -4530,7 +4534,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.loadbalancer_external_domain_semantic_gateway` <a class="headerlink" href="#helm.hopsworks.variables.loadbalancer_external_domain_semantic_gateway" title="Permanent link">#</a> { #helm.hopsworks.variables.loadbalancer_external_domain_semantic_gateway }
 :   Type `string`, default `nil`.
-    The domain name of the semantic gateway's external load balancer for Arrow Flight SQL clients. Set it to semantic-gateway.externalLoadBalancer.hostname, the name in the gateway's certificate, since clients check it; otherwise, with global._hopsworks.semanticLayer.enabled, the hopsworks-update-lb-domains job will discover the load balancer's address and set it automatically
+    The domain name of the semantic gateway's external load balancer for Arrow Flight SQL clients. Set it to semantic-gateway.externalLoadBalancer.hostname, the name in the gateway's certificate, since clients check it. Unset, Hopsworks gives clients the gateway's Service, which only clients inside the cluster reach; the hopsworks-update-lb-domains job does not set it, since the address a load balancer gets after install is not in the certificate
 
 `hopsworks.variables.loadbalancer_external_domain_trino` <a class="headerlink" href="#helm.hopsworks.variables.loadbalancer_external_domain_trino" title="Permanent link">#</a> { #helm.hopsworks.variables.loadbalancer_external_domain_trino }
 :   Type `string`, default `nil`.
