@@ -60,30 +60,26 @@ SPNEGO is used to establish a secure context between the requester and the appli
 authentication.
 
 ```yaml
-kerberos:
-    enabled: true
-    krb_conf_path: "/etc/krb5.conf"
-    krb_server_key_tab_path: "/etc/security/keytabs/service.keytab"
-    krb_server_key_tab_name: "service.keytab"
-    spnego_server_conf: '\nuseKeyTab=true\nprincipal=\"HTTP/server.hopsworks.ai@HOPSWORKS.AI\"\nstoreKey=true\nisInitiator=false'
-ldap:
-    jndilookupname: "dc=hopsworks,dc=ai"
-    provider_url: "ldap://193.10.66.104:1389"
-    attr_binary_val: "objectGUID"
-    security_auth: "none"
-    security_principal: ""
-    security_credentials: ""
-    referral: "ignore"
-    additional_props: ""
+hopsworks:
+  payara:
+    kerberos:
+      enabled: true
+      keyTabPrincipal: "HTTP/hopsworks.hopsworks.ai@HOPSWORKS.AI"
+      keyTabSecretName: keytab-secret
+      keyTabName: service.keytab
+      krb5ConfigName: server-krb5-config
 ```
 
 Both Kerberos and LDAP attributes need to be specified to configure Kerberos.
 The LDAP attributes are explained above.
 
-- krb_conf_path: contains the path to the krb5.conf used by SPNEGO to get information about the default domain and the location of the Kerberos KDC.
-  The file is copied by the recipe in to /srv/hops/domains/domain1/config.
-- krb_server_key_tab_path: contains the path to the Kerberos service keytab.
-  The keytab is copied by the recipe in to /srv/hops/domains/domain/config with the name set in the __krb_server_key_tab_name__ attribute.
-- spnego_server_conf: contains the configuration that will be appended to Payara's (application serve used to host hopsworks) login.conf.
-  In particular, it should contain useKeyTab=true, and the principal name to be used in the authentication phase.
-  Initiator should be set to false.
+- keyTabPrincipal: the service principal, `HTTP/<host>@<REALM>`, where the host is the fully qualified name browsers use to reach Hopsworks.
+- keyTabSecretName and keyTabName: the Secret that holds the service keytab, and its key in that Secret.
+- krb5ConfigName: the ConfigMap that holds `krb5.conf`, from which SPNEGO reads the default realm and the location of the Kerberos KDC.
+
+Create the keytab Secret and the `krb5.conf` ConfigMap before installing:
+
+```bash
+kubectl create secret generic keytab-secret -n <namespace> --from-file=service.keytab=<keytab file>
+kubectl create configmap server-krb5-config -n <namespace> --from-file=krb5.conf=<krb5.conf file>
+```
