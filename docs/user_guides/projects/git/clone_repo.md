@@ -47,10 +47,11 @@ The supported protocol is HTTPS.
 As an example, if the repository is hosted on GitHub, the URL should look like: `https://github.com/logicalclocks/hops-examples.git`.
 
 Then specify which branch you want to clone.
-By default the `main` branch will be used, however a different branch or commit can be specified by selecting `Clone from a specific branch`.
+`Clone from main branch`, the default, clones the repository's default branch, whatever its name.
+To clone another branch or a commit, select `Clone from a specific branch`.
 
 You can select the folder, within your project, in which the repository should be cloned.
-By default, the repository is going to be cloned within the `Jupyter` dataset.
+By default, the repository is cloned into your home folder, `Users/<username>`.
 However, by clicking on the location button, a different location can be selected.
 
 Finally, click on the `Clone repository` button to trigger the cloning of the repository.
@@ -68,8 +69,8 @@ The progress of the git clone can be tracked under `Git Executions`.
 
 ### Step 4: Browse repository files
 
-In the `File browser` page you can now browse the files of the cloned repository.
-In the figure below, the repository is located in `Jupyter/hops-examples` directory.
+In the `Files` page you can now browse the files of the cloned repository.
+In the figure below, the repository is in `Users/<username>/hops-examples`.
 
 <p align="center">
   <figure>
