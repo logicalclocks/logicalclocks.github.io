@@ -9,7 +9,8 @@ Once a mapping is created, project membership is controlled through OAuth2 group
 ## Prerequisites
 
 1. A server configured with OAuth2. See [Register Identity Provider in Hopsworks](./create-client.md) for instructions on how to do this.
-2. OAuth2 group mapping sync enabled. This can be done by setting the variable ```oauth_group_mapping_sync_enabled=true```.
+2. OAuth2 group mapping sync enabled: set `hopsworks.variables.oauth_group_mapping_sync_enabled` to `"true"` in the Helm values.
+The chart writes the variable when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
 See [Cluster Configuration](../variables.md) on how to change variable values in Hopsworks.
 
 <figure>
