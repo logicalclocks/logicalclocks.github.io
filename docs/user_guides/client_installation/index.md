@@ -389,7 +389,7 @@ A project can hold several ontology systems, and each one builds:
 | Python environment: a clone of `python-feature-pipeline` with Auto-Ontology installed | `ontology-<commit>`, where `<commit>` is the first 8 characters of the Auto-Ontology commit it installs |
 | App: the HTTP API, the web UI and the chat | `<name>`, a custom app in that environment |
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
-| The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-<id>` directory in `Resources/ontology/<name>/graph/` |
+| The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
 | App tables: conversations, settings, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-resolve` |
 | Online feature groups, each with an embedding index | `<name_>_data_objects` (tables and columns), `<name_>_semantic` (the ontology) |
@@ -588,9 +588,10 @@ A history in the app's tables accepts one checkpoint at a time as the next gener
 | Reader | Reads | Which holds |
 | --- | --- | --- |
 | The system's owner | the accepted checkpoint in the store, `owner reads` of `hops ontology checkpoint` | Everything, the columns' sample values, the tagging rules and where each fact came from included |
-| Every other member, Observers included | the project's copy, the newest `checkpoint-<generation>-<id>` in `/hopsfs/Resources/ontology/<name>/graph/` | What an Observer can read in the app |
+| Every other member, Observers included | the project's copy, the newest `checkpoint-<generation>-v<version>-<id>` in `/hopsfs/Resources/ontology/<name>/graph/` | What an Observer can read in the app |
 
-A job builds the project's copy from the accepted generation when it ends, so an edit made in the app reaches the copy when the next job ends.
+A job builds the project's copy from the accepted generation when it ends, and the app builds it about 30 seconds after it serves an edit, so the copy can be a generation behind for that long.
+The copy holds the custom analyses the app lists to an Observer: those not rejected, with a SQL statement or a structured query.
 Only complete copies carry a `checkpoint-` name, and the names sort by generation, so the last one listed is the newest; the copy before it is removed once the new one is in place.
 The copy leaves out the columns' sample values and profiles, the tables' keys, the tagging rules, user groups, zones and term families, the joins and unions seen in the query history, which columns name entities, where each fact came from, and the properties of relationships.
 
@@ -719,7 +720,7 @@ An environment cloned before the upgrade keeps the relate it was cloned with, so
 #### Delete an ontology
 
 **Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes the app with its tables, the jobs, the feature groups the system writes, the system's directory with the graph store in it, and the project's copy of the graph in `Resources/ontology/<name>`; it needs a Data owner.
-Of the entity resolution feature groups, it deletes only those whose description names the system and that no other system names, so deleting `sales` keeps the groups of `sales-eu`.
+Of the entity resolution feature groups, it deletes only those whose description says `ontology system <name>; term <term id>` with this system's name and that no other system names, so deleting `sales` keeps the groups of `sales-eu`.
 The models and the deployments the project's ontology systems share are kept while another system names them.
 A deployment's description names the system that created it, so it is deleted with that system when no other system names it, and otherwise stays until you delete it with `hops deployment delete <deployment>`.
 A model's description names the Hugging Face commit it came from and no system, so the models are kept; `hops model delete <model> --version <version>` deletes one.
