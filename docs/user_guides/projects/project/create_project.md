@@ -27,6 +27,7 @@ Click `Create a project to get started` to continue.
 
 In the creation form, enter the project name and an optional description.
 Members are added once the project exists, with **Manage members** on its overview page.
+On a cluster with more than one department, also pick the project's **Department**; the default department is preselected.
 
 <p align="center">
   <figure>
