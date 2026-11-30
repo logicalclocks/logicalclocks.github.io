@@ -40,22 +40,25 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [x] | `concepts/dev/inside.md` | modified | +9/-7 |
 | [x] | `concepts/dev/outside.md` | modified | +4/-2 |
 | [x] | `concepts/mlops/bi_tools.md` | modified | +2/-0 |
-| [ ] | `user_guides/fs/data_source/index.md` | modified | +137/-17 |
+| [x] | `user_guides/fs/data_source/index.md` | modified | overview and list captures redone on the 5.3 dev cluster |
 | [ ] | `user_guides/fs/data_source/creation/jdbc.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/snowflake.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/kafka.md` | modified | +7/-3 |
 | [ ] | `user_guides/fs/data_source/creation/hopsfs.md` | modified | +5/-2 |
 | [x] | `user_guides/fs/data_source/creation/s3.md` | modified | creation form recaptured, S3-compatible form capture added |
-| [ ] | `user_guides/fs/data_source/creation/glue.md` | modified | +7/-3 |
+| [x] | `user_guides/fs/data_source/creation/glue.md` | modified | creation form recaptured with numbered markers |
 | [ ] | `user_guides/fs/data_source/creation/redshift.md` | modified | +5/-2 |
-| [ ] | `user_guides/fs/data_source/creation/adls.md` | modified | +6/-2 |
+| [x] | `user_guides/fs/data_source/creation/adls.md` | modified | creation form recaptured with numbered markers |
 | [ ] | `user_guides/fs/data_source/creation/bigquery.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/gcs.md` | modified | +5/-2 |
-| [ ] | `user_guides/fs/data_source/creation/sql.md` | modified | +14/-3 |
-| [ ] | `user_guides/fs/data_source/creation/crm_sales_analytics.md` | modified | +6/-4 |
+| [x] | `user_guides/fs/data_source/creation/sql.md` | modified | creation form recaptured (PostgreSQL) |
+| [x] | `user_guides/fs/data_source/creation/crm_sales_analytics.md` | modified | creation forms recaptured |
 | [ ] | `user_guides/fs/data_source/creation/rest_api.md` | modified | +5/-3 |
 | [ ] | `user_guides/fs/data_source/creation/unity_catalog.md` | modified | +19/-12 |
 | [ ] | `user_guides/fs/data_source/creation/sap_hana.md` | modified | +3/-1 |
+| [x] | `user_guides/fs/data_source/creation/sftp.md` | modified | creation form recaptured |
+| [x] | `user_guides/fs/data_source/creation/google_drive.md` | modified | creation form recaptured |
+| [x] | `user_guides/fs/data_source/files_ingestion.md` | modified | wizard, job, executions, prefix browser and delete dialog captures new |
 | [ ] | `user_guides/fs/data_source/usage.md` | modified | +2/-0 |
 | [ ] | `user_guides/fs/feature_group/create.md` | modified | +12/-33 |
 | [x] | `user_guides/fs/feature_group/create_external.md` | modified | UI section captures redone on 5.0 (SQL data source, table and query options, review dialog) |
@@ -65,7 +68,8 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/fs/feature_group/data_validation.md` | modified | +2/-2 |
 | [ ] | `user_guides/fs/feature_group/data_validation_advanced.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/feature_group/feature_monitoring.md` | modified | +2/-2 |
-| [ ] | `user_guides/fs/feature_group/notification.md` | modified | +0/-11 |
+| [x] | `user_guides/fs/feature_group/statistics.md` | modified | statistics settings of the edit form recaptured |
+| [x] | `user_guides/fs/feature_group/notification.md` | modified | edit form recaptured |
 | [ ] | `user_guides/fs/feature_group/online_ingestion_observability.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/feature_group/ttl.md` | modified | +120/-0 |
 | [ ] | `user_guides/fs/feature_view/training-data.md` | modified | +1/-1 |
@@ -73,6 +77,8 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/fs/feature_view/feature_monitoring.md` | modified | +2/-2 |
 | [ ] | `user_guides/fs/compute_engines.md` | modified | +14/-27 |
 | [ ] | `user_guides/integrations/index.md` | modified | +0/-1 |
+| [x] | `user_guides/integrations/databricks/configuration.md` | modified | integration page, instance dialog and cluster captures redone |
+| [x] | `user_guides/integrations/spark.md` | modified | integration page recaptured |
 | [ ] | `user_guides/integrations/python.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/emr/emr_configuration.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/hdinsight.md` | modified | +1/-1 |

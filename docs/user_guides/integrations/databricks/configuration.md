@@ -42,7 +42,7 @@ To register a new Databricks instance, first navigate to `Project settings`, whi
   </figure>
 </p>
 
-Registering a Databricks instance requires adding the instance address and the Databricks API key.
+To register an instance, click `Add a new instance` and enter its address and a Databricks API key.
 
 The instance name corresponds to the address of the Databricks instance and should be in the format `[UUID].cloud.databricks.com` (or `adb-[UUID].19.azuredatabricks.net` for Databricks on Azure), essentially the same web address used to reach the Databricks instance from the browser.
 
