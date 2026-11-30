@@ -521,7 +521,7 @@ The details page includes:
 - App details, type, and description
 - App URL
 - App base path, proxy routing mode, and readiness probe path
-- Public access status for Streamlit apps
+- Public access status
 - Git source details, if the app is Git-backed, including the branch, the deployed commit, and whether auto-redeploy is enabled
 - Monitoring configuration
 - Whether the app scales to zero when idle, with its cooldown and cold-start timeout
@@ -530,17 +530,16 @@ The details page includes:
 - Environment variables: the per-app ones and the database and feature store access variables the platform injects
 - App metrics and Kubernetes health
 
-## Public access for Streamlit apps
+## Public access
 
-!!! warning "Public Streamlit links are not read-only"
+!!! warning "Public links are not read-only"
     Anyone with the link can use the app with the app's own credentials, secrets, and data access.
     Disabling public access revokes all live links immediately.
 
 Public access is only available when all of the following are true:
 
-- The app is a Streamlit app.
 - You are a Data Owner in the project.
-- The administrator has enabled the `streamlit_sharing` feature flag.
+- The administrator has set `enable_public_apps` to `true`.
 - The app is currently serving.
 
 When public access is enabled, Hopsworks shows a share link in the UI.
