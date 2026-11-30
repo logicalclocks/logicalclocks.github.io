@@ -723,6 +723,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240078 | `SERVING_SHARING_DISABLED` | 400 BAD_REQUEST | Sharing deployments with other projects is disabled on this cluster. |
 | 240079 | `SERVING_SHARING_PROJECT_NOT_FOUND` | 404 NOT_FOUND | The project to share the deployment with does not exist or is the owner of the deployment. |
 | 240080 | `VLLM_OMNI_NOT_ENABLED` | 400 BAD_REQUEST | vLLM-Omni is not enabled on this cluster |
+| 240081 | `LOADING_STRATEGY_NOT_SUPPORTED` | 400 BAD_REQUEST | Loading strategy not supported for this deployment |
 | 240082 | `KNATIVE_MODE_DEPRECATED` | 400 BAD_REQUEST | Knative mode is deprecated: new deployments and mode changes must use Standard mode |
 | 240083 | `AGENT_CARD_REFUSED` | 400 BAD_REQUEST | The Agent Card is not one the platform signs for this deployment |
 | 240084 | `AGENT_CARD_NOT_SIGNED` | 500 INTERNAL_SERVER_ERROR | The Agent Card could not be signed |
