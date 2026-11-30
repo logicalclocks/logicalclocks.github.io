@@ -149,6 +149,9 @@ The `online_config` dictionary also takes `primary_key_index_type`, which sets t
 If you do not set it, the index is `"HASH"`, or `"ORDERED"` when the feature group has [TTL][feature-group-ttl-usage-guide].
 It can only be set when the feature group is created.
 
+It also takes `secondary_indexes`, which indexes the online table on other features: each index is a list of feature names, such as `[["user_id"], ["country", "city"]]`.
+Secondary indexes can also only be set when the feature group is created.
+
 !!! note Table Space
     The table space needs to be provisioned at system level before it can be used.
     You can do so by adding the following parameters to the values.yaml file used for your deployment with the Helm Charts:
