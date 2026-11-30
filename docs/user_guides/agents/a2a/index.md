@@ -306,6 +306,7 @@ A URL that is not allowed is refused at registration as an invalid-params error 
 - The URL must be HTTPS.
 - A host with a public address is allowed.
 - A host with a private address is allowed only when an administrator listed the host or its network.
+  Another agent's hostname is allowed at the private address the wildcard record of the agent domain points at, which is the gateway; a name in that domain with a record of its own elsewhere is refused.
 - Loopback, link-local, multicast and cloud metadata addresses are never allowed.
 - When an administrator set a list of allowed hosts, only those hosts are allowed.
 
@@ -435,7 +436,7 @@ A redeploy that leaves `public_card` out keeps the deployment's setting, and a r
 Two conditions make the card public:
 
 - The administrator allows public cards, see [cluster settings][a2a-helm-values].
-  When the cluster does not allow them, `public_card=True` is refused with HTTP `400` and error code `240087`, and the switch in the form is disabled with a hint.
+  When the cluster does not allow them, `public_card=True` is refused with HTTP `400` and error code `240100`, and the switch in the form is disabled with a hint.
 - The deployment has a [hostname][a2a-agent-hostnames]: the public card is served only there.
 
 An anonymous caller then gets exactly one thing, `GET https://<host>/.well-known/agent-card.json`, which answers with the public card, the same card an authenticated caller reads, with its signature.
@@ -590,6 +591,7 @@ Keep `{servingId}` in the template: without it, a deployment deleted and created
 The cluster needs two things the chart does not create:
 
 - **A wildcard DNS record**, `*.<domain>`, pointing at the external address of the gateway that serves inference.
+  Use a domain kept for the agents, with no other records in it.
   With [Envoy Gateway][envoy-gateway] on, that is the Envoy Gateway's own Service, which you expose with `kserve.envoyGateway.service.type` set to `LoadBalancer` or `NodePort`, see *Expose the Gateway directly* under [Cluster requirements][envoy-gateway-requirements].
   Through Istio's forward to Envoy Gateway, the hostnames are reachable over HTTP only, unless Istio's own certificate covers `*.<domain>`.
   With Envoy Gateway off, the record points at the Istio ingress gateway.
