@@ -173,7 +173,7 @@ olk:
   Because of a security fix, each project on the satellite needs Kafka topics of its own and a Kafka user that can use only those topics, each listed by name as in the example, as described in [OnlineFS drops records that arrive on another topic][upgrade-onlinefs-topics].
   Add a topic and a user for each project when it is connected, and an entry in the user's `acls` for each further topic the project gets.
 - OnlineFS reads from the satellite's own Kafka and writes to the satellite's own RonDB.
-- The example has no vector database, so the satellite's projects cannot use feature groups with embeddings.
+- The example has no vector database, so feature groups with embeddings in the satellite's projects get no online data, on the satellite or on central, and similarity search on them finds nothing.
   For them, set `global._hopsworks.opensearch.enabled` and `onlinefs.deployment.vectordb.enabled` to `true`, which runs an OpenSearch in the satellite and lets OnlineFS write the embeddings to it.
   Each project then needs a third data source, for the satellite's OpenSearch, set up with Hopsworks support like the other two.
 - `rdrs.externalMetadataCluster` points the satellite's REST server at central's RonDB, which holds the feature store metadata and the API keys.
