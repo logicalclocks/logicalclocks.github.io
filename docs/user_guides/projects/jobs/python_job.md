@@ -117,6 +117,8 @@ Now click the `Run` button to start the execution of the job.
 Then open the `Executions` tab to see the list of all executions.
 
 Once the execution is finished, click on `Logs` to see the logs for the execution.
+While the execution runs, `Monitor` on its row shows the execution's Kubernetes pod and its events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pod of a failed run can still be read.
 For an execution that was re-run, the logs open on the latest attempt, and a selector switches to an earlier one; `execution.download_logs(attempt=...)` downloads an earlier attempt's logs.
 
 <p align="center">
