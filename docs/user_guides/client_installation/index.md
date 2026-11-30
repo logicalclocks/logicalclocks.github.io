@@ -149,7 +149,8 @@ Pass `--no-launch` to record the system only.
 
 `hops factory run` registers each system with the project, by the HopsFS directory of its code, or by its GitHub repository when you build from an external client.
 A GitHub repository the build creates, an example's included, is named `hops-<slug>`. When you already have a repository of that name, it is `hops-<slug>-<project>`, and when that is taken too, `hops-<slug>-<project>-2`, `hops-<slug>-<project>-3` and so on.
-**Factory**, in the project menu below Catalog, opens on a box: describe the system you want, and Platform Intelligence finds the project's factories that could build it, up to five.
+**Factory** comes right after **Model Registry** in the project menu, or after **Feature Views** when the Data Science profile is off.
+It opens on a box: describe the system you want, and Platform Intelligence finds the project's factories that could build it, up to five.
 They show as buttons below the box, the most likely highlighted in the middle; a box above them says why the selected factory fits and what it would build, and picking another factory explains that one.
 The green **Build** button opens the selected factory's form, at its blueprint when the description is one, filled in with what the description says, for you to check and press **Create**.
 This needs Platform Intelligence configured on the cluster; without it the box is not shown, and you pick a factory from **From Template**.
