@@ -114,6 +114,22 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/hopsfs.md)
 
+- :material-folder-key-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **SFTP**
+
+    ---
+
+    Copy the files under a path of an SFTP server into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-sftp]
+
+- :simple-googledrive:{ .lg .middle style="color:#4285F4" } **Google Drive**
+
+    ---
+
+    Copy the files of a Google Drive folder into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-google-drive]
+
 </div>
 
 ## AWS
