@@ -119,6 +119,8 @@ Attaching this policy to the node group (Step 1.4) is therefore how Hopsworks is
 
 ### Step 1.4: Create the EKS cluster using eksctl
 
+For a cluster whose nodes have no internet access, with a private API endpoint and internal load balancers, read [Private EKS clusters][aws-private-cluster] before creating it: it changes this step and some of the later ones.
+
 When creating the cluster with eksctl, the following are required in the cluster configuration file (`eksctl.yaml`):
 
 - `amiFamily` should be either `AmazonLinux2023` or `Ubuntu2404`.
