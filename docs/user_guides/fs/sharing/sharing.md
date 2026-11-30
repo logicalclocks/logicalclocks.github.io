@@ -95,7 +95,7 @@ This allows you to share specific data without granting access to your entire fe
 
 ### Step 1: Navigate to the feature group
 
-In the `Feature Groups` section, select the feature group you want to share and click the `Sharing` tab.
+In the `Catalog` section, select the feature group you want to share and click the `Sharing` tab.
 
 <p align="center">
   <figure>
@@ -218,7 +218,7 @@ Once features have been shared with your project, you can access them through th
 ### Using the UI
 
 Navigate to the project that has access to shared features.
-In the `Feature Groups` section, use the dropdown in the upper right corner to select which feature store to view.
+In the `Catalog` section, use the dropdown in the upper right corner to select which feature store to view.
 
 <p align="center">
   <figure>

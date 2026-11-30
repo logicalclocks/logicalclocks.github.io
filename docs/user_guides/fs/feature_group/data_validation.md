@@ -20,7 +20,7 @@ Data validation is an optional step and is not required to write to a Feature Gr
 
 ### Step 1: Find and Edit Feature Group
 
-Click on the Feature Group section in the navigation menu.
+Click on `Catalog` in the navigation menu.
 Find your Feature Group in the list and click on its name to access the Feature Group page.
 Select `edit` in the top right corner or scroll to the Expectations section and click on `Edit Expectation Suite`.
 
