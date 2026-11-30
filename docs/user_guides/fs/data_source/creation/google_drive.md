@@ -61,7 +61,7 @@ Clients older than 5.3.0 do not know the Google Drive type and fail to list a fe
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `Google Drive` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `Google Drive` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)

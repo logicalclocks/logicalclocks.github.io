@@ -56,7 +56,7 @@ If your Oracle database requires mutual TLS (mTLS) authentication, which is comm
 ### Step 1: Set up a new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
+The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
 Pick your database's card under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`, to open the creation form.
 
 <figure markdown>

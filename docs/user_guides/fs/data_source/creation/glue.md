@@ -37,10 +37,10 @@ Before you begin this guide you'll need to retrieve the following information fr
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `AWS Glue` card to open the creation form.
+The `Set up data source` form opens: pick `AWS Glue` under `Select data source`.
 Glue data sources are on by default.
-An administrator can turn them off with the `enable_glue_storage_connectors` variable on the cluster's Configuration page, and the card then reads `Not enabled on this feature store`.
+An administrator can turn them off with the `enable_glue_storage_connectors` variable on the cluster's Configuration page.
+While they are off, `Select data source` does not list `AWS Glue`, and its card in the `Add a data source` catalog below the list of data sources is greyed out, with `Not enabled on this feature store` on hover.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)

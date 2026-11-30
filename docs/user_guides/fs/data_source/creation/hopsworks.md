@@ -29,8 +29,7 @@ When the variable is not set, it connects to the host of the data source on port
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks and click `New data source`.
-The `Add a data source` catalog opens below.
-Pick the `Hopsworks` card to open the creation form.
+The `Set up data source` form opens: pick `Hopsworks` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)

@@ -72,7 +72,7 @@ The following cluster variables, set by an administrator, apply to every sync:
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `SharePoint` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `SharePoint` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)

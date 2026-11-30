@@ -106,6 +106,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][data-source-outlook]
 
+- :material-microsoft-sharepoint:{ .lg .middle style="color:#038387" } **SharePoint**
+
+    ---
+
+    Copy a folder of a SharePoint document library into a project dataset with a sync job.
+
+    [:octicons-arrow-right-24: Configure](creation/sharepoint.md)
+
 - :material-folder-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **HopsFS**
 
     ---

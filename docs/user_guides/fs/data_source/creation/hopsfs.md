@@ -25,8 +25,7 @@ Before you begin this guide you'll need to identify a **directory on the filesys
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `HopsFS` card to open the creation form.
+The `Set up data source` form opens: pick `HopsFS` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
