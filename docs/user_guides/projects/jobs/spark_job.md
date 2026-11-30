@@ -157,8 +157,11 @@ For example, changing the configuration variables for the Kryo Serializer or set
 
 ### Step 8: (Kueue enabled) Select a Queue
 
-Currently we do not have Kueue support for Spark.
-You do not need to select a queue to run the job in.
+If the cluster is installed with Kueue enabled, you can select a queue in which the job should run.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page; without one, the job runs in the project's default queue.
+Under Kueue a Spark job runs with a fixed number of executors, see [Spark jobs and Kueue](../scheduling/kueue_details.md#spark-jobs).
+
+![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
 ### Step 9: Execute the job
 

@@ -107,7 +107,7 @@ There you can also set the following configuration settings for a `PYTHON` job.
 ### Step 7: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advanced options`, in the `Scheduler` section.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
