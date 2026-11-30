@@ -92,7 +92,7 @@ These roles are automatically created and managed by Hopsworks to maintain prope
 
 With the semantic layer enabled, the role of a Data owner or Data scientist also has access to that member's semantic connection of the project, named `Semantic__<project_name>__<username>_superset`, as described in [Dashboards in Superset][semantic-superset-access].
 
-## Database Connections
+## Database Connections { #superset-database-connections }
 
 Superset uses database connections to access data from the Hopsworks Feature Store.
 Database connections are created automatically based on project configuration and Feature Store setup.
@@ -114,7 +114,8 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Backend**: MySQL
 - **Purpose**: Access to the Online Feature Store for exploration
 - **Use cases**: Real-time dashboards, monitoring online features
-- **Created when**: An Online Feature Store is created in the project
+- **Created when**: The project has an Online Feature Store, for each Data owner and Data scientist, and for each Feature store restricted member who holds a grant on an online feature group
+- **Deleted when**: The member loses access to the project's online database: they are removed, their role changes to Observer or to Feature store restricted without a grant on an online feature group, or their last such grant is revoked
 
 #### Offline Feature Store Connection (Trino)
 
@@ -146,6 +147,11 @@ Database connections support various capabilities indicated in the connections l
 ### Managing Connections
 
 Database connections are automatically created and configured by Hopsworks.
+Hopsworks also deletes them: a member's online feature store connection when the member loses access to the online database, both of a removed member's Feature Store connections, and every member's connections when a project is deleted.
+Superset refuses to delete a connection that datasets use, so Hopsworks deletes a connection together with its datasets and the charts built on them.
+Dashboards keep their other charts.
+The project members page warns a Data owner before a change that deletes Superset content, see [What happens to a member's Superset content][member-superset-content].
+
 Manual connection management is typically not required, but administrators can:
 
 - View connection details and properties
