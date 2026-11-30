@@ -260,10 +260,10 @@ Kubernetes rejects a Pod whose request is above its limit, so if you raised a co
   The backup namespace-filter Job accepts partial resource overrides under `hopsworks.velero.backup.dynamicNamespaceFilter.resources`, with a `256Mi` memory request and a `1Gi` memory limit.
 - Review existing JVM heap customizations before accepting the new memory limits.
   A container limit needs room above the heap for native and direct memory, metaspace and thread stacks.
-  The memory limits of the HopsFS namenode and datanode and OpenSearch follow their heap settings, and a larger configured limit is kept.
+  The memory limits of the HopsFS namenode and datanode and OpenSearch follow their heap settings, including a `-Xmx` or `-XX:MaxDirectMemorySize` in their `jvmOpts`, and a larger configured limit is kept.
   The namenode and datanode get their heap and direct memory plus a third of the heap, at least `768Mi`, and OpenSearch gets twice its heap.
   The Hive metastore's limit is its heap plus 20%: raise `hive.metastore.deployment.jvm_resources.xmx` to raise it, since `hive.metastore.deployment.resources.limits.memory` is ignored while `jvm_resources` is set.
-  Trino defaults to an `8G` heap with a `10Gi` container limit, and the chart refuses to render a heap above 85% of its limit.
+  Trino defaults to an `8G` heap with a `10Gi` container limit, and the chart refuses to render a heap above 85% of its limit, whether `jvm.maxHeapSize` or a `-Xmx` in `additionalJVMConfig` sets it.
   Kafka brokers default to a `6Gi` limit; when `jvmOptions` sets no heap, Strimzi sets it to half the limit, up to 5GiB.
   Logstash keeps its image's `1g` heap with a `3Gi` limit.
   For Trino and Kafka, keep your existing heaps, and set a larger limit explicitly for a heap that does not fit, validated under representative load.
@@ -276,9 +276,12 @@ Kubernetes rejects a Pod whose request is above its limit, so if you raised a co
   Positive per-workload resource settings take priority.
   A missing memory limit is raised to at least twice an existing memory request to leave headroom for containers that were previously unlimited.
   For CPU and memory, an existing limit supplies a missing request, matching standard Kubernetes defaulting, and an explicit `0` request is kept.
+  Spark executors started from a terminal get a CPU limit equal to their CPU request, `spark.kubernetes.executor.request.cores` or else `spark.executor.cores`, unless `spark.kubernetes.executor.limit.cores` is set.
 - The HopsFS mount CPU limit defaults to `hopsworks.variables.kube_scheduling_hopsfsmount_cpu_limits: 4`, and the job-init CPU limit to `hopsworks.variables.kube_scheduling_jobinit_cpu_limits: 1`.
   A negative request now takes the limit, or the `kube_container_*` request when the limit is negative too.
   A negative limit takes the `kube_container_*` limit, raised above a request as described above, so set positive values for workloads that need other limits.
+  A saved HopsFS mount CPU request above the mount CPU limit is lowered to the limit, and the backend logs a warning; a job-init CPU request above its limit is lowered the same way.
+  To keep a larger mount reservation, raise `kube_scheduling_hopsfsmount_cpu_limits` to at least that request before upgrading.
 - Supply your usual values files with `helm upgrade` so Helm merges the new chart defaults.
   With `--reuse-values`, explicitly add missing CPU and memory fields to retained component resource maps; shared init-container helpers supply compatibility defaults, but custom container lists and dependency resource maps still need complete settings.
 
