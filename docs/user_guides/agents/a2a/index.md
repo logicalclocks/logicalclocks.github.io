@@ -765,6 +765,22 @@ Every call carries the calling turn's trace context and evaluation baggage.
 The remote agent's turn is a child span of the calling one, and an evaluation of the calling agent sees the whole tree.
 The turn's subject is passed to a remote agent that declares the Hopsworks extension.
 
+## What a trace of an A2A turn holds { #a2a-tracing }
+
+A turn that arrives over A2A is traced like a turn from the chat panel: the turn's span, with the model calls and the tools under it.
+When the request carries a trace context, as a call from another Hopsworks agent does, the turn continues that trace.
+
+The `a2a-sdk` package can also trace itself.
+It wraps its internal methods in spans of their own, dozens for one message, each named after the method it wraps.
+In an agent built on `AgentApp` that instrumentation is off: those spans bury the agent's own in a trace, and they are most of what a traced A2A agent would otherwise store.
+
+To turn it on, when you are debugging the protocol layer itself, set the environment variable `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=true` on the deployment.
+
+!!! note
+
+    The `a2a-sdk` reads the variable once, when it is first imported.
+    A program that imports `a2a` before it imports `hopsworks_agents.protocol` keeps the package's own default, which is on.
+
 ## What this release covers
 
 The manifest describes the agent's A2A face under `capabilities.custom.hopsworks.a2a`: the bindings, `task_store`, `private`, `push_notifications`, `extended_card`, `signed`, `serialize_context`, `retry_lost_tasks`, `grpc`, `hostname`, `public_card`, `delegations`, `delegation_timeout` and, without a hostname, `hostname_off`.
