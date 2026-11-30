@@ -64,7 +64,6 @@ The `INFERENCE / AGENTS / APPS` environments can be used in a deployment using a
 - `pandas-inference-pipeline` to load and serve XGBoost, Catboost and Sklearn models
 - `python-agent-pipeline` to build Python agents, bundling FastAPI, LangChain and LangGraph, Deep Agents, LlamaIndex, the OpenAI Agents SDK, the Claude Agent SDK and its predecessor the Claude Code SDK, the Tavily search client and OpenTelemetry
 - `python-app-pipeline` to build interactive applications with Streamlit
-- `vllm-inference-pipeline` to load and serve LLMs with vLLM inference engine
 - `minimal-inference-pipeline` to install your own custom framework, contains a minimal set of dependencies
 
 A TensorFlow Serving deployment runs its transformer in `tensorflow-inference-pipeline` unless the deployment names another environment.
