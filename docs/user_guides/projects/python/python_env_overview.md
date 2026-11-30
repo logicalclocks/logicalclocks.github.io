@@ -14,7 +14,7 @@ Each environment can also be customized further by installing additional depende
 
 ### Step 1: Go to environments page
 
-Under the `Project settings` section you can find the `Python environment` setting.
+Under the `Compute` section you can find `Environment`.
 
 ### Step 2: List available environments
 

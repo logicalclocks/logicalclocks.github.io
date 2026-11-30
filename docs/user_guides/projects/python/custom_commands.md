@@ -24,7 +24,7 @@ You can run generic bash commands on top of the project environment from the UI 
 
 ### Setting up the bash script and artifacts from the UI
 
-To use the UI, navigate to the Python environment in the Project settings.
+To use the UI, open `Environment` under `Compute`.
 In the Python environment page, navigate to custom commands.
 From the UI, you can write the bash commands in the textbox provided.
 These bash commands will be uploaded and executed when building your new environment.

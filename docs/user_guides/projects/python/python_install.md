@@ -30,7 +30,7 @@ In order to install a custom dependency one of the base environments must first 
 
 ### Step 1: Go to environments page
 
-Under the `Project settings` section select the `Python environment` setting.
+Under the `Compute` section select `Environment`.
 
 ### Step 2: Select a CUSTOM environment
 
@@ -73,19 +73,18 @@ Install a python package by uploading the corresponding package file and selecti
 
 #### Git source
 
-The URL you should provide is the same as you would enter on the command line using `pip install git+{repo_url}`, where `repo_url` is the part that you enter in `Git URL`.
+In `Git install command`, enter what you would pass to `pip install` on the command line.
 
-For example to install matplotlib 3.7.2, the following are correct inputs:
+For example, to install matplotlib 3.7.2, both of these inputs work:
 
 `matplotlib @ git+https://github.com/matplotlib/matplotlib@v3.7.2`
 
 `git+https://github.com/matplotlib/matplotlib@v3.7.2`
 
-In the case of a private git repository, also select whether it is a GitHub or GitLab repository and the preconfigured access token for the repository.
+The form accepts GitHub and Bitbucket URLs.
 
-!!! notice "Keep your secrets safe"
-    If you are installing from a git repository which is not GitHub or GitLab simply supply the access token in the URL.
-    Keep in mind that in this case the access token may be visible in logs for other users in the same project to see.
+For a private GitHub repository, turn on `Private URL` and pick the secret that holds your access token in `Secret as API Key`.
+Enter the repository as a plain `https://` URL in that case, such as `https://github.com/<organization>/<repository>.git`, because Hopsworks adds the token to it.
 
 <p align="center">
   <figure>
