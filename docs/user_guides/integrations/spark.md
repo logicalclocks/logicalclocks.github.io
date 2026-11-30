@@ -40,7 +40,7 @@ The three files (`keyStore.jks`, `trustStore.jks` and `material_passwd`) should 
 
 !!! warning "Spark version limitation"
 
-    Currently Spark version 3.3.x is suggested to be able to use the full suite of Hopsworks Feature Store capabilities.
+    The Hopsworks jars are built for Spark 4.1 and Scala 2.13, so the Spark cluster needs the same versions.
 
 Add the following configuration to the Spark application:
 
