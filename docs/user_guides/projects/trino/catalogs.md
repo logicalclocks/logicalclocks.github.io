@@ -42,6 +42,7 @@ When you browse a data source's databases and tables to create an external featu
 Both are disabled with the reason when the data source cannot be mapped to a Trino connector, and show an **Already added** state when a catalog for this source already exists.
 
 The catalog is created first, so you can review its properties before the feature groups and their ingestion are set up.
+A project catalog created from a data source also lets [semantic models][semantic-define-mounted] read the external feature groups over that data source's tables.
 The **Create Trino Catalog** dialog opens pre-filled with a suggested name, the connector type derived from the data source, and the connector properties derived from its settings.
 You can edit them and add any property the connector supports that the data source does not carry.
 
@@ -53,9 +54,9 @@ An Oracle data source that authenticates with a wallet is delivered the second w
 
 No credential is ever sent to the browser, and rotating one stays a single operation on the secret rather than an edit of every catalog that uses it.
 
-An Oracle data source with [provided credentials][data-source-provided-credentials] is the exception: its catalog stores no login, and each query logs in with the querying member's own credentials, sent as Trino extra credentials.
+An Oracle data source with [provided credentials][data-source-provided-credentials] is the exception: its catalog names the data source, and the query engine gets the owner's own username and password for it when the catalog is published.
 Such a catalog is always a [private catalog][private-catalogs] of the member who creates it, and each member creates their own.
-The SQL runner and the Python client send them for you; other Trino clients must send them themselves.
+Every Trino client reads it as its owner, Superset included.
 Creating such a catalog requires your own credentials for the data source, and its connection test runs as you.
 See [Trino catalogs on a data source with provided credentials][data-source-provided-credentials-trino].
 

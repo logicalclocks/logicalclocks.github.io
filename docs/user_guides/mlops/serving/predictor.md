@@ -405,6 +405,10 @@ Each model server has specific requirements and supports different types of mode
 All deployments use [KServe](https://kserve.github.io/website/latest/) as the serving platform, providing autoscaling, fine-grained resource allocation, inference logging, inference batching, and transformers.
 KServe runs a deployment in either Knative or Standard mode, see [Deployment mode](autoscaling.md#deployment-mode).
 
+!!! warning "Knative mode is deprecated"
+    Hopsworks 5.4 removes Knative mode.
+    [Convert existing Knative-mode deployments to Standard mode][knative-mode-deprecated].
+
 ## Predictor script
 
 For **Python model deployments** ==only==, you can provide a custom Python script, called a predictor script, to load your model and serve predictions. This script is included in the [artifact files](../serving/deployment.md#artifact-files) of the deployment. The script must follow a specific template, as shown in [Step 2](#step-21-optional-implement-a-predictor-script).
@@ -414,6 +418,22 @@ For **Python model deployments** ==only==, you can provide a custom Python scrip
 For **Python model deployments**, you can provide a server configuration file to separate deployment-specific settings from the logic in your predictor or transformer scripts. This approach allows you to update configuration parameters without modifying the code. Within the deployment, the configuration file is accessible at the path specified by the `CONFIG_FILE_PATH` environment variable (see [environment variables](#environment-variables)).
 
 For **vLLM deployments**, the server configuration file is ==required== and is used to configure the vLLM server. For example, you can use this configuration file to specify the chat template or LoRA modules to be loaded by the vLLM server. See all available parameters in the [official documentation](https://docs.vllm.ai/en/v0.28.0/serving/openai_compatible_server.html).
+
+For **vLLM deployments** used by coding agents, the file also enables tool calling, with `enable_auto_tool_choice` and the `tool_call_parser` of the model family:
+
+```yaml
+enable_auto_tool_choice: true
+tool_call_parser: qwen3_coder
+```
+
+When Hopsworks generates the file, from a Hugging Face import or the configuration generator, it adds both keys for the model families it knows and keeps any value the file already sets.
+For an existing file or another model family, set them yourself; [Coding agents][coding-agents-deployment] lists the parser of each family.
+
+For vLLM deployments created in Hopsworks 5.3 or later, Hopsworks sets `--tensor-parallel-size` to the current GPU count when the deployment requests more than one GPU, unless the configuration file sets `tensor-parallel-size`, `pipeline-parallel-size` or `data-parallel-size`.
+Deployments created before the upgrade keep their previous parallelism settings across restarts, edits and version rollbacks.
+vLLM-Omni deployments place their stages on GPUs through their own deploy configuration and get no tensor parallel size from Hopsworks.
+vLLM pods get a memory-backed `/dev/shm`, which the model server uses to pass data between processes, for example with tensor parallelism.
+It counts against the pod's memory limit, and the predictor's `shmSize` setting does not size it, so leave room for it in the memory resources.
 
 !!! warning "Configuration file format"
     The configuration file can be of any format, except in **vLLM deployments** for which a YAML file (`.yml`/`.yaml`) is ==required==.
@@ -434,6 +454,10 @@ They are first-class fields on the predictor configuration.
 
 Both the `VLLM` and `VLLM_OMNI` variants run the official upstream vLLM images published on [Docker Hub](https://hub.docker.com): [`vllm/vllm-openai`](https://hub.docker.com/r/vllm/vllm-openai) and [`vllm/vllm-omni`](https://hub.docker.com/r/vllm/vllm-omni) respectively.
 
+!!! note "vLLM-Omni can be disabled per cluster"
+    The `VLLM_OMNI` variant is offered only on clusters where the administrator has not disabled it, see [vLLM serving runtimes][vllm-disable-omni].
+    On a cluster where it is disabled, an existing vLLM-Omni deployment cannot be started or updated until you switch it to the `VLLM` variant; it can still be stopped and deleted.
+
 !!! tip "Python SDK"
     From the Python SDK, the variant is selected with the `vllm_variant` keyword
     argument. See [`Model.deploy()`][hsml.model.Model.deploy] in the API reference.
@@ -445,7 +469,7 @@ If not set, Hopsworks picks the **highest** image version advertised for the cho
 Set it explicitly to pin a deployment to a specific image, which is useful when you need a stable, reproducible runtime.
 
 The list of available versions per variant is advertised by the cluster administrator through the
-`kube_serving_vllm_versions` and `kube_serving_vllm_omni_versions` Hopsworks variables.
+`kube_serving_vllm_versions` and `kube_serving_vllm_omni_versions` Hopsworks variables, see [vLLM serving runtimes][vllm-image-tags].
 
 Hopsworks ships exactly one default image version for each of the **vLLM** and **vLLM-Omni** variants.
 Any additional versions exposed in the **Version** dropdown are managed by the cluster administrator.
