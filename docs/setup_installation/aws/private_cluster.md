@@ -123,8 +123,8 @@ aws ecr create-pull-through-cache-rule --ecr-repository-prefix ecr-public --upst
     ```
 
 - Managed node groups, as in the getting started guide, are the simplest layout.
-  If you add Karpenter, use it for the compute pool only, and keep CoreDNS, the AWS Load Balancer Controller and Karpenter itself on managed node groups, because they must run before Karpenter can create a node.
-  On a private cluster, Karpenter also needs `settings.isolatedVPC: true`, because the AWS pricing API it calls has no VPC endpoint, and its nodes need the same hop limit and the node policy of the getting started guide.
+  If you add Karpenter, as described in [AWS - Autoscaling with Karpenter][aws-karpenter], use it for the compute pool only, and keep CoreDNS, the AWS Load Balancer Controller and Karpenter itself on managed node groups, because they must run before Karpenter can create a node.
+  On a private cluster, Karpenter also needs `settings.isolatedVPC: true`, because the AWS pricing API it calls is not among the endpoints above, and its nodes need the same hop limit and the node policy of the getting started guide.
 - Keep the RonDB data nodes on managed node groups with nodes in every availability zone that holds one of their volumes, because an EBS volume cannot move to another zone.
 
 ## Load balancers, DNS and certificates { #aws-private-cluster-load-balancers }
