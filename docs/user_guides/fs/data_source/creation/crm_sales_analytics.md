@@ -34,8 +34,8 @@ Before you begin, make sure you have:
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
-Each platform has its own card under `API & SaaS`, such as `HubSpot` or `Shopify`: pick yours to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Each platform has its own entry under `API & SaaS`, such as `HubSpot` or `Shopify`: pick yours there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -145,7 +145,9 @@ Required fields:
 Required fields:
 
 - **Shop URL**
-- **Private App Password**
+- Either a **Private App Password**, or the **Client ID** and **Client Secret** of an app.
+  With a client ID and secret, each run requests a new access token.
+  With a client ID and secret, the shop URL must be `https://<shop>.myshopify.com`.
 
 <figure markdown>
   ![Shopify Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_shopify.png)
