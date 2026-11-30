@@ -116,7 +116,7 @@ The MySQL, PostgreSQL and SQL Server drivers are included in Hopsworks by defaul
 The Python engine reads Oracle via the Hopsworks Arrow Flight service, which handles the database connection server-side.
 No JDBC driver or wallet files are needed on the client, and the Spark JDBC limitations above do not apply.
 
-## SQL Server-Specific Notes
+## SQL Server-Specific Notes { #sql-server-specific-notes }
 
 ### Host and port
 

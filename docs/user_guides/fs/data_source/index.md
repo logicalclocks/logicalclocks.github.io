@@ -74,6 +74,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/jdbc.md)
 
+- :material-database:{ .lg .middle style="color:#CC2927" } **SQL Server**
+
+    ---
+
+    Query SQL Server databases and tables using SQL.
+
+    [:octicons-arrow-right-24: Configure][sql-server-specific-notes]
+
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
     ---
