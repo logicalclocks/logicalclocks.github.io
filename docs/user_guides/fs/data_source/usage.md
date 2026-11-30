@@ -26,6 +26,7 @@ We retrieve a data source simply by its unique name.
     feature_store = project.get_feature_store()
     # Retrieve data source
     ds = feature_store.get_data_source("data_source_name")
+    connector = ds.storage_connector
     ```
 
 === "Scala"
