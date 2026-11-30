@@ -809,6 +809,21 @@ A cluster that pulls from a mirror needs `vllm/vllm-openai:v0.34.0` mirrored bef
 
 New vLLM-Omni deployments default to `vllm/vllm-omni:v0.34.0`, which is the only vLLM-Omni image version the chart advertises.
 Existing vLLM-Omni deployments keep the image version they were created with through the upgrade and later restarts.
+Deployments created before the 5.0 upgrade store no image version and run the chart's default, so this upgrade moves them to v0.34.0.
+Before upgrading, list them while on 5.2, and edit each one to select `v0.32.0` as its image version, or check its vLLM configuration file against v0.34.0 as described below.
+The command runs SQL as the RonDB `root` user on the chart's `mysqlds-0` pod; with an external RonDB, run the query on one of its SQL nodes instead:
+
+```sh
+NAMESPACE=hopsworks
+ROOT_PW=$(kubectl get secret mysql-users-secrets -n "$NAMESPACE" -o jsonpath='{.data.root}' | base64 -d)
+kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- env MYSQL_PWD="$ROOT_PW" mysql -uroot -e \
+  "SELECT p.projectname, s.name FROM hopsworks.serving_depl_component c
+   JOIN hopsworks.serving_deployment d ON d.id = c.serving_depl_id
+   JOIN hopsworks.serving s ON s.id = d.serving_id
+   JOIN hopsworks.project p ON p.id = s.project_id
+   WHERE c.model_server = 2 AND c.vllm_variant = 'VLLM_OMNI' AND c.vllm_image_tag IS NULL"
+```
+
 To update an existing Omni deployment, edit it and select `v0.34.0` as its image version.
 Before updating, check custom deployment files against the [vLLM-Omni v0.34.0 release notes](https://github.com/vllm-project/vllm-omni/releases/tag/v0.34.0).
 Remove `model_runner: v1` from the vLLM configuration file.
