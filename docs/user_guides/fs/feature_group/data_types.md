@@ -86,6 +86,9 @@ Only a subset of the data types can be used as primary key, as indicated in the 
 | BINARY                        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | MAP&lt;String,TYPE&gt;        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 
+A TIMESTAMP feature can also be stored online as `TIMESTAMP(n)` or `DATETIME(n)`, with a fractional-second precision `n` from 0 to 6.
+Set it as the feature's `online_type` in an [explicit schema definition](#explicit-schema-definition).
+
 More on how Hopsworks handles [string types](#string-online-data-types),  [complex data types](#complex-online-data-types) and the online restrictions for [primary keys](#online-restrictions-for-primary-key-data-types) and [row size](#online-restrictions-for-row-size) in the following sections.
 
 #### String online data types
