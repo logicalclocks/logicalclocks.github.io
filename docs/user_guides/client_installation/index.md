@@ -723,6 +723,20 @@ The generations the stores keep sit in the system's directory with the rest of t
 The YAML export of **Import / Export** is no backup either: it holds no tagging rules, tag assignments, user groups, PQL analyses, acronyms or query history, and an import gives every object a new id.
 The two stores are sets of files on HopsFS and their history is rows in RonDB, so what protects an ontology is the cluster's backup of HopsFS and RonDB, as described in [Disaster Recovery][disaster-recovery]; whether a cluster is backed up, and how often, is up to its administrator.
 
+#### Restore an earlier generation
+
+A Data owner lists the generations the graph store still keeps and publishes one of them again as the newest, after a bad import or reset for example:
+
+```bash
+hops ontology history <name>                    # newest first: checkpoint id, generation, state, when it was accepted, what it was restored from
+hops ontology restore <name> <checkpoint id>    # publish that generation again as the newest; the app serves it when the command returns
+```
+
+A restore adds a generation and deletes nothing, so the generation it replaces can be restored in turn.
+It is refused while one of the system's jobs runs: run it again once the job has ended.
+The vectors are rebuilt for the restored generation in the background, and until then a search can miss objects the restore brought back.
+A copy of a checkpoint directory put back into the system's `relate/graph/` under its own name is restored by its id in the same way, as long as the history still lists that checkpoint.
+
 #### Upgrade an ontology system
 
 A system built before this version keeps its ontology in the app's tables, with a `relate.db` beside its `ontology.yaml` and a `<name>-graph` job.
