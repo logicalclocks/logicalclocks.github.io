@@ -91,6 +91,18 @@ Unlike the storage quotas, the defaults apply to every project that has no limit
 An administrator can give a project its own limits in this UI, or put it back on the defaults.
 Raising a project's index size limit makes its read-only indices writable again within a few minutes.
 
+## Departments
+
+Departments group projects, for example by team.
+Every cluster has a `default` department, which holds the projects not assigned to another one.
+
+To manage them, choose _Departments_ under _Projects & Data_ in the cluster settings sidebar.
+Click **New department** to create one with a name and an optional description.
+Use the icons in a department's row to edit or delete it.
+Deleting a department moves its projects to the default department, which cannot be deleted.
+
+To move a project to another department, use the _Department_ panel on the project's _Manage_ tab.
+
 ## Force deleting a project
 
 Administrators have the option to force delete a project.
