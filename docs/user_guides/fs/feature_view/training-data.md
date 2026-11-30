@@ -8,13 +8,14 @@ To see a full example of how to create training data, you can read [this noteboo
 <!-- markdownlint-disable-next-line MD042 -->
 [](){ #arrowflight-server-with-duckdb }
 Python clients read and create in-memory training data through the ArrowFlight Server with DuckDB, which Hopsworks enables by default.
-For small and moderately sized datasets (what fits in a pandas DataFrame) it avoids the start-up cost of a Spark job; larger datasets can still be created with Spark by setting `read_options={"use_hive": True}`.
+For small and moderately sized datasets (what fits in a pandas DataFrame) it avoids the start-up cost of a Spark job.
+Larger datasets can be materialised to files.
 
 ## Creation
 
 It can be created as in-memory DataFrames or materialised as `tfrecords`, `parquet`, `csv`, or `tsv` files to HopsFS or in all other locations, for example, S3, GCS.
-If you materialise a training dataset, a `PySparkJob` will be launched.
-By default, `create_training_data` waits for the job to finish.
+A `parquet` training dataset, the default format, is written by the ArrowFlight Server with DuckDB when it goes to the default location and has no splits or transformation functions; set `write_options={"use_spark": True}` to write it with Spark instead.
+Any other training dataset is written by a `PySparkJob`, and `create_training_data` waits for that job to finish by default.
 However, you can run the job asynchronously by passing `write_options={"wait_for_job": False}`.
 You can monitor the job status in the [jobs overview UI](../../projects/jobs/pyspark_job.md#step-1-jobs-overview).
 
@@ -141,15 +142,6 @@ version, job = feature_view.create_train_validation_test_split(
     test_size=0.2,
     description="transactions fraud batch training dataset",
     data_format="csv",
-)
-```
-
-To create a particular in-memory training dataset with Spark instead of the ArrowFlight Server with DuckDB, set `read_options={"use_hive": True}`.
-
-```python
-# create a training dataset as DataFrame with Hive
-X_train, X_test, y_train, y_test = feature_view.train_test_split(
-    test_size=0.2, read_options={"use_hive": True}
 )
 ```
 

@@ -45,14 +45,7 @@ To retrieve the primary key(s) and/or event time when retrieving batch data for 
     Make sure to define the join prefix if primary key and event time columns have the same names across feature groups.
 
 Python clients read batch data through the ArrowFlight Server with DuckDB, which Hopsworks enables by default and which is much faster than Spark for small and moderately sized data.
-To read this particular batch data with Spark instead, set the read options to `{"use_hive": True}`.
-
-```python
-# get batch data with Hive
-df = feature_view.get_batch_data(
-    start_time="20220620", end_time="20220627", read_options={"use_hive": True}
-)
-```
+PySpark jobs and notebooks read batch data with Spark.
 
 ## Extra filters {#batch-data-extra-filters}
 
