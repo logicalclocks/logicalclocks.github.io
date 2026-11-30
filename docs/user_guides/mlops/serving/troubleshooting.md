@@ -61,6 +61,10 @@ When a component of the deployment fails to start, the page shows the error of t
   </figure>
 </p>
 
+To see what Kubernetes reports about the deployment, click `Kubernetes status` at the top of the deployment overview page.
+It shows the pods of the predictor and, if there is one, the transformer, with their conditions and events, and the status of the deployment's Kueue workload.
+It is available while the deployment is starting, running, idle, updating or stopping, while its logs are being aggregated, and when it has failed.
+
 ### Step 3: Explore transient logs
 
 Each deployment is composed of several components depending on its configuration and the model being served.
