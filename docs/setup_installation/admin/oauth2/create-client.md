@@ -26,7 +26,7 @@ Additional configuration can be set here:
 - _Verify email_: if checked only users with verified email address (in the identity provider) can log in to Hopsworks.
 - _Code challenge_: if your identity provider requires code challenge for authorization request check the _code challenge_ check box.
   This will allow you to choose code challenge method that can be either _plain_ or _S256_.
-- _Logo URL_: optionally a logo URL to an image can be added.
+- _Logo_: an optional URL of a logo image.
   The logo will be shown on the login page with the name as shown in the figure below.
 - Claim names for given name, family name, email and group can also be set here.
   If left empty the default openid claim names will be used.
