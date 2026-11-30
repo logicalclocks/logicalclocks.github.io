@@ -63,7 +63,9 @@ The cluster can be in any state prior to the configuration.
 
 !!! warning "Runtime limitation"
 
-    Currently Runtime 12.2 LTS is suggested to be able to use the full suite of Hopsworks Feature Store capabilities.
+    The Hopsworks jars are built for Spark 4.1 and Scala 2.13, so the cluster needs a Databricks Runtime with the same versions.
+    Hopsworks installs the jars as libraries from DBFS root, which Databricks Runtime 15.1 and later [disable by default](https://docs.databricks.com/aws/en/libraries).
+    To allow them, set the Spark configuration `spark.databricks.driver.dbfsLibraryInstallationAllowed true` on the cluster.
 
 ## Configure a cluster
 
