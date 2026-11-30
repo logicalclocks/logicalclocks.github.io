@@ -5,7 +5,8 @@
 In this guide, you will learn how to create a new project.
 
 !!! notice "Project name validation rules"
-    A valid project name can only contain characters a-z, A-Z, 0-9 and special characters ‘_’ and ‘.’ but not ‘__’ (double underscore).
+    A project name starts with a letter, ends with a letter or a digit, and has at most 25 characters.
+    In between it can have letters, digits and single underscores, but not `__` (double underscore) or `_featurestore`.
     There is also a number of [reserved project names](#reserved-project-names) that can not be used.
 
 ## Web UI
@@ -28,6 +29,7 @@ Click `Create a project to get started` to continue.
 In the creation form, enter the project name and an optional description.
 Members are added once the project exists, with **Manage members** on its overview page.
 On a cluster with more than one department, also pick the project's **Department**; the default department is preselected.
+On a cluster where an administrator creates the projects' Kubernetes namespaces in advance, also enter the project's **Namespace**, at most 25 characters, the same limit as the project name.
 
 <p align="center">
   <figure>
