@@ -18,30 +18,31 @@ Click `Create a project to get started` to continue.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/project/no_project_list.png" alt="API Keys">
+    <img src="../../../../assets/images/guides/project/no_project_list.png" alt="Landing page without projects">
     <figcaption>Landing page</figcaption>
   </figure>
 </p>
 
 ### Step 2: Project creation form
 
-In the creation form in which you enter the project name, an optional description and set of members to invite to the project.
+In the creation form, enter the project name and an optional description.
+Members are added once the project exists, with **Manage members** on its overview page.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/project/create_project_form.png" alt="API Keys">
+    <img src="../../../../assets/images/guides/project/create_project_form.png" alt="Project creation form">
     <figcaption>Project creation form</figcaption>
   </figure>
 </p>
 
 ### Step 3: Project creation
 
-Then wait for the project creation process to finish.
+Click `Create New Project` and wait for the project to be created.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/project/project_creation.gif" alt="API Keys">
-    <figcaption>List of created API Keys</figcaption>
+    <img src="../../../../assets/images/guides/project/project_creation.gif" alt="Project being created">
+    <figcaption>Project creation</figcaption>
   </figure>
 </p>
 
@@ -51,8 +52,8 @@ Once the project is created the overview page for it will appear.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/project/project_overview.png" alt="API Keys">
-    <figcaption>List of created API Keys</figcaption>
+    <img src="../../../../assets/images/guides/project/project_overview.png" alt="Overview page of a project">
+    <figcaption>Project overview</figcaption>
   </figure>
 </p>
 
