@@ -150,6 +150,9 @@ Navigate back to Hopsworks and a Spark session will have appeared, click on the 
   </figure>
 </p>
 
+On the Spark session's row, `Monitor` opens its Kubernetes executor pods with their readiness, last condition and events.
+The list refreshes while the dialog is open, because dynamic allocation adds and removes executors.
+
 ## Step 7: Saved application logs
 
 While the Spark session runs, the `Live Logs` button on its row streams the driver and executor output. When the session ends, each executor copies its logs to the `Logs/Jupyter/<username>/spark/<application id>` directory of the project, and the Jupyter page lists the application under `Spark and Ray applications` in the `Saved Logs` card. Click `View` to read the executor files, one per executor and stream, or delete the directory when it is no longer needed.
