@@ -172,6 +172,8 @@ Then open the `Executions` tab to see the list of all executions.
 
 Each execution row of a Spark job carries `Spark UI`, `Metrics`, `Monitor`, `Logs` and `Live Logs`.
 While the execution is running, click `Spark UI` to open the Spark UI in a separate tab, or `Live Logs` to follow the logs as they are produced.
+While the execution runs, `Monitor` shows the execution's Kubernetes pods and their events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pods of a failed run can still be read.
 
 Once the execution is finished, you can click on `Logs` to see the full logs for execution.
 
