@@ -28,7 +28,7 @@ See [Start the Terminal][start-the-terminal] for these settings.
 </figure>
 
 The session starts a pod in your project namespace, so it is subject to the same resource quotas and scheduling as jobs and notebooks.
-A session expires after a fixed lifetime, four hours by default (`terminal_session_hours`).
+A session expires after a fixed lifetime, eight hours by default (`terminal_session_hours`).
 
 ## Use the terminal
 
