@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796056685` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -616,13 +616,15 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           dnsPorts:
           - 53
           enabled: false
+        grpc:
+          enabled: true
     ```
 
 <div class="hops-values" markdown>
 
 `hopsworks.agents` <a class="headerlink" href="#helm.hopsworks.agents" title="Permanent link">#</a> { #helm.hopsworks.agents }
 :   Type `object`.
-    settings of agent deployments that are applied in the cluster and not by the Hopsworks backend
+    settings of agent deployments. The hostnames are under global._hopsworks.agents, since the kserve chart reads them too.
 
     ??? note "Default"
 
@@ -640,6 +642,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           dnsPorts:
           - 53
           enabled: false
+        grpc:
+          enabled: true
         ```
 
 `hopsworks.agents.egressPolicy` <a class="headerlink" href="#helm.hopsworks.agents.egressPolicy" title="Permanent link">#</a> { #helm.hopsworks.agents.egressPolicy }
@@ -696,6 +700,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.agents.egressPolicy.enabled` <a class="headerlink" href="#helm.hopsworks.agents.egressPolicy.enabled" title="Permanent link">#</a> { #helm.hopsworks.agents.egressPolicy.enabled }
 :   Type `bool`, default `false`.
     Create the policy. Off by default so that an upgrade does not cut a connection a running agent relies on. Turn it on for a new cluster.
+
+`hopsworks.agents.grpc` <a class="headerlink" href="#helm.hopsworks.agents.grpc" title="Permanent link">#</a> { #helm.hopsworks.agents.grpc }
+:   Type `object`, default `{"enabled":true}`.
+    the A2A gRPC binding of agent deployments
+
+`hopsworks.agents.grpc.enabled` <a class="headerlink" href="#helm.hopsworks.agents.grpc.enabled" title="Permanent link">#</a> { #helm.hopsworks.agents.grpc.enabled }
+:   Type `bool`, default `true`.
+    Serve the A2A gRPC binding of Standard-mode agent deployments on their hostnames (global._hopsworks.agents.hostnames), through a GRPCRoute on the Hopsworks Gateway. Seeds the Hopsworks variable agent_grpc_enabled.
 
 </div>
 

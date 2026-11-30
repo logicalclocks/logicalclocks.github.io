@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796056685` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -462,6 +462,101 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.
 `global.unmanagedLoadBalancers` <a class="headerlink" href="#helm.global.unmanagedLoadBalancers" title="Permanent link">#</a> { #helm.global.unmanagedLoadBalancers }
 :   Type `object`, default `{}`.
     Load balancer configuration when using unmanaged LB, in AWS is the TargetGroup ARNs for each service      
+
+</div>
+
+## agents { #helm-values-global-agents }
+
+??? example "Defaults as YAML"
+
+    ```yaml
+    global:
+      _hopsworks:
+        agents:
+          hostnames:
+            domain: ''
+            port: 0
+            previousDomains: []
+            template: '{deployment}-{servingId}'
+            tls:
+              issuerRef: {}
+              secretName: ''
+          publicCards:
+            allowed: false
+    ```
+
+<div class="hops-values" markdown>
+
+`global._hopsworks.agents` <a class="headerlink" href="#helm.global._hopsworks.agents" title="Permanent link">#</a> { #helm.global._hopsworks.agents }
+:   Type `object`.
+    settings of agent deployments that both the kserve chart (the Gateway) and the hopsworks chart (the backend's variables) read.
+
+    ??? note "Default"
+
+        ```yaml
+        hostnames:
+          domain: ''
+          port: 0
+          previousDomains: []
+          template: '{deployment}-{servingId}'
+          tls:
+            issuerRef: {}
+            secretName: ''
+        publicCards:
+          allowed: false
+        ```
+
+`global._hopsworks.agents.hostnames` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames }
+:   Type `object`.
+    a hostname per agent deployment, `<label>.<domain>`, served by the Hopsworks Gateway of Envoy Gateway where KServe routes through it (`envoyGateway.enabled` with `kserveStandardMode`, its default), else (in 5.3 only, until Istio goes; also while `kserveStandardMode` is false in a staged rollout) by the Istio ingress gateway. The hostname carries the agent's A2A endpoint, its Agent Card and its gRPC binding. The wildcard DNS record `*.<domain>` must point at the external address of the gateway that serves them: with KServe on the Hopsworks Gateway, its own Service (`kserve.envoyGateway.service.type` NodePort or LoadBalancer), since behind the Istio forward the agent hosts are reachable over HTTP only unless Istio's own certificate covers them; without it, the Istio ingress gateway. See the agent deployment pages on docs.hopsworks.ai.
+
+    ??? note "Default"
+
+        ```yaml
+        domain: ''
+        port: 0
+        previousDomains: []
+        template: '{deployment}-{servingId}'
+        tls:
+          issuerRef: {}
+          secretName: ''
+        ```
+
+`global._hopsworks.agents.hostnames.domain` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.domain" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.domain }
+:   Type `string`, default `""`.
+    the parent domain of the agent hostnames, e.g. `agents.example.com`, without a scheme or a wildcard. Use a domain kept for the agents, whose only record is the wildcard: an agent or the backend posts a caller's push notification to a host under it at the private address the wildcard record points at, and refuses a name in that zone with a record of its own elsewhere. Empty turns agent hostnames off. Seeds the Hopsworks variable agent_hostname_domain and the authenticator's AGENT_HOSTNAME_DOMAIN, and adds the listener (Envoy Gateway) or server (Istio) `agents-https` (with `tls.secretName`) or `agents-http` for `*.<domain>` to the gateway that serves inference.
+
+`global._hopsworks.agents.hostnames.port` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.port" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.port }
+:   Type `int`, default `0`.
+    the port clients reach the agent hostnames at from outside, when it is not the scheme's (443, or 80 without `tls.secretName`; 0 keeps that one): set it to the gateway's NodePort (`kserve.envoyGateway.service.nodePorts`, or the Istio ingress's) when the wildcard DNS record points straight at the nodes, with no load balancer remapping the port. Agent Cards, the directory and the gRPC address then name it. Seeds the Hopsworks variable agent_hostname_port.
+
+`global._hopsworks.agents.hostnames.previousDomains` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.previousDomains" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.previousDomains }
+:   Type `list`, default `[]`.
+    agent domains served besides `domain` after it changed, e.g. `[agents.old.example.com]`. A deployment keeps the hostname it reserved under the domain of its last start until it is updated, which reserves its label under the new domain; until then the gateway that serves agent hosts, its certificate (`tls.issuerRef`) and the authenticator keep the previous domains. Remove one once every agent deployment was updated.
+
+`global._hopsworks.agents.hostnames.template` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.template" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.template }
+:   Type `string`, default `"{deployment}-{servingId}"`.
+    how the backend names an agent deployment's hostname label, with the placeholders `{deployment}`, `{servingId}`, `{namespace}` and `{project}`. The label is lower-cased, cleaned to a DNS label and clipped to 63 characters. Seeds the Hopsworks variable agent_hostname_template.
+
+`global._hopsworks.agents.hostnames.tls` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.tls" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.tls }
+:   Type `object`, default `{"issuerRef":{},"secretName":""}`.
+    the certificate of the agent hostnames
+
+`global._hopsworks.agents.hostnames.tls.issuerRef` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.tls.issuerRef" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.tls.issuerRef }
+:   Type `object`, default `{}`.
+    a cert-manager issuer, `{name: <issuer>, kind: Issuer|ClusterIssuer}` (and `group` for an external issuer). Set, the chart renders a cert-manager Certificate for `*.<domain>` into `secretName`, which then must be set. A wildcard certificate needs an ACME DNS-01 solver or a CA issuer. Empty, the Secret is provided by the operator.
+
+`global._hopsworks.agents.hostnames.tls.secretName` <a class="headerlink" href="#helm.global._hopsworks.agents.hostnames.tls.secretName" title="Permanent link">#</a> { #helm.global._hopsworks.agents.hostnames.tls.secretName }
+:   Type `string`, default `""`.
+    a Secret in the release namespace that holds a certificate for `*.<domain>`. Set, the Gateway terminates TLS on port 443 for the agent hostnames and the backend hands agents https URLs (the Hopsworks variable agent_hostname_scheme). Empty, the agent hostnames are served over HTTP on port 80. Also seeds the Hopsworks variable agent_hostname_tls_secret: the backend reads the Secret's `ca.crt` (cert-manager writes it for a CA or self-signed issuer) and gives it to agent deployments as `HOPSWORKS_AGENT_GATEWAY_CA`, so an agent and the backend trust a private issuer when they post a push notification to another agent's host.
+
+`global._hopsworks.agents.publicCards` <a class="headerlink" href="#helm.global._hopsworks.agents.publicCards" title="Permanent link">#</a> { #helm.global._hopsworks.agents.publicCards }
+:   Type `object`, default `{"allowed":false}`.
+    the public Agent Card of agent deployments on their hostnames
+
+`global._hopsworks.agents.publicCards.allowed` <a class="headerlink" href="#helm.global._hopsworks.agents.publicCards.allowed" title="Permanent link">#</a> { #helm.global._hopsworks.agents.publicCards.allowed }
+:   Type `bool`, default `false`.
+    Let a deployment opt into an anonymous public Agent Card: `GET /.well-known/agent-card.json` on its hostname answered without an API key. Off, the backend refuses the opt-in and the authenticator asks every card for a caller, also the card of a running deployment that opted in before. Seeds the Hopsworks variable agent_public_cards_allowed and the authenticator's AGENT_PUBLIC_CARDS_ALLOWED; change it here, not on the admin variables page, since the chart writes both on every upgrade.
 
 </div>
 
