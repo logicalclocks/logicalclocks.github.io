@@ -38,6 +38,41 @@ consul:
 - The satellites run no Strimzi operator of their own, so central's operator watches every namespace.
 - Consul registers the Services of central's namespace only, `hopsworks` above, so a satellite's Services do not take the names of central's.
 
+On a Kubernetes cluster that enforces network policies, central needs a fourth setting before each satellite is installed, which admits the satellite's REST server to central's RonDB:
+
+```yaml
+rondb:
+  rondb:
+    networkPolicy:
+      mgmds:
+        ingressSelectors:
+          - podSelector:
+              matchLabels:
+                access: mgmd-and-ndbmtd
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: onlinefs-sat1
+            podSelector:
+              matchLabels:
+                rondbService: rdrs
+      ndbmtds:
+        ingressSelectors:
+          - podSelector:
+              matchLabels:
+                access: mgmd-and-ndbmtd
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: onlinefs-sat1
+            podSelector:
+              matchLabels:
+                rondbService: rdrs
+```
+
+- Central's RonDB admits only pods of central's namespace, and the satellite's REST server reads the feature store metadata from it.
+- Each satellite adds an entry with its namespace to both lists.
+- The lists replace those of the chart, so they repeat the chart's entry, which admits central's own services.
+- EKS enforces network policies only when they are turned on in the Amazon VPC CNI add-on, which the AWS getting started guide does not do.
+
 ## Satellite { #satellite-clusters-values }
 
 A satellite is installed from the same chart and version as central, in its own namespace.
@@ -138,6 +173,9 @@ olk:
   Because of a security fix, each project on the satellite needs Kafka topics of its own and a Kafka user that can use only those topics, each listed by name as in the example, as described in [OnlineFS drops records that arrive on another topic][upgrade-onlinefs-topics].
   Add a topic and a user for each project when it is connected, and an entry in the user's `acls` for each further topic the project gets.
 - OnlineFS reads from the satellite's own Kafka and writes to the satellite's own RonDB.
+- The example has no vector database, so the satellite's projects cannot use feature groups with embeddings.
+  For them, set `global._hopsworks.opensearch.enabled` and `onlinefs.deployment.vectordb.enabled` to `true`, which runs an OpenSearch in the satellite and lets OnlineFS write the embeddings to it.
+  Each project then needs a third data source, for the satellite's OpenSearch, set up with Hopsworks support like the other two.
 - `rdrs.externalMetadataCluster` points the satellite's REST server at central's RonDB, which holds the feature store metadata and the API keys.
 - `createPriorityClass: false`, because central already created the cluster-wide PriorityClass.
 - The backup path prefix keeps the satellite's RonDB backups apart from central's, which use `rondb_backup` in the same bucket by default.
@@ -179,7 +217,7 @@ Put the choice in a third values file, `values.sat1-access.yaml` below, rather t
 
     The Kafka and RonDB load balancers have switches of their own, which the global one does not override, so the file turns them off as well.
 
-- For a load balancer that you create, follow [Shared load balancers on AWS][shared-load-balancers] with an NLB for this satellite: the file holds that guide's values with the `mysqld`, `rdrs` and `kafka` target groups of this NLB and its DNS name.
+- For a load balancer that you create, follow [Shared load balancers on AWS][shared-load-balancers] with an NLB for this satellite: the file holds that guide's values with the `mysqld`, `rdrs` and `kafka` target groups of this NLB and its DNS name, and the `opensearch` target group as well when the satellite runs OpenSearch.
 
 ## Install { #satellite-clusters-install }
 
