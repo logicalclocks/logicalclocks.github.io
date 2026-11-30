@@ -208,6 +208,10 @@ The same trash icons are on a feature group's `Sharing` tab.
 
 From the API, use `fs.unshare`, `fg.unshare` and `fg.revoke_restricted_access` as shown above.
 
+A data owner of the receiving project can also remove a shared feature group from it, with the `Remove from project` trash icon on its card in `Catalog`.
+This removes only the share: the feature group stays in the project that owns it.
+A feature group that comes with an entire shared feature store cannot be removed on its own, so the dialog offers to remove the feature store share instead.
+
 ## Using shared features
 
 Once features have been shared with your project, you can access them through the UI or the API.
