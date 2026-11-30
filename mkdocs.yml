@@ -349,6 +349,7 @@ nav:
           - HopsFS DataNode Drain: setup_installation/admin/hopsfs_datanode_drain.md
           - HopsFS CSI Driver: setup_installation/admin/hopsfs_csi.md
           - Dedicated Node Pools: setup_installation/admin/node_pools.md
+          - Compute Allocation: setup_installation/admin/compute_allocation.md
           - Private Registries and Air Gap: setup_installation/admin/private_registry.md
           - Shared Load Balancers on AWS: setup_installation/admin/shared_load_balancers.md
           - Satellite Clusters: setup_installation/admin/satellite_clusters.md
