@@ -269,6 +269,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `git_sync_poll_interval_seconds` | Integer | `60` | Settings.java |
 | `git_watcher_cpu` | Double | `0.2` | Settings.java |
 | `git_watcher_memory_mb` | Integer | `128` | Settings.java |
+| `grafana_assertion_key_file` | String | `/srv/hops/secrets/grafana-assertion/key` | Settings.java |
 | `grafana_version` | String | *(empty string)* | Settings.java |
 | `hadoop_configmap_name` | String | `hopsfs-config` | Settings.java |
 | `hadoop_dir` | String | `/srv/hops/hadoop` | Settings.java |
@@ -547,6 +548,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `ray_job_worker_gpus` | Integer | `0` | Settings.java |
 | `ray_job_worker_memory` | Integer | `4096` | Settings.java |
 | `ray_materialization_dir` | String | `/srv/hops/ray/job` | Settings.java |
+| `ray_token_auth` | String | `enabled` | Settings.java |
 | `ray_version` | String | `2.59.0` | Settings.java |
 | `ray_warehouse_dir` | String | `ray-warehouse` | Settings.java |
 | `reject_remote_user_no_group` | Boolean | `false` | Settings.java |

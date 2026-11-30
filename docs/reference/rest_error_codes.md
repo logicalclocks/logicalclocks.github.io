@@ -118,6 +118,9 @@ Do not hand-edit the tables below; regenerate them instead.
 | 100083 | `OPENCOST_NOT_ENABLED` | 404 NOT_FOUND | Cost tracking with OpenCost is not enabled on this cluster. |
 | 100084 | `OPENCOST_NAMESPACE_SHARED` | 409 CONFLICT | The project's namespace is shared with other projects, so its costs cannot be told apart. |
 | 100085 | `RESOURCE_QUOTA_EXCEEDED` | 412 PRECONDITION_FAILED | The project does not have enough quota left to start this. |
+| 100086 | `RAY_TOKEN_AUTH_NOT_ENFORCEABLE` | 412 PRECONDITION_FAILED | The Ray cluster cannot be started with token authentication. |
+| 100087 | `RAY_TOKEN_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | The authentication token of the Ray cluster could not be read. |
+| 100088 | `GRAFANA_ASSERTION_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | The dashboard identity could not be signed. |
 
 ## DatasetErrorCode
 
