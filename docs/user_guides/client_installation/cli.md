@@ -89,4 +89,4 @@ hops init --dir .
 ```
 
 `hops skills list` shows the Hopsworks skills the agent can load, feature groups, feature views, training, online inference, monitoring and more.
-The [project terminal][terminal] has Claude Code and Codex preinstalled with `hops` already connected, and the [Wizard][wizard] uses exactly this path to build a system end to end.
+The [project terminal][terminal] has Claude Code and Codex preinstalled with `hops` already connected, and the [Factory][build-an-ml-system] builds ML systems there the same way.

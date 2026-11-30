@@ -20,7 +20,7 @@ These guides cover signing in, creating and running a project, and the settings 
     fs = project.get_feature_store()
     ```
 
-    [Create a project](project/create_project.md) · [Create an API key](api_key/create_api_key.md) · [Wizard](wizard.md)
+    [Create a project](project/create_project.md) · [Create an API key](api_key/create_api_key.md) · [Build an ML system][build-an-ml-system]
 
 </div>
 <!-- markdownlint-enable MD030 -->
@@ -37,8 +37,8 @@ These guides cover signing in, creating and running a project, and the settings 
   Authenticate from outside the cluster: laptops, CI, agents, each key limited to its [scopes](api_key/api_key_scopes.md).
 - [Manage a project](project/create_project.md)
   Create projects and add members with roles.
-- [Wizard](wizard.md)
-  Scaffold a whole system from a description, in a fresh project.
+- [Factory][build-an-ml-system]
+  Build an ML system from a factory, with a coding agent in the terminal.
 - [Search](search.md)
   Find feature groups, feature views and models, and follow their lineage.
 

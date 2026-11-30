@@ -16,9 +16,11 @@ The related `terminal_*` variables (image, session length, shared memory size) a
 
 Click on `>_ Terminal` in the top navigation bar of your project.
 A panel opens on the right side of the page.
-
-Select the environment for the session, `Python` or `Spark`, and set the CPU cores and memory for the terminal pod.
-Then click `Start Terminal`.
+`Start` (1) starts the terminal with the settings you used last.
+`Settings` (2), the gear icon, sets the CPU cores, memory, GPUs and an optional Spark cluster.
+`LLM Provider` (3) sets the provider of the coding agents.
+It defaults to the project's own model when the project has one the terminal can use, and to `Subscription` otherwise.
+See [Start the Terminal][start-the-terminal] for these settings.
 
 <figure>
   <img src="../../../assets/images/guides/terminal/terminal_start.png" alt="Terminal start form"/>
