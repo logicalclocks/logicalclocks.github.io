@@ -721,6 +721,10 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240078 | `SERVING_SHARING_DISABLED` | 400 BAD_REQUEST | Sharing deployments with other projects is disabled on this cluster. |
 | 240079 | `SERVING_SHARING_PROJECT_NOT_FOUND` | 404 NOT_FOUND | The project to share the deployment with does not exist or is the owner of the deployment. |
 | 240082 | `KNATIVE_MODE_DEPRECATED` | 400 BAD_REQUEST | Knative mode is deprecated: new deployments and mode changes must use Standard mode |
+| 240083 | `AGENT_CARD_REFUSED` | 400 BAD_REQUEST | The Agent Card is not one the platform signs for this deployment |
+| 240084 | `AGENT_CARD_NOT_SIGNED` | 500 INTERNAL_SERVER_ERROR | The Agent Card could not be signed |
+| 240085 | `AGENT_CALLBACK_KEY_REFUSED` | 400 BAD_REQUEST | A callback key could not be issued for this deployment |
+| 240086 | `AGENT_CARD_SIGNER_FORBIDDEN` | 403 FORBIDDEN | Only the deployment itself, with its own workload API key, can have its Agent Card signed |
 
 ## InferenceErrorCode
 

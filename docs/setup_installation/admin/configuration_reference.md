@@ -21,6 +21,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_base_image_name` | String | `agent-job` | Settings.java |
 | `agent_default_max_turns` | Integer | `50` | Settings.java |
 | `agent_default_model` | String | `claude-sonnet-5-5` | Settings.java |
+| `agent_deployment_artifact_inline_bytes` | Integer | `262144` | Settings.java |
 | `agent_deployment_claude_login_enabled` | Boolean | `true` | Settings.java |
 | `agent_deployment_otel_cpu` | Double | `0.5` | Settings.java |
 | `agent_deployment_otel_enabled` | Boolean | `true` | Settings.java |
@@ -29,6 +30,12 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
+| `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
+| `agent_deployment_task_max_bytes` | Integer | `2097152` | Settings.java |
+| `agent_deployment_task_reaper_enabled` | Boolean | `true` | Settings.java |
+| `agent_deployment_task_reaper_interval_ms` | Integer | `15000` | Settings.java |
+| `agent_deployment_task_retention_days` | Integer | `30` | Settings.java |
 | `agent_image` | String | `agent-job` | Settings.java |
 | `agent_jobs_enabled` | Boolean | `true` | Settings.java |
 | `airflow_enabled` | Boolean | `true` | Settings.java |
