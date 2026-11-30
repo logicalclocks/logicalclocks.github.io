@@ -2,7 +2,8 @@
 
 ## Introduction
 
-Account-level environment variables are user-scoped, encrypted `name=value` pairs that Hopsworks injects into every runtime you start in any project where you are an active member:
+Account-level environment variables are encrypted `name=value` pairs that belong to your account.
+Hopsworks injects a private variable into every runtime you start in any project where you are an active member, and a project variable into every runtime that a member of its project starts:
 
 - Jobs (Python, Spark, Ray)
 - Jupyter notebooks
@@ -40,12 +41,17 @@ You'll see a list of your existing variables, one per row.
 
 ### Step 3: Add a variable
 
-Type a `NAME` and a `value` in the trailing empty row, then click the green checkmark to save.
-The value is hidden by default if the name contains `key` or `token` (case-insensitive); for those rows an eye icon toggles visibility.
-All other names render as plain text.
+Click **Add variable**, enter the **Environment variable name** and its **Value**, and choose the **Visibility**:
 
-To **edit** a value, change it inline and click the checkmark again.
-To **remove** one, click the trash icon.
+- **Private**, the default: only the runtimes you start get it.
+- **Project**: pick the **Project**, and every runtime that a member of that project starts gets it.
+
+**Add from secret** creates a variable whose value comes from one of your [secrets][how-to-create-a-secret], so the value is not stored twice; the list shows it as **Secret-backed**.
+**Import from .env file** saves the variables of a pasted `.env` file.
+New names become private variables, and existing ones keep their visibility.
+Secret-backed variables are skipped.
+
+To **edit** a variable, click its pencil icon; to **remove** one, click its trash icon.
 
 ### Pre-fill in New Job / New Deployment / New App
 
@@ -61,11 +67,19 @@ To remove a variable everywhere, delete it from **Account settings → Environme
 import hopsworks
 
 
-hopsworks.login()
+project = hopsworks.login()
 api = hopsworks.get_env_vars_api()
 
 # Add
 api.create_env_var("OPENAI_API_KEY", "sk-...")
+
+# Add one backed by an existing secret, shared with a project
+api.create_env_var(
+    "WAREHOUSE_PASSWORD",
+    secret_name="warehouse_password",
+    visibility="PROJECT",
+    project_id_scope=project.id,
+)
 
 # Add or update (idempotent, safe in setup scripts)
 api.set_env_var("HF_TOKEN", "hf_...")
@@ -93,8 +107,7 @@ api.delete_all()
 
 ## Notes
 
-- Account-level variables are **per-user**.
-  They are never shared with other users in your project. To share configuration with project members, use project-scoped [Secrets][how-to-create-a-secret] instead.
+- A private variable is never shared with other users; a project-shared one reaches the runtimes of every member of its project.
 - Removing yourself from a project does **not** remove these variables; they follow your account, not your project membership.
 - Values are encrypted at rest, mirroring Secrets.
   They are not exposed in audit logs or error messages.
