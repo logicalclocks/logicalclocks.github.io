@@ -395,13 +395,13 @@ A project can hold several ontology systems, and each one builds:
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-resolve` |
 | Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | External feature groups over the source tables, when the form mounts them | named after each table |
-| Models in the Model Registry, imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
-| vLLM deployments | `nemotronembed`, `nemotronllm` |
+| Models in the Model Registry, imported from Hugging Face, only for models set to local | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
+| vLLM deployments, only for models set to local | `nemotronembed`, `nemotronllm` |
 
 `<name_>` is the name with hyphens replaced by underscores, and `<table prefix>` is the app's table prefix.
 The environment, the models and the deployments are shared by the project's ontology systems: a second system reuses those the first one made, and a system with an external model makes neither that model nor its deployment.
 Deleting a system keeps the environment.
-The vectors store holds vectors of the dimension chosen in the form, compared by cosine similarity.
+The vectors store holds vectors of the dimension chosen in the form, 2048 with a local embedding model, compared by cosine similarity.
 A build in a terminal puts the system's directory in the home directory of the member who builds it, the system's owner, which no other member can read.
 It holds `ontology.yaml`, the system's configuration and the only file written from the answers, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the Auto-Ontology runtime installed in the system's environment, the graph store, `relate/graph/`, and the vectors store, `relate/vectors/`.
 The vectors store holds the text each object was embedded as, the columns' sample values included, so it is never copied to the project's copy.
@@ -411,14 +411,19 @@ The vectors store holds the text each object was embedded as, the columns' sampl
 - **Data sources**: each source is a data source of the project with SHARED credentials, of type MySQL, PostgreSQL or ClickHouse ([SQL][how-to-set-up-an-sql-data-source]), [Snowflake][how-to-set-up-a-snowflake-data-source] or Databricks ([Unity Catalog][how-to-set-up-a-unity-catalog-data-source]).
   The build refuses a source with PROVIDED credentials, because those answer with one member's credentials while the app and the jobs serve every member.
   Two sources cannot read the same database.
-- **A GPU, for local models**: the LLM and the embedding model run as two vLLM deployments that share one GPU, each requesting one `nvidia.com/gpu`.
-  This needs the NVIDIA device plugin on the GPU node configured for time-slicing with `replicas: 2` and `renameByDefault: false`; neither the Helm chart nor Hopsworks configures it.
-  The LLM takes 80% of the GPU's memory and the embedding model 12%, and the LLM's checkpoint, which the build downloads from Hugging Face, is about 32 GB.
-  A Hugging Face token is needed only when Hugging Face asks for a login or a license acceptance.
-- **External models, instead of a GPU**: an OpenAI-compatible endpoint for the LLM, the embedding model, or both, set in the form's **Models** section.
-  Their URLs, model names and keys are saved as your [account environment variables][account-level-environment-variables] `LLM_URL`, `LLM_MODEL`, `LLM_API_KEY`, `EMBEDDING_URL`, `EMBEDDING_MODEL` and `EMBEDDING_API_KEY`, never in `system.yaml`.
+- **Models, external by default**: the system uses an LLM, for SQL generation and compilation, a fast LLM, for follow-up questions, charts and the columns that name a term's entities, and an embedding model.
+  Each is an OpenAI-compatible endpoint set in the form's **Models** section, unless the form sets it to local.
+  Their URLs, model names and keys are saved as your [account environment variables][account-level-environment-variables], never in `system.yaml`: `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY` for the LLM; `LLM_FAST_URL`, `LLM_FAST_MODEL` and `LLM_FAST_API_KEY` for the fast LLM, each of which falls back to the LLM's when unset; and `EMBEDDING_URL`, `EMBEDDING_MODEL` and `EMBEDDING_API_KEY` for the embedding model.
+  With OpenAI, `LLM_URL` and `EMBEDDING_URL` are `https://api.openai.com/v1`, `LLM_MODEL` is `gpt-5.4`, `LLM_FAST_MODEL` is `gpt-5.4-mini`, `EMBEDDING_MODEL` is `text-embedding-3-small` with the **Embedding dimension** 1024, and `LLM_API_KEY` and `EMBEDDING_API_KEY` are your OpenAI API key.
+  `LLM_API_KEY` is sent only to `LLM_URL`, so a fast LLM on another endpoint needs `LLM_FAST_URL` and `LLM_FAST_API_KEY`.
+  An LLM endpoint that takes no key still needs its key variable, set to any value.
   Hopsworks sets a member's account variables in every job and app that member starts, and a scheduled run starts as its job's creator.
   The embeddings endpoint must return vectors of the dimension chosen in the form.
+- **A GPU, for local models**: a site that keeps its data in the cluster sets the models to local, and the LLM, which serves both LLM roles, and the embedding model run as two vLLM deployments that share one GPU, each requesting one `nvidia.com/gpu`.
+  This needs the NVIDIA device plugin on the GPU node configured for time-slicing with `replicas: 2` and `renameByDefault: false`; neither the Helm chart nor Hopsworks configures it.
+  The LLM takes 80% of the GPU's memory and the embedding model 12%, and the LLM's checkpoint, which the build downloads from Hugging Face, is about 32 GB.
+  A local embedding model returns 2048 dimensions, whatever the form's **Embedding dimension**.
+  A Hugging Face token is needed only when Hugging Face asks for a login or a license acceptance.
 - **`hopsable_proxy_enabled`, for the CLI and MCP**: `hops ontology` and the MCP tools reach the app with a proxy token, which Hopsworks mints only when the cluster variable `hopsable_proxy_enabled` is `true` (`hopsworks.variables.hopsable_proxy_enabled` in the Helm values, `false` by default); otherwise it refuses the token with error code `120012`.
   The app's pages in Hopsworks do not need it.
 - **A Data owner**: a Data owner builds the system: the sales example creates tables, which a Data scientist cannot, and deleting a system's assets needs a Data owner.
@@ -428,7 +433,7 @@ The vectors store holds the text each object was embedded as, the columns' sampl
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
 - **Data sources**: one entry per source, with **Data source name**, **Schemas**, an optional comma-separated allowlist (empty reads every schema the credentials can read), and **Table name pattern**, an optional regular expression a table's name must match.
   **Mount tables as feature groups** is **Where Platform Intelligence is switched on in this cluster** (the default), **Always** or **Never**.
-- **Models**, collapsed: **LLM**, Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding model**, Nemotron 3.5 Embed 1B served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding dimension**, 2048 (the default) or 1024, which about halves the vectors store's size; the endpoints, model names and keys of external models; and the **Hugging Face token**.
+- **Models**, collapsed: **LLM, for SQL generation and compilation**, an OpenAI-compatible endpoint (the default) or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM; **Fast LLM, for follow-up questions, charts and entity columns**, an OpenAI-compatible endpoint (the default) or the same vLLM deployment as a local LLM; **Embedding model**, an OpenAI-compatible endpoint (the default) or Nemotron 3.5 Embed 1B served in the project with vLLM; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; the endpoints, model names and keys of the external models; and the **Hugging Face token**.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
 A mounted table is an external feature group that reads the source table and copies no data.
@@ -440,15 +445,15 @@ The build runs these phases:
 
 | Phase | What the build does |
 | --- | --- |
-| Check the sources and write ontology.yaml | Checks that every source exists, has a supported type and SHARED credentials, and that an external model's account variables are set, decides whether to mount the tables, then writes `ontology.yaml` |
+| Check the sources and write ontology.yaml | Checks that every source exists, has a supported type and SHARED credentials, and that the account variables of each external model are set, decides whether to mount the tables, then writes `ontology.yaml` |
 | Python environment with Auto-Ontology | Clones `python-feature-pipeline` and installs Auto-Ontology into the clone, or reuses the environment another ontology system made |
-| Import the models and deploy them with vLLM | Imports each local model from Hugging Face at a pinned revision and deploys it, or reuses what another ontology system made; skipped when both models are external |
+| Import and deploy the local models with vLLM | Imports each local model from Hugging Face at a pinned revision and deploys it, or reuses what another ontology system made; skipped when every model is external, the default |
 | Ontology app | Creates and starts the app, which creates its tables |
 | Jobs, and ingest the sources' metadata | Creates the six jobs, schedules ingest and compile, and runs ingest |
 | Compile the ontology | Runs compile and embed, then checks that `hops ontology checkpoint` names a generation newer than the one before the run, that in it every table has a term, except a table whose columns are all foreign keys, and that the vectors store was built for that generation |
 | Verify | Asks three questions drawn from **Who asks questions, and about what?**, or the sales example's five, records each answer, its SQL and its time in `system.yaml`, and runs `hops factory system status` |
 
-Compiling sends many LLM calls: on one GPU it takes tens of minutes for a few dozen tables.
+Compiling sends many LLM calls, nearly all of them to the LLM rather than the fast LLM: with OpenAI's `gpt-5.4-mini` as both it takes about a minute for the sales example's six tables, and on one GPU tens of minutes for a few dozen tables.
 
 `--preset wwi-example`, or **Blueprints > Example: sales database**, builds the system `sales-ontology` over generated data.
 Its first phase runs a script that creates six tables, `sales_state_provinces`, `sales_cities`, `sales_customers`, `sales_products`, `sales_orders` and `sales_order_lines`, in the project's online database, fills them from a fixed seed, and creates the MySQL data source `sales_mysql` over them with SHARED credentials, the system's only source.
