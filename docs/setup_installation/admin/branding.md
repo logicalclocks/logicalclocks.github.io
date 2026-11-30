@@ -19,7 +19,11 @@ The page has these sections:
 - **Logos**: the login logo and the header logo with text.
 - **Color palette**: the colors of the UI.
 - **Fonts**: a font file for each weight, from Thin (100) to Extra Bold (900).
+- **Interface**: border radius, border width, drop shadow and border color.
 
 The light and the dark theme each have their own logos and colors.
 Pick the theme to edit with **Theme** at the top of the page.
 Click **Save** to apply the changes for every user.
+
+**Export** and **Import** save and load the whole branding as a JSON file, for example to copy it to another cluster.
+**Reset all** sets every section back to the Hopsworks defaults when you click **Save**.
