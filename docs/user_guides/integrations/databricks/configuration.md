@@ -84,10 +84,9 @@ Hopsworks `Data Owners` are allowed to configure clusters for other project user
 
 During the cluster configuration the following steps will be taken:
 
-- Upload an archive to DBFS containing the necessary Jars for Hopsworks and HopsFS to be able to read and write from the Hopsworks Feature Store
-- Add an initScript to configure the Jars when the cluster is started
-- Install `hsfs` python library
+- Upload the Hopsworks client jars and your certificates to DBFS
 - Configure the necessary Spark properties to authenticate and communicate with the Feature Store
+- Install the jars and the `hopsworks[great-expectations]` Python library as cluster libraries
 
 !!! note "HopsFS configuration"
     It is not necessary to configure HopsFS if data is stored outside the Hopsworks file system.
