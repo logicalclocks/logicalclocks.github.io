@@ -292,6 +292,14 @@ The filters can be applied at any point of the query:
         .filter(creditCardTransactionsFg.getFeature("category").eq("Grocery")))
     ```
 
+#### Limit
+
+`limit` caps the number of rows a query returns, for example to look at a few rows of a large join:
+
+```python
+first_rows = credit_card_transactions_fg.select_all().limit(100).read()
+```
+
 #### Joins and/or Filters on feature view query
 
 The query retrieved from a feature view can be extended with new joins and/or new filters.
