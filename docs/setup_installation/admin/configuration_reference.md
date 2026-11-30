@@ -32,6 +32,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
 | `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
 | `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
+| `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |
 | `agent_deployment_task_max_bytes` | Integer | `2097152` | Settings.java |
 | `agent_deployment_task_reaper_enabled` | Boolean | `true` | Settings.java |
 | `agent_deployment_task_reaper_interval_ms` | Integer | `15000` | Settings.java |
