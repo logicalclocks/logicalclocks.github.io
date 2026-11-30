@@ -23,6 +23,7 @@ Only an agent on an image with this SDK serves a card; an agent on an older imag
 | `/a2a/rest/...` | The HTTP+JSON binding of the same operations, for example `POST /a2a/rest/message:send` and `GET /a2a/rest/tasks/{id}` |
 | `GET /a2a/artifacts/{task}/{digest}` | A [large part][a2a-large-artifacts] of a task, for whoever may read the task |
 | gRPC, `<host>:443` | The [gRPC binding][a2a-grpc] of the same operations, on the agent's [hostname][a2a-agent-hostnames] |
+| `POST /a2a/notifications` | Where an agent this one [called][a2a-calling-another-agent] posts that a task changed |
 
 The routes sit under the deployment's URL, behind the same gateway as the chat routes, so an A2A client authenticates exactly as the chat panel does: `Authorization: ApiKey <serving api key>` or a bearer session token.
 The card says so in its security schemes.
@@ -130,7 +131,7 @@ async def download(client, http, task_id):
 
 Here `client` and `http` are the A2A client and the `httpx` client of the [Python example](#calling-an-agent-over-a2a-from-python) below.
 
-### Questions for a person
+### Questions for a person { #a2a-questions-for-a-person }
 
 `ctx.interrupt` pauses the task as `INPUT_REQUIRED`, or as `AUTH_REQUIRED` when every open question was asked with `reason="auth_required"`.
 The questions ride in a `data` part of the status message, and the answer comes back as a message on the same task: a `data` part naming the question, `{"<interrupt id>": <payload>}`, or plain text when one question is open.
@@ -213,7 +214,7 @@ An application that calls the agent with one key on behalf of many people keeps 
 
 The manifest says `private: true` for such an agent.
 
-## A task whose replica is lost
+## A task whose replica is lost { #a2a-lost-tasks }
 
 A running task holds a lease in the database, which its replica renews with a heartbeat every 10 seconds.
 The heartbeat also carries a cancel to the replica that runs the task: `CancelTask` may reach any replica, and the handler stops within one interval, with `ctx.cancelled` set.
@@ -298,7 +299,7 @@ The push config is stored encrypted, with a key per deployment.
 A deployment serves push notifications only when Hopsworks gave it its encryption key.
 Otherwise its card says `pushNotifications: false` and its manifest says `push_notifications: false`.
 
-### Where a webhook may be
+### Where a webhook may be { #a2a-webhook-hosts }
 
 The URL is checked when the webhook is registered and again when a notification is sent.
 A URL that is not allowed is refused at registration as an invalid-params error (`-32602`).
@@ -636,11 +637,133 @@ async def ask():
 The base URL is the one the deployment page shows under *A2A*, `https://<host>` for a deployment with a [hostname][a2a-agent-hostnames], and the key is an [API key][how-to-create-an-api-key] with the `SERVING` scope.
 For the gRPC binding, see [gRPC][a2a-grpc].
 
+## Calling another agent from an agent { #a2a-calling-another-agent }
+
+An agent uses another agent the way it uses any tool: it names it, asks it something, and gets the answer.
+`remote_agent` takes the name of an agent deployment in the same project, or the URL of any A2A agent.
+
+```python
+from hopsworks_agents.protocol import AgentApp, remote_agent
+
+agent_app = AgentApp(name="concierge")
+pricing = remote_agent("pricing-assistant")
+
+
+@agent_app.chat
+async def chat(request, ctx):
+    quote = await pricing.ask(f"Price this order: {request.text}")
+    return f"Here is the quote: {quote}"
+```
+
+A name is looked up in the project's [agent directory][a2a-agent-directory], and the agent is called through the gateway with the calling deployment's own key, so a name works only inside an agent deployment.
+A URL, for an agent in another project, another cluster or another product, is called with the headers you give and nothing else:
+
+```python
+partner = remote_agent(
+    "https://agents.partner.example.com/quotes",
+    headers={"Authorization": f"Bearer {partner_token}"},
+)
+```
+
+The deployment's key is never sent to a URL you wrote.
+Nothing is contacted until the first call, so `remote_agent(...)` can sit at the top of the file.
+
+| Call | What it does |
+| --- | --- |
+| `await agent.ask(text)` | Asks, waits for the remote task to complete, and returns the text of its reply |
+| `await agent.run(text)` | The same, returning the completed A2A task with its artifacts |
+| `agent.as_tool(framework)` | `ask` as a tool a model can call |
+| `agent.stream(text)` | The remote task's events as they come: `task`, `status`, `delta`, `artifact`, `message` |
+| `await agent.send(message)` | One `SendMessage`, answered as the protocol answers it; nothing is recorded or waited for |
+| `get_task`, `list_tasks`, `cancel`, `subscribe` | The rest of the A2A client operations |
+| `await agent.card()`, `extended_card()`, `signature()` | The remote Agent Card, and whether its [signature][a2a-extended-card] verifies |
+
+### As a tool for the model
+
+```python
+tools = [
+    pricing.as_tool(
+        "langgraph",
+        description="Quote a price for an order. Give the items and quantities.",
+    ),
+    *agent_app.memory_tools("langgraph"),
+]
+```
+
+`as_tool` takes `langgraph`, `llamaindex`, `openai_agents`, `claude_agents`, or `plain` for a bare coroutine function.
+The tool has one argument, the request in words, and returns the remote agent's answer.
+Write the `description` yourself: it is what the model decides by, and the default only names the agent.
+When the remote agent fails, the tool returns a sentence saying so, for the model to act on, instead of raising.
+
+### A turn that runs again asks once
+
+A handler can run more than once for one turn.
+[`ctx.interrupt`][a2a-questions-for-a-person] replays it from the start when the person answers, and a [lost task][a2a-lost-tasks] of an agent declared idempotent is run again.
+Each run would open another task on the remote agent, and a remote agent that books, pays or writes would do so again.
+
+So `ask`, `run` and the tool record the remote task under the turn and the call that opened it, before the handler sees it.
+A later run of the same turn finds the record and follows the task that already exists.
+
+- A call is named by its place among the turn's calls to that agent, or by `key=` when the order of the calls may change between runs.
+- The recorded task is followed only when the replay sends the same message; a call that changed opens a new task and the earlier one is cancelled.
+- The records are kept in the project's online database when the agent's [tasks are][a2a-task-store], so any replica finds them, and in the process otherwise. The manifest's `a2a.delegations` says which.
+- They are removed when the turn completes.
+
+`stream` and `send` record nothing: use them where a second task is harmless.
+
+### The remote agent's questions
+
+When the remote task pauses on a question (`INPUT_REQUIRED` or `AUTH_REQUIRED`), the calling agent's own turn pauses with that question, so the person answers it in whichever client they are using, the chat panel included.
+The run that resumes the turn passes the answer on to the remote task and returns the remote agent's final answer.
+
+The answer to a request for credentials is a reference to them, never the credentials.
+The name of a project secret is passed on only to an agent found by name in the project, which can read it; for any other agent the name stays in the project.
+
+Outside a turn there is nobody to ask, and the call raises `RemoteAgentError` with the code `remote_input_required` and the paused task.
+
+### Waiting for a long task
+
+A remote agent that streams is followed over its stream.
+Otherwise its task is read again after 5 seconds, then 10, and up to every 60, until it ends.
+
+When both agents can, the remote one is also asked to post to the calling agent's `/a2a/notifications` when the task changes, with a token for that task and, on a deployment, a key that opens only that route of that deployment.
+A notification only cuts the wait short: the calling agent reads the task for the truth, so a notification that is late, duplicated, lost or refused changes nothing but the delay.
+
+`A2AConfig(delegation_timeout=...)`, an hour by default, bounds the wait.
+A call that runs out of time raises `delegation_timeout` and leaves the remote task running, so a later run of the turn finds it.
+
+### Errors
+
+A call that does not produce an answer raises `RemoteAgentError`, and a handler that lets it through ends its own turn with the same error.
+
+| Code | Meaning |
+| --- | --- |
+| `remote_agent_not_found` | The project has no agent deployment of that name, or a name was used outside a deployment |
+| `remote_agent_unreachable` | The card or the agent could not be reached; worth retrying |
+| `remote_card_refused` | The card's signature does not match, no trusted issuer signed it and one was required, or it names an interface the agent must not call |
+| `remote_task_failed`, `remote_task_canceled`, `remote_task_rejected` | The remote task ended without an answer; the message is the remote agent's |
+| `remote_input_required` | The remote agent asked a question outside a turn |
+| `delegation_timeout` | The remote task did not end in time |
+
+### Trust
+
+A card signed by the cluster is verified against the cluster's [published keys][a2a-extended-card].
+`trusted_issuers=[...]` adds the JWKS URLs of other issuers, and `require_signed=True` refuses an agent whose card no trusted issuer signed.
+A signature of a trusted issuer that does not match the card is always refused.
+
+A card says where its agent is called.
+An interface on the host you named is taken as given; one on another host is held to the same rule as a [webhook][a2a-webhook-hosts], so a card cannot send the calling agent's requests into the cluster.
+
+### One trace
+
+Every call carries the calling turn's trace context and evaluation baggage.
+The remote agent's turn is a child span of the calling one, and an evaluation of the calling agent sees the whole tree.
+The turn's subject is passed to a remote agent that declares the Hopsworks extension.
+
 ## What this release covers
 
-The manifest describes the agent's A2A face under `capabilities.custom.hopsworks.a2a`: the bindings, `task_store`, `private`, `push_notifications`, `extended_card`, `signed`, `serialize_context`, `retry_lost_tasks`, `grpc`, `hostname`, `public_card` and, without a hostname, `hostname_off`.
+The manifest describes the agent's A2A face under `capabilities.custom.hopsworks.a2a`: the bindings, `task_store`, `private`, `push_notifications`, `extended_card`, `signed`, `serialize_context`, `retry_lost_tasks`, `grpc`, `hostname`, `public_card`, `delegations`, `delegation_timeout` and, without a hostname, `hostname_off`.
 It says `a2a: {enabled: false, reason: "sdk_missing"}` when the `a2a-sdk` package is not installed, and `reason: "no_database"` when the deployment has [no database for its tasks][a2a-task-store].
-A client for calling other agents from a handler is not in this release.
 
 !!! note "Not yet available"
 
