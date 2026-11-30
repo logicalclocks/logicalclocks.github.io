@@ -1102,6 +1102,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270371 | `MAIL_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The mail sync job could not be set up. |
 | 270372 | `EMBEDDING_INDEX_QUOTA_EXCEEDED` | 400 BAD_REQUEST | The project has as many embedding indices as its quota allows. |
 | 270373 | `OUTLOOK_ACCESS_TOKEN_ERROR` | 400 BAD_REQUEST | Microsoft refused to issue an Outlook access token for the data source's credentials. |
+| 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
 | 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
 
 ## AirflowErrorCode
