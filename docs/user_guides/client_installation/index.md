@@ -389,10 +389,10 @@ A project can hold several ontology systems, and each one builds:
 | Python environment: a clone of `python-feature-pipeline` with Auto-Ontology installed | `ontology-<commit>`, where `<commit>` is the first 8 characters of the Auto-Ontology commit it installs |
 | App: the HTTP API, the web UI and the chat | `<name>`, a custom app in that environment |
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
+| The ontology's vectors: a relate store derived from the graph, which the chat and the search read | `checkpoint-<id>` directories in `relate/vectors/`, in the system's directory |
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
 | App tables: conversations, settings, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-resolve` |
-| Online feature groups, each with an embedding index | `<name_>_data_objects` (tables and columns), `<name_>_semantic` (the ontology) |
 | Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | External feature groups over the source tables, when the form mounts them | named after each table |
 | Models in the Model Registry, imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
@@ -401,9 +401,10 @@ A project can hold several ontology systems, and each one builds:
 `<name_>` is the name with hyphens replaced by underscores, and `<table prefix>` is the app's table prefix.
 The environment, the models and the deployments are shared by the project's ontology systems: a second system reuses those the first one made, and a system with an external model makes neither that model nor its deployment.
 Deleting a system keeps the environment.
-Each embedding index holds vectors of the dimension chosen in the form, compared by cosine similarity.
+The vectors store holds vectors of the dimension chosen in the form, compared by cosine similarity.
 A build in a terminal puts the system's directory in the home directory of the member who builds it, the system's owner, which no other member can read.
-It holds `ontology.yaml`, the system's configuration and the only file written from the answers, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the Auto-Ontology runtime installed in the system's environment, and the graph store, `relate/graph/`.
+It holds `ontology.yaml`, the system's configuration and the only file written from the answers, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the Auto-Ontology runtime installed in the system's environment, the graph store, `relate/graph/`, and the vectors store, `relate/vectors/`.
+The vectors store holds the text each object was embedded as, the columns' sample values included, so it is never copied to the project's copy.
 
 #### Before you build an ontology
 
@@ -427,7 +428,7 @@ It holds `ontology.yaml`, the system's configuration and the only file written f
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
 - **Data sources**: one entry per source, with **Data source name**, **Schemas**, an optional comma-separated allowlist (empty reads every schema the credentials can read), and **Table name pattern**, an optional regular expression a table's name must match.
   **Mount tables as feature groups** is **Where Platform Intelligence is switched on in this cluster** (the default), **Always** or **Never**.
-- **Models**, collapsed: **LLM**, Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding model**, Nemotron 3.5 Embed 1B served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding dimension**, 2048 (the default) or 1024, which halves the vector index's memory; the endpoints, model names and keys of external models; and the **Hugging Face token**.
+- **Models**, collapsed: **LLM**, Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding model**, Nemotron 3.5 Embed 1B served in the project with vLLM (the default) or an OpenAI-compatible endpoint; **Embedding dimension**, 2048 (the default) or 1024, which about halves the vectors store's size; the endpoints, model names and keys of external models; and the **Hugging Face token**.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
 A mounted table is an external feature group that reads the source table and copies no data.
@@ -444,7 +445,7 @@ The build runs these phases:
 | Import the models and deploy them with vLLM | Imports each local model from Hugging Face at a pinned revision and deploys it, or reuses what another ontology system made; skipped when both models are external |
 | Ontology app | Creates and starts the app, which creates its tables |
 | Jobs, and ingest the sources' metadata | Creates the six jobs, schedules ingest and compile, and runs ingest |
-| Compile the ontology | Runs compile and embed, then checks that `hops ontology checkpoint` names a generation newer than the one before the run, that in it every table has a term, except a table whose columns are all foreign keys, and that every ontology row has its vector in `<name_>_semantic` |
+| Compile the ontology | Runs compile and embed, then checks that `hops ontology checkpoint` names a generation newer than the one before the run, that in it every table has a term, except a table whose columns are all foreign keys, and that the vectors store was built for that generation |
 | Verify | Asks three questions drawn from **Who asks questions, and about what?**, or the sales example's five, records each answer, its SQL and its time in `system.yaml`, and runs `hops factory system status` |
 
 Compiling sends many LLM calls: on one GPU it takes tens of minutes for a few dozen tables.
@@ -504,7 +505,7 @@ The `sources` of `ontology.yaml` seed a new system once: from the first ingest t
 A new system starts with it on, from `semantic_compilation: true` in its `ontology.yaml`; the `pii_detection` and `distinct_value_probing` answers set **PII Settings** and **Semantic Input** the same way, and a later change in **Settings** stays.
 **Reset** there deletes the ontology of every database and compiles it again.
 An edit in the app re-embeds the edited object, so it shows in the catalog and in the vector search at once.
-If the embedding of an edited term or column attribute fails, the next compile or embed run embeds it again; an edited SQL expression or saved analysis whose embedding failed is embedded again only when it is saved again.
+If the embedding of an edited object fails, the search leaves its old vector out until the app, or the next compile or embed run, embeds it again.
 **Import / Export** exports the catalog and the ontology as YAML, in the native format or Apache Ossie's, and imports such a file.
 
 Each saved edit is published as a new generation of the ontology, which the pages and the chat read from then on.
@@ -669,14 +670,14 @@ What a source or a database that fails had written is dropped, and the generatio
 A job that starts while another job holds the ontology fails, and its log names the job that holds it.
 When a job ends it deletes the checkpoints the store no longer keeps and builds the project's copy of the newest generation.
 
-- `<name>-ingest [--source <data source>]` reads the sources' metadata into the catalog and embeds the tables and columns into `<name_>_data_objects`, then starts the compile job when compilation is switched on.
+- `<name>-ingest [--source <data source>]` reads the sources' metadata into the catalog and embeds the tables and columns into the vectors store, then starts the compile job when compilation is switched on.
   `--source` ingests one source.
   It runs on its schedule, and **Add Source** starts it for the new source; it exits 1 when a source fails.
-- `<name>-compile [--force]` compiles the catalog into terms, joins and SQL expressions, and embeds them into `<name_>_semantic`, then resolves the entities of the certified entity columns.
+- `<name>-compile [--force]` compiles the catalog into terms, joins and SQL expressions, and embeds them into the vectors store, then resolves the entities of the certified entity columns.
   It compiles only while **Enable Semantic Compilation** is on, and `--force` compiles regardless.
   It runs on its schedule, after ingest, and when compilation is switched on, and exits 1 when the compilation fails.
-- `<name>-embed [--database <database>]` embeds every term and column attribute whose text changed since it was last embedded, of one database with `--database`.
-  It fails when a row is left without its vector.
+- `<name>-embed [--database <database>]` brings the vectors store up to date with the accepted generation of the ontology, of one database with `--database`: it embeds every object whose text changed since it was last embedded and deletes the vectors of objects that are gone.
+  It fails when an embedding fails, and the objects whose embedding failed keep their old vectors, which the search leaves out.
 - `<name>-reset --semantic [--database <database>]` deletes the ontology and its vectors, of one database with `--database`, and compiles it again; **Reset** starts it.
   It publishes the new ontology only when that compile succeeds; otherwise the previous one stays and the job fails.
   `<name>-reset --all --database <database>` deletes a database's catalog, ontology and vectors; **Remove** on **Sources** starts it.
@@ -698,11 +699,12 @@ A scheduled run starts as its job's creator, which `system.yaml` records for eac
 
 - **The graph store** keeps, of the accepted generations, the last five, every one accepted in the last hour, and the last one accepted on each of the seven UTC days before today.
   When a job ends it deletes the checkpoints of the other generations and the uploads that were never accepted.
+- **The vectors store** keeps the last two accepted generations, since it can be built again from the graph; when a job ends it deletes the others and the uploads that were never accepted.
 - **The project's copy** keeps the newest generation only.
 
-The generations the store keeps sit in the system's directory with the rest of the store, so they are no backup: losing the directory loses them too.
+The generations the stores keep sit in the system's directory with the rest of the stores, so they are no backup: losing the directory loses them too.
 The YAML export of **Import / Export** is no backup either: it holds no tagging rules, tag assignments, user groups, PQL analyses, acronyms or query history, and an import gives every object a new id.
-The graph store is a set of files on HopsFS and its history is rows in RonDB, so what protects an ontology is the cluster's backup of HopsFS and RonDB, as described in [Disaster Recovery][disaster-recovery]; whether a cluster is backed up, and how often, is up to its administrator.
+The two stores are sets of files on HopsFS and their history is rows in RonDB, so what protects an ontology is the cluster's backup of HopsFS and RonDB, as described in [Disaster Recovery][disaster-recovery]; whether a cluster is backed up, and how often, is up to its administrator.
 
 #### Upgrade an ontology system
 
@@ -710,6 +712,10 @@ A system built before this version keeps its ontology in the app's tables, with 
 It is not upgraded: its app refuses to start in an environment of this version, and `hops ontology checkpoint` answers that the system was built before its ontology moved to the relate graph store.
 Delete it with `hops factory system delete <name> --assets` and build it again.
 An export from **Import / Export** in its app, taken first, keeps the terms, SQL attributes, custom analyses and zones for an import into the new system, under new ids; rules, tag assignments, user groups, PQL analyses, acronyms and query history are not in it.
+
+A system built before its vectors moved to the vectors store is upgraded in place: the first start of its app or of one of its jobs on the new environment builds `relate/vectors/` from the accepted graph, and until then the chat answers that the ontology's vectors are being built.
+Its feature groups `<name_>_data_objects` and `<name_>_semantic` are no longer used: delete them with `hops fg delete <name_>_data_objects --version 1` and `hops fg delete <name_>_semantic --version 1`.
+Its app table `<table prefix>vector_row` stays, unused, until the system is deleted.
 
 Each Hopsworks release installs one relate version: the `relate` CLI and the `relate-db` package in the `python-feature-pipeline`, `python-app-pipeline` and `python-agent-pipeline` environments and in the terminal are the version the Auto-Ontology build pins.
 A store written by a newer relate does not open in an older one.
@@ -719,7 +725,7 @@ An environment cloned before the upgrade keeps the relate it was cloned with, so
 
 #### Delete an ontology
 
-**Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes the app with its tables, the jobs, the feature groups the system writes, the system's directory with the graph store in it, and the project's copy of the graph in `Resources/ontology/<name>`; it needs a Data owner.
+**Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes the app with its tables, the jobs, the feature groups the system writes, the system's directory with the graph store and the vectors store in it, and the project's copy of the graph in `Resources/ontology/<name>`; it needs a Data owner.
 Of the entity resolution feature groups, it deletes only those whose description says `ontology system <name>; term <term id>` with this system's name and that no other system names, so deleting `sales` keeps the groups of `sales-eu`.
 The models and the deployments the project's ontology systems share are kept while another system names them.
 A deployment's description names the system that created it, so it is deleted with that system when no other system names it, and otherwise stays until you delete it with `hops deployment delete <deployment>`.
@@ -727,7 +733,7 @@ A model's description names the Hugging Face commit it came from and no system, 
 The data sources the system reads, the sales example's tables, and the vLLM configurations in `Resources/ontology-vllm` are kept.
 
 ```bash
-hops factory system delete sales-ontology --assets   # the app and its tables, the jobs, the feature groups, the directory and the project's copy
+hops factory system delete sales-ontology --assets   # the app and its tables, the jobs, the feature groups, the directory with both stores and the project's copy
 ```
 
 ### Create your own factory
