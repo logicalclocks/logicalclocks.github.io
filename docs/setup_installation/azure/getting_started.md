@@ -185,6 +185,10 @@ global:
     minio:
       enabled: false
 
+    # Backups are not supported on Azure.
+    backups:
+      enabled: false
+
 hopsworks:
   variables:
     docker_operations_managed_docker_secrets: &azregcred "azregcred"
