@@ -13,8 +13,8 @@ The data source uses the Google `spark-bigquery-connector` behind the scenes.
 To read more about the spark connector, like the spark options or usage, check [Apache Spark SQL connector for Google BigQuery.](https://github.com/GoogleCloudDataproc/spark-bigquery-connector#usage 'github.com/GoogleCloudDataproc/spark-bigquery-connector')
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
