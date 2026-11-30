@@ -178,7 +178,6 @@ nav:
           - Projects:
               - Create Project: user_guides/projects/project/create_project.md
               - Manage Members: user_guides/projects/project/manage_members.md
-          - Wizard: user_guides/projects/wizard.md
           - Search: user_guides/projects/search.md
           - Dataset Sharing: user_guides/projects/datasets/sharing.md
           - Git:
@@ -539,6 +538,7 @@ plugins:
         tutorials/index.md: index.md
         setup_installation/common/arrow_flight_duckdb.md: user_guides/fs/feature_view/training-data.md
         user_guides/agents/chat_contract/index.md: user_guides/agents/deployments/index.md#the-chat-contract
+        user_guides/projects/wizard.md: user_guides/client_installation/index.md#build-an-ml-system
   - hopsworks-apigen:
       modules:
         - hopsworks_common

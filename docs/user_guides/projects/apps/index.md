@@ -19,7 +19,7 @@ Each app is backed by a Hopsworks job and a Kubernetes deployment, so it can be 
 ## Where to find Apps
 
 1. Open your project in Hopsworks.
-2. In the current sidebar, open **AI/ML** and click **Apps**.
+2. In the sidebar, click **Apps**.
 3. Click **New App** to create one.
 
 The Apps page lists each app with its name, owner, state, UI link, uptime, and action buttons.

@@ -191,7 +191,7 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/integrations/flink.md` | deleted | +0/-39 |
 
 | [x] | `user_guides/client_installation/cli.md` | added, new page (this review) | |
-| [x] | `user_guides/projects/wizard.md` | added, new page (this review) | |
+| [x] | `user_guides/projects/wizard.md` | deleted; redirects to `client_installation/index.md#build-an-ml-system` | |
 | [x] | `user_guides/compute/index.md` | added, landing (Projects split into Projects, Compute, Analytics, Clients) | |
 | [x] | `user_guides/analytics/index.md` | added, landing | |
 
