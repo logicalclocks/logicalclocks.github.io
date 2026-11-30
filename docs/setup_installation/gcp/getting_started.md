@@ -37,7 +37,7 @@ gsutil mb -l $region gs://$bucket_name
 
 Create a file named `hopsworksai_role.yaml` with the following content:
 
-```bash
+```yaml
 title: Hopsworks AI Instances
 description: Role that allows Hopsworks AI Instances to access resources
 stage: GA
@@ -145,7 +145,7 @@ kubectl create namespace hopsworks
 Below is a simplifield values.gcp.yaml file to get started which can be updated for improved performance and further customisation.
 See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
 
-```bash
+```yaml
 global:
   _hopsworks:
     storageClassName: null
@@ -183,10 +183,10 @@ Deploy Hopsworks in the created namespace.
 helm install hopsworks hopsworks/hopsworks \
   --namespace hopsworks \
   --values values.gcp.yaml \
-  --timeout=600s
+  --timeout=3600s
 ```
 
-Check that Hopsworks is installing on your provisioned AKS cluster.
+Check that Hopsworks is installing on your provisioned GKE cluster.
 
 ```bash
 kubectl get pods --namespace=hopsworks

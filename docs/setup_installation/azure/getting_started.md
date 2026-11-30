@@ -215,7 +215,7 @@ hopsfs:
 Deploy Hopsworks in the created namespace.
 
 ```bash
-helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=600s
+helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=3600s
 ```
 
 Check that Hopsworks is installing on your provisioned AKS cluster.
