@@ -121,9 +121,11 @@ It will try to load the new configuration to the alertmanager and show any error
 
 A status indicator next to the _Advanced configuration_ heading shows whether the configuration Hopsworks has saved matches what the alert manager currently has loaded.
 
-- _Synced_: the loaded configuration matches the saved configuration.
-- _Pending reload_: a change has been saved but the alert manager has not loaded it yet. This is expected right after an edit because changes take some time to propagate.
-- _Warning_: the change has stayed unloaded past the timeout, which usually means the alert manager rejected the configuration. The reason reported by the alert manager is shown so you can find and fix the offending section.
+- `loaded`: the alert manager has loaded the saved configuration.
+- `pending reload`: a change has been saved but the alert manager has not loaded it yet.
+  This is expected right after an edit, because changes take some time to propagate.
+- `not loaded`: the change has stayed unloaded past the timeout, which usually means the alert manager rejected the configuration.
+  The reason reported by the alert manager is shown, so you can find and fix the offending section.
 
 <figure>
   <img src="../../../assets/images/alerts/advanced-config-status.png" alt="Advanced configuration load status"/>

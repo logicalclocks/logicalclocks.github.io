@@ -729,6 +729,18 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240084 | `AGENT_CARD_NOT_SIGNED` | 500 INTERNAL_SERVER_ERROR | The Agent Card could not be signed |
 | 240085 | `AGENT_CALLBACK_KEY_REFUSED` | 400 BAD_REQUEST | A callback key could not be issued for this deployment |
 | 240086 | `AGENT_CARD_SIGNER_FORBIDDEN` | 403 FORBIDDEN | Only the deployment itself, with its own workload API key, can have its Agent Card signed |
+| 240087 | `LLM_EXTERNAL_PROVIDER_NOT_FOUND` | 404 NOT_FOUND | External LLM provider not found |
+| 240088 | `LLM_EXTERNAL_PROVIDER_ALREADY_EXISTS` | 409 CONFLICT | An external LLM provider with this name already exists |
+| 240089 | `LLM_EXTERNAL_PROVIDER_NOT_VALID` | 400 BAD_REQUEST | External LLM provider not valid |
+| 240090 | `LLM_EXTERNAL_BASE_URL_NOT_VALID` | 400 BAD_REQUEST | External LLM provider base URL not valid |
+| 240091 | `LLM_EXTERNAL_MODEL_NOT_VALID` | 400 BAD_REQUEST | External LLM model not valid |
+| 240092 | `LLM_EXTERNAL_API_KEY_NOT_VALID` | 400 BAD_REQUEST | External LLM provider API key not valid |
+| 240094 | `LLM_EXTERNAL_API_KEY_STORE_ERROR` | 500 INTERNAL_SERVER_ERROR | The API key of the external LLM provider could not be stored or removed |
+| 240095 | `LLM_EXTERNAL_GRANT_NOT_VALID` | 400 BAD_REQUEST | External LLM provider grant not valid |
+| 240096 | `LLM_GATEWAY_NOT_PUBLISHED` | 400 BAD_REQUEST | The LLM gateway is not published on this cluster |
+| 240097 | `LLM_EXTERNAL_PROVIDERS_DISABLED` | 400 BAD_REQUEST | External LLM providers are disabled on this cluster |
+| 240098 | `LLM_GATEWAY_USAGE_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | LLM gateway usage is unavailable: Prometheus did not answer |
+| 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
 
 ## InferenceErrorCode
 
