@@ -386,6 +386,13 @@ first_rows = fg.read(limit=50)
 With the Python engine, the Hopsworks Query Service stops reading once it has `limit` rows, so an unfiltered read of a large feature group stays cheap; with a filter it reads until `limit` rows match.
 With the Spark engine, the limit is applied to the Spark DataFrame.
 
+Pass `start_time` and `end_time` to read only the rows whose event time is at or after `start_time` and before `end_time`.
+In a scheduled or backfill run, `read` without them reads the run's time window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+
+```python
+first_week = fg.read(start_time="2026-01-01", end_time="2026-01-08")
+```
+
 !!! api "API reference"
 
     - <code class="doc-symbol doc-symbol-method"></code> [`FeatureStore.create_feature_group`][hsfs.feature_store.FeatureStore.create_feature_group]
