@@ -85,7 +85,7 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/integrations/mlstudio_designer.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/mlstudio_notebooks.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/sharing/sharing.md` | modified | +65/-3 |
-| [ ] | `user_guides/fs/tags/tags.md` | modified | +119/-6 |
+| [x] | `user_guides/fs/tags/tags.md` | modified | tag and search GIFs re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/fs/tags/keywords.md` | added | +130/-0 |
 | [x] | `user_guides/projects/jupyter/python_notebook.md` | modified | starting GIF re-recorded, scoped |
 | [x] | `user_guides/projects/jupyter/spark_notebook.md` | modified | GIFs and settings captures redone |
@@ -106,23 +106,19 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [x] | `user_guides/fs/feature_monitoring/interactive_graph.md` | modified | rewritten for the current UI, all captures new |
 | [ ] | `user_guides/fs/feature_monitoring/distribution_comparison.md` | modified | +10/-10 |
 | [ ] | `user_guides/projects/auth/registration.md` | modified | +6/-13 |
-| [ ] | `user_guides/projects/project/create_project.md` | modified | +1/-2 |
+| [x] | `user_guides/projects/project/create_project.md` | modified | creation GIF and overview captures redone on the 5.3 dev cluster |
 | [x] | `user_guides/projects/project/manage_members.md` | modified | all four member captures on the new UI, edit and delete buttons per row |
 | [ ] | `user_guides/projects/search.md` | added | +112/-0 |
-| [ ] | `user_guides/projects/python/python_env_overview.md` | modified | +14/-12 |
-| [ ] | `user_guides/projects/python/python_install.md` | modified | +43/-3 |
+| [x] | `user_guides/projects/python/python_env_overview.md` | modified | environment overview capture redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/python/python_install.md` | modified | install GIFs re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/projects/python/python_env_export.md` | modified | +6/-1 |
 | [ ] | `user_guides/projects/python/custom_commands.md` | modified | +67/-3 |
 | [ ] | `user_guides/projects/python/environment_history.md` | modified | +1/-1 |
-| [ ] | `user_guides/projects/jupyter/python_notebook.md` | modified | +3/-3 |
-| [ ] | `user_guides/projects/jupyter/spark_notebook.md` | modified | +2/-2 |
-| [ ] | `user_guides/projects/jupyter/ray_notebook.md` | modified | +4/-2 |
 | [x] | `user_guides/compute/terminal.md` | added (moved from `projects/`) | +52/-0 |
-| [ ] | `user_guides/projects/jobs/python_job.md` | modified | +13/-15 |
-| [ ] | `user_guides/projects/jobs/notebook_job.md` | modified | +6/-5 |
-| [ ] | `user_guides/projects/jobs/pyspark_job.md` | modified | +5/-4 |
-| [ ] | `user_guides/projects/jobs/spark_job.md` | modified | +9/-10 |
-| [ ] | `user_guides/projects/jobs/ray_job.md` | modified | +7/-4 |
+| [x] | `user_guides/projects/jobs/python_job.md` | modified | job list, upload, configuration and run captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/notebook_job.md` | modified | job list, upload, configuration, run and output notebook captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/pyspark_job.md` | modified | job list, upload, resources, run and log captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/spark_job.md` | modified | job list, upload, main class, resources, run and log captures redone on the 5.3 dev cluster |
 | [x] | `user_guides/projects/jobs/batch_feature_pipeline.md` | modified | windows kit figure, Run dialog and Backfill card captures |
 | [x] | `user_guides/projects/apps/index.md` | modified | four captures from a live Streamlit app |
 | [x] | `setup_installation/admin/roleChaining.md` | modified | captures on the new UI, availability stubbed in the browser |
@@ -141,8 +137,8 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/projects/airflow/security_model.md` | modified | +2/-2 |
 | [ ] | `user_guides/projects/alerts/index.md` | added | +80/-0 |
 | [ ] | `user_guides/projects/git/configure_git_provider.md` | modified | +4/-2 |
-| [ ] | `user_guides/projects/git/clone_repo.md` | modified | +2/-2 |
-| [ ] | `user_guides/projects/git/repository_actions.md` | modified | +3/-8 |
+| [x] | `user_guides/projects/git/clone_repo.md` | modified | repository list, clone dialog, cloning and file captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/git/repository_actions.md` | modified | actions GIF re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/projects/datasets/sharing.md` | added | +41/-0 |
 | [ ] | `user_guides/projects/secrets/create_secret.md` | modified | +2/-2 |
 | [ ] | `user_guides/projects/env_vars/create.md` | modified | +2/-2 |
