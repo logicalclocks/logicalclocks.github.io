@@ -15,7 +15,8 @@ In this guide you will learn how to import a model from the [HuggingFace Hub](ht
 
 ### Step 1: Open the Model Registry
 
-From the project sidebar, open **Data Science → Model Registry**. The list page shows all models registered in this project.
+From the project sidebar, open **AI → Model Registry**.
+The list page shows all models registered in this project.
 
 ### Step 2: Start a HuggingFace import
 
