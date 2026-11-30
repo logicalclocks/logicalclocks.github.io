@@ -87,7 +87,7 @@ A sync job runs as the user who started it, and its schedule as the job's creato
 
 ## Creation in the UI
 
-Head to the `Data Sources` view, click `New data source`, and pick the `Outlook` card under `API & SaaS`.
+Head to the `Data Sources` view, click `New data source`, and pick `Outlook` under `Select data source`, in the `API & SaaS` group.
 
 1. Give the data source a **name** and an optional **description**.
 2. Enter the **Mailbox**, the email address to read.
