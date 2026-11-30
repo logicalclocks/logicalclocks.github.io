@@ -486,3 +486,16 @@ kubectl get statefulset node-group-0 -n hopsworks \
 
 Set `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB` to that number of GiB, and keep it set in later upgrades.
 An upgrade with Helm keeps the existing size by itself.
+
+## Changes from 5.2.7 { #upgrade-changes-from-527 }
+
+These changes ship in 5.2.7.
+They apply to an upgrade from 5.1.x to 5.2.7 or later, and from 5.2.0, 5.2.1, 5.2.2, 5.2.3, 5.2.4, 5.2.5 or 5.2.6 to a later 5.2 release.
+
+### vLLM image versions { #upgrade-vllm-image-versions }
+
+Because of a security fix, new vLLM deployments default to `vllm/vllm-openai:v0.34.0`, which is the only vLLM image version the chart advertises.
+Existing vLLM deployments keep the image version they were created with through the upgrade and later restarts.
+Move each of them to v0.34.0 by editing the deployment and selecting v0.34.0 as its image version.
+Check its vLLM configuration file first against the [vLLM v0.34.0 upgrade notes](https://github.com/vllm-project/vllm/releases/tag/v0.34.0): v0.34.0 no longer starts with `VLLM_USE_V2_MODEL_RUNNER=0`, and an unset `gpu_memory_utilization` now defaults to `1.0`.
+A cluster that pulls from a mirror needs `vllm/vllm-openai:v0.34.0` mirrored before the upgrade, and keeps the versions its existing deployments use, see [Images to mirror][private-registry-images].
