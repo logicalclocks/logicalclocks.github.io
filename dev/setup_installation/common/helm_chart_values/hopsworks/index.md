@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796028953` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796031925` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -2895,6 +2895,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       variables:
         admin_email: admin@hopsworks.ai
         admin_password: admin
+        agent_default_model: claude-sonnet-5-5
         agent_deployment_artifact_inline_bytes: '262144'
         agent_deployment_claude_login_enabled: 'true'
         agent_deployment_otel_cpu: '0.5'
@@ -3477,6 +3478,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.admin_password` <a class="headerlink" href="#helm.hopsworks.variables.admin_password" title="Permanent link">#</a> { #helm.hopsworks.variables.admin_password }
 :   Type `string`, default `"admin"`.
+
+`hopsworks.variables.agent_default_model` <a class="headerlink" href="#helm.hopsworks.variables.agent_default_model" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_default_model }
+:   Type `string`, default `"claude-sonnet-5-5"`.
+    The model a Claude agent job runs on when the job names none. Codex and Copilot jobs that name none pick their own.
 
 `hopsworks.variables.agent_deployment_artifact_inline_bytes` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_artifact_inline_bytes" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_artifact_inline_bytes }
 :   Type `string`, default `"262144"`.
