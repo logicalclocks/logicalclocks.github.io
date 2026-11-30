@@ -969,7 +969,6 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270217 | `FILE_READ_ERROR` | 400 BAD_REQUEST | Failed to read file |
 | 270218 | `DOCKER_FULLNAME_ERROR` | 400 BAD_REQUEST | Failed to retrieve full docker image name |
 | 270220 | `CONNECTION_CHECKER_ERROR` | 400 BAD_REQUEST | Failure in testing connection for storage connector |
-| 270221 | `ERROR_CREATING_ONLINE_FEATURESTORE_KAFKA_OFFSET_TABLE` | 500 INTERNAL_SERVER_ERROR | An error occurred when trying to create the kafka offset table for an online feature store |
 | 270222 | `ERROR_CONSTRUCTING_VALIDATION_REPORT_DIRECTORY_PATH` | 500 INTERNAL_SERVER_ERROR | An error occurred while constructing validation report directory path |
 | 270223 | `SPINE_GROUP_ON_RIGHT_SIDE_OF_JOIN_NOT_ALLOWED` | 400 BAD_REQUEST | Spine groups cannot be used on the right sideof a feature view join. |
 | 270224 | `FEATURE_GROUP_DUPLICATE_FEATURE` | 400 BAD_REQUEST | Feature list contains duplicate |
@@ -1113,6 +1112,11 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270371 | `MAIL_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The mail sync job could not be set up. |
 | 270372 | `EMBEDDING_INDEX_QUOTA_EXCEEDED` | 400 BAD_REQUEST | The project has as many embedding indices as its quota allows. |
 | 270373 | `OUTLOOK_ACCESS_TOKEN_ERROR` | 400 BAD_REQUEST | Microsoft refused to issue an Outlook access token for the data source's credentials. |
+| 270374 | `ONLINEFS_OFFSETS_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | Could not read or set the Kafka offsets of OnlineFS. |
+| 270375 | `ONLINEFS_OFFSETS_TOPIC_NOT_FOUND` | 404 NOT_FOUND | No online feature group of the project writes to a topic of that name. |
+| 270376 | `ONLINEFS_OFFSETS_READ_ONLY` | 409 CONFLICT | The OnlineFS offsets of this topic cannot be changed. |
+| 270377 | `ONLINEFS_OFFSETS_TOPIC_CHANGED` | 409 CONFLICT | The topic was deleted and created again since its offsets were read. Read them again before changing them. |
+| 270378 | `ONLINEFS_OFFSET_CHANGE_INVALID` | 400 BAD_REQUEST | Invalid OnlineFS offset change. |
 | 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
 | 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
 
