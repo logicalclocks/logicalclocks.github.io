@@ -17,8 +17,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to read tables using Spark through Hopsworks APIs, and to create managed feature groups whose offline data is stored in the Glue-registered location on S3.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -39,7 +39,8 @@ Before you begin this guide you'll need to retrieve the following information fr
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
 The `Add a data source` catalog opens below.
 Pick the `AWS Glue` card to open the creation form.
-The card is only offered where the connector is supported, so it is absent or disabled on non-cloud clusters.
+Glue data sources are on by default.
+An administrator can turn them off with the `enable_glue_storage_connectors` variable on the cluster's Configuration page, and the card then reads `Not enabled on this feature store`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
