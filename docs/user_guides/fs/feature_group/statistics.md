@@ -120,7 +120,8 @@ External feature groups have no commit history, so their statistics carry the co
 ## Inspect statistics
 
 Open the feature group in the `Catalog` and select `Feature Statistics` in its sidebar.
-The page lists every feature with its count, completeness, min, max, mean and standard deviation, plus a histogram per numerical feature, for the latest commit or any earlier one you pick.
+The page lists every feature with its count, completeness, min, max, mean and standard deviation, for the latest commit or any earlier one you pick.
+With histograms enabled, it also shows a histogram per numerical feature.
 The same numbers are available from the API with `fg.get_statistics()`.
 
 <figure>

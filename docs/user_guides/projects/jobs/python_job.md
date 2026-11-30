@@ -47,20 +47,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Leave it on `PYTHON` to configure a Python job.
-
-<p align="center">
-  <figure>
-    <img src="../../../../assets/images/guides/jobs/jobs_select_python.gif" alt="Select Python job type">
-    <figcaption>Select Python job type</figcaption>
-  </figure>
-</p>
 
 ### Step 4: Set the script
 
 Next step is to select the python script to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
