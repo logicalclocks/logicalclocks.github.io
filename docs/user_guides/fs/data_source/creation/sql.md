@@ -56,8 +56,8 @@ If your Oracle database requires mutual TLS (mTLS) authentication, which is comm
 ### Step 1: Set up a new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
-Pick your database's card under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`, to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick your database there, under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`.
 `ClickHouse` is under `Data warehouse`.
 
 <figure markdown>
@@ -74,8 +74,8 @@ Start by giving the connector a **name** and an optional **description**.
    Click `Change source` to pick a different one.
 2. Enter the host endpoint.
    Leave it empty when using an Oracle wallet: the wallet supplies the connection details, and the database field names the TNS alias to use.
-3. Enter the database name (service name for Oracle).
-4. Specify the port.
+3. Specify the port.
+4. Enter the database name (service name for Oracle).
 5. For Oracle, choose under `Credentials` whether they are `Stored with the data source` (the default) or `Provided by each user`.
    With `Provided by each user` the username, password and wallet fields disappear and every member adds their own later, see [provided credentials][data-source-provided-credentials].
 6. For `Stored with the data source`, provide the username and password.
@@ -83,8 +83,8 @@ Start by giving the connector a **name** and an optional **description**.
 8. Click on "Save Credentials".
 
 <figure markdown>
-  ![SQL Connector Creation](../../../../assets/images/guides/fs/data_source/sql_creation.png)
-  <figcaption>SQL Connector Creation Form</figcaption>
+  ![SQL data source creation form for a PostgreSQL database](../../../../assets/images/guides/fs/data_source/sql_creation.png)
+  <figcaption>SQL data source creation form, for a PostgreSQL database; steps 5 and 7 are for Oracle and do not appear</figcaption>
 </figure>
 
 ## Oracle-Specific Notes
