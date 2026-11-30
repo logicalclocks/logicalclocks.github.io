@@ -12,7 +12,8 @@ Once a mapping is created, project membership is controlled through Hopsworks gr
 
 ## Prerequisites
 
-1. Hopsworks group mapping sync enabled. This can be done by setting the variable ```hw_group_mapping_sync_enabled=true```.
+1. Hopsworks group mapping sync enabled: set `hopsworks.variables.hw_group_mapping_sync_enabled` to `"true"` in the Helm values.
+The chart writes the variable when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
 See [Cluster Configuration](./variables.md) on how to change variable values in Hopsworks.
 
 <figure>

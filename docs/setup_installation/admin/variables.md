@@ -30,6 +30,9 @@ You can find the configuration page by navigating in the UI:
 To edit an existing configuration, simply find the property using the search field, then click the *edit* button to change the value of the setting or its visibility.
 Once you have made the change, don't forget to click *save* to persist the changes.
 
+Many of these variables are also set by the Helm chart, which writes them from `hopsworks.variables.<name>` of the Helm values when Hopsworks is upgraded.
+For those, set the value in the Helm values, because a value changed only on this page goes back after an upgrade.
+
 #### Visibility
 
 The visibility setting indicates whether a setting can be read only by **Hops Admins** or also by simple **Hops Users**, that is everyone.
