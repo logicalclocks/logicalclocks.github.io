@@ -21,12 +21,12 @@ Similarly, it follows an ordered sequence of states when being stopped, although
 
 ### Step 1: Inspect deployment status
 
-If you have at least one deployment already created, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one deployment already created, navigate to the deployments page by clicking on `Agent Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/mlops/serving/deployments_tab_sidebar_with_list.png" alt="Deployments navigation tab">
-    <figcaption>Deployments navigation tab</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/agent_deployment_tab_sidebar.png" alt="Agent Deployments page">
+    <figcaption>Agent Deployments page</figcaption>
   </figure>
 </p>
 
@@ -74,7 +74,7 @@ Therefore, these logs can only be retrieved as long as the deployment components
 
 Transient logs are convenient when access to the most recent logs of a deployment is needed.
 
-To follow them in the UI, click the `Logs` button at the top of the deployment overview page.
+To follow them in the UI, click `See Logs` at the top of the deployment overview page.
 The pane tails the selected component every two seconds and lets you search, copy and download what it has buffered.
 You can also read them with the Hopsworks Machine Learning Python library, as shown in [Step 4](#step-4-explore-transient-logs) of the code section.
 
