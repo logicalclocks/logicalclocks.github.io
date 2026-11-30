@@ -19,8 +19,8 @@ Once configured, you can browse catalogs, schemas, and tables, and mount Delta t
     Managed non-Delta tables, Iceberg tables, views, streaming tables, and materialised views are filtered out when browsing.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 !!! warning
     Direct Spark reads from Unity Catalog are not supported in this release.
