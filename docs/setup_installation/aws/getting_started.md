@@ -241,6 +241,7 @@ managedNodeGroups:
 
 - The head group needs at least five nodes and the database group at least two: the chart runs five HopsFS DataNodes and two RonDB data nodes by default, each on a node of its own.
 - CoreDNS and the AWS Load Balancer Controller do not tolerate the two taints, so they run on the worker nodes.
+- Before a Kubernetes upgrade, read [AWS - Kubernetes upgrades][aws-kubernetes-upgrade]: the node group with the RonDB data nodes is updated in place or replaced, depending on how long a data node takes to restart.
 
 Create the EKS cluster:
 

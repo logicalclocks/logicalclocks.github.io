@@ -323,6 +323,7 @@ nav:
       - Cloud Installation:
           - AWS - Getting Started: setup_installation/aws/getting_started.md
           - AWS - Private EKS Clusters: setup_installation/aws/private_cluster.md
+          - AWS - Kubernetes Upgrades: setup_installation/aws/kubernetes_upgrade.md
           - Azure - Getting Started: setup_installation/azure/getting_started.md
           - GCP - Getting Started: setup_installation/gcp/getting_started.md
       - On-Prem:
