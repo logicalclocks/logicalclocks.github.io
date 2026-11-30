@@ -54,12 +54,10 @@ Pick the `SFTP` card, in the `Files & documents` category.
 
 ### Step 2: Enter the connection details
 
-<!-- TODO screenshot sftp_creation.png to capture; uncomment once the file exists:
 <figure markdown>
   ![SFTP Data Source Creation](../../../../assets/images/guides/fs/data_source/sftp_creation.png)
   <figcaption>The SFTP creation form</figcaption>
 </figure>
--->
 
 1. **Name** and an optional **Description**.
 2. **Host**: the host name or IP address of the server, without a scheme or a path, such as `sftp.example.com`.
@@ -73,7 +71,7 @@ Click `Test connection` to check that the server is reachable.
 Hopsworks checks that an SSH server answers at the host and port, and reports `SSH server reached at <host>:<port>` when it does.
 The test does not log in, so a wrong username, password or key is only found by the first run of a files ingestion job.
 
-Click `Next` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
+Click `Next: Copy files` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
 The `Browse` button of the prefix is not available for SFTP, so type the prefix.
 
 ### Editing the data source
