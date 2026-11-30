@@ -134,7 +134,7 @@ For detailed instructions on constructing requests and handling authentication, 
 
 ## LLM deployments and the LLM Gateway
 
-On a cluster where the [LLM Gateway][llm-gateway] is enabled, the groups granted on an LLM deployment also let external users call it through the project's LLM Gateway, `<inference endpoint>/v1/<project>/v1/`, with the deployment name as the request's `model`.
+On a cluster where the [LLM Gateway][llm-gateway] is enabled, the groups granted on an LLM deployment also let external users call it through the project's LLM Gateway, `<inference endpoint>/v1/<project_namespace>/v1/`, with the deployment name as the request's `model`.
 An external user can use only the deployments granted to them there, with these operations only:
 
 - Chat completions, `/v1/chat/completions`
