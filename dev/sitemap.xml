@@ -281,6 +281,10 @@
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_clusters/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
@@ -290,6 +294,10 @@
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/shared_load_balancers/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
