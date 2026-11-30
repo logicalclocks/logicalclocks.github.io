@@ -99,6 +99,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `disable_password_login` | Boolean | `false` | Settings.java |
 | `disable_registration` | Boolean | `false` | Settings.java |
 | `disable_registration_ui` | Boolean | `false` | Settings.java |
+| `dlt_files_credentials_duration_seconds` | Integer | `3600` | Settings.java |
+| `dlt_files_listing_timeout_seconds` | Integer | `3600` | Settings.java |
 | `dlt_schema_fetch_job_deadline_seconds` | Long | `1800` | Settings.java |
 | `dlthub-warehouse` | String | `dlthub-warehouse` | Settings.java |
 | `dlthub_image_name` | String | `docker.hops.works/hopsworks/dlt` | Settings.java |
@@ -201,6 +203,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_gcs_storage_connectors` | Boolean | `false` | Settings.java |
 | `enable_glue_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_gmail_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_google_drive_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_google_sheets_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jobs` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jupyter` | Boolean | `false` | Settings.java |
@@ -216,6 +219,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_redshift_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_rest_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sap_hana_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_sftp_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sharepoint_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_snowflake_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sql_storage_connectors` | Boolean | `true` | Settings.java |
@@ -623,6 +627,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `serving_tracing_max_traces_per_minute` | Integer | `60` | Settings.java |
 | `serving_tracing_online_ttl_hours` | Integer | `36` | Settings.java |
 | `serving_tracing_pause_free_percent` | Integer | `20` | Settings.java |
+| `sftp_allow_private_ranges` | Boolean | `false` | Settings.java |
 | `spark_configmap_name` | String | `spark` | Settings.java |
 | `spark_dir` | String | `/srv/hops/spark` | Settings.java |
 | `spark_executor_min_memory` | Integer | `1024` | Settings.java |

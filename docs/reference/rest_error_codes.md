@@ -299,6 +299,14 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130092 | `PYTHON_APP_BUSY` | 409 CONFLICT | Another start, stop or cleanup of this app is in progress. Try again in a minute. |
 | 130093 | `PYTHON_APP_AGENT_INVALID` | 400 BAD_REQUEST | The agent the app names is not an agent deployment of this project. |
 | 130094 | `DLT_JOB_FILE_COLUMNS_INVALID` | 400 BAD_REQUEST | The file columns of the ingestion job are not valid. |
+| 130095 | `DLT_JOB_FILES_CONFIG_INVALID` | 400 BAD_REQUEST | The files ingestion configuration is not valid. |
+| 130096 | `DLT_JOB_FILES_NOT_DATA_OWNER` | 403 FORBIDDEN | Only data owners can create, change or run a files ingestion job. |
+| 130097 | `DLT_JOB_FILES_DATASET_OWNED` | 409 CONFLICT | Another files ingestion job already copies into this dataset. |
+| 130098 | `DLT_JOB_FILES_INDEX_INVALID` | 400 BAD_REQUEST | The index feature group name is not valid or is already taken. |
+| 130099 | `DLT_JOB_FILES_CONFIG_IMMUTABLE` | 400 BAD_REQUEST | The mode, data source and dataset of a files ingestion job cannot change; create a new job. |
+| 130100 | `DLT_JOB_FILES_DATASET_ERROR` | 500 INTERNAL_SERVER_ERROR | Could not create or access the dataset of the files ingestion job. |
+| 130101 | `DLT_JOB_FILES_CREDENTIALS_UNAVAILABLE` | 400 BAD_REQUEST | The data source has no credentials a files ingestion job can use. |
+| 130102 | `DLT_JOB_FILES_INDEX_CREATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not create the index feature group of the files ingestion job. |
 
 ## RequestErrorCode
 
@@ -1094,6 +1102,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270371 | `MAIL_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The mail sync job could not be set up. |
 | 270372 | `EMBEDDING_INDEX_QUOTA_EXCEEDED` | 400 BAD_REQUEST | The project has as many embedding indices as its quota allows. |
 | 270373 | `OUTLOOK_ACCESS_TOKEN_ERROR` | 400 BAD_REQUEST | Microsoft refused to issue an Outlook access token for the data source's credentials. |
+| 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
 
 ## AirflowErrorCode
 
