@@ -158,19 +158,21 @@ global:
         enabled: true
         secretName: &gcpregcred "gcpregcred"
 
-    managedObjectStorage:
-      enabled: true
-      s3:
-        bucket:
-          name: &bucket "hopsworks"
-        region: &region "europe-north1"
-        endpoint: &gcpendpoint "https://storage.cloud.google.com"
-        secret:
-          name: &gcpcredentials "gcp-credentials"
-          access_key_id: &gcpaccesskey "access-key-id"
-          secret_key_id: &gcpsecretkey "secret-access-key"
     minio:
       enabled: false
+
+    # Backups are not supported on GCP.
+    backups:
+      enabled: false
+
+hopsfs:
+  objectStorage:
+    enabled: true
+    provider: "GCS"
+    gcs:
+      bucket:
+        name: "BUCKET_NAME"
+        location: "REGION"
 ```
 
 ## Step 4: Deploy Hopsworks
