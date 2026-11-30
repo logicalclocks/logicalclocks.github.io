@@ -34,7 +34,7 @@ The values are listed in [KServe values][helm-values-kserve].
 The Hopsworks backend tells clients where the gateway is:
 
 - `KUBE_CLUSTER`: the gateway's ClusterIP, for clients inside the cluster.
-- `LOAD_BALANCER`: the host in `kube_knative_lb_domain` on HTTPS port 443 when that variable is set, otherwise the address of the gateway's load balancer, if it has one.
+- `LOAD_BALANCER`: where clients outside the cluster reach the gateway, with its protocol and base URL, as described [below][model-serving-gateway-address].
 
 The Python client in a cluster pod calls the gateway directly.
 Outside the cluster it calls the `LOAD_BALANCER` endpoint.
@@ -42,6 +42,53 @@ Without one, it sends requests to REST deployments through the Hopsworks REST AP
 The REST API does not forward gRPC, so a gRPC deployment can be called from outside the cluster only through a `LOAD_BALANCER` endpoint that carries gRPC to the gateway.
 
 The client reads the endpoints once, on its first inference request, and keeps them until the Python process ends.
+
+## The address clients are given { #model-serving-gateway-address }
+
+One place decides where the gateway is reached from outside the cluster, and over which protocol: the backend, from what the Helm chart states.
+The deployment pages, the chat panel, the code snippets, the Python client and an agent's own public URL all use that answer, as `scheme` and `url` on the `LOAD_BALANCER` endpoint.
+None of them works the protocol out for itself.
+
+The chart writes what it knows to the `inference-gateway` ConfigMap in the release namespace:
+
+- the gateway Service clients reach: the Hopsworks Gateway's when [Envoy Gateway][envoy-gateway] routes KServe and `kserve.envoyGateway.service.type` is `NodePort` or `LoadBalancer`, else the Istio ingress gateway's;
+- the protocol that gateway terminates: HTTPS when `kserve.knative.https.enabled` is set, with a certificate in `kserve.knative.https.credentialsName`, else HTTP;
+- what you say about anything in front of the gateway, in `global._hopsworks.inferenceGateway`.
+
+The backend reads the ConfigMap again within half a minute of a chart upgrade, without a restart.
+
+| Part | What the backend uses, first that applies |
+| --- | --- |
+| Host | `global._hopsworks.inferenceGateway.host`; the variable `kube_knative_lb_domain`; the external address of the gateway's Service |
+| Protocol | `global._hopsworks.inferenceGateway.scheme`; HTTPS when a host or domain is set; what the gateway terminates |
+| Port | `global._hopsworks.inferenceGateway.port`; 443 or 80 when a host or domain is set; the port the gateway's Service exposes for the protocol |
+
+Leave `global._hopsworks.inferenceGateway` empty when clients reach the gateway's own Service.
+Set it when something in front of the gateway decides what clients use:
+
+```yaml
+global:
+  _hopsworks:
+    inferenceGateway:
+      # a load balancer that terminates TLS in front of a gateway serving HTTP
+      scheme: https
+      host: inference.example.com
+```
+
+| Situation | Values |
+| --- | --- |
+| The gateway terminates TLS itself | `kserve.knative.https.enabled: true` and its certificate; nothing in `inferenceGateway` |
+| A load balancer or Route terminates TLS in front of the gateway | `inferenceGateway.host`, and `scheme: https` when it has no DNS name |
+| A DNS name served without TLS | `inferenceGateway.host` and `scheme: http` |
+| A port that is not the Service's, such as a NodePort reached directly | `inferenceGateway.port` |
+
+!!! warning "A gateway on HTTP behind a UI on HTTPS"
+
+    A browser does not let a page served over HTTPS call an HTTP address.
+    When Hopsworks is opened over HTTPS and the gateway is reached over HTTP, the chat panel and the other parts of the UI that call a deployment directly cannot reach it, and say so.
+    Serve the gateway over HTTPS, at the gateway or in front of it.
+
+A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
 ## Namespaces without NodePort or LoadBalancer Services { #model-serving-gateway-clusterip }
 
@@ -125,8 +172,9 @@ curl -H "Authorization: ApiKey <api key>" \
   https://inference-hopsworks.apps.<cluster domain>/v1/<project namespace>/<deployment>/v1/models/<deployment>:predict
 ```
 
-Then set `kube_knative_lb_domain` to the host, without a scheme, on the configuration page described in [Cluster Configuration][cluster-configuration].
-The backend advertises the host as the `LOAD_BALANCER` endpoint on HTTPS 443 at once, without a restart.
+Then set `global._hopsworks.inferenceGateway.host` to the host, without a scheme, and upgrade the release; see [the address clients are given][model-serving-gateway-address].
+The variable `kube_knative_lb_domain`, set on the configuration page described in [Cluster Configuration][cluster-configuration], does the same without an upgrade.
+The backend advertises the host as the `LOAD_BALANCER` endpoint on HTTPS 443, without a restart.
 Python clients started afterwards call it directly; running ones keep the endpoints they read first.
 
 ## Changing the type of an existing gateway { #model-serving-gateway-change }
