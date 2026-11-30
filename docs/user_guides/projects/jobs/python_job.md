@@ -117,6 +117,7 @@ Now click the `Run` button to start the execution of the job.
 Then open the `Executions` tab to see the list of all executions.
 
 Once the execution is finished, click on `Logs` to see the logs for the execution.
+For an execution that was re-run, the logs open on the latest attempt, and a selector switches to an earlier one; `execution.download_logs(attempt=...)` downloads an earlier attempt's logs.
 
 <p align="center">
   <figure>
