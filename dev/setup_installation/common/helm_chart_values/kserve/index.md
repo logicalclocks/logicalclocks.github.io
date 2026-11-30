@@ -4,7 +4,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -35,7 +35,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
         servingruntime:
           vllmomni:
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             cpu:
               enabled: false
@@ -70,7 +70,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
           servingruntime:
             vllmomni:
               imageRegistry: ''
-              tag: v0.32.0
+              tag: v0.34.0
             vllmopenai:
               cpu:
                 enabled: false
@@ -1283,7 +1283,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
             env: []
             image: vllm/vllm-omni
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             cpu:
               enabled: false
@@ -1593,7 +1593,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
 :   Type `string`, default `"2.20.0"`.
 
 `kserve.kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmomni }
-:   Type `object`, default `{"env":[],"image":"vllm/vllm-omni","imageRegistry":"","tag":"v0.32.0"}`.
+:   Type `object`, default `{"env":[],"image":"vllm/vllm-omni","imageRegistry":"","tag":"v0.34.0"}`.
     backs the `vllm-omni` ClusterServingRuntime (vLLM-Omni)
 
 `kserve.kserve.servingruntime.vllmomni.env` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmomni.env" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmomni.env }

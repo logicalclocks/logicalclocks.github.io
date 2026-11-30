@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -119,7 +119,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       variables:
         kube_keda_installed: true
         kube_kserve_installed: true
-        kube_serving_vllm_omni_versions: v0.32.0
+        kube_serving_vllm_omni_versions: v0.34.0
         kube_serving_vllm_versions: v0.34.0
       volumeMounts:
         admin: []
@@ -174,7 +174,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         variables:
           kube_keda_installed: true
           kube_kserve_installed: true
-          kube_serving_vllm_omni_versions: v0.32.0
+          kube_serving_vllm_omni_versions: v0.34.0
           kube_serving_vllm_versions: v0.34.0
         ```
 
@@ -3170,7 +3170,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         kube_scheduling_model_hopsfsmount_cpu_requests: 0.5
         kube_serving_max_num_instances: '10'
         kube_serving_min_num_instances: '-1'
-        kube_serving_vllm_omni_versions: v0.32.0
+        kube_serving_vllm_omni_versions: v0.34.0
         kube_serving_vllm_versions: v0.34.0
         kube_skip_namespace_creation: false
         kube_tainted_nodes: ''
@@ -4365,7 +4365,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"-1"`.
 
 `hopsworks.variables.kube_serving_vllm_omni_versions` <a class="headerlink" href="#helm.hopsworks.variables.kube_serving_vllm_omni_versions" title="Permanent link">#</a> { #helm.hopsworks.variables.kube_serving_vllm_omni_versions }
-:   Type `string`, default `"v0.32.0"`.
+:   Type `string`, default `"v0.34.0"`.
 
 `hopsworks.variables.kube_serving_vllm_versions` <a class="headerlink" href="#helm.hopsworks.variables.kube_serving_vllm_versions" title="Permanent link">#</a> { #helm.hopsworks.variables.kube_serving_vllm_versions }
 :   Type `string`, default `"v0.34.0"`.

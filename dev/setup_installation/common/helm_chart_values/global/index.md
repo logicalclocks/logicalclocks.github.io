@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796041949` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -141,7 +141,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.
             tag: ''
           vllmomni:
             enabled: true
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             tag: v0.34.0
       imageDigests: {}
@@ -450,7 +450,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.
             tag: ''
           vllmomni:
             enabled: true
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             tag: v0.34.0
         ```
@@ -1030,7 +1030,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.
             tag: ''
           vllmomni:
             enabled: true
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             tag: v0.34.0
     ```
@@ -1054,7 +1054,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.
           tag: ''
         vllmomni:
           enabled: true
-          tag: v0.32.0
+          tag: v0.34.0
         vllmopenai:
           tag: v0.34.0
         ```
@@ -1104,7 +1104,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796036553` (Hopsworks `5.
     Default Triton image tag, for example `26.09-py3`. Each deployment pins its own tag, so changing this does not move running deployments.
 
 `global._kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni }
-:   Type `object`, default `{"enabled":true,"tag":"v0.32.0"}`.
+:   Type `object`, default `{"enabled":true,"tag":"v0.34.0"}`.
     vLLM-Omni runtime image tag. Drives both the kserve ClusterServingRuntime image and the kube_serving_vllm_omni_versions hopsworks variable seed.
 
 `global._kserve.servingruntime.vllmomni.enabled` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni.enabled" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni.enabled }
