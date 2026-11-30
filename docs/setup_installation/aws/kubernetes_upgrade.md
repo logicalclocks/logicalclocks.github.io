@@ -20,6 +20,7 @@ Depending on how long a data node takes to restart, its node group is updated in
 - The target version must be one that every Helm release on the cluster admits.
   `helm show chart` prints a chart's `kubeVersion`: the Hopsworks chart 5.2 admits up to 1.37.
   Check the controllers you installed yourself too, such as the AWS Load Balancer Controller, and read the Kubernetes sections of the [upgrade guide][upgrade-kubernetes-137].
+- If [Karpenter][aws-karpenter] manages nodes, it runs a version that supports the target version, from its [compatibility matrix](https://karpenter.sh/docs/upgrading/compatibility/).
 - Every node runs the control plane's current version, which `kubectl get nodes` shows.
 - Every RonDB data node is started: the second command counts as many `started` data nodes as the first counts data node pods.
   The management server also lists the unused node slots of the configuration as `not connected`, like a data node that is down, so count rather than read the list:
@@ -54,6 +55,8 @@ Depending on how long a data node takes to restart, its node group is updated in
     A pod that a PodDisruptionBudget covers leaves only when the budget allows it.
     With asynchronous upload of HopsFS on, a DataNode can take its whole drain budget to stop, about an hour by default as described in [Sizing the drain budget][hopsfs-drain-sizing], longer than the 15 minutes EKS waits for a node's pods.
     Before such a node group's update, drain its DataNodes by hand, as described in [Draining a DataNode by hand][hopsfs-drain-manual].
+
+    Nodes that [Karpenter][aws-karpenter] manages are replaced as drifted once the control plane runs the new version.
 
 4. Upgrade the node groups with RonDB data nodes one at a time, in place or by replacement, as described in [RonDB data nodes][aws-kubernetes-upgrade-rondb].
 5. Run the [checks][aws-kubernetes-upgrade-check].
