@@ -8,8 +8,8 @@ This guide explains step by step how to connect to the Feature Store from an ext
 
 ## Download the Hopsworks Client Jars
 
-In the *Project Settings*, select the *integration* tab and scroll to the *Configure Spark Integration* section.
-Click on *Download client Jars*.
+In *Project Settings*, open *Integrations* and scroll to the *Configure Spark integration* section.
+Click on *Download jars*.
 This will start the download of the *client.tar.gz* archive.
 The archive contains two jar files for HopsFS, the Apache Hudi jar and the Java version of the Hopsworks library.
 You should upload these libraries to your Spark cluster and attach them as local resources to your Job.
@@ -62,7 +62,7 @@ spark.hadoop.hive.metastore.uris                    thrift://[metastore_ip]:[met
 
 ## PySpark
 
-To use PySpark, install the Hopsworks Python library which can be found on [PyPi](https://pypi.org/project/hsfs/).
+To use PySpark, install the Hopsworks Python library from [PyPI](https://pypi.org/project/hopsworks/).
 
 !!! attention "Matching Hopsworks version"
     The **major version of `Hopsworks`** needs to match the **major version of Hopsworks**.

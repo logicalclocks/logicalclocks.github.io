@@ -161,7 +161,7 @@ global:
     smtp_auth_identity: hopsworks@gmail.com
     resolveTimeout: 5m
 templates:
-  - /srv/hops/alertmanager/alertmanager-0.17.0.linux-amd64/template/*.tmpl
+  - /etc/alertmanager-templates/*.tmpl
 route:
   receiver: default
   routes:

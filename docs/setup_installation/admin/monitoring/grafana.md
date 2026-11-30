@@ -29,14 +29,14 @@ Click on the _Grafana_ link to open the Grafana web application and navigate thr
 
 In the Grafana web application, you can click on the _Home_ button on the top left corner and navigate through the available dashboards.
 
-Dashboards are organized into three folders:
+Dashboards are organized into folders, among them:
 
 - **Hops**: This folder contains all the dashboards of the Hopsworks services (e.g., the web application, the file system, resource manager) as well as the dashboards of the hosts (e.g., EC2 instances, virtual machines, servers) on which the cluster is deployed.
 
 - **RonDB**: This folder contains all the dashboard related to the database.
 The _Database_ dashboard contains a general overview of the RonDB cluster, while the remaining dashboards focus on specific items (e.g., thread activity, memory management, etc).
 
-- **Kubernetes**: If you have integrated Hopsworks with a Kubernetes cluster, this folder contains the dashboards to monitor the health of the Kubernetes cluster.
+- **Kubernetes**: This folder contains the dashboards to monitor the health of the Kubernetes cluster.
 
 <figure>
   <img src="../../../../assets/images/admin/monitoring/grafana.png" alt="Grafana view" />
@@ -44,13 +44,13 @@ The _Database_ dashboard contains a general overview of the RonDB cluster, while
 </figure>
 
 The default dashboards are read only and cannot be edited.
-Additional dashboards can be created by logging in to Grafana.
-You can log in into Grafana using the username and password specified in the cluster definition.
+Hopsworks administrators can create additional dashboards.
+Grafana signs you in with your Hopsworks account when you open it from Hopsworks: administrators get the `Admin` role, other users `Viewer`.
 
 !!! warning
 
-    By default Hopsworks keeps metrics information only for the past 15 days.
-    This means that, by default, you will not be able to access health and performance metrics which are older than 15 days.
+    By default Hopsworks keeps metrics information only for the past 7 days.
+    This means that, by default, you will not be able to access health and performance metrics which are older than 7 days.
 
 ## Going Further
 
