@@ -515,7 +515,7 @@ Things to know:
 <p align="center">
   <figure>
     <img src="../../../assets/images/guides/apps/app_details.png" alt="App details page">
-    <figcaption>The app details page: lifecycle actions, source, URL and metrics</figcaption>
+    <figcaption>The app details page: lifecycle actions, source and URL</figcaption>
   </figure>
 </p>
 
@@ -531,6 +531,7 @@ The details page includes:
 - Resource requests
 - Runtime environment
 - Environment variables: the per-app ones and the database and feature store access variables the platform injects
+- A `Tables` button, for an app with its own database user, which lists the app's tables (see [App tables](#app-tables)); it is disabled until the app creates a table
 - App metrics and Kubernetes health
 
 ## Public access
