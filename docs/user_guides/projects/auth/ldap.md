@@ -44,6 +44,4 @@ After clicking on **Register** you will be redirected to the landing page:
     <figcaption>Landing page</figcaption>
   </figure>
 
-In the landing page, you will find two buttons.
-Use these buttons to either create a
-_demo project_ or [a new project](../../projects/project/create_project.md).
+A user without projects lands on a page with a `Create a project to get started` button, which opens the [project creation form](../../projects/project/create_project.md).
