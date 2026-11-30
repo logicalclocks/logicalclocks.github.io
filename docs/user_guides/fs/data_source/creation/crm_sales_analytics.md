@@ -35,22 +35,17 @@ Before you begin, make sure you have:
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
 The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
-Pick the `CRM, Sales & Analytics` card to open the creation form.
+Each platform has its own card under `API & SaaS`, such as `HubSpot` or `Shopify`: pick yours to open the creation form.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
   <figcaption>The Data Source View in the User Interface</figcaption>
 </figure>
 
-### Step 2: Name the data source and select the platform
+### Step 2: Name the data source
 
-The form opens with `Source` set to `CRM, Sales & Analytics`, and `Change source` takes you back to the catalog.
-Enter a unique **Name**, an optional **Description**, and pick the platform you want to configure in the **Source** radio group of the connection section.
-
-<figure markdown>
-  ![CRM, Sales & Analytics - Facebook Ads](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_facebook_ads.png)
-  <figcaption>CRM, Sales & Analytics data source selection</figcaption>
-</figure>
+The form opens with `Source` set to the platform you picked, and `Change source` takes you back to the catalog.
+Enter a unique **Name**, which defaults to the platform in lower case, such as `hubspot`, and an optional **Description**.
 
 ### Step 3: Enter source-specific credentials
 
