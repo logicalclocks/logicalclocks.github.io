@@ -393,7 +393,7 @@ A project can hold several ontology systems, and each one builds:
 | App tables: conversations, settings, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-resolve` |
 | Online feature groups, each with an embedding index | `<name_>_data_objects` (tables and columns), `<name_>_semantic` (the ontology) |
-| Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_entity_alias` (the spellings), `<name_>_<term>_entity_vectors` (their embeddings) |
+| Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | External feature groups over the source tables, when the form mounts them | named after each table |
 | Models in the Model Registry, imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
 | vLLM deployments | `nemotronembed`, `nemotronllm` |
@@ -567,7 +567,7 @@ It reads the distinct values of every certified column from its source, at most 
 Spellings from different sources resolve into the same entities, so a join across the sources matches them.
 Columns tagged as personal data are left out: the build writes `entity_resolution_pii: false` into `ontology.yaml`.
 
-For each term, the spellings go into the online feature group `<name_>_<term>_entity_alias`, each with the entity it names and how it was matched (`normalised`, `rule`, `embedding`, `model` or `person`), and their embeddings into `<name_>_<term>_entity_vectors`.
+For each term, the spellings go into the online feature group `<name_>_<term>_<key>_entity_alias`, each with the entity it names and how it was matched (`normalised`, `rule`, `embedding`, `model` or `person`), and their embeddings into `<name_>_<term>_<key>_entity_vectors`.
 **Entities** also lists the term's entities with their spellings: select entities and **Merge** joins them into one, and **Split off** moves a spelling out of its entity.
 A later run never undoes a person's merge or split.
 
