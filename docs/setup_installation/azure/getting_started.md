@@ -10,7 +10,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Azu
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - An Azure resource group in which the Hopsworks cluster will be deployed.
 - The [azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) installed and [logged in](https://docs.microsoft.com/en-us/cli/azure/authenticate-azure-cli).
 - kubectl (to manage the AKS cluster)

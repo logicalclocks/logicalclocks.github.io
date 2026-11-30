@@ -10,7 +10,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Goo
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - [gcloud CLI](https://cloud.google.com/sdk/gcloud) to provision the GCP resources
 - [gke-gcloud-auth-plugin](https://cloud.google.com/blog/products/containers-kubernetes/kubectl-auth-changes-in-gke) to manage authentication with the GKE cluster
 - [helm](https://helm.sh/) to deploy Hopsworks
