@@ -645,6 +645,7 @@ An agent uses another agent the way it uses any tool: it names it, asks it somet
 ```python
 from hopsworks_agents.protocol import AgentApp, remote_agent
 
+
 agent_app = AgentApp(name="concierge")
 pricing = remote_agent("pricing-assistant")
 
