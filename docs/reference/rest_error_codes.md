@@ -310,6 +310,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130100 | `DLT_JOB_FILES_DATASET_ERROR` | 500 INTERNAL_SERVER_ERROR | Could not create or access the dataset of the files ingestion job. |
 | 130101 | `DLT_JOB_FILES_CREDENTIALS_UNAVAILABLE` | 400 BAD_REQUEST | The data source has no credentials a files ingestion job can use. |
 | 130102 | `DLT_JOB_FILES_INDEX_CREATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not create the index feature group of the files ingestion job. |
+| 130103 | `EXECUTION_RESOURCES_INVALID` | 400 BAD_REQUEST | The resources given for the execution are not valid. |
+| 130104 | `EXECUTION_RESOURCES_NOT_FOUND` | 404 NOT_FOUND | The job has no saved execution resources with this id. |
 
 ## RequestErrorCode
 
