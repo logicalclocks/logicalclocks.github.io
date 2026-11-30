@@ -17,7 +17,7 @@ The commands assume Hopsworks is installed in the `hopsworks` namespace.
 | ------- | ---------- | ----------------- |
 | [5.0.x to 5.1.x][upgrade-50-to-51] | 1.3.x to 2.19.x | Kubernetes 1.34 or later before the upgrade, a first Helm 4 upgrade, and from 5.0.13 or earlier to 5.1.2 or later [the Trino query history][upgrade-trino-query-history]. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], and from 5.2.5 [Istio 1.30][upgrade-istio-130]. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -807,7 +807,30 @@ Move each of them to v0.34.0 by editing the deployment and selecting v0.34.0 as 
 Check its vLLM configuration file first against the [vLLM v0.34.0 upgrade notes](https://github.com/vllm-project/vllm/releases/tag/v0.34.0): v0.34.0 no longer starts with `VLLM_USE_V2_MODEL_RUNNER=0`, and an unset `gpu_memory_utilization` now defaults to `1.0`.
 A cluster that pulls from a mirror needs `vllm/vllm-openai:v0.34.0` mirrored before the upgrade, or `vllm/vllm-openai-cpu:v0.34.0` when it runs vLLM on CPU, and keeps the versions its existing deployments use, see [Image tags][vllm-image-tags].
 
-The chart's vLLM-Omni version stays `v0.32.0`, and existing vLLM-Omni deployments keep the version they were created with.
+New vLLM-Omni deployments default to `vllm/vllm-omni:v0.34.0`, which is the only vLLM-Omni image version the chart advertises.
+Existing vLLM-Omni deployments keep the image version they were created with through the upgrade and later restarts.
+Deployments created before the 5.0 upgrade store no image version and run the chart's default, so this upgrade moves them to v0.34.0.
+Before upgrading, list them while on 5.2, and edit each one to select `v0.32.0` as its image version, or check its vLLM configuration file against v0.34.0 as described below.
+The command runs SQL as the RonDB `root` user on the chart's `mysqlds-0` pod; with an external RonDB, run the query on one of its SQL nodes instead:
+
+```sh
+NAMESPACE=hopsworks
+ROOT_PW=$(kubectl get secret mysql-users-secrets -n "$NAMESPACE" -o jsonpath='{.data.root}' | base64 -d)
+kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- env MYSQL_PWD="$ROOT_PW" mysql -uroot -e \
+  "SELECT p.projectname, s.name FROM hopsworks.serving_depl_component c
+   JOIN hopsworks.serving_deployment d ON d.id = c.serving_depl_id
+   JOIN hopsworks.serving s ON s.id = d.serving_id
+   JOIN hopsworks.project p ON p.id = s.project_id
+   WHERE c.model_server = 2 AND c.vllm_variant = 'VLLM_OMNI' AND c.vllm_image_tag IS NULL"
+```
+
+To update an existing Omni deployment, edit it and select `v0.34.0` as its image version.
+Before updating, check custom deployment files against the [vLLM-Omni v0.34.0 release notes](https://github.com/vllm-project/vllm-omni/releases/tag/v0.34.0).
+Remove `model_runner: v1` from the vLLM configuration file.
+v0.34.0 fails at startup when any stage resolves to Model Runner V1, also through the model's upstream deploy profile, see [Stage-level runner selection](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#stage-level-runner-selection).
+For multi-stage pipelines, put stage-specific settings such as `max_model_len`, `enforce_eager`, `gpu_memory_utilization`, `kv_cache_memory_bytes`, and `tensor_parallel_size` under `stage_overrides` in the vLLM configuration file, keyed by stage ID, for example `stage_overrides: {"0": {"max_model_len": 2048}}`, see [CLI flags](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#cli-flags).
+Remove `shm_threshold_bytes` (`--shm-threshold-bytes`) from the vLLM configuration file and select a supported model for deployments using JoyAI-Image-Edit, whose first-party support was removed.
+A cluster that pulls from a mirror needs `vllm/vllm-omni:v0.34.0` mirrored before the upgrade, and keeps the versions its existing Omni deployments use, see [Image tags][vllm-image-tags].
 vLLM-Omni can now be disabled per cluster, see [Disable vLLM-Omni][vllm-disable-omni].
 
 ### Security response headers { #upgrade-security-headers }
@@ -843,11 +866,64 @@ On a cluster still on Istio 1.29, the Istio install hook stops with an error bef
   To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
   An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook then runs over Istio 1.31.
 
+### Statistics settings { #upgrade-statistics-defaults }
+
+5.3 adds cluster settings for statistics jobs.
+Their defaults keep the behaviour of 5.2, so a cluster that changes none of them computes and keeps statistics as before.
+
+- **Feature monitoring covers up to 32 features.**
+  `feature_monitoring_max_num_features` rises from 15 to 32, so one configuration can monitor more features, and its runs take longer.
+  Set `hopsworks.variables.feature_monitoring_max_num_features: "15"` to keep the old limit.
+- **Statistics jobs can be sized on their own.**
+  `statistics_job_driver_memory`, `statistics_job_executor_memory`, `statistics_job_executor_cores` and `statistics_job_max_executors` size statistics jobs separately from other Spark jobs, existing ones included, and are empty by default.
+  Memory and cores only raise what a job already has, so resources given to a job in the Jobs UI are kept, while the maximum executors replaces the job's.
+  `statistics_job_bytes_per_executor` scales the executors of each run with the size of the table, up to the job's maximum, and is off at its default of 0.
+- **Old statistics can be pruned.**
+  `statistics_retention_rows_per_entity` keeps the newest statistics of each feature group and feature view up to that number, and keeps all of them at its default of 0.
+- **Incremental statistics are opt-in.**
+  With `statistics_incremental_enabled`, a commit's statistics are merged into the previous ones instead of profiling the whole table again, for feature groups that do not choose for themselves.
+  `statistics_incremental_allowed` turns incremental statistics off for the whole cluster, and `statistics_incremental_full_profile_every` sets how many commits are merged before a full profile runs again (50 by default).
+- **Change them in the values file.**
+  The chart writes its variables on every upgrade, so a change made only on the admin variables page is undone by the next upgrade.
+
+!!! warning "Feature monitoring during the rollout"
+
+    The Hopsworks workers are replaced one at a time, and statistics written in the new format are incomplete when a worker still on 5.2 reads them.
+    A feature monitoring run during the rollout can therefore fail, miss a shift or report one that is not there.
+    After the upgrade, run again every feature monitoring configuration that ran during the rollout.
+
 ### Storage initializer of model deployments { #upgrade-storage-initializer }
 
 The storage initializer, the init container that copies a downloading model deployment's files, now has limits of 2 cores and 2 GiB instead of 1 core and 1 GiB, because the copy was CPU-bound.
 A pod's limits count its largest init container, so a small predictor can now exceed a `limits.cpu` or `limits.memory` ResourceQuota or a LimitRange.
 Set `kserve.storageInitializer.resources` to keep the old limits.
+
+### Ray clusters { #upgrade-ray-clusters }
+
+5.3 addresses vulnerabilities in Ray clusters and moves the KubeRay operator from 1.4 to 1.7.
+
+- **KubeRay CRDs.**
+  A pre-upgrade hook applies the CRDs of the new operator, with no step before `helm upgrade`.
+  With your own image registry, mirror the new `hopsworks/kuberay-operator` tag and `hopsworks/kuberay-crds`, which the hook reads the CRDs from; the [image list][private-registry-images] includes both.
+- **Several releases on one Kubernetes cluster.**
+  Upgrade the release that runs the KubeRay operator first, because the other releases use its operator and its CRDs.
+- **`hopsworks.variables.ray_token_auth`.**
+  The default, `enabled`, needs no action during the upgrade.
+  Because of a security fix, recreate project environments whose Ray is older than 2.52 from a Ray environment of 5.3, and restart Jupyter servers that were started before the upgrade.
+  Hopsworks logs a warning that names each Ray cluster still started from such an environment or Jupyter server.
+  Once no new warnings appear, set the value to `required`.
+  `disabled` keeps the behaviour of 5.2, without the fix.
+  Set the value in your Helm values, because the next upgrade resets a change made in the cluster configuration.
+- **Ray dashboard.**
+  Its Ray Data page no longer shows figures read from Prometheus; its metric panels are unchanged.
+
+### Grafana sign-in { #upgrade-grafana-sign-in }
+
+5.3 addresses vulnerabilities in Grafana.
+While the upgrade replaces the Grafana and Hopsworks pods, Grafana dashboards opened from Hopsworks answer 401; they work again once both run the new release.
+Because of a security fix, remove any `auth.proxy` settings from the `grafana.ini` key under `grafana.grafana` in your own values.
+If your values set `grafana.grafana.extraSecretMounts`, add the chart's `assertion-key` entry to your list, since your list replaces the chart's: the Secret `grafana-assertion-key` at `/etc/grafana/assertion`, with the item `jwks.json`.
+`helm upgrade` stops with an error that names the entry until the list has it.
 
 ### Knative mode is deprecated { #upgrade-knative-mode-deprecated }
 
