@@ -49,11 +49,11 @@ The `MODEL TRAINING` environments can be used in [Jupyter notebooks](../jupyter/
 - `torch-training-pipeline` to train PyTorch models, and to fine-tune LLMs on one host with LoRA and QLoRA, using TRL, PEFT, Unsloth or DeepSpeed
 - `pandas-training-pipeline` to train XGBoost, Catboost and Sklearn models
 
-The Ray environments are used in [Ray notebooks](../jupyter/ray_notebook.md) and [Ray jobs](../jobs/ray_job.md).
+The Ray environments are used in [Ray notebooks](../jupyter/ray_notebook.md) and [Ray jobs](../jobs/ray_job.md), and exist only on a cluster with Ray enabled.
 
 - `ray-training-pipeline` to run Ray Train, Tune and Data workloads
 - `ray-torch-training-pipeline` to train PyTorch models across several nodes with Ray Train
-- `rl-post-training` for reinforcement learning post-training of LLMs with SkyRL, training with FSDP and generating rollouts with vLLM
+- `rl-post-training` for reinforcement learning post-training of LLMs with SkyRL, training with FSDP and generating rollouts with vLLM; it also needs the Helm value `hopsworks.variables.fine_tuning_enabled`, which is `true` unless an administrator set it to `false`
 
 ### Inference, agents and apps
 
