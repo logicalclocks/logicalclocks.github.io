@@ -5,6 +5,7 @@
 The Hopsworks chart pulls every image from `docker.hops.works` by default.
 This guide installs it from your own registry instead, for a cluster without internet access or one that may pull only from an approved registry.
 It assumes the cluster's nodes can pull from that registry without image pull secrets, for example from Amazon ECR through the node IAM role.
+For the rest of a cluster without internet access on AWS, such as VPC endpoints and internal load balancers, see [Private EKS clusters][aws-private-cluster].
 
 ## How the chart names images { #private-registry-names }
 

@@ -125,6 +125,60 @@ Then set `kube_knative_lb_domain` to the host, without a scheme, on the configur
 The backend advertises the host as the `LOAD_BALANCER` endpoint on HTTPS 443 at once, without a restart.
 Python clients started afterwards call it directly; running ones keep the endpoints they read first.
 
+### On AWS { #model-serving-gateway-external-host-aws }
+
+On AWS, the host is a Network Load Balancer (NLB) with a TLS listener on port 443.
+The listener ends TLS with a certificate for the inference host and forwards the requests over TCP to a target group of the gateway's `http2` port.
+The steps cover REST deployments.
+
+With the [shared load balancer][shared-load-balancers], that target group is the one in `global.unmanagedLoadBalancers.istio.http`, which the chart binds to the gateway already.
+Give the NLB a TLS listener on 443 that forwards to it, in place of the TCP listener on 443.
+
+Without the shared load balancer, create the NLB and a target group of target type `instance`, protocol TCP, with a TCP health check on the traffic port.
+Install with a `NodePort` gateway, which keeps the node ports without a load balancer of its own:
+
+```yaml
+kserve:
+  istio:
+    gateways:
+      ingress:
+        serviceType: NodePort
+```
+
+Then bind the target group to the gateway's `http2` port, in the Hopsworks namespace, as the chart does for the shared load balancer:
+
+```yaml
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: istio-inference
+  namespace: hopsworks
+spec:
+  serviceRef:
+    name: istio-ingressgateway
+    port: 80
+  targetGroupARN: TARGET_GROUP_ARN
+```
+
+The AWS Load Balancer Controller registers the nodes on node port 32080.
+The NLB's security group admits the clients on 443, and the nodes' security group admits the NLB on the node port range, as described for the [shared load balancer][shared-load-balancers-aws].
+
+The certificate on the listener must cover the inference host, and a DNS record points that host at the NLB.
+A public certificate from AWS Certificate Manager (ACM) needs the host's domain to be validated through public DNS.
+A host that resolves only inside the VPC can still have one when its domain is public, since only the validation record must be in public DNS.
+For a domain with no public DNS, import a certificate into ACM or issue one from AWS Private CA, as on a [private EKS cluster][aws-private-cluster-load-balancers].
+
+Check it with the `curl` call above and set `kube_knative_lb_domain` to the inference host.
+A project's inference endpoints then show the host as the `LOAD_BALANCER` endpoint on HTTPS 443:
+
+```bash
+curl -H "Authorization: ApiKey <api key>" \
+  https://<Hopsworks host>/hopsworks-api/api/project/<project id>/inference/endpoints
+```
+
+From 5.3, the listener and binding stay on the Istio gateway when [Envoy Gateway][envoy-gateway] is on, because Istio forwards Standard-mode requests to Envoy Gateway inside the cluster.
+Keep `kserve.envoyGateway.service.type` at `ClusterIP`: with unmanaged load balancers on AWS, the chart refuses to expose Envoy Gateway directly.
+
 ## Changing the type of an existing gateway { #model-serving-gateway-change }
 
 `helm upgrade` with a new `serviceType` changes the existing Service in place, in the `istioctl-install-job` hook.

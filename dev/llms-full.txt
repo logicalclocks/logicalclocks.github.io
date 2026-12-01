@@ -41832,6 +41832,8 @@ Attaching this policy to the node group (Step 1.4) is therefore how Hopsworks is
 
 ### Step 1.4: Create the EKS cluster using eksctl
 
+For a cluster whose nodes have no internet access, with a private API endpoint and internal load balancers, read [Private EKS clusters][aws-private-cluster] before creating it: it changes this step and some of the later ones.
+
 When creating the cluster with eksctl, the following are required in the cluster configuration file (`eksctl.yaml`):
 
 - `amiFamily` should be either `AmazonLinux2023` or `Ubuntu2404`.
@@ -41950,6 +41952,8 @@ managedNodeGroups:
 
 - The head group needs at least five nodes and the database group at least two: the chart runs five HopsFS DataNodes and two RonDB data nodes by default, each on a node of its own.
 - CoreDNS and the AWS Load Balancer Controller do not tolerate the two taints, so they run on the worker nodes.
+- The node groups keep the number of nodes they start with: to add worker nodes when jobs, notebooks and deployments need them, see [AWS - Autoscaling with Karpenter][aws-karpenter].
+- Before a Kubernetes upgrade, read [AWS - Kubernetes upgrades][aws-kubernetes-upgrade]: the node group with the RonDB data nodes is updated in place or replaced, depending on how long a data node takes to restart.
 
 Create the EKS cluster:
 
@@ -42353,6 +42357,674 @@ Check out our other guides for how to get started with Hopsworks and the Feature
 - Follow one of our [guides](../../user_guides/index.md)
 - To pull the Hopsworks images from your own registry instead of `docker.hops.works`, see [Private registries and air-gapped installs][private-registry].
 - To give some projects an online feature store of their own, see [Satellite clusters][satellite-clusters].
+
+================================================================================
+# AWS - Private EKS Clusters
+Source: https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/
+
+# AWS - Private EKS clusters { #aws-private-cluster }
+
+## Introduction
+
+This guide adapts the [AWS getting started guide][aws-getting-started-with-eks] to a private cluster:
+
+- the nodes have no route to the internet, and reach AWS through VPC endpoints;
+- the Kubernetes API endpoint is private, so only machines in the VPC or connected to it reach it;
+- every load balancer is internal, so only clients in the VPC or connected to it reach Hopsworks.
+
+It lists only what changes from the getting started guide, which you follow for everything else.
+It assumes a VPC with private subnets in at least two availability zones.
+
+## Network { #aws-private-cluster-network }
+
+Create these VPC endpoints in the VPC, with private DNS names enabled on the interface endpoints, before you create the cluster.
+The nodes and the AWS controllers call these services, and without an endpoint the call goes nowhere.
+
+| Endpoint | Type | Needed for |
+| --- | --- | --- |
+| `com.amazonaws.REGION.ec2` | Interface | Nodes joining, the VPC CNI, the EBS CSI driver, the AWS Load Balancer Controller |
+| `com.amazonaws.REGION.ecr.api`, `com.amazonaws.REGION.ecr.dkr` | Interface | Image pulls from Amazon ECR |
+| `com.amazonaws.REGION.s3` | Gateway | Image layers from Amazon ECR, the Hopsworks bucket, Velero backups |
+| `com.amazonaws.REGION.sts` | Interface | IAM roles for service accounts, such as the EBS CSI driver's |
+| `com.amazonaws.REGION.elasticloadbalancing` | Interface | The AWS Load Balancer Controller |
+| `com.amazonaws.REGION.eks` | Interface | Calls to the EKS API from the VPC, such as by eksctl |
+| `com.amazonaws.REGION.eks-auth` | Interface | EKS Pod Identity, when you use it |
+| `com.amazonaws.REGION.oidc-eks` | Interface | Setting up IAM roles for service accounts from inside the VPC |
+| `com.amazonaws.REGION.ssm` | Interface | AMI lookups through SSM parameters, such as Karpenter's |
+| `com.amazonaws.REGION.ssmmessages` | Interface | Session Manager, when you reach the cluster through it ([Cluster and access][aws-private-cluster-access]) |
+| `com.amazonaws.REGION.ec2messages` | Interface | Session Manager with older SSM Agent versions, in regions that offer it |
+| `com.amazonaws.REGION.sqs` | Interface | Karpenter's interruption queue, when you use Karpenter |
+| `com.amazonaws.REGION.logs` | Interface | Node or pod logs sent to Amazon CloudWatch Logs |
+
+- Associate the S3 gateway endpoint with the route tables of the private subnets.
+  If you give the endpoint a policy of your own, it must allow the Hopsworks bucket and `arn:aws:s3:::prod-REGION-starport-layer-bucket/*`, where Amazon ECR keeps image layers, or nodes authenticate to Amazon ECR and then fail to download the layers.
+- The VPC needs DNS support and DNS hostnames enabled, so that the endpoints' private names resolve.
+- The security group of the interface endpoints admits the nodes and pods on port 443.
+- The AWS documentation lists the endpoints for other AWS services in [Deploy private clusters with limited internet access](https://docs.aws.amazon.com/eks/latest/userguide/private-clusters.html).
+
+## Cluster and access { #aws-private-cluster-access }
+
+With a private API endpoint, `kubectl`, `helm` and eksctl work only from a machine that reaches the endpoint: one in the VPC, or one connected to it over a VPN, VPC peering or AWS Direct Connect.
+That machine also needs to resolve the endpoint's name, the cluster's security group must admit it on port 443, and its IAM principal needs an access entry on the cluster.
+eksctl and the IAM steps of the getting started guide call AWS APIs that the endpoints above do not cover, such as AWS CloudFormation and IAM, so run them from a machine that reaches those APIs.
+The same machine installs Hopsworks, so stage on it the charts that the getting started guide downloads (the Hopsworks chart and the AWS Load Balancer Controller's chart), with `helm pull` on a machine with internet access, when it has none.
+
+Without a network path into the VPC, AWS Systems Manager Session Manager forwards a local port to the endpoint through an instance in a private subnet.
+The instance needs an instance profile with `AmazonSSMManagedInstanceCore`, and the VPC the `ssm` and `ssmmessages` endpoints, and `ec2messages` where the region offers it.
+`ENDPOINT_HOST` is the cluster's endpoint without `https://`, from `aws eks describe-cluster --name CLUSTER_NAME --query cluster.endpoint`.
+Start the forwarding in one terminal and leave it running:
+
+```bash
+aws ssm start-session --target INSTANCE_ID \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "host=ENDPOINT_HOST,portNumber=443,localPortNumber=8443"
+```
+
+In a second terminal, point a copy of the kubeconfig at the local port and keep the endpoint's name for TLS:
+
+```bash
+cp ~/.kube/config kubeconfig-tunnel
+export KUBECONFIG=$PWD/kubeconfig-tunnel
+kubectl config set-cluster "$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" \
+  --server=https://localhost:8443 --tls-server-name=ENDPOINT_HOST
+kubectl get nodes
+```
+
+In the getting started guide's `eksctl.yaml`, add the private cluster settings and your private subnets, and set `privateNetworking: true` on every node group:
+
+```yaml
+privateCluster:
+  enabled: true
+  skipEndpointCreation: true
+
+vpc:
+  subnets:
+    private:
+      REGION_ZONE_A:
+        id: SUBNET_ID_A
+      REGION_ZONE_B:
+        id: SUBNET_ID_B
+
+managedNodeGroups:
+  - name: ng-1
+    privateNetworking: true
+    # the rest of the node group as in the getting started guide
+```
+
+- `skipEndpointCreation: true` uses the endpoints you created, because eksctl's own set lacks some that Hopsworks needs, such as `elasticloadbalancing`.
+- eksctl creates the cluster with both public and private API access and switches public access off only once creation is complete, as described in [eksctl fully private clusters](https://docs.aws.amazon.com/eks/latest/eksctl/eks-private-cluster.html).
+  If the API endpoint must never be public, create the cluster with a tool that sets private access only from the start, and apply the node group settings of the getting started guide.
+- If you use custom security groups for the nodes, the control plane must reach the nodes on the ports the pods listen on, because admission webhooks run in pods.
+
+## Images { #aws-private-cluster-images }
+
+The nodes pull every image from Amazon ECR, through the endpoints.
+Follow [Pull-through cache on Amazon ECR][private-registry-ecr-pull-through] for the Hopsworks images, with one change: let the cache rule mirror the whole of Amazon ECR Public, so that it also serves the images of the AWS Load Balancer Controller and Karpenter, which AWS publishes there:
+
+```bash
+aws ecr create-pull-through-cache-rule --ecr-repository-prefix ecr-public --upstream-registry ecr-public --upstream-registry-url public.ecr.aws --region REGION --profile PROFILE
+```
+
+- With this rule, `REGISTRY` for the Hopsworks images is `ECR_AWS_ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ecr-public/c8w3j7u1`, and the node role needs `ecr:CreateRepository` and `ecr:BatchImportUpstreamImage` on `arn:aws:ecr:REGION:ECR_AWS_ACCOUNT_ID:repository/ecr-public/*`.
+- The AWS Load Balancer Controller's image is `ECR_AWS_ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ecr-public/eks/aws-load-balancer-controller`, which its chart takes as `image.repository`.
+- A VPC without an internet route cannot fetch an image through the cache on its first pull, as AWS documents, so pull every image once through the cache from a machine with internet access before you install the controllers and Hopsworks: the images of the controllers, every image in [Images to mirror][private-registry-images], and Velero's when you enable backups.
+  Do it again for the new images of every upgrade.
+- The repository for project environment images, `NAMESPACE/hopsworks-base` in the getting started guide, stays a repository of its own: Hopsworks pushes to it, while the node role only reads and imports through the cache.
+- The EKS add-ons, such as the VPC CNI, CoreDNS and the EBS CSI driver, come from AWS's own registry in your region, through the same endpoints.
+
+## Node pools { #aws-private-cluster-node-pools }
+
+- Hopsworks pods use the node role to reach Amazon S3 and Amazon ECR, through the instance metadata service.
+  Their requests pass one extra network hop, so the nodes need IMDSv2 with a hop limit of at least 2.
+  Check it on the nodes of each node group:
+
+    ```bash
+    aws ec2 describe-instances --filters Name=tag:eks:nodegroup-name,Values=NODE_GROUP --query 'Reservations[].Instances[].MetadataOptions.[HttpTokens,HttpPutResponseHopLimit]' --region REGION --profile PROFILE
+    ```
+
+- Managed node groups, as in the getting started guide, are the simplest layout.
+  If you add Karpenter, as described in [AWS - Autoscaling with Karpenter][aws-karpenter], use it for the compute pool only, and keep CoreDNS, the AWS Load Balancer Controller and Karpenter itself on managed node groups, because they must run before Karpenter can create a node.
+  On a private cluster, Karpenter also needs `settings.isolatedVPC: true`, because the AWS pricing API it calls is not among the endpoints above, and its nodes need the same hop limit and the node policy of the getting started guide.
+- Keep the RonDB data nodes on managed node groups with nodes in every availability zone that holds one of their volumes, because an EBS volume cannot move to another zone.
+
+## Load balancers, DNS and certificates { #aws-private-cluster-load-balancers }
+
+Install the AWS Load Balancer Controller from the staged chart, with its image from your registry and its Shield and WAF integrations off, because those services have no VPC endpoint:
+
+```bash
+helm install aws-load-balancer-controller aws-load-balancer-controller-VERSION.tgz -n kube-system --set clusterName=CLUSTER_NAME --set region=REGION --set vpcId=VPC_ID --set image.repository=ECR_AWS_ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ecr-public/eks/aws-load-balancer-controller --set enableShield=false --set enableWaf=false --set enableWafv2=false
+```
+
+Then make every load balancer of the getting started guide's values internal, in a values file of its own passed after `values.aws.yaml`:
+
+```yaml
+global:
+  _hopsworks:
+    externalLoadBalancers:
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+
+hopsworks:
+  ingress:
+    annotations:
+      alb.ingress.kubernetes.io/scheme: internal
+
+rondb:
+  rondb:
+    meta:
+      mysqld:
+        externalLoadBalancer:
+          annotations:
+            service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+      rdrs:
+        externalLoadBalancer:
+          annotations:
+            service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+```
+
+- The `global` annotation also reaches Kafka's load balancers.
+  The model serving gateway's load balancer takes no annotations from the values, so the controller creates it with its default scheme, `internal`.
+- The controller places internal load balancers in the subnets tagged `kubernetes.io/role/internal-elb` with value `1`, as described in [Subnet auto-discovery](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/subnet_discovery/).
+  Tag the private subnets, or name them in the `alb.ingress.kubernetes.io/subnets` and `service.beta.kubernetes.io/aws-load-balancer-subnets` annotations.
+- To put the services behind one internal load balancer that you create yourself, follow [Shared load balancers on AWS][shared-load-balancers] instead of the `global` and `rondb` part above.
+  The UI and REST API stay behind the Ingress in both cases, so keep its `internal` scheme.
+- Point `HOST_DOMAIN` at the internal application load balancer in a private hosted zone of Amazon Route 53, or in your own DNS.
+- An ACM certificate requested with DNS validation needs its validation record in public DNS, which a private-only domain does not have.
+  For such a domain, use a certificate from a private certificate authority, or import one into ACM in the cluster's region, and make the clients trust its issuer.
+
+## CoreDNS and Consul { #aws-private-cluster-coredns }
+
+Hopsworks services find each other through Consul, and by default the chart adds a block that forwards Consul names to Consul into the `coredns` ConfigMap.
+On EKS with the CoreDNS add-on, the add-on owns that configuration: an update of the add-on that overwrites its configuration removes the block, and Consul names stop resolving until the block is added again.
+An upgrade with the chart's [CoreDNS configuration hook][upgrade-coredns-hook] tries to add it, but goes on when it cannot, so check the `Corefile` after it.
+To keep the block through add-on updates, give Consul's DNS Service a fixed address and put the block in the add-on's own configuration, before you install Hopsworks:
+
+1. Choose an unused address in the cluster's Service address range, which `aws eks describe-cluster --name CLUSTER_NAME --query cluster.kubernetesNetworkConfig.serviceIpv4Cidr` prints, and check that no Service has it:
+
+    ```bash
+    kubectl get services -A -o jsonpath='{.items[*].spec.clusterIP}' | tr ' ' '\n' | grep -x CONSUL_DNS_ADDRESS
+    ```
+
+    On a cluster where Hopsworks already runs, use the address of its Consul DNS Service instead, because a Service's address cannot change:
+
+    ```bash
+    kubectl get service hopsworks-consul-dns -n hopsworks -o jsonpath='{.spec.clusterIP}'
+    ```
+
+2. Read the add-on's current `Corefile` with `kubectl get configmap coredns -n kube-system -o jsonpath='{.data.Corefile}'`, and write `coredns.yaml` with that `Corefile`, unchanged, in place of the comment line, followed by the Consul block:
+
+    ```yaml
+    corefile: |
+      # the current Corefile
+      consul:53 {
+          errors
+          cache 30
+          forward . CONSUL_DNS_ADDRESS
+      }
+    ```
+
+    An update replaces the add-on's whole configuration, so also copy into `coredns.yaml` any other settings the add-on has, which `aws eks describe-addon --cluster-name CLUSTER_NAME --addon-name coredns --query addon.configurationValues` prints.
+3. Apply it to the add-on, and wait until the update is done:
+
+    ```bash
+    aws eks update-addon --cluster-name CLUSTER_NAME --addon-name coredns --configuration-values file://coredns.yaml --resolve-conflicts OVERWRITE --region REGION --profile PROFILE
+    aws eks wait addon-active --cluster-name CLUSTER_NAME --addon-name coredns --region REGION --profile PROFILE
+    ```
+
+    On a cluster where Hopsworks already runs, the chart wrote the `Corefile` itself, and an update that does not overwrite it can fail on that conflict.
+    Overwriting is safe here, because `coredns.yaml` holds the whole `Corefile`.
+
+4. Add to the values file of the private cluster:
+
+    ```yaml
+    consul:
+      autoConfigureCoreDNS: false
+      consul:
+        dns:
+          clusterIP: CONSUL_DNS_ADDRESS
+    ```
+
+With `autoConfigureCoreDNS: false` the chart leaves CoreDNS alone, so from then on the add-on's configuration is the only place the block lives: keep it in every later update of the add-on.
+On a cluster where Hopsworks already runs with the default setting, the `Corefile` you read in step 2 already holds the chart's Consul block: leave that block out, because two blocks for the same zone stop CoreDNS from loading its configuration.
+
+## Downloads at run time { #aws-private-cluster-downloads }
+
+Hopsworks itself runs from the images in your registry, but some features download at run time:
+
+- Project Python environments install packages from a Python package index, by default PyPI.
+  Point them at a mirror reachable from the VPC, which environment builds then use instead of any other index:
+
+    ```yaml
+    hopsworks:
+      dockerImage:
+        pypi:
+          global_parameters:
+            index-url: https://PYPI_MIRROR/simple
+    ```
+
+    The library search of the Hopsworks UI reads the index from the `pypi_simple_endpoint` and `pypi_rest_endpoint` variables of the [cluster configuration][cluster-configuration-variables-reference], which point at PyPI by default.
+- Custom commands in an environment, such as `apt-get`, and any artifact URL you configure need their sources reachable from the VPC, or the files staged in a reachable location.
+
+## Check { #aws-private-cluster-check }
+
+Besides the checks of the getting started guide:
+
+- The API endpoint is private only:
+
+    ```bash
+    aws eks describe-cluster --name CLUSTER_NAME --query 'cluster.resourcesVpcConfig.[endpointPrivateAccess,endpointPublicAccess]' --region REGION --profile PROFILE
+    ```
+
+    It prints `true` and `false`.
+- No route of the node subnets leads to an internet or NAT gateway.
+  The command prints the route tables of the node subnets, each with its subnets and routes, and no route may have an `igw-` or `nat-` target:
+
+    ```bash
+    aws ec2 describe-route-tables --filters Name=association.subnet-id,Values=SUBNET_ID_A,SUBNET_ID_B --query 'RouteTables[].[Associations[].SubnetId,Routes[].[DestinationCidrBlock,GatewayId,NatGatewayId]]' --region REGION --profile PROFILE
+    ```
+
+    A node subnet missing from the output has no table of its own and uses the VPC's main table: check that one too, with the filter `Name=vpc-id,Values=VPC_ID Name=association.main,Values=true`.
+
+- Every load balancer of the release has the scheme `internal`:
+
+    ```bash
+    aws elbv2 describe-load-balancers --query 'LoadBalancers[].[LoadBalancerName,Scheme]' --region REGION --profile PROFILE
+    ```
+
+- From a machine in the VPC, `https://HOST_DOMAIN` opens with a verified certificate.
+- The cluster DNS configuration holds the Consul block from the add-on's configuration:
+
+    ```bash
+    kubectl get configmap coredns -n kube-system -o jsonpath='{.data.Corefile}'
+    ```
+
+================================================================================
+# AWS - Kubernetes Upgrades
+Source: https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/
+
+# AWS - Kubernetes upgrades { #aws-kubernetes-upgrade }
+
+## Introduction
+
+This guide upgrades the Kubernetes version of an EKS cluster that runs Hopsworks, such as one created with the [AWS getting started guide][aws-getting-started-with-eks].
+The commands use eksctl, as that guide does.
+
+Most node groups are updated in place.
+The node groups that run RonDB data nodes need care.
+EKS moves the pods off one node at a time, and the second data node of a RonDB node group can leave its node only after the first has restarted elsewhere.
+Depending on how long a data node takes to restart, its node group is updated in place or replaced by a new one.
+
+## Before you start { #aws-kubernetes-upgrade-before }
+
+- Upgrade one minor version at a time.
+- The target version must be one that every Helm release on the cluster admits.
+  `helm show chart` prints a chart's `kubeVersion`: the Hopsworks chart 5.2 admits up to 1.37.
+  Check the controllers you installed yourself too, such as the AWS Load Balancer Controller, and read the Kubernetes sections of the [upgrade guide][upgrade-kubernetes-137].
+- If [Karpenter][aws-karpenter] manages nodes, it runs a version that supports the target version, from its [compatibility matrix](https://karpenter.sh/docs/upgrading/compatibility/).
+- Every node runs the control plane's current version, which `kubectl get nodes` shows.
+- Every RonDB data node is started: the second command counts as many `started` data nodes as the first counts data node pods.
+  The management server also lists the unused node slots of the configuration as `not connected`, like a data node that is down, so count rather than read the list:
+
+    ```bash
+    kubectl get pods -n hopsworks -l rondbService=ndbmtd --no-headers | wc -l
+    kubectl exec -n hopsworks mgmds-0 -c mgmd -- ndb_mgm -e "all status" | grep -c ': started'
+    ```
+
+- A backup has completed, as described in [Disaster Recovery][disaster-recovery].
+
+## Order { #aws-kubernetes-upgrade-order }
+
+1. Upgrade the control plane.
+   The first command shows the plan and the second runs it:
+
+    ```bash
+    eksctl upgrade cluster --name CLUSTER_NAME --version 1.37
+    eksctl upgrade cluster --name CLUSTER_NAME --version 1.37 --approve
+    ```
+
+2. Update the add-ons to versions for the new Kubernetes version that also support the nodes still on the old one.
+   `eksctl utils describe-addon-versions --kubernetes-version 1.37 --name ADDON_NAME` lists the versions of an add-on.
+   CoreDNS must keep the block that sends the Consul domain to Consul, as described in [CoreDNS][aws-kubernetes-upgrade-coredns].
+3. Update the node groups without RonDB data nodes in place, one at a time:
+
+    ```bash
+    eksctl upgrade nodegroup --cluster CLUSTER_NAME --name NODEGROUP_NAME --kubernetes-version 1.37
+    ```
+
+    EKS adds nodes on the new version, then drains the old ones one by one.
+    A pod that a PodDisruptionBudget covers leaves only when the budget allows it.
+    With asynchronous upload of HopsFS on, a DataNode can take its whole drain budget to stop, about an hour by default as described in [Sizing the drain budget][hopsfs-drain-sizing], longer than the 15 minutes EKS waits for a node's pods.
+    Before such a node group's update, drain its DataNodes by hand, as described in [Draining a DataNode by hand][hopsfs-drain-manual].
+
+    Nodes that [Karpenter][aws-karpenter] manages are replaced as drifted once the control plane runs the new version.
+
+4. Upgrade the node groups with RonDB data nodes one at a time, in place or by replacement, as described in [RonDB data nodes][aws-kubernetes-upgrade-rondb].
+5. Run the [checks][aws-kubernetes-upgrade-check].
+
+### CoreDNS { #aws-kubernetes-upgrade-coredns }
+
+Hopsworks reaches its services by their names in the Consul domain, which CoreDNS forwards to Consul.
+
+- If the Consul block is in the configuration of the CoreDNS add-on, as on a [private EKS cluster][aws-private-cluster-coredns], an update of the add-on keeps it.
+- If the chart added it to the `coredns` ConfigMap, the default, update the add-on with conflict resolution `PRESERVE`, which keeps changes made in the cluster.
+  `OVERWRITE` removes the block, and Hopsworks then fails to resolve its services, as described in [`opensearch-index-upgrade` gets no answer][upgrade-consul-dns-missing].
+
+Check the `Corefile` right after the update:
+
+```bash
+kubectl get configmap coredns -n kube-system -o jsonpath='{.data.Corefile}'
+```
+
+It has a block for the Consul domain: `consul` with the chart's default, `consul:53` on a [private EKS cluster][aws-private-cluster-coredns].
+
+## RonDB data nodes { #aws-kubernetes-upgrade-rondb }
+
+The data nodes of each RonDB node group run as a StatefulSet, each on a Kubernetes node of its own.
+A PodDisruptionBudget of the chart keeps at least one data node of each node group available, which with the default of two data nodes per node group lets one leave at a time.
+`kubectl get pdb -n hopsworks` shows one allowed disruption for each `node-group-*` budget while every data node is started.
+A data node is ready only once the management server reports it started, which takes longer the more data it holds.
+Its volume stays in its availability zone, so a node group that runs data nodes needs nodes in the zones of their volumes.
+
+With one data node per node group, `clusterSize.activeDataReplicas: 1`, the chart creates no budget.
+Both paths below then stop RonDB while that data node restarts, so plan a maintenance window for it.
+
+!!! warning "Never on a node group with data nodes"
+    - The force update of a node group, `--force-upgrade` in eksctl, deletes pods whatever their budgets allow, which can stop every data node of a node group at once.
+    - Removing or terminating instances of the node group by hand can make the Auto Scaling group rebalance its zones and terminate another instance, one that runs a data node.
+    - A PodDisruptionBudget of your own that selects Hopsworks pods: a pod that two budgets select cannot be evicted, and the update fails.
+
+### Choosing the path { #aws-kubernetes-upgrade-rondb-path }
+
+EKS gives the pods of each old node 15 minutes to leave, and fails the update with `PodEvictionFailure` when they have not.
+The first data node of a node group leaves at once.
+Its peer can leave only after the first has restarted on a new node and is started again.
+The in-place update therefore works only when a data node restarts, its volume moved to a new node included, well within those 15 minutes.
+
+Estimate the restart from what you know of the cluster, such as the restarts during a past Hopsworks upgrade or node update.
+The management server logs each start of a data node in its cluster log, from `Start phase 0 completed`, followed by the kind of start, to `Started`:
+
+```bash
+kubectl exec -n hopsworks mgmds-0 -c mgmd -- sh -c "grep -h -e 'Start phase 0 completed' -e ': Started (' /srv/hops/mysql-cluster/log/cluster.log*"
+```
+
+An upgrade restarts one data node at a time while its peer runs, a `node restart`, which also takes over from the peer the changes made while the node was down.
+A move to a new node adds the time to detach the volume and attach it there.
+The restart takes longer as the data grows, so a past restart with less data underestimates it.
+Update in place when the estimate is well within 15 minutes, otherwise replace the node group.
+
+### In place { #aws-kubernetes-upgrade-rondb-in-place }
+
+The node group must have nodes in the zones of the data nodes' volumes, and update one node at a time, the EKS default.
+
+```bash
+eksctl upgrade nodegroup --cluster CLUSTER_NAME --name rondb --kubernetes-version 1.37
+```
+
+EKS adds nodes for the update and removes nodes when it ends, so a data node that lands on a node removed at the end moves a second time.
+When the update has finished, check that every data node is started, as in [Before you start][aws-kubernetes-upgrade-before].
+
+If the update stops with `PodEvictionFailure`:
+
+1. Wait until the update has ended, which `eksctl get nodegroup --cluster CLUSTER_NAME` shows as the node group's status.
+2. The error names the pod that did not leave.
+   `kubectl get pdb -n hopsworks` shows its budget, which allows no disruption while a data node of its node group is not ready.
+3. Wait until every data node is started again.
+4. Finish the node group by replacement.
+
+### By replacement { #aws-kubernetes-upgrade-rondb-replacement }
+
+A new node group, with a label and taint of its own, takes the data nodes, and the old node group is deleted once they have left.
+EKS evicts nothing: a change of the data nodes' placement in the Hopsworks values moves them.
+The steps use the node groups of [Optional: dedicated node groups][eks-dedicated-node-groups] and the values of [Dedicated node pools][dedicated-node-pools].
+If the data nodes share a node group with other pods, the same steps move only the data nodes to a node group of their own, and the old node group is then updated in place instead of deleted.
+
+1. Check that every data node is started, as in [Before you start][aws-kubernetes-upgrade-before], and that a backup has completed.
+2. Find the zones of the data nodes' volumes:
+
+    ```bash
+    kubectl get pv -o custom-columns='CLAIM:.spec.claimRef.name,ZONE:.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]' | grep node-group
+    ```
+
+3. Add a node group to `eksctl.yaml` next to the old one, with a name, label and taint of its own, nodes in those zones, and as many nodes as data nodes:
+
+    ```yaml
+      - name: rondb2
+        amiFamily: AmazonLinux2023
+        instanceType: m6i.xlarge
+        availabilityZones: [ZONE_A, ZONE_B]
+        minSize: 2
+        maxSize: 2
+        desiredCapacity: 2
+        volumeSize: 100
+        labels:
+          node: RonDB2
+        taints:
+          - key: node
+            value: RonDB2
+            effect: NoSchedule
+        # the rest as the old node group: iam, and privateNetworking on a private cluster
+    ```
+
+    Copy the other settings of the old node group, such as its IAM and, on a [private EKS cluster][aws-private-cluster], `privateNetworking: true`.
+    Set `metadata.version` in the file to the new version, `"1.37"`: eksctl creates the node group on that version, and only warns when the control plane runs another.
+    Then create it:
+
+    ```bash
+    eksctl create nodegroup -f eksctl.yaml --include rondb2
+    ```
+
+    The EC2 quotas of the account must allow both node groups at once.
+
+4. In the release's values, the file of [Dedicated node pools][dedicated-node-pools] when you use it, point both data node settings at the new label:
+
+    ```yaml
+    rondb:
+      rondb:
+        nodeSelector:
+          ndbmtd:
+            node: RonDB2
+        tolerations:
+          ndbmtd:
+            - key: "node"
+              operator: "Equal"
+              value: "RonDB2"
+              effect: "NoSchedule"
+    ```
+
+    Keep the change in that file: a later `helm upgrade` with the old label moves the data nodes back, or leaves them pending once the old node group is gone.
+
+5. Check again that every data node is started, then run `helm upgrade` with the chart version of the release and the same values files, in the same order, as its last install or upgrade.
+   Give it a `--timeout` long enough for every data node to restart.
+   The data nodes of a node group move one at a time, each after the previous one has started, and their volumes move with them.
+   With more than one RonDB node group, one data node of each moves at the same time, so each node group runs on a single copy meanwhile.
+   With sequenced rollouts on, `rondb.rondb.ndbmtdSequencedRollout.enabled`, `helm upgrade` returns before any data node moves, and a CronJob of the chart then moves the node groups one after the other: wait at step 6 until every data node runs on the new node group.
+6. Check that every data node runs on a node of the new node group and is started:
+
+    ```bash
+    kubectl get pods -n hopsworks -l rondbService=ndbmtd -o wide
+    kubectl exec -n hopsworks mgmds-0 -c mgmd -- ndb_mgm -e "all status"
+    ```
+
+7. Check that only DaemonSet pods are left on the old nodes, terminating pods included:
+
+    ```bash
+    kubectl get pods -A -o wide --field-selector spec.nodeName=NODE_NAME
+    ```
+
+8. Delete the old node group while it is still in `eksctl.yaml`, then remove it from the file:
+
+    ```bash
+    eksctl delete nodegroup -f eksctl.yaml --include rondb --approve --wait
+    ```
+
+    Without `--include`, the command selects every node group in the file.
+
+The next upgrade replaces `rondb2` by a node group with yet another label, or with `RonDB` again.
+
+## Check { #aws-kubernetes-upgrade-check }
+
+- `kubectl get nodes` shows every node on the new version.
+- Every RonDB data node is started.
+- The `Corefile` has the Consul block.
+- Every Hopsworks pod is running or completed:
+
+    ```bash
+    kubectl get pods -n hopsworks
+    ```
+
+- A Hopsworks job, such as an insert into a Feature Group, runs to the end.
+  If it fails to resolve a name in the Consul domain, look for errors forwarding to Consul in the CoreDNS logs:
+
+    ```bash
+    kubectl logs -n kube-system -l k8s-app=kube-dns --since=1h | grep consul
+    ```
+
+================================================================================
+# AWS - Autoscaling with Karpenter
+Source: https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/
+
+# AWS - Autoscaling with Karpenter { #aws-karpenter }
+
+## Introduction
+
+The node groups of the [AWS getting started guide][aws-getting-started-with-eks] keep the number of nodes they start with.
+Their minimum and maximum sizes take effect only with an autoscaler, which the guide does not install.
+[Karpenter](https://karpenter.sh) adds nodes when pods cannot be scheduled, and removes nodes that are empty or underused.
+This guide lets it manage the worker nodes, which run jobs, notebooks and model deployments.
+
+## Which nodes Karpenter manages { #aws-karpenter-scope }
+
+- Karpenter manages the worker nodes only.
+  This needs the head and database node groups of [Optional: dedicated node groups][eks-dedicated-node-groups], with the values of [Dedicated node pools][dedicated-node-pools]: without their labels and taints, any Hopsworks pod, the stateful services included, can land on a node that Karpenter creates.
+- The head and database node groups stay managed node groups.
+  Karpenter replaces nodes on its own: when their configuration no longer matches (drift), when they expire, and when it consolidates pods onto fewer nodes.
+  The RonDB data nodes and the other stateful services cannot be moved that way without warning, so their nodes change only as described in [AWS - Kubernetes upgrades][aws-kubernetes-upgrade].
+- Keep the `worker` managed node group of that section with at least two nodes.
+  It runs Karpenter itself, CoreDNS and the AWS Load Balancer Controller, which must run before Karpenter can create a node, and Karpenter's chart runs two controllers on different nodes.
+
+## Install Karpenter { #aws-karpenter-install }
+
+Install Karpenter as its guide for an existing cluster, [Migrating from Cluster Autoscaler](https://karpenter.sh/docs/getting-started/migrating-from-cas/), describes, with these choices:
+
+- A Karpenter version that supports the cluster's Kubernetes version, from the [compatibility matrix](https://karpenter.sh/docs/upgrading/compatibility/).
+- The controller on the `worker` managed node group: the guide's node affinity names the node group it runs on.
+- The policy POLICY_NAME of the getting started guide attached to the node role that Karpenter's guide creates, `KarpenterNodeRole-CLUSTER_NAME`.
+  Pods on Karpenter's nodes then reach the bucket and the ECR repository as pods on the managed node groups do.
+- On a cluster whose authentication mode is `API`, which `aws eks describe-cluster --name CLUSTER_NAME --query cluster.accessConfig.authenticationMode` prints, an access entry for that role, because such a cluster ignores the guide's `aws-auth` entry and Karpenter's nodes would not join:
+
+    ```bash
+    aws eks create-access-entry --cluster-name CLUSTER_NAME --principal-arn arn:aws:iam::ACCOUNT_ID:role/KarpenterNodeRole-CLUSTER_NAME --type EC2_LINUX
+    ```
+
+- The guide's `karpenter.sh/discovery` tag on the subnets and the security group of the node groups, so that Karpenter's nodes use the same ones.
+
+## Node class and node pool { #aws-karpenter-nodepool }
+
+Apply a node class and a node pool for the worker nodes:
+
+```yaml
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: worker
+spec:
+  role: KarpenterNodeRole-CLUSTER_NAME
+  amiSelectorTerms:
+    - alias: al2023@AMI_RELEASE
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: CLUSTER_NAME
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: CLUSTER_NAME
+  metadataOptions:
+    httpEndpoint: enabled
+    httpTokens: required
+    httpPutResponseHopLimit: 2
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 100Gi
+        volumeType: gp3
+        deleteOnTermination: true
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: worker
+spec:
+  template:
+    metadata:
+      labels:
+        node: Worker
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: worker
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["m6i.2xlarge", "m6i.4xlarge"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+      expireAfter: 720h
+      terminationGracePeriod: 48h
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+  limits:
+    cpu: "64"
+    memory: 256Gi
+```
+
+- `httpPutResponseHopLimit: 2` lets pods use the node role, for the bucket and the ECR repository, as on the managed node groups.
+  Karpenter's default of 1 keeps them from it.
+- The AMI alias names a release of the Amazon Linux 2023 EKS image, for example `al2023@v20261023`, so the nodes change only when you change the alias or the Kubernetes version.
+  `al2023@latest` replaces them whenever AWS publishes a new image.
+- The `node: Worker` label is the one of the worker nodes in [Dedicated node pools][dedicated-node-pools], and the node pool has no taint, like the `worker` node group.
+- With Kueue on, `global._hopsworks.kueue.enabled: true`, the labels also need the node labels of its ResourceFlavors, `cloud.provider.com/region: europe` for the default one, as described in [Kueue outside the Hopsworks namespace][kueue-external].
+  Kueue sets them as node selectors on the workloads it admits, and Karpenter creates nodes only with labels its node pool defines.
+- `limits` caps the CPU and memory of all the nodes Karpenter creates together.
+
+## Disruption { #aws-karpenter-disruption }
+
+When Karpenter removes or replaces a node, it evicts the pods on it:
+
+- Hopsworks marks the drivers of Spark jobs `karpenter.sh/do-not-disrupt`, so Karpenter does not consolidate a node while a Spark driver runs on it.
+  A node that has drifted is still replaced, and the driver is deleted before the node pool's `terminationGracePeriod` has passed.
+- Spark executors, Python jobs, notebooks and model deployments carry no such mark, so a running Python job or notebook session on a node that Karpenter removes is interrupted, and model deployments move to other nodes.
+
+To keep nodes with running work, as described in [Disruption](https://karpenter.sh/docs/concepts/disruption/):
+
+- `consolidationPolicy: WhenEmpty` lets Karpenter consolidate only empty nodes, while drift and expiry still replace nodes with running pods.
+- A budget under `spec.disruption.budgets` with `nodes: "0"`, a `schedule` and a `duration` stops consolidation and drift for that window every day, for example during working hours.
+- `expireAfter` replaces a node at that age whatever the budgets allow, and `Never` turns it off.
+
+## Kubernetes upgrades { #aws-karpenter-upgrades }
+
+- Before the control plane, upgrade Karpenter to a version that supports the target Kubernetes version, and move the AMI alias to a release that has an image for the target version.
+  A pinned alias selects that release's image for the control plane's version, as described in [Managing AMIs](https://karpenter.sh/docs/tasks/managing-amis/), so an older release may have none for the new one.
+- Once the control plane runs the new version, the AMI alias selects the image for that version, and Karpenter replaces its nodes as drifted, under the disruption rules above.
+  The managed node groups follow the steps of [AWS - Kubernetes upgrades][aws-kubernetes-upgrade].
+
+## Private clusters { #aws-karpenter-private }
+
+On a [private EKS cluster][aws-private-cluster-node-pools], Karpenter also needs:
+
+- `settings.isolatedVPC: true` in its values, because the AWS pricing API it calls is not among the endpoints of that page.
+- `instanceProfile` in the node class in place of `role`, with an instance profile of the node role that you create: Karpenter manages the instance profile of a `role` through the IAM API, which those endpoints do not cover either.
+- The controller's image from your registry, `controller.image.repository` set to `ECR_AWS_ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ecr-public/karpenter/controller` with the pull-through cache of that page, and the Karpenter charts staged like the other charts.
+
+## Check { #aws-karpenter-check }
+
+```bash
+kubectl get nodepools
+kubectl get nodeclaims -o wide
+```
+
+A job or deployment that does not fit on the existing worker nodes gets a node claim, and its node joins the cluster with the label `node: Worker`.
 
 ================================================================================
 # Azure - Getting Started
@@ -45775,6 +46447,7 @@ kubectl label nodes worker-node-1 worker-node-n node=Worker
 
 On a cloud provider's managed node groups, such as EKS, AKS or GKE, set these labels and taints in the node group configuration instead, because nodes that a group adds or replaces come up without labels and taints set with kubectl.
 The [AWS getting started guide][eks-dedicated-node-groups] shows this for EKS.
+On EKS, a Kubernetes upgrade moves the RonDB data nodes to a new node group with a label of its own when they take long to restart, as described in [AWS - Kubernetes upgrades][aws-kubernetes-upgrade-rondb].
 
 Each HopsFS DataNode and each RonDB data node runs on a node of its own, so with the default settings the head pool needs at least five nodes, for five DataNodes, and the database pool at least two, for two data nodes.
 
@@ -45965,6 +46638,7 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/private_regist
 The Hopsworks chart pulls every image from `docker.hops.works` by default.
 This guide installs it from your own registry instead, for a cluster without internet access or one that may pull only from an approved registry.
 It assumes the cluster's nodes can pull from that registry without image pull secrets, for example from Amazon ECR through the node IAM role.
+For the rest of a cluster without internet access on AWS, such as VPC endpoints and internal load balancers, see [Private EKS clusters][aws-private-cluster].
 
 ## How the chart names images { #private-registry-names }
 
@@ -46101,13 +46775,15 @@ The Hopsworks UI and REST API stay behind the Ingress and its application load b
 
 ## Create the load balancer { #shared-load-balancers-aws }
 
-Create one internal NLB in the cluster's subnets, with a TCP listener and a target group for each service you expose.
-Every target group has target type `instance`, protocol TCP, and the listener's port.
+Create one internal NLB in the cluster's subnets, with a listener and a target group for each service you expose.
+Every target group has target type `instance`, protocol TCP, and the listener's port, or 443 for the `istio.https` one, which has no listener.
+Every listener is TCP except the one for direct inference.
 
 | Service | Listener port | Key under `global.unmanagedLoadBalancers` |
 | --- | --- | --- |
 | Model serving, HTTP | 80 | `istio.http` |
-| Model serving, HTTPS | 443 | `istio.https` |
+| Model serving, direct inference | 443, TLS | `istio.http`, the target group of port 80 |
+| Model serving, HTTPS port of the gateway | none | `istio.https` |
 | Model serving, health | 15021 | `istio.status` |
 | Online feature store REST API | 4406 | `rdrs.http` |
 | Online feature store MySQL | 3306 | `mysqld` |
@@ -46119,6 +46795,11 @@ Every target group has target type `instance`, protocol TCP, and the listener's 
 | Kafka, one listener per broker | 9093 and upward | `kafka` |
 
 Kafka clients connect to each broker directly, so every broker needs a listener and a target group of its own: broker 0 on port 9093, broker 1 on 9094, and so on.
+
+The model serving gateway serves no HTTPS by default, so a TCP listener on 443 would reach nothing.
+For [direct inference from outside the cluster][model-serving-gateway-external-host-aws], the listener on 443 is a TLS listener that ends TLS with a certificate for the inference host and forwards to the `istio.http` target group.
+Without direct inference, port 443 needs no listener.
+The `istio.https` target group gets no listener either way, but the chart requires its key and binds it.
 
 The traffic passes two sets of security group rules.
 The NLB's security group admits the clients on the listener ports and allows traffic out to the nodes, which the health checks use too.
@@ -46226,13 +46907,14 @@ hopsworks:
 
 Set the variable of every service you expose.
 Without it, clients are not told where the service is.
-Model serving is the exception: its variable, `kube_knative_lb_domain`, takes a host that serves HTTPS on port 443, which the NLB's TCP listeners do not, as described in [Direct inference from outside the cluster][model-serving-gateway-external-host].
-Without that host, clients outside the cluster call REST deployments through the Hopsworks REST API.
+Model serving is the exception: its variable, `kube_knative_lb_domain`, takes the inference host that the TLS listener on 443 serves, not the NLB's DNS name, as described in [Direct inference on AWS][model-serving-gateway-external-host-aws].
+Without that listener, leave it empty: clients outside the cluster then call REST deployments through the Hopsworks REST API.
 On 5.2, the install also waits for the address of every exposed service whose `loadbalancer_external_domain_*` variable is empty, which a shared NLB never provides, until it times out.
 
 ## Check { #shared-load-balancers-check }
 
-After the install, the release's namespace holds one binding per bound service port and per Kafka broker, and the target group of each binding reports healthy targets:
+After the install, the release's namespace holds one binding per bound service port and per Kafka broker.
+The target group of each binding with a listener reports healthy targets, and the `istio.https` target group, which has no listener, reports its targets as `unused`:
 
 ```bash
 kubectl get targetgroupbindings -n NAMESPACE
@@ -47409,6 +48091,60 @@ curl -H "Authorization: ApiKey <api key>" \
 Then set `kube_knative_lb_domain` to the host, without a scheme, on the configuration page described in [Cluster Configuration][cluster-configuration].
 The backend advertises the host as the `LOAD_BALANCER` endpoint on HTTPS 443 at once, without a restart.
 Python clients started afterwards call it directly; running ones keep the endpoints they read first.
+
+### On AWS { #model-serving-gateway-external-host-aws }
+
+On AWS, the host is a Network Load Balancer (NLB) with a TLS listener on port 443.
+The listener ends TLS with a certificate for the inference host and forwards the requests over TCP to a target group of the gateway's `http2` port.
+The steps cover REST deployments.
+
+With the [shared load balancer][shared-load-balancers], that target group is the one in `global.unmanagedLoadBalancers.istio.http`, which the chart binds to the gateway already.
+Give the NLB a TLS listener on 443 that forwards to it, in place of the TCP listener on 443.
+
+Without the shared load balancer, create the NLB and a target group of target type `instance`, protocol TCP, with a TCP health check on the traffic port.
+Install with a `NodePort` gateway, which keeps the node ports without a load balancer of its own:
+
+```yaml
+kserve:
+  istio:
+    gateways:
+      ingress:
+        serviceType: NodePort
+```
+
+Then bind the target group to the gateway's `http2` port, in the Hopsworks namespace, as the chart does for the shared load balancer:
+
+```yaml
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: istio-inference
+  namespace: hopsworks
+spec:
+  serviceRef:
+    name: istio-ingressgateway
+    port: 80
+  targetGroupARN: TARGET_GROUP_ARN
+```
+
+The AWS Load Balancer Controller registers the nodes on node port 32080.
+The NLB's security group admits the clients on 443, and the nodes' security group admits the NLB on the node port range, as described for the [shared load balancer][shared-load-balancers-aws].
+
+The certificate on the listener must cover the inference host, and a DNS record points that host at the NLB.
+A public certificate from AWS Certificate Manager (ACM) needs the host's domain to be validated through public DNS.
+A host that resolves only inside the VPC can still have one when its domain is public, since only the validation record must be in public DNS.
+For a domain with no public DNS, import a certificate into ACM or issue one from AWS Private CA, as on a [private EKS cluster][aws-private-cluster-load-balancers].
+
+Check it with the `curl` call above and set `kube_knative_lb_domain` to the inference host.
+A project's inference endpoints then show the host as the `LOAD_BALANCER` endpoint on HTTPS 443:
+
+```bash
+curl -H "Authorization: ApiKey <api key>" \
+  https://<Hopsworks host>/hopsworks-api/api/project/<project id>/inference/endpoints
+```
+
+From 5.3, the listener and binding stay on the Istio gateway when [Envoy Gateway][envoy-gateway] is on, because Istio forwards Standard-mode requests to Envoy Gateway inside the cluster.
+Keep `kserve.envoyGateway.service.type` at `ClusterIP`: with unmanaged load balancers on AWS, the chart refuses to expose Envoy Gateway directly.
 
 ## Changing the type of an existing gateway { #model-serving-gateway-change }
 

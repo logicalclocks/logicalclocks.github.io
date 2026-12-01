@@ -121,6 +121,8 @@ Attaching this policy to the node group (Step 1.4) is therefore how Hopsworks is
 
 ### Step 1.4: Create the EKS cluster using eksctl
 
+For a cluster whose nodes have no internet access, with a private API endpoint and internal load balancers, read [Private EKS clusters][aws-private-cluster] before creating it: it changes this step and some of the later ones.
+
 When creating the cluster with eksctl, the following are required in the cluster configuration file (`eksctl.yaml`):
 
 - `amiFamily` should be either `AmazonLinux2023` or `Ubuntu2404`.
@@ -239,6 +241,8 @@ managedNodeGroups:
 
 - The head group needs at least five nodes and the database group at least two: the chart runs five HopsFS DataNodes and two RonDB data nodes by default, each on a node of its own.
 - CoreDNS and the AWS Load Balancer Controller do not tolerate the two taints, so they run on the worker nodes.
+- The node groups keep the number of nodes they start with: to add worker nodes when jobs, notebooks and deployments need them, see [AWS - Autoscaling with Karpenter][aws-karpenter].
+- Before a Kubernetes upgrade, read [AWS - Kubernetes upgrades][aws-kubernetes-upgrade]: the node group with the RonDB data nodes is updated in place or replaced, depending on how long a data node takes to restart.
 
 Create the EKS cluster:
 
