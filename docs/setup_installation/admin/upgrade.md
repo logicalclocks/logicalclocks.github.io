@@ -17,7 +17,7 @@ The commands assume Hopsworks is installed in the `hopsworks` namespace.
 | ------- | ---------- | ----------------- |
 | [5.0.x to 5.1.x][upgrade-50-to-51] | 1.3.x to 2.19.x | Kubernetes 1.34 or later before the upgrade, a first Helm 4 upgrade, and from 5.0.13 or earlier to 5.1.2 or later [the Trino query history][upgrade-trino-query-history]. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], and from 5.2.5 [Istio 1.30][upgrade-istio-130]. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], with applications or tools that run SQL on the RonDB SQL nodes [local storage engines refused][upgrade-serving-storage-engines], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -367,6 +367,38 @@ On the upgrade to 5.3:
   Later restarts and upgrades resume from the registry.
 - Leave the existing contents of `/var/lib/filebeat-data` in place.
   Nothing in the chart reads them, and they may belong to another Filebeat on the node.
+
+### Local storage engines on the SQL nodes { #upgrade-serving-storage-engines }
+
+From 5.3, with the RonDB the chart deploys, the SQL nodes of the `mysqlds` StatefulSet, which serve `mysql.service.consul`, refuse to create a table in a local storage engine: InnoDB, MyISAM, MEMORY, ARCHIVE, CSV, BLACKHOLE, MRG_MYISAM and FEDERATED, the list in `rondb.rondb.mysql.config.disabledStorageEngines`.
+A table in one of them lives on the one SQL node that created it: the other SQL nodes do not see it and it is not replicated.
+The DDL SQL node, where the schema migrations run, keeps the local engines, and a cluster that disables the DDL SQL node (`rondb.rondb.meta.ddlMySQLd.enabled: false`) disables no engine.
+Applications and tools that run SQL on these SQL nodes need a check before the upgrade:
+
+- **Temporary tables fail.**
+  `CREATE TEMPORARY TABLE` without an engine uses InnoDB, the default engine of temporary tables, so it fails with error 3161, `Storage engine InnoDB is disabled (Table creation is disallowed).`, even when the application never chose an engine.
+  NDB does not hold temporary tables either, so a workload that creates temporary tables has to stop doing so on these SQL nodes.
+- **A local engine named in DDL fails.**
+  `CREATE TABLE ... ENGINE=InnoDB`, or `ALTER TABLE ... ENGINE=` one of the engines above, fails with the same error.
+  A table created without an engine is an NDB table, as before.
+- **Existing local tables are not converted to NDB.**
+  The setting only refuses new ones.
+  A SQL node keeps its data directory on an `emptyDir` volume, so a local table is lost when its SQL node restarts, and the upgrade restarts every SQL node.
+  Convert a local table that must be kept before the upgrade, on the SQL node that holds it, with `ALTER TABLE <database>.<table> ENGINE=ndbcluster`.
+
+The commands below run SQL as the RonDB `root` user and list the local tables of each SQL node:
+
+```sh
+NAMESPACE=hopsworks
+ROOT_PW=$(kubectl get secret mysql-users-secrets -n "$NAMESPACE" -o jsonpath='{.data.root}' | base64 -d)
+for pod in $(kubectl get pods -n "$NAMESPACE" -l rondbService=mysqld -o name); do
+  echo "$pod"
+  kubectl exec "$pod" -n "$NAMESPACE" -c mysqld -- env MYSQL_PWD="$ROOT_PW" mysql -uroot -N -e \
+    "SELECT table_schema, table_name, engine FROM information_schema.tables
+     WHERE engine <> 'ndbcluster'
+       AND table_schema NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys', 'ndbinfo')"
+done
+```
 
 ### Logstash 9 { #upgrade-logstash-9 }
 
