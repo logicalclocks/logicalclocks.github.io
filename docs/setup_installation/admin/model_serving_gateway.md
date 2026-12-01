@@ -46,7 +46,8 @@ The client reads the endpoints once, on its first inference request, and keeps t
 ## The address clients are given { #model-serving-gateway-address }
 
 One place decides where the gateway is reached from outside the cluster, and over which protocol: the backend, from what the Helm chart states.
-The deployment pages, the chat panel, the code snippets, the Python client and an agent's own public URL all use that answer, as `scheme` and `url` on the `LOAD_BALANCER` endpoint.
+The deployment pages, the chat panel, the code snippets, the Python client and an agent's path-form URL (`<gateway>/v1/<namespace>/<deployment>`) all use that answer, as `scheme` and `url` on the `LOAD_BALANCER` endpoint.
+An agent that has its own hostname is reached at that hostname instead.
 None of them works the protocol out for itself.
 
 The chart writes what it knows to the `inference-gateway` ConfigMap in the release namespace:
@@ -84,7 +85,11 @@ global:
 | A load balancer terminates TLS in front of the gateway and is reached at an IP address | `inferenceGateway.host`: the address, or nothing when it is the address of the gateway's own Service, and `scheme: https` |
 | A DNS name served without TLS | `inferenceGateway.host` and `scheme: http` |
 | A load balancer that remaps the port | `inferenceGateway.port` |
-| The gateway's Service has no external address (`NodePort` reached at a node, `ClusterIP` behind a Route) | `inferenceGateway.host`, and `inferenceGateway.port` when it is not 443 or 80: without a host no external address is advertised |
+| The gateway's Service is a `ClusterIP` behind a Route or a load balancer that terminates TLS | `inferenceGateway.host`, and `inferenceGateway.port` when it is not 443 |
+| The gateway's Service is a `NodePort` reached at a node over HTTP | `inferenceGateway.host`: the node's address, `inferenceGateway.port`: the HTTP node port, and `scheme: http` |
+
+Without a host, a gateway whose Service has no external address is not advertised at all.
+A host makes the protocol HTTPS unless `scheme` says otherwise, so a host reached over HTTP always needs `scheme: http`.
 
 `inferenceGateway.host` is a DNS name or an IPv4 address, without a scheme, a port or a path.
 It must not be one label under the agent domain (`global._hopsworks.agents.hostnames.domain`), where it would be read as an agent's hostname: the chart refuses such a value.
@@ -102,6 +107,13 @@ It must not be one label under the agent domain (`global._hopsworks.agents.hostn
     The backend adds the origin of the address it advertises to the policy's `connect-src` by itself, within a minute of finding it, so there is nothing to configure for the inference gateway.
     An address the backend does not advertise, such as a second gateway reached under another name, is added with `hopsworks.payara.securityHeaders.extraSources.connect-src`.
     A page that was open before the address changed keeps the policy it was loaded with: reload it.
+
+    The gateway's origin is shared by the deployments of every project, so allowing it lets the UI call code a project deploys, not only the platform's API.
+    Set `hopsworks.payara.securityHeaders.platformOrigins: false` to keep `connect-src` to the UI's own origin and the sources you list; see [Security headers][security-headers-inference].
+
+    A browser matches a `connect-src` source against a domain name.
+    A gateway advertised at an IP address, which is the default when it has no DNS name, is allowed by Chrome; the specification does not promise it, and other browsers may refuse it.
+    Give the gateway a DNS name (`inferenceGateway.host`) where the chat panel must work in every browser.
 
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 

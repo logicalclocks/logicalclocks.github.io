@@ -140,7 +140,7 @@ hopsworks:
 
 Set the variable of every service you expose.
 Without it, clients are not told where the service is.
-Model serving is the exception: its variable, `kube_knative_lb_domain`, takes a host that serves HTTPS on port 443, which the NLB's TCP listeners do not, as described in [Direct inference from outside the cluster][model-serving-gateway-external-host].
+Model serving is the exception: its address is stated with `global._hopsworks.inferenceGateway` (host, protocol and port), or with the older variable `kube_knative_lb_domain`, which takes a host that serves HTTPS on port 443, as the NLB's TCP listeners do not; see [the address clients are given][model-serving-gateway-address] and [Direct inference from outside the cluster][model-serving-gateway-external-host].
 Without that host, clients outside the cluster call REST deployments through the Hopsworks REST API.
 On 5.2, the install also waits for the address of every exposed service whose `loadbalancer_external_domain_*` variable is empty, which a shared NLB never provides, until it times out.
 
