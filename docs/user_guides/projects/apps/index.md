@@ -312,7 +312,9 @@ The database is created on demand the first time an app with database access sta
 Passwords are never placed in the environment.
 They are private secrets of the user who started the app, and the app reads them with its own credentials, through the Python SDK or the REST API.
 In the online database, the app's own user reads every table of the project database and writes the app's tables, whoever started the app, see [App tables](#app-tables).
-An app created before Hopsworks 5.2.2 connects as the user who started it, with the privileges of that user's project role: an app started by a Data Owner can create tables and write, an app started by a Data Scientist has read-only access.
+An app created before Hopsworks 5.2.2 connects as the user who started it, with that user's privileges in the online database.
+Started by a Data Owner, it has every privilege on the project database, so it can create tables and write to any of them.
+Started by a Data Scientist, it reads the whole project database, creates no table, and writes the rows of the tables a Data Scientist is granted writes on, the tables of the project's newer apps among them.
 There is no `TRINO_CATALOG` because the catalog depends on each feature group's format: `delta` for Delta feature groups, `hudi` for Hudi ones.
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
@@ -464,7 +466,7 @@ An in-memory table takes no tablespace, but RonDB memory is shared by every proj
 
 A table keeps the storage it was created with.
 `create_table` leaves a table that exists as it is whatever `in_memory` says, and `alter_table` cannot move a table between disk and memory.
-`app.get_tables()` and `app.get_table(name)` say where each table is stored, in `on_disk` and `in_memory`.
+`app.get_tables()` and `app.get_table(table)`, which takes the full name `create_table` returns, say where each table is stored, in `on_disk` and `in_memory`.
 From Node.js, `createTable` and `alterTable` of `@hopsworks/app` do the same; `createTable` creates on-disk tables.
 
 ## Managing an app
