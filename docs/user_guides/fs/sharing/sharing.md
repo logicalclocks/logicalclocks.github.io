@@ -206,6 +206,9 @@ In the `Feature store sharing` section of `Project Settings`, click the trash ic
 Feature views and training data built on the unshared data stop working for the project or user that loses access, so the dialog asks you to type `confirm` first.
 The same trash icons are on a feature group's `Sharing` tab.
 
+Revoking a restricted user's last grant on an online feature group also deletes their Superset connection to the online feature store, with the saved queries, SQL Lab tabs, datasets, charts, alerts and reports on it, see [What happens to a member's Superset content][member-superset-content].
+The revoke dialog warns first when the connection would be deleted; `fg.revoke_restricted_access` does not.
+
 From the API, use `fs.unshare`, `fg.unshare` and `fg.revoke_restricted_access` as shown above.
 
 ## Using shared features
