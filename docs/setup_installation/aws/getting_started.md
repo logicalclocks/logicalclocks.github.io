@@ -109,6 +109,8 @@ Save the following document as `policy.json`, replacing BUCKET_NAME, REGION, and
 }
 ```
 
+To install from an Amazon ECR pull-through cache, first add the statement from [Pull-through cache on Amazon ECR][private-registry-ecr-pull-through] to `policy.json`, because the nodes create the cache's repositories when they pull an image.
+
 Create the policy:
 
 ```bash
@@ -464,11 +466,14 @@ kserve:
 
 ### Step 2.4: Install the Helm chart
 
+To pull the images from your own registry or an Amazon ECR pull-through cache, install as described in [Private registries and air-gapped installs][private-registry] instead, which writes a registry values file and installs from the unpacked chart.
+Otherwise, install from the Hopsworks Helm repository:
+
 ```bash
 helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.aws.yaml --timeout=3600s
 ```
 
-With the [dedicated node groups][eks-dedicated-node-groups], add `--values` with the file that holds the values of [Dedicated node pools][dedicated-node-pools].
+With the [dedicated node groups][eks-dedicated-node-groups], add `--values` with the file that holds the values of [Dedicated node pools][dedicated-node-pools] to either install command.
 
 A first install pulls and syncs large base images and provisions stateful services, so allow up to an hour to complete; the chart's own deployment examples use `--timeout=3600s`.
 A Helm timeout does not roll back the release, the deployment keeps reconciling in the background, so if it times out, track progress with kubectl rather than reinstalling:
@@ -492,7 +497,7 @@ Get the address of the application load balancer created for the Ingress:
 kubectl get ingress -n hopsworks
 ```
 
-The `ADDRESS` column shows the load balancer DNS name, for example `k8s-hopsworks-xxxxxxxxxx.REGION.elb.amazonaws.com`.
+The `ADDRESS` column shows the load balancer DNS name, for example `k8s-hopswork-hopswork-xxxxxxxxxx-xxxxxxxxxx.REGION.elb.amazonaws.com`.
 If `ADDRESS` is empty, wait a minute and retry, because the controller provisions the load balancer asynchronously.
 
 In your DNS provider, create a record mapping `HOST_DOMAIN` to this load balancer DNS name (a CNAME on most providers, or an alias/A record to the load balancer in Route 53).
@@ -551,6 +556,9 @@ The exact value paths are:
 - `hopsfs.datanode.loadBalancer.enabled` (datanode)
 - `trino.externalLoadBalancer.enabled` (only when Trino is enabled, the default)
 
+With the default Service type of its Istio ingress gateway, model serving adds one more load balancer, as described in [Model Serving Ingress Gateway][model-serving-ingress-gateway].
+It does not read `global._hopsworks.externalLoadBalancers.annotations` either, and the chart has no value for its annotations, so the AWS Load Balancer Controller creates it with the scheme `internal`.
+
 Other load balancer providers are also supported by providing the appropriate controller, class, and annotations.
 To put the services behind one load balancer that you create yourself, see [Shared load balancers on AWS][shared-load-balancers].
 
@@ -583,6 +591,50 @@ After the Ingress is provisioned, find the load balancer hostname with `kubectl 
 
 By default a set of cluster roles is provisioned.
 If you don't have permissions to provision cluster roles or cluster role bindings, reach out to your Kubernetes administrator and provide the appropriate resource names as values in the values file.
+
+## Remove the installation { #aws-remove-installation }
+
+Read [Before you uninstall][uninstall-before] and back up what you need first, because the uninstall deletes the data volumes; [Uninstalling Hopsworks][uninstalling-hopsworks] describes what it deletes and what stays.
+Uninstall the chart while the cluster and the AWS Load Balancer Controller still run, because the chart's hooks delete the data volumes and the controller deletes the load balancers it created.
+`helm uninstall` acts on the current kubectl context, so check first that it is this cluster; for a context that eksctl wrote, the first command prints `<user>@CLUSTER_NAME.REGION.eksctl.io`:
+
+```bash
+kubectl config current-context
+helm uninstall hopsworks --namespace hopsworks --timeout=900s
+```
+
+Wait until no load balancer of the cluster is left, which is when this command prints nothing:
+
+```bash
+aws resourcegroupstaggingapi get-resources --tag-filters Key=elbv2.k8s.aws/cluster,Values=CLUSTER_NAME --resource-type-filters elasticloadbalancing:loadbalancer --query 'ResourceTagMappingList[].ResourceARN' --output text --region REGION --profile PROFILE
+```
+
+If a load balancer is still listed after a few minutes, read the controller's log with `kubectl -n kube-system logs deployment/aws-load-balancer-controller` before you go on, because the controller goes with the cluster and nothing deletes the load balancer after that.
+
+Delete the `HOST_DOMAIN` record you created in Step 3.1, because it points at the deleted application load balancer.
+Then delete the cluster, and after it the IAM policy, which cannot be deleted while the cluster's node role holds it:
+
+```bash
+eksctl delete cluster --name CLUSTER_NAME --region REGION --profile PROFILE --wait
+aws --profile PROFILE iam delete-policy --policy-arn arn:aws:iam::ECR_AWS_ACCOUNT_ID:policy/POLICY_NAME
+```
+
+Delete the ECR repository, which with `--force` also deletes the project images Hopsworks pushed to it.
+Delete the ACM certificate only if you created it in Step 1.7 for this installation alone, with `CERTIFICATE_ARN` the ARN you noted there, because other load balancers or services may use a shared one:
+
+```bash
+aws --profile PROFILE ecr delete-repository --repository-name NAMESPACE/hopsworks-base --force --region REGION
+aws acm delete-certificate --certificate-arn CERTIFICATE_ARN --region REGION --profile PROFILE
+```
+
+If you installed from an Amazon ECR pull-through cache, also remove the cache, as described in [Remove the pull-through cache][private-registry-ecr-remove].
+
+The S3 bucket holds the project data and the RonDB and OpenSearch backups, so delete it last, and only when you no longer need them.
+Because versioning is on, empty it first, including all object versions and delete markers, for example with **Empty** in the S3 console, then delete it:
+
+```bash
+aws s3 rb s3://BUCKET_NAME --region REGION --profile PROFILE
+```
 
 ## Next steps
 
