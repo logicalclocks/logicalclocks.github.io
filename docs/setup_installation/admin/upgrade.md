@@ -486,3 +486,41 @@ kubectl get statefulset node-group-0 -n hopsworks \
 
 Set `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB` to that number of GiB, and keep it set in later upgrades.
 An upgrade with Helm keeps the existing size by itself.
+
+## Changes from 5.2.7 { #upgrade-changes-from-527 }
+
+These changes ship in 5.2.7.
+They apply to an upgrade from 5.1.x to 5.2.7 or later, and from 5.2.0, 5.2.1, 5.2.2, 5.2.3, 5.2.4, 5.2.5 or 5.2.6 to a later 5.2 release.
+
+### vLLM image versions { #upgrade-vllm-image-versions }
+
+Because of a security fix, new vLLM deployments default to `vllm/vllm-openai:v0.34.0`, which is the only vLLM image version the chart advertises.
+Existing vLLM deployments keep the image version they were created with through the upgrade and later restarts.
+Move each of them to v0.34.0 by editing the deployment and selecting v0.34.0 as its image version.
+Check its vLLM configuration file first against the [vLLM v0.34.0 upgrade notes](https://github.com/vllm-project/vllm/releases/tag/v0.34.0): v0.34.0 no longer starts with `VLLM_USE_V2_MODEL_RUNNER=0`, and an unset `gpu_memory_utilization` now defaults to `1.0`.
+A cluster that pulls from a mirror needs `vllm/vllm-openai:v0.34.0` mirrored before the upgrade, and keeps the versions its existing deployments use, see [Images to mirror][private-registry-images].
+
+Because of a security fix, new vLLM-Omni deployments default to `vllm/vllm-omni:v0.34.0`, which is the only vLLM-Omni image version the chart advertises.
+Existing vLLM-Omni deployments keep the image version they were created with through the upgrade and later restarts.
+Deployments created before the 5.0 upgrade store no image version and run the chart's default, so this upgrade moves them to v0.34.0.
+Before upgrading, list them, and either check each one's vLLM configuration file against v0.34.0 as described below, or edit it to select `v0.32.0` as its image version, which keeps it on the image of earlier 5.2 releases, without the fix.
+The command runs SQL as the RonDB `root` user on the chart's `mysqlds-0` pod; with an external RonDB, run the query on one of its SQL nodes instead:
+
+```sh
+NAMESPACE=hopsworks
+ROOT_PW=$(kubectl get secret mysql-users-secrets -n "$NAMESPACE" -o jsonpath='{.data.root}' | base64 -d)
+kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- env MYSQL_PWD="$ROOT_PW" mysql -uroot -e \
+  "SELECT p.projectname, s.name FROM hopsworks.serving_depl_component c
+   JOIN hopsworks.serving_deployment d ON d.id = c.serving_depl_id
+   JOIN hopsworks.serving s ON s.id = d.serving_id
+   JOIN hopsworks.project p ON p.id = s.project_id
+   WHERE c.model_server = 2 AND c.vllm_variant = 'VLLM_OMNI' AND c.vllm_image_tag IS NULL"
+```
+
+To update an existing Omni deployment, edit it and select `v0.34.0` as its image version.
+Before updating, check custom deployment files against the [vLLM-Omni v0.34.0 release notes](https://github.com/vllm-project/vllm-omni/releases/tag/v0.34.0).
+Remove `model_runner: v1` from the vLLM configuration file.
+v0.34.0 fails at startup when any stage resolves to Model Runner V1, also through the model's upstream deploy profile, see [Stage-level runner selection](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#stage-level-runner-selection).
+For multi-stage pipelines, put stage-specific settings such as `max_model_len`, `enforce_eager`, `gpu_memory_utilization`, `kv_cache_memory_bytes`, and `tensor_parallel_size` under `stage_overrides` in the vLLM configuration file, keyed by stage ID, for example `stage_overrides: {"0": {"max_model_len": 2048}}`, see [CLI flags](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#cli-flags).
+Remove `shm_threshold_bytes` (`--shm-threshold-bytes`) from the vLLM configuration file and select a supported model for deployments using JoyAI-Image-Edit, whose first-party support was removed.
+A cluster that pulls from a mirror needs `vllm/vllm-omni:v0.34.0` mirrored before the upgrade, and keeps the versions its existing Omni deployments use, see [Images to mirror][private-registry-images].
