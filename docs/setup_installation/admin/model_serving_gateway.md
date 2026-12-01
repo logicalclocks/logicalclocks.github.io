@@ -96,6 +96,13 @@ It must not be one label under the agent domain (`global._hopsworks.agents.hostn
     The chat panel says so; the deployment pages and their code snippets only show the `http://` URL.
     Serve the gateway over HTTPS, at the gateway or in front of it.
 
+!!! note "The UI is allowed to call the address it is given"
+
+    The UI calls a deployment from the browser, and its Content-Security-Policy lets a page call only the origins it lists.
+    The backend adds the origin of the address it advertises to the policy's `connect-src` by itself, within a minute of finding it, so there is nothing to configure for the inference gateway.
+    An address the backend does not advertise, such as a second gateway reached under another name, is added with `hopsworks.payara.securityHeaders.extraSources.connect-src`.
+    A page that was open before the address changed keeps the policy it was loaded with: reload it.
+
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
 ## Namespaces without NodePort or LoadBalancer Services { #model-serving-gateway-clusterip }
