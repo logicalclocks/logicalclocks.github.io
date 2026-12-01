@@ -703,10 +703,10 @@ The tool is `ask` made for a model, and differs from it in two ways.
 A model words and orders its calls anew each time the turn runs, so a call cannot always be told from its words or its place:
 
 - A call that repeats an earlier request word for word follows that request's [recorded task](#a-turn-that-runs-again-asks-once), in whatever order the model makes its calls.
-- A reworded call is taken for the earlier one when the turn had asked that agent exactly once.
-- When the turn had asked it more than once, the tool does not guess. It sends nothing and tells the model what was asked before, each request under a short name; the model calls again with the tool's second argument, `earlier`, set to the name of the request it repeats, or to `new` for a different one.
+- Any other call, while requests of an earlier run are still open, could be one of them reworded or a new one, and the tool does not guess, even when there is only one to choose from. It sends nothing and tells the model what was asked before, each request under a short name (`r1`, `r2`); the model calls again with the tool's second argument, `earlier`, set to the name of the request it repeats, or to `new` for a different one.
 
-So a model never gets one request's answer for another, at the cost of one more tool call when it rewords.
+The tool never hands a request the answer to another on its own judgment.
+The cost is one more tool call whenever the model rewords a request on a run that resumes the turn.
 
 Most frameworks turn an exception raised in a tool into a message for the model, so the tool does not raise when the remote agent [asks a question](#the-remote-agents-questions): it tells the model the person is being asked, and the turn pauses with that question once the handler returns.
 
@@ -725,9 +725,14 @@ A later run of the same turn finds the record and follows the task that already 
 - They are kept for as long as the turn can run again: until the task's final state is stored over A2A, and for as long as a question the turn asked can still be answered. After that they are removed.
 
 A run can be lost after the remote agent took the message and before its task id was recorded.
-The next run then asks the remote agent for the tasks of that conversation and takes the one that holds the message.
-If the remote agent never took the message, it is sent again under the same message id.
-If the remote agent cannot say, because it does not list its tasks or lists them without their messages, nothing is sent: the call raises `remote_outcome_unknown`, and the handler decides whether to ask again under another `key=`.
+The next run then lists the remote agent's tasks of that conversation, reads each in full, and takes the one whose history holds the message.
+
+- When no task holds the message and the remote agent is a Hopsworks agent, which opens a task for every message it takes, the message never arrived: it is sent again under the same message id.
+- For any other agent, no task proves nothing, since it may have answered with a message and kept no task. Nothing is sent: the call raises `remote_outcome_unknown`, as it does when the agent does not list its tasks or keeps them without their messages. The handler decides whether to ask again under another `key=`.
+
+An agent that answers with a message instead of a task leaves nothing to read the answer from again, so the answer itself is kept in the record, and a later run of the turn returns it without asking.
+
+Two calls under the same `key=` are one call: the second waits for the first and returns its outcome, whether they are made at once or one after the other.
 
 `stream` and `send` record nothing: use them where a second task is harmless.
 
@@ -750,7 +755,8 @@ Otherwise its task is read again after 5 seconds, then 10, and up to every 60, u
 When both agents can, the remote one is also asked to post to the calling agent's `/a2a/notifications` when the task changes, with a token for that task and, on a deployment, a key that opens only that route of that deployment.
 A notification only cuts the wait short: the calling agent reads the task for the truth, so a notification that is late, duplicated, lost or refused changes nothing but the delay.
 
-`A2AConfig(delegation_timeout=...)`, an hour by default, bounds the whole call, whichever way the task is followed: a stream that stays open does not outlast it.
+`A2AConfig(delegation_timeout=...)`, an hour by default, bounds the whole call: finding the agent and reading its card, settling what an earlier run left, the message, and the wait, whichever way the task is followed.
+A stream that stays open does not outlast it.
 A call that runs out of time raises `delegation_timeout` and leaves the remote task running, so a later run of the turn finds it.
 
 ### Errors
@@ -764,13 +770,14 @@ A call that does not produce an answer raises `RemoteAgentError`, and a handler 
 | `remote_card_refused` | The card's signature does not match, no trusted issuer signed it and one was required, or it names an interface the agent must not call |
 | `remote_task_failed`, `remote_task_canceled`, `remote_task_rejected` | The remote task ended without an answer; the message is the remote agent's |
 | `remote_input_required` | The remote agent asked a question outside a turn |
-| `remote_outcome_unknown` | A run was lost while a message was being sent, and the remote agent cannot say whether it took it |
+| `remote_outcome_unknown` | A run was lost while a message was being sent, and whether the remote agent took it cannot be established |
 | `delegation_timeout` | The remote task did not end in time |
 
 ### Trust
 
 A card signed by the cluster is verified against the cluster's [published keys][a2a-extended-card].
 The signature names the cluster's public address; a deployment is told that address by the platform and reads the keys from inside the cluster, so the check does not depend on the public address being reachable from a pod.
+An issuer's keys are always fetched with a client that carries no credentials, also when you pass your own `httpx_client`.
 `trusted_issuers=[...]` adds the JWKS URLs of other issuers, and `require_signed=True` refuses an agent whose card no trusted issuer signed.
 A signature of a trusted issuer that does not match the card is always refused.
 
@@ -792,15 +799,20 @@ The turn's subject is passed to a remote agent that declares the Hopsworks exten
 
 ### An evaluation that reaches another agent
 
-A trial of an [evaluation run](../evaluation/index.md) that makes the agent call another one is the same trial there.
-The calling deployment adds its own id to the evaluation baggage it passes on, and the remote agent accepts the run when Hopsworks says it is live and targets the deployment that called.
-The run is looked up in the remote agent's own project, so only an agent of the same project can pass a trial on.
+A trial of an [evaluation run](../evaluation/index.md) that makes the agent call another agent of the project is the same trial there.
+
+The remote agent cannot tell which deployment a request comes from, and does not take the request's word for it.
+Before the call, the calling deployment asks Hopsworks for a delegation: a statement signed with the cluster's key that names the calling deployment, the agent it calls and the run, good for ten minutes.
+Hopsworks gives it only to the deployment itself, on the key its pods were started with; a project member's key or token is refused.
+The delegation travels with the evaluation baggage.
+The remote agent verifies its signature, that it is addressed to itself and is for this run, and then checks with Hopsworks that the run is live and targets the deployment the delegation names.
 
 - A remote agent declared with `eval_per_request=True` runs the turn as a trial: its tools see `ctx.evaluation` and skip what they would otherwise write.
 - Any other remote agent serves the turn as usual, and its trace is labelled as the trial's rather than as customer traffic.
-- A run that targets neither the remote agent nor the deployment that called is refused by the first kind and labels nothing on the second, as before.
+- Without a delegation that verifies, a run that targets another deployment is refused by the first kind and labels nothing on the second, as before.
 
-An agent called by URL outside the project cannot look the run up, and treats the baggage as any unverified run.
+A delegation is for one call: the remote agent does not pass it on, so an agent two calls away from the one under evaluation treats the run as unverified.
+An agent called by URL is given no delegation.
 
 ## What a trace of an A2A turn holds { #a2a-tracing }
 
