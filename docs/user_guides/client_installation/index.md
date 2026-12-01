@@ -370,6 +370,7 @@ The chat stays open while it builds: it shows the rows each table loaded, with t
 
 The `ontology` factory builds an ontology over the project's feature groups and the tables of its SQL data sources, and an app that answers questions about their data through the Hopsworks [semantic layer][semantic-layer-overview].
 A data source's tables are mounted as external feature groups and read through the project's [Trino catalog][trino-catalogs] of the data source; cached, stream and external feature groups are picked directly.
+Glossaries and guides in project directories are read into passages, embedded and stored in feature groups of the system ([Documents of an ontology][documents-of-an-ontology]).
 Its jobs compile the feature groups into business terms: concepts such as Customer or Order Line, with descriptions and synonyms, mapped to tables, columns and joins.
 They also generate the system's semantic project: a semantic model per feature group, with its entities, dimensions, measures and metrics.
 Members review and edit the terms in the app, and its chat answers a question with a query of the semantic project: the metrics, group-bys, filters and time range it asked for, the SQL the semantic layer planned, and the rows.
@@ -396,10 +397,11 @@ A project can hold several ontology systems, and each one builds:
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
 | The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/` |
 | App tables: conversations, settings, drafted metrics, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
-| Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve` |
+| Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve`, and `<name>-documents` for a system with documents |
 | Trino catalogs, one per data source, when the project has none | `<project>__<data source>` |
 | External feature groups over the data sources' tables that no feature group reads yet | named after each table |
 | The day time spine, when the project has none | the feature group `time_spine_day`, version 1 |
+| Online feature groups of documents, for a system with documents | `<name_>_documents` (one row per file), `<name_>_passages` (the passages and their embeddings), `<name_>_document_pages` (the PDF pages without text), each version 1 |
 | Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | Models in the Model Registry, only for models set to local, taken from the registry or imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
 | vLLM deployments, only for models set to local | `nemotronembed`, `nemotronllm` |
@@ -510,8 +512,9 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
+- **Documents**, collapsed: one **Documents entry** per directory or file, with **Directory or file**, a path in the project; **What they are**, a glossary, a guide or both, required; **Scan PDF pages without text**, off by default; **Only files matching** and **Leave out files matching**, comma-separated patterns below the directory; and **Language**, such as `sv` or `en`.
 - **Semantic project**, collapsed: **Semantic project name**, empty for `<name_>`; **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`); and **Describe new mounts with Platform Intelligence**, off by default.
-- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
+- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Your own endpoints, only for models set to external**, collapsed: the endpoints, model names and keys of the external models.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
@@ -524,6 +527,7 @@ The build runs these phases, and records what each one checked and made in the s
 | Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway or external |
 | Ontology app | Creates and starts the app, which creates its tables |
 | Jobs, catalogs, keys and mounts, and ingest | Creates the day time spine when the project has none, creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
+| Read the documents into passages | Creates and schedules `<name>-documents`, runs it, and checks that its run report names no failed file and no refused scan; skipped without documents |
 | Compile the ontology and its semantic project | Runs compile and embed, then checks that `hops ontology checkpoint` names a newer generation, that every table has a term except one whose columns are all foreign keys, that the semantic project serves a valid build whose metrics the graph mirrors, and that the vectors store was built for that generation |
 | Verify | Asks three questions drawn from **Who asks questions, and about what?**, or the sales example's five, records each answer, its semantic query, its SQL and its time in `system.yaml`, and runs `hops factory system status` |
 
@@ -583,6 +587,83 @@ The stage records each catalog and each mount in `system.yaml`, under `sources.c
 A source `ontology.yaml` no longer names is removed from the ontology at the next ingest.
 While a column of a feature group is tagged as personal data, the ingest job keeps the keyword `pii` on the feature group, and it removes only a `pii` keyword it added.
 Compile fills an empty description of a feature group, and of a feature, at most 256 characters, with the one it generated, on the mounts the system found as well as on those it created; a description someone wrote in Hopsworks is never overwritten, and is what the next ingest reads.
+
+#### Documents of an ontology
+
+A system reads documents from directories and files of its project, each a `documents` entry of `ontology.yaml`, which the form's **Documents** section writes:
+
+```yaml
+documents:
+  - path: Resources/handbooks          # a directory, read with its subdirectories, or one file
+    kinds: [glossary, guide]           # required: glossary, guide or both
+    scan: false                        # read PDF pages without text with the vision model
+    include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
+    exclude: ["drafts/*"]              # optional
+    language: sv                       # optional
+  - path: Resources/handbooks/codes.xlsx
+    kinds: [glossary]
+llm:
+  mode: gateway
+  model: openai/gpt-5.4
+  vision_model: null                   # the model that reads scanned pages; null for llm's model
+```
+
+`include` and `exclude` match a file's path below the entry's directory with the shell's patterns, where `*` also matches `/`.
+A file two entries cover belongs to the entry with the longer path, so a file named on its own wins over its directory.
+
+The kind says what the ontology takes from a document, and is the user's word, never guessed:
+
+| Kind | What it is | What the ontology takes from it |
+| --- | --- | --- |
+| `glossary` | A glossary, a code list or a data dictionary | Terms with their definitions and synonyms, acronyms, and from a data dictionary the descriptions of the system's tables and columns |
+| `guide` | A how-to or handbook | Processes with their steps, the roles that perform them and the systems they use, and business rules |
+
+A file can be both, `kinds: [glossary, guide]`.
+
+The `<name>-documents` job reads the entries' files through the dataset API, as the member who runs it:
+
+| Format | What is read |
+| --- | --- |
+| PDF (`.pdf`) | Each page's text layer, under the headings of its outline |
+| Word (`.docx`) | Headings, paragraphs, lists and tables; not headers, footers or text boxes |
+| Excel (`.xlsx`) | Each sheet as a table under its first non-empty row |
+| Markdown (`.md`, `.markdown`) | Headings, paragraphs, lists, tables and code blocks |
+| Text (`.txt`) | Paragraphs |
+
+Every other file is skipped, and a file over 64 MB, an encrypted PDF or a file its parser cannot read is that document's error.
+Each file is split along its headings, paragraphs and tables into passages of at most 1,000 characters, each within one PDF page or sheet, a table's rows with its header row repeated.
+The passages are embedded with the system's embedding model into `<name_>_passages`.
+A later run reads only a new or changed file, by its size and modification time, and a file gone from every entry loses its passages.
+
+A PDF page with fewer than 40 characters of text that draws an image, such as a scanned page, has no text layer: it is recorded in `<name_>_document_pages` as skipped, and nothing of it is read.
+With `scan: true` on its entry, the job renders the page and the vision model transcribes it: one model call a page, about 2,600 input tokens and 10 to 14 seconds, at most 200 pages a run, the rest on the next run.
+A page is scanned once: while its content is unchanged it is never sent again, not on a rerun and not when another page of the file changes, and turning `scan` off keeps what was scanned.
+A page whose scan failed is tried again by the next run, three times in all.
+The vision model is `llm.vision_model`, set by the form's **Vision model, for scanned pages**, else the LLM's model, on the LLM's endpoint.
+A model that does not read images is refused, and the run fails with `pages without text are not scanned: this model does not read images (...). Set llm.vision_model in ontology.yaml to a model that reads images (now <model>).`; its pages stay skipped until a model that reads images is set.
+
+Files kept in SharePoint, Google Drive, S3, GCS, ADLS or on an SFTP server are read from the project directory that a [SharePoint sync][how-to-set-up-a-sharepoint-data-source] or a [files ingestion][files-ingestion] copies them into: that directory is the `documents` entry.
+When the sync keeps its index feature group, the job takes a file's content hash from it to tell whether the file changed.
+
+Before a passage is stored, the job replaces each personal identifier it finds by its kind, such as `[email_address]`: e-mail addresses, phone numbers written with a country code and Swedish mobile numbers, Swedish personal and coordination numbers, US social security numbers, payment card numbers and IBANs.
+An e-mail address that names a function rather than a person, such as `registrator@` or `info@`, is kept; an entry's `role_addresses`, such as `[planering, bygglov]`, which the system's chat adds when you ask it, adds words such an address may be made of.
+Names and street addresses are not found.
+Data owners and Data scientists of the project can read and search `<name_>_passages`, a Feature store restricted member only once the feature group is granted to them, and an Observer cannot.
+
+With the embedding model on CPU, the default, the job embeds about 1.5 passages a second on its 2 cores.
+A first run of a handbook of 1,230 passages takes about 14 minutes, 10,000 passages about two hours, and 100,000 most of a day; Markdown and text give about one passage per 750 bytes, and PDFs about two per page.
+The build estimates the passages before it starts and says how long the first run takes.
+For a large set of documents choose, before the build, **Embedding model** on a Python deployment, which adds instances, up to four, or a model on the LLM gateway: the first run creates `<name_>_passages` with the embedding model's dimension.
+
+The build schedules the job half an hour after ingest, by the same cadence, and it runs beside compile, since it writes no graph:
+
+```bash
+hops job run sales-ontology-documents --wait
+hops job run sales-ontology-documents --wait --args "--config Users/<user>/sales-ontology/ontology.yaml --scan Resources/handbooks/form.pdf"   # scan one document's pages without text
+```
+
+Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, and the seconds per step.
+The job exits 1 when a file failed, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 
 #### The semantic project of an ontology
 
@@ -845,7 +926,7 @@ The `hops-ontology` skill lists every property, with more queries.
 
 #### Ontology jobs
 
-The five jobs run in the system's environment with 2 cores, 4096 MB and no GPU.
+The jobs run in the system's environment with 2 cores, 4096 MB and no GPU.
 Their default arguments name the system's configuration, `--config <dir>/ontology.yaml`, where `<dir>` is the system's directory relative to the project, such as `Users/<user>/sales-ontology`.
 A job holds the ontology for its whole run and publishes its work as it goes: ingest after each source, compile after each of its steps, reset when it ends.
 What a source that fails had written is dropped, and the generation published before it stays.
@@ -862,6 +943,8 @@ When a job ends it deletes the checkpoints the store no longer keeps and builds 
   It fails when an embedding fails, and the objects whose embedding failed keep their old vectors, which the search leaves out.
 - `<name>-reset --semantic [--database <database>]` deletes the terms and their vectors, of one database with `--database`, and compiles them again; **Reset** in **Semantic Compilation** starts it.
   It publishes the new ontology only when that compile succeeds; otherwise the previous one stays and the job fails.
+- `<name>-documents [--scan <path>] [--scan-pages <n>]`, for a system with documents, reads the documents' changed files into passages ([Documents of an ontology][documents-of-an-ontology]); `--scan` scans one document's pages without text whatever its entry says, and `--scan-pages` sets the most pages a run scans, 200 by default.
+  It runs half an hour after ingest, and exits 1 when a file fails or the vision model is refused.
 - `<name>-resolve [--entity-type <term>] [--max-values <n>]` resolves the entities of the certified entity columns, of one term with `--entity-type`, reading at most `--max-values` distinct values per column, 50,000 by default.
   It writes the entity resolution feature groups and publishes nothing, and exits 1 when a term fails.
 
@@ -916,7 +999,8 @@ An environment cloned before the upgrade keeps the relate it was cloned with, so
 
 **Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes what the system created, as its `system.yaml` records it; it needs a Data owner, and it lists every step before it asks for confirmation:
 
-- the app, with its tables, and the five jobs;
+- the app, with its tables, and the jobs;
+- the documents feature groups, `<name_>_documents`, `<name_>_passages` and `<name_>_document_pages`, which `system.yaml` records under `documents.writes`;
 - the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it;
 - the Trino catalogs and the mounted feature groups the system created, those with `created: true`, and never those it found; with a catalog, its connection secret when it is yours, and otherwise the command names the member whose secret it is, who deletes it in their account's secrets;
 - the time spine, only when the system created it and no other semantic project remains in the project, since any of them may read it;
