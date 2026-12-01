@@ -426,12 +426,13 @@ project = hopsworks.login()
 app = project.get_app_api().get_app(os.environ["HOPSWORKS_JOB_NAME"])
 
 # On disk, the default: a table that grows
-notes = app.create_table("notes", "id BIGINT AUTO_INCREMENT PRIMARY KEY, note TEXT")
-# In memory: a small operational table
+notes = app.create_table(
+    "notes", "id BIGINT AUTO_INCREMENT PRIMARY KEY, note TEXT, score DOUBLE"
+)
+# In memory, Hopsworks 5.3 or later: a small operational table
 settings = app.create_table(
     "settings", "name VARCHAR(100) PRIMARY KEY, value TEXT", in_memory=True
 )
-app.alter_table("notes", "ADD COLUMN score DOUBLE")
 ```
 
 `create_table` returns the full table name, prefix included, to use in SQL.
@@ -439,10 +440,23 @@ Creating a table that exists does nothing, so an app calls it on every start.
 The definition is what goes inside the parentheses of `CREATE TABLE`.
 A definition that names an engine, a tablespace or a storage is refused, because `in_memory` is the only way to choose where a table is stored.
 
+`in_memory` needs Hopsworks 5.3 or later, in the SDK and on the cluster.
+An earlier SDK has no `in_memory` argument, so the example above raises `TypeError` with it.
+An earlier cluster creates the table on disk even when a newer SDK asks for memory, and `app.get_table(name)` then has no `in_memory` key.
+
+`alter_table` changes a table that exists, and runs each time it is called.
+Run it as a one-time migration, for example to add a column to a table that an earlier version of the app created:
+
+```python
+columns = [column["name"] for column in app.get_table(notes)["columns"]]
+if "score" not in columns:
+    app.alter_table("notes", "ADD COLUMN score DOUBLE")
+```
+
 | Storage | Where the data is | Fits |
 | --- | --- | --- |
 | On disk, the default | Primary-key and other indexed columns in RonDB memory, the other columns in the RonDB tablespace | A table that grows: chat history, logs, job results |
-| In memory, `in_memory=True` | Every column in RonDB memory | A small operational table: settings, a lease, schema versions |
+| In memory, `in_memory=True`, Hopsworks 5.3 or later | Every column in RonDB memory | A small operational table: settings, a lease, schema versions |
 
 An on-disk table holds a whole extent of the tablespace, 16 MiB in a default installation, for every partition that has a row.
 A table of a few rows can therefore take tens of megabytes of disk, and many small on-disk tables fill the tablespace.
