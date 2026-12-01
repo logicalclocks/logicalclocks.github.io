@@ -421,6 +421,7 @@ import os
 
 import hopsworks
 
+
 project = hopsworks.login()
 app = project.get_app_api().get_app(os.environ["HOPSWORKS_JOB_NAME"])
 
