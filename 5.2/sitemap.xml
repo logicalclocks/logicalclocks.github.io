@@ -377,6 +377,18 @@
          <lastmod>2026-12-01</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/</loc>
          <lastmod>2026-12-01</lastmod>
     </url>

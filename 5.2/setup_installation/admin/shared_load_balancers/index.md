@@ -11,13 +11,15 @@ The Hopsworks UI and REST API stay behind the Ingress and its application load b
 
 ## Create the load balancer { #shared-load-balancers-aws }
 
-Create one internal NLB in the cluster's subnets, with a TCP listener and a target group for each service you expose.
-Every target group has target type `instance`, protocol TCP, and the listener's port.
+Create one internal NLB in the cluster's subnets, with a listener and a target group for each service you expose.
+Every target group has target type `instance`, protocol TCP, and the listener's port, or 443 for the `istio.https` one, which has no listener.
+Every listener is TCP except the one for direct inference.
 
 | Service | Listener port | Key under `global.unmanagedLoadBalancers` |
 | --- | --- | --- |
 | Model serving, HTTP | 80 | `istio.http` |
-| Model serving, HTTPS | 443 | `istio.https` |
+| Model serving, direct inference | 443, TLS | `istio.http`, the target group of port 80 |
+| Model serving, HTTPS port of the gateway | none | `istio.https` |
 | Model serving, health | 15021 | `istio.status` |
 | Online feature store REST API | 4406 | `rdrs.http` |
 | Online feature store MySQL | 3306 | `mysqld` |
@@ -29,6 +31,11 @@ Every target group has target type `instance`, protocol TCP, and the listener's 
 | Kafka, one listener per broker | 9093 and upward | `kafka` |
 
 Kafka clients connect to each broker directly, so every broker needs a listener and a target group of its own: broker 0 on port 9093, broker 1 on 9094, and so on.
+
+The model serving gateway serves no HTTPS by default, so a TCP listener on 443 would reach nothing.
+For [direct inference from outside the cluster][model-serving-gateway-external-host-aws], the listener on 443 is a TLS listener that ends TLS with a certificate for the inference host and forwards to the `istio.http` target group.
+Without direct inference, port 443 needs no listener.
+The `istio.https` target group gets no listener either way, but the chart requires its key and binds it.
 
 The traffic passes two sets of security group rules.
 The NLB's security group admits the clients on the listener ports and allows traffic out to the nodes, which the health checks use too.
@@ -135,13 +142,14 @@ hopsworks:
 
 Set the variable of every service you expose.
 Without it, clients are not told where the service is.
-Model serving is the exception: its variable, `kube_knative_lb_domain`, takes a host that serves HTTPS on port 443, which the NLB's TCP listeners do not, as described in [Direct inference from outside the cluster][model-serving-gateway-external-host].
-Without that host, clients outside the cluster call REST deployments through the Hopsworks REST API.
+Model serving is the exception: its variable, `kube_knative_lb_domain`, takes the inference host that the TLS listener on 443 serves, not the NLB's DNS name, as described in [Direct inference on AWS][model-serving-gateway-external-host-aws].
+Without that listener, leave it empty: clients outside the cluster then call REST deployments through the Hopsworks REST API.
 On 5.2, the install also waits for the address of every exposed service whose `loadbalancer_external_domain_*` variable is empty, which a shared NLB never provides, until it times out.
 
 ## Check { #shared-load-balancers-check }
 
-After the install, the release's namespace holds one binding per bound service port and per Kafka broker, and the target group of each binding reports healthy targets:
+After the install, the release's namespace holds one binding per bound service port and per Kafka broker.
+The target group of each binding with a listener reports healthy targets, and the `istio.https` target group, which has no listener, reports its targets as `unused`:
 
 ```bash
 kubectl get targetgroupbindings -n NAMESPACE

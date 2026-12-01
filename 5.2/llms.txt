@@ -312,6 +312,9 @@
 
 ### Cloud Installation
 - [AWS - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/index.md))
+- [AWS - Private EKS Clusters](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/index.md))
+- [AWS - Kubernetes Upgrades](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/index.md))
+- [AWS - Autoscaling with Karpenter](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/index.md))
 - [Azure - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/index.md))
 - [GCP - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/index.md))
 
