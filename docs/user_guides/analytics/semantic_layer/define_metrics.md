@@ -92,7 +92,7 @@ semantic_models:
   A time dimension needs `type_params.time_granularity`, and its column must be a date or a timestamp.
 - **Measures** aggregate an `expr`, a feature or a SQL expression over the features of the feature group.
   A measure aggregates over a time dimension, from its own `agg_time_dimension`, from `defaults.agg_time_dimension`, or else from the [event time][semantic-define-event-time] of its feature group; it becomes the measure's `metric_time`.
-  It can be the time dimension of a parent, and a measure of a semantic model without a time dimension has none, see [Measures without a time of their own][semantic-define-own-time].
+  It can be the time dimension of a parent, and a measure of a semantic model without a time dimension or event time has none, see [Measures without a time of their own][semantic-define-own-time].
   `create_metric: true` on a measure also defines a simple metric with the measure's name, and `non_additive_dimension` makes it [semi-additive][semantic-metric-types-semi-additive].
 
 Each `expr` is checked against the feature group's features at compile time, so a typo in a feature name is an error at its line instead of a failed query.
@@ -206,10 +206,13 @@ A [time spine][semantic-time-spine-model] declared without a column reads the ev
 The dimension listing of the REST API marks the linked dimension with `"eventTime": true`.
 
 A feature group without an event time links nothing.
-When the event time is not a date or a timestamp, or the name of the dimension to add is already an element of the semantic model, a non-time element of another one, or a dimension of a semantic model with the same primary entity, the compiler adds nothing and reports an `EVENT_TIME` warning that names the clash.
-Declare a time dimension on the event time feature under another name to link it.
-In both cases, a semantic model that declares time dimensions of its own still has to say which one its measures aggregate over: a measure without an agg time dimension is an `AGG_TIME_DIMENSION` error that says why the event time gave none.
+A semantic model over it that declares time dimensions of its own still has to say which one its measures aggregate over: a measure without an agg time dimension is an `AGG_TIME_DIMENSION` error that says the feature group has no `event_time`.
 A semantic model without any time dimension is the subject of the next section.
+
+When the event time is not a date or a timestamp, or the name of the dimension to add is already an element of the semantic model, a non-time element of another one, or a dimension of a semantic model with the same primary entity, the compiler adds nothing and reports an `EVENT_TIME` warning that names the problem.
+The table has a time all the same, so its measures must name one: a measure without an agg time dimension is an `AGG_TIME_DIMENSION` error that says why the event time was not linked.
+For a name clash, declare a time dimension on the event time feature under another name, which links it.
+For an event time of another type, such as epoch seconds in a `bigint` or a date in a `string`, declare a time dimension whose `expr` converts the feature to a date or a timestamp, and name it in `defaults.agg_time_dimension`.
 
 ## Measures without a time of their own { #semantic-define-own-time }
 
@@ -248,6 +251,7 @@ semantic_models:
       - name: revenue
         agg: sum
         expr: quantity * unit_price
+        create_metric: true
 ```
 
 `revenue` by `metric_time__month` now groups the lines by the month of their order, and a time range, a filter on `metric_time`, a cumulative window, an offset and `join_to_timespine` read the order's date too.
@@ -266,6 +270,7 @@ The compiler accepts one join that cannot repeat the rows of the measure, and re
 | A time dimension of a semantic model with a [validity window][semantic-metric-types-scd] | The row in force is picked by the measure's time, so it cannot give that time. |
 | A measure with a `non_additive_dimension` | A [semi-additive][semantic-metric-types-semi-additive] measure chooses rows by a time dimension of its own semantic model. |
 | The semantic model's own dimension written with its entity, such as `order__order_date` on `orders` | Write it without the entity. |
+| A name that ends in a grain, such as `order__order_date__day` | An agg time dimension takes no grain: `metric_time` is queried at its grain and every coarser one. |
 
 Each measure names one parent, and two measures of a semantic model may name different ones, such as the order's date and the shipment's.
 A join trusts the entity to be unique in the parent, as every group-by through an entity does.
@@ -273,7 +278,7 @@ dbt and MetricFlow accept only a time dimension of the semantic model itself, so
 
 ### No time { #semantic-define-no-time }
 
-A measure of a semantic model without a time dimension, and whose feature group has no usable event time, needs no `agg_time_dimension`:
+A measure of a semantic model without a time dimension, and whose feature group has no event time, needs no `agg_time_dimension`:
 
 ```yaml
 semantic_models:
@@ -290,6 +295,7 @@ semantic_models:
       - name: product_count
         agg: count
         expr: product_id
+        create_metric: true
 ```
 
 A metric over such a measure has no `metric_time`.

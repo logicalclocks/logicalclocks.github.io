@@ -198,7 +198,7 @@ import hopsworks
 project = hopsworks.login()
 sales = project.get_semantic_layer_api().get_project("sales")
 rows = sales.query(
-    group_by=["order__order_id", "order__status", "order__order_ts__day"],
+    group_by=["order", "order__status", "order__order_ts__day"],
     filters=[("order__status", "=", "shipped")],
     apply_group_by=False,
     limit=100,
@@ -206,6 +206,7 @@ rows = sales.query(
 ```
 
 Only entities and dimensions can be listed, so a feature to list, such as an amount, is declared as a dimension under another name than its measure.
+With `metric_time` among the group-bys, each row repeats once per period of the time spine, so group by the semantic model's own time dimension, such as `order__order_ts__day`, to keep one per row.
 Over REST the query body takes `"applyGroupBy": false`, and `"minMaxOnly": true` for the smallest and largest value of its one group-by.
 The CLI's `hops semantic query` needs `--metrics` or `--saved-query`; `hops semantic dimension-values` lists the values of one group-by.
 
@@ -230,9 +231,9 @@ df = result.rows
 | --- | --- |
 | `rows` | What `query` returns, in the `dataframe_type` asked for. |
 | `sql` | The statement that ran on Trino. |
-| `build_id`, `stale` | The build that answered, and whether a newer compile is invalid or still running. |
+| `build_id`, `stale` | The build that answered, and whether the newest compile is invalid, failed or still running. A `PINNED` project that answers from an older build after a valid compile is not `stale`. |
 | `truncated` | Whether the [row cap][semantic-query-limits] cut the result; an Arrow result that exactly fills the cap counts as cut. |
-| `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
+| `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. A result too large for the cache is never kept, so it is a `miss` on every run. |
 | `served_from` | `export:<export>` when the rows were read from an [export][semantic-exports-serving], else `None`. |
 
 ## Query in the UI { #semantic-query-ui }

@@ -112,6 +112,7 @@ else:
 `save_file` without an `etag` creates the file and is refused when it exists; with the `etag` of the version read it replaces that version and is refused when the file has changed.
 Either refusal raises `SemanticLayerException` with `status_code` 412, and nothing is written.
 `list_files` lists the files with their ETags, and `delete_file` takes the `etag` of the version to delete.
+A path is checked before any request: it is relative to the root path, names a `.yml` or `.yaml` file, has no empty, `.` or `..` component, and contains none of `:`, `\`, `%` and `;`; any other path raises `ValueError`.
 Validate a draft before saving it: every file under the root path is compiled by the next [background compile][semantic-builds-triggers].
 
 !!! api "API reference"
