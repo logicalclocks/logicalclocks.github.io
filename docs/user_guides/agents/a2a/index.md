@@ -681,6 +681,9 @@ Nothing is contacted until the first call, so `remote_agent(...)` can sit at the
 | `get_task`, `list_tasks`, `cancel`, `subscribe` | The rest of the A2A client operations |
 | `await agent.card()`, `extended_card()`, `signature()` | The remote Agent Card, and whether its [signature][a2a-extended-card] verifies |
 
+The extended card is read when you ask for it.
+Calls are made on the interfaces of the public card, which is the one whose signature is checked; the extended card does not replace it.
+
 ### As a tool for the model
 
 ```python
@@ -703,7 +706,9 @@ The tool is `ask` made for a model, and differs from it in two ways.
 A model words and orders its calls anew each time the turn runs, so a call cannot always be told from its words or its place:
 
 - A call that repeats an earlier request word for word follows that request's [recorded task](#a-turn-that-runs-again-asks-once), in whatever order the model makes its calls.
-- Any other call, while requests of an earlier run are still open, could be one of them reworded or a new one, and the tool does not guess, even when there is only one to choose from. It sends nothing and tells the model what was asked before, each request under a short name (`r1`, `r2`); the model calls again with the tool's second argument, `earlier`, set to the name of the request it repeats, or to `new` for a different one.
+- Any other call, while requests of an earlier run are still open, could be one of them reworded or a new one, and the tool does not guess, even when there is only one to choose from.
+  It sends nothing and tells the model what was asked before, each request under a short name (`r1`, `r2`).
+  The model calls again with the tool's second argument, `earlier`, set to the name of the request it repeats, or to `new` for a different one.
 
 The tool never hands a request the answer to another on its own judgment.
 The cost is one more tool call whenever the model rewords a request on a run that resumes the turn.
@@ -719,22 +724,36 @@ Each run would open another task on the remote agent, and a remote agent that bo
 So `ask`, `ask_task` and the tool record each call under the turn, before the message is sent, and add the remote task's id as soon as the remote agent gives it.
 A later run of the same turn finds the record and follows the task that already exists.
 
-- A call is the earlier call that sent the same message, wherever it stood among the turn's calls to that agent, so a turn that asks the same things in another order gets each its own answer.
-- A call that sends a message no earlier call sent takes the place it stands at: what was asked there before is cancelled, and a new task is opened. `key=` names a call yourself instead.
-- The records are kept in the project's online database when the agent's [tasks are][a2a-task-store], so any replica finds them, and in the process otherwise. The manifest's `a2a.delegations` says which.
-- They are kept for as long as the turn can run again: until the task's final state is stored over A2A, and for as long as a question the turn asked can still be answered. After that they are removed.
+- A call is the earlier call that sent the same message, wherever it stood among the turn's calls to that agent.
+  A turn that asks the same things in another order, or with a new call put in ahead of them, gets each its own answer and sends nothing again.
+- A call that sends a message no earlier call sent is a new call, and opens a new task.
+  It takes no earlier call's place, and nothing is cancelled: an earlier task that no call repeats is left as it is.
+- So a message must be the same on every run for its call to be recognised.
+  When it cannot be, because a model words it or it carries a time, name the call with `key=`: a named call is the same call whatever it says, and follows the task it first opened.
+- The records are kept in the project's online database when the agent's [tasks are][a2a-task-store], so any replica finds them, and in the process otherwise.
+  The manifest's `a2a.delegations` says which.
+- They are kept for as long as the turn can run again: until the task's final state is stored over A2A, and for as long as a question the turn asked can still be answered.
+  After that they are removed.
+
+The remote task's id is recorded before the handler sees the answer.
+A record that cannot be written is written once more, and then the call fails with `delegation_unrecorded` rather than go on with a task no later run could find.
 
 A run can be lost after the remote agent took the message and before its task id was recorded.
 The next run then lists the remote agent's tasks of that conversation, reads each in full, and takes the one whose history holds the message.
 
 - When no task holds the message and the remote agent is a Hopsworks agent, which opens a task for every message it takes, the message never arrived: it is sent again under the same message id.
-- For any other agent, no task proves nothing, since it may have answered with a message and kept no task. Nothing is sent: the call raises `remote_outcome_unknown`, as it does when the agent does not list its tasks or keeps them without their messages. The handler decides whether to ask again under another `key=`.
+- For any other agent, no task proves nothing, since it may have answered with a message and kept no task.
+  Nothing is sent: the call raises `remote_outcome_unknown`, as it does when the agent does not list its tasks or keeps them without their messages.
+  The handler decides whether to ask again under another `key=`.
 
 An agent that answers with a message instead of a task leaves nothing to read the answer from again, so the answer itself is kept in the record, and a later run of the turn returns it without asking.
 
 Two calls under the same `key=` are one call: the second waits for the first and returns its outcome, whether they are made at once or one after the other.
 
 `stream` and `send` record nothing: use them where a second task is harmless.
+A `send` that waits for the task to end, and a `stream` from an agent that does not stream, are one request the agent answers only at the end: it is given as long as a call may take (`delegation_timeout`), or the `timeout=` the agent was made with.
+
+A wait ends at once on an answer that trying again would not change (the task is gone, the caller is refused) and raises that error, instead of reading until the time runs out.
 
 ### The remote agent's questions
 
@@ -765,8 +784,13 @@ A call that does not produce an answer raises `RemoteAgentError`, and a handler 
 
 | Code | Meaning |
 | --- | --- |
-| `remote_agent_not_found` | The project has no agent deployment of that name, or a name was used outside a deployment |
+| `remote_agent_not_found` | The project has no agent deployment of that name, a name was used outside a deployment, or the agent's address answered 404 |
 | `remote_agent_unreachable` | The card or the agent could not be reached; worth retrying |
+| `remote_agent_refused` | The agent answered 401 or 403: the caller may not, and trying again changes nothing |
+| `remote_task_not_found` | The agent has no such task for this caller |
+| `remote_request_invalid` | The message's id or context id is longer than a call is recorded with (255 characters); nothing was sent |
+| `remote_task_unrecordable` | The agent named its task with an id longer than a call is recorded with (512 characters) |
+| `delegation_unrecorded` | The remote task was opened and its record could not be written; worth retrying |
 | `remote_card_refused` | The card's signature does not match, no trusted issuer signed it and one was required, or it names an interface the agent must not call |
 | `remote_task_failed`, `remote_task_canceled`, `remote_task_rejected` | The remote task ended without an answer; the message is the remote agent's |
 | `remote_input_required` | The remote agent asked a question outside a turn |
