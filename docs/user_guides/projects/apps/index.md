@@ -124,7 +124,7 @@ You can override the readiness probe path in the app settings dialog or API when
 Most apps follow the same pattern:
 
 1. Put the app code in your project or Git repository.
-2. Choose the `python-app-pipeline` environment or clone it if you need extra libraries.
+2. Choose the `python-app-pipeline` environment, or `python-app-torch` for an app that embeds text, or clone one of them if you need extra libraries.
 3. Set the resources the pod should reserve.
 4. Add monitoring routes if you want Envoy metrics for specific paths.
 5. Start the app and wait for it to reach `Serving`.
@@ -132,6 +132,11 @@ Most apps follow the same pattern:
 !!! tip "Default environment"
     The `python-app-pipeline` environment is the default runtime for Apps.
     If your app needs additional dependencies, clone that environment and install the extra packages there instead of modifying the base image.
+
+!!! tip "Embedding text in an app"
+    The `python-app-torch` environment is `python-app-pipeline` with PyTorch (CPU build) and sentence-transformers, so an app can embed text without installing them.
+    It ships no model: load one from the Model Registry or a project dataset, since the app may have no route to Hugging Face.
+    To embed text for several apps and jobs, deploy the model once and call the deployment instead.
 
 ## Writing app code
 

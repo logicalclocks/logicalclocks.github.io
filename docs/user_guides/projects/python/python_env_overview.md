@@ -63,9 +63,14 @@ The `INFERENCE / AGENTS / APPS` environments can be used in a deployment using a
 - `torch-inference-pipeline` to load and serve PyTorch models
 - `pandas-inference-pipeline` to load and serve XGBoost, Catboost and Sklearn models
 - `python-agent-pipeline` to build Python agents, bundling FastAPI, LangChain and LangGraph, Deep Agents, LlamaIndex, the OpenAI Agents SDK, the Claude Agent SDK and its predecessor the Claude Code SDK, the Tavily search client and OpenTelemetry
-- `python-app-pipeline` to build interactive applications with Streamlit
+- `python-app-pipeline` to build interactive applications with Streamlit, Flask, Gradio or Node.js, with the `openai` package that [`ModelServing.get_openai_client`][hsml.model_serving.ModelServing.get_openai_client] needs to call the project's LLM gateway
+- `python-app-torch` extends `python-app-pipeline` with PyTorch (CPU build) and sentence-transformers, for applications that embed text in their own process
 - `vllm-inference-pipeline` to load and serve LLMs with vLLM inference engine
 - `minimal-inference-pipeline` to install your own custom framework, contains a minimal set of dependencies
+
+A [Python job](../jobs/python_job.md) can also run in `python-app-pipeline`, `python-app-torch` and the environments cloned from them, so a job that prepares data for an application can share its environment.
+The other environments of this group cannot run jobs.
+The Helm value `hopsworks.variables.python_app_job_base_images` lists the environments that can, by the name of their base environment.
 
 A TensorFlow Serving deployment runs its transformer in `tensorflow-inference-pipeline` unless the deployment names another environment.
 A cluster installed with the Helm value `hopsworks.variables.tensorflow_inference_enabled` set to `false` has no `tensorflow-inference-pipeline`, which keeps 3.65 GB of image layers out of its registry.
