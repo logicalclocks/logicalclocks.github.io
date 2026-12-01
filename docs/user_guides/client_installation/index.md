@@ -395,14 +395,14 @@ A project can hold several ontology systems, and each one builds:
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-import`, `<name>-resolve` |
 | Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | External feature groups over the source tables, when the form mounts them | named after each table |
-| Models in the Model Registry, imported from Hugging Face, only for models set to local | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
+| Models in the Model Registry, only for models set to local, taken from the registry or imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
 | vLLM deployments, only for models set to local | `nemotronembed`, `nemotronllm` |
-| The embedding model on CPU, imported from Hugging Face, and its Python deployment, only for an embedding model on CPU | `multilingual_e5_base` as `e5baseembed`, or `multilingual_e5_small` as `e5smallembed`, in the environment `ontology-embedding`, a clone of `python-agent-pipeline` |
+| The embedding model on CPU, taken from the Model Registry or imported from Hugging Face, and its Python deployment, only for an embedding model on CPU | `multilingual_e5_base` as `e5baseembed`, `multilingual_e5_small` as `e5smallembed`, or a model you saved into the Model Registry as `mr<name>embed`, in the environment `ontology-embedding`, a clone of `python-agent-pipeline` |
 
 `<name_>` is the name with hyphens replaced by underscores, and `<table prefix>` is the app's table prefix.
 The environments, the models and the deployments are shared by the project's ontology systems: a second system reuses those the first one made, and a system makes models and deployments only for the models set to local and for an embedding model on CPU.
 Deleting a system keeps the environments.
-The vectors store holds vectors of the dimension chosen in the form, 2048 with a local embedding model and 768 or 384 with an embedding model on CPU, compared by cosine similarity.
+The vectors store holds vectors of the dimension chosen in the form, 2048 with a local embedding model, and with an embedding model on CPU the size its deployment returns, 768 for e5-base and 384 for e5-small, compared by cosine similarity.
 A build in a terminal puts the system's directory in the home directory of the member who builds it, the system's owner, which no other member can read.
 It holds `ontology.yaml`, the system's configuration and the only file written from the answers, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the Auto-Ontology runtime installed in the system's environment, the graph store, `relate/graph/`, and the vectors store, `relate/vectors/`.
 The vectors store holds the text each object was embedded as, the columns' sample values included, so it is never copied to the project's copy.
@@ -427,24 +427,80 @@ The vectors store holds the text each object was embedded as, the columns' sampl
   The embeddings endpoint must return vectors of the dimension chosen in the form.
 - **A GPU, for local models**: a site that keeps its data in the cluster sets the models to local, and the LLM, which serves both LLM roles, and the embedding model run as two vLLM deployments that share one GPU, each requesting one `nvidia.com/gpu`.
   This needs the NVIDIA device plugin on the GPU node configured for time-slicing with `replicas: 2` and `renameByDefault: false`; neither the Helm chart nor Hopsworks configures it.
-  The LLM takes 80% of the GPU's memory and the embedding model 12%, and the LLM's checkpoint, which the build downloads from Hugging Face, is about 32 GB.
+  The LLM takes 80% of the GPU's memory and the embedding model 12%, and the LLM's checkpoint, which the build takes from the Model Registry or downloads from Hugging Face, is about 32 GB.
   A local embedding model returns 2048 dimensions, whatever the form's **Embedding dimension**.
   A Hugging Face token is needed only when Hugging Face asks for a login or a license acceptance.
-- **CPU, for an embedding model in the project without a GPU**: a site that keeps its data in the cluster and has no GPU can run the embedding model on CPU, as a Python deployment of the project that serves `intfloat/multilingual-e5-base` (768 dimensions, for English and other languages such as Swedish, the default) or `intfloat/multilingual-e5-small` (384 dimensions, for English-only sites or little CPU), with the LLMs on the gateway or external.
+- **CPU, for an embedding model in the project without a GPU**: a site that keeps its data in the cluster and has no GPU can run the embedding model on CPU, as a Python deployment of the project that serves `intfloat/multilingual-e5-base` (768 dimensions, for English and other languages such as Swedish, the default), `intfloat/multilingual-e5-small` (384 dimensions, for English-only sites or little CPU), or a sentence-transformers model already in the project's Model Registry, with the LLMs on the gateway or external.
   The deployment runs in a clone of `python-agent-pipeline`, which carries CPU PyTorch and sentence-transformers, and its instances have 2 cores and 3 GB each, of which e5-base takes about 2 GB.
   One instance is always up, so a chat question never waits for the model to load, and the autoscaler adds instances, up to four, while a first build of a large catalog keeps them busy.
   On one instance, e5-base embeds about 5 texts per second, so the first build of a catalog of 36,000 objects takes 1.9 to 2.6 hours, and e5-small 24 to 44 minutes; later builds embed only what changed, and one question takes about 35 ms.
   The deployment answers KServe `:predict`, not the OpenAI API, and its vectors have the model's size whatever the form's **Embedding dimension**.
+- **A cluster without internet access, for models served in the project**: each model the build serves in the project must already be in the project's Model Registry, as [Models from the Model Registry][ontology-models-from-the-model-registry] says.
+  In an [air-gapped install][private-registry] the LLM gateway, the default for all three models, serves models hosted in Hopsworks, an embedding model among them.
 - **`hopsable_proxy_enabled`, for the CLI and MCP**: `hops ontology` and the MCP tools reach the app with a proxy token, which Hopsworks mints only when the cluster variable `hopsable_proxy_enabled` is `true` (`hopsworks.variables.hopsable_proxy_enabled` in the Helm values, `false` by default); otherwise it refuses the token with error code `120012`.
   The app's pages in Hopsworks do not need it.
 - **A Data owner**: a Data owner builds the system: the sales example creates tables, which a Data scientist cannot, and deleting a system's assets needs a Data owner.
+
+#### Models from the Model Registry { #ontology-models-from-the-model-registry }
+
+Every model the build serves in the project, the local models and the embedding model on CPU, comes from the project's Model Registry when a version of it is there under its registry name:
+
+| Model | Registry name | Repository and revision |
+| --- | --- | --- |
+| Multilingual E5 base | `multilingual_e5_base` | `intfloat/multilingual-e5-base` at `d128750597153bb5987e10b1c3493a34e5a4502a` |
+| Multilingual E5 small | `multilingual_e5_small` | `intfloat/multilingual-e5-small` at `614241f622f53c4eeff9890bdc4f31cfecc418b3` |
+| Nemotron 3.5 Embed 1B | `Nemotron_3_5_Embed_1B_BF16` | `nvidia/Nemotron-3.5-Embed-1B-BF16` at `e24ca1e346bcc53572bd7bdc02b3e8ebf66c197c` |
+| Nemotron 3.5 Lightning 30B (FP8) | `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` | `RedHatAI/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-FP8` at `bff279eb543e15f7c0e3f922661e66a1b78ac2e0` |
+
+The build takes the version whose description names the revision, else the newest version under the name, and then says that the model's revision is not verified.
+Only when the registry has no version does it download the model from Hugging Face, after checking that the cluster reaches `huggingface.co`.
+A cluster that cannot, such as an [air-gapped install][private-registry], stops at **Import and deploy the models served in the project** and names the model that is missing; nothing after that phase runs until the model is in the Model Registry, or you choose another model, such as an embedding model on the LLM gateway.
+
+To put a model into the Model Registry by hand, download its directory at the revision on a machine with internet access, here e5-base without the copies of its weights in other formats:
+
+```python
+from huggingface_hub import snapshot_download
+
+
+snapshot_download(
+    "intfloat/multilingual-e5-base",
+    revision="d128750597153bb5987e10b1c3493a34e5a4502a",
+    local_dir="multilingual-e5-base",
+    ignore_patterns=["onnx/*", "openvino/*", "pytorch_model.bin"],
+)
+```
+
+Bring the directory into the project, such as into `Resources/multilingual-e5-base`, and save it as a Python model under the registry name, with the repository and the revision in its description, from a Jupyter notebook or a terminal of the project:
+
+```python
+import hopsworks
+
+
+mr = hopsworks.login().get_model_registry()
+model = mr.python.create_model(
+    "multilingual_e5_base",
+    description=(
+        "intfloat/multilingual-e5-base at revision "
+        "d128750597153bb5987e10b1c3493a34e5a4502a"
+    ),
+)
+model.save("Resources/multilingual-e5-base")  # moves the directory into the registry
+```
+
+Then ask the system's chat to continue the build, or run `hops factory run ontology <name>`: it starts again at the models phase.
+To choose another model instead, say so in the system's chat, which changes the system's answers in `system.yaml`.
+
+**Another embedding model on CPU**: set **Embedding model on CPU** to **A sentence-transformers model already in this project's Model Registry**, and fill in **Embedding model in the Model Registry**, the name it was saved under, **Its version in the Model Registry**, empty for the newest, and **Its query prefix** and **Its passage prefix**, the text the model expects before a question and before a stored text, empty for none (e5's are `query:` and `passage:`, each followed by a space, which the build adds after a closing colon).
+Save it as above, as a sentence-transformers model directory under a name you choose; the build never downloads it.
+The build deploys it on CPU as `mr<name>embed`, with the name's letters and digits in lowercase, at most 24, and the vectors take the size the deployment returns.
+As with the e5 models, entity resolution never joins two spellings on the similarity of their embeddings alone, since no threshold was measured for the model.
 
 #### The ontology form
 
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
 - **Data sources**: one entry per source, with **Data source name**, **Schemas**, an optional comma-separated allowlist (empty reads every schema the credentials can read), and **Table name pattern**, an optional regular expression a table's name must match.
   **Mount tables as feature groups** is **Where Platform Intelligence is switched on in this cluster** (the default), **Always** or **Never**.
-- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Embedding model**, a model on the LLM gateway (the default), an OpenAI-compatible endpoint of your own, Nemotron 3.5 Embed 1B served in the project with vLLM, or Multilingual E5 served in the project on CPU, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default) or `intfloat/multilingual-e5-small`; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
+- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Embedding model**, a model on the LLM gateway (the default), an OpenAI-compatible endpoint of your own, Nemotron 3.5 Embed 1B served in the project with vLLM, or a sentence-transformers model served in the project on CPU, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Your own endpoints, only for models set to external**, collapsed: the endpoints, model names and keys of the external models.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
@@ -459,7 +515,7 @@ The build runs these phases:
 | --- | --- |
 | Check the sources and write ontology.yaml | Checks that every source exists, has a supported type and SHARED credentials, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, decides whether to mount the tables, then writes `ontology.yaml` |
 | Python environment with Auto-Ontology | Clones `python-feature-pipeline` and installs Auto-Ontology into the clone, or reuses the environment another ontology system made |
-| Import and deploy the models served in the project | Imports each local model from Hugging Face at a pinned revision and deploys it with vLLM, and for an embedding model on CPU clones `python-agent-pipeline`, imports the model and deploys it with its predictor, or reuses what another ontology system made; skipped when no model is local and the embedding model is not on CPU, the default |
+| Import and deploy the models served in the project | Takes each local model from the Model Registry, or imports it from Hugging Face at a pinned revision, and deploys it with vLLM, and for an embedding model on CPU clones `python-agent-pipeline`, takes or imports the model and deploys it with its predictor, or reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is not on CPU, the default |
 | Ontology app | Creates and starts the app, which creates its tables |
 | Jobs, and ingest the sources' metadata | Creates the six jobs, schedules ingest and compile, and runs ingest |
 | Compile the ontology | Runs compile and embed, then checks that `hops ontology checkpoint` names a generation newer than the one before the run, that in it every table has a term, except a table whose columns are all foreign keys, and that the vectors store was built for that generation |
