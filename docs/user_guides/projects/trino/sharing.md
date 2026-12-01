@@ -22,12 +22,12 @@ It cannot be shared with the project that owns it.
 While a catalog is shared, its connector cannot change, because a narrowed share denies the hidden columns of the connector the query engine runs, and the engine switches connector only at its next restart.
 Revoke its shares first; its other properties can be edited as usual.
 
-Click the share icon on the catalog's row in **Query Engine** → **Catalogs** to open its sharing page.
+Click the share icon on the catalog's row in the **Catalogs** tab of **SQL** to open its sharing page.
 The page lists every project the catalog is shared with, what it shares with each, and whether each share is live.
 
 <figure>
   <img src="../../../../assets/images/guides/trino/catalog-sharing-page.png" alt="Sharing page of a catalog" />
-  <figcaption>A catalog shared whole with one project, and one table with two of its three columns, one of them masked, with another</figcaption>
+  <figcaption>One table shared with a project, with three of its four columns, one of them masked</figcaption>
 </figure>
 
 Click **Share** and choose the project.
@@ -78,13 +78,14 @@ An Iceberg table whose metadata file is outside HopsFS, larger than 64 MiB, or n
 
 <figure>
   <img src="../../../../assets/images/guides/trino/share-edit-columns.png" alt="Editing the columns of a share" />
-  <figcaption>Editing a share: a table with two columns shared, one of them masked, and one left out</figcaption>
+  <figcaption>Editing a share: a table with three columns shared, one of them masked, and one left out</figcaption>
 </figure>
 
 ### Masking a column
 
 A shared column can carry a mask, which replaces the value the receiving project reads.
-A mask is one SQL expression over the row, for example `'***'` or `regexp_replace(email, '.+@', '***@')`, and it must return the column's own type.
+A mask is one SQL expression over the row, for example `'***'` or `CAST(regexp_replace(email, '.+@', '***@') AS varchar(128))`, and it must return the column's own type.
+A function such as `regexp_replace` returns an unbounded `varchar`, so on a `varchar(n)` column the mask needs the cast.
 
 A mask runs as the person querying, not as you, so it can use only what they can read: the checked columns of the same table.
 A mask that refers to an unchecked column is refused when you save the share.
@@ -94,7 +95,7 @@ The mask is checked against the table when the share is saved, so an expression 
 
 <figure>
   <img src="../../../../assets/images/guides/trino/query-masked-column.png" alt="Querying a masked column" />
-  <figcaption>The receiving project reads the masked column as <code>***</code></figcaption>
+  <figcaption>The receiving project reads the masked email addresses</figcaption>
 </figure>
 
 You always read your own catalog unmasked, and a share never narrows your own access: in a project a private catalog is shared with, its owner keeps the access described in [Private catalogs][private-catalogs].
@@ -147,7 +148,7 @@ A shared catalog is queried by its own name, like any other catalog, with the SQ
 
 <figure>
   <img src="../../../../assets/images/guides/trino/received-shares.png" alt="Shares received by a project" />
-  <figcaption>A project catalog shared whole, and one table of another user's private catalog</figcaption>
+  <figcaption>One table of another project's catalog, shared with this project</figcaption>
 </figure>
 
 ## Sharing feature groups through the query engine
@@ -176,12 +177,12 @@ The primary key and the event time are always shared, and the receiving project 
 
 ```sql
 SELECT datetime, cc_num, category, amount
-FROM delta_shared.fraud_featurestore.transactions_1;
+FROM delta_shared.fraud_detection_featurestore.transactions_1;
 ```
 
 <figure>
   <img src="../../../../assets/images/guides/trino/query-shared-features.png" alt="Querying a subset share" />
-  <figcaption>Only the shared features are listed, and the preview selects them by name</figcaption>
+  <figcaption>The shared features, selected by name</figcaption>
 </figure>
 
 Everything else in the table is denied: the unshared features, the connector's hidden columns such as `$path`, and the table's metadata tables such as `transactions_1$history`.
