@@ -16974,6 +16974,9 @@ In the `Feature store sharing` section of `Project Settings`, click the trash ic
 Feature views and training data built on the unshared data stop working for the project or user that loses access, so the dialog asks you to type `confirm` first.
 The same trash icons are on a feature group's `Sharing` tab.
 
+Revoking a restricted user's last grant on an online feature group also deletes their Superset connection to the online feature store, with the saved queries, SQL Lab tabs, datasets, charts, alerts and reports on it, see [What happens to a member's Superset content][member-superset-content].
+The revoke dialog warns first when the connection would be deleted; `fg.revoke_restricted_access` does not.
+
 From the API, use `fs.unshare`, `fg.unshare` and `fg.revoke_restricted_access` as shown above.
 
 ## Using shared features
@@ -19208,6 +19211,30 @@ The export jobs of a [semantic project][semantic-builds-owner] run as its owner,
 The remove dialog says who receives them.
 When neither can take them, the removal is refused with `MEMBER_OWNS_SEMANTIC_PROJECTS` and a message that names the semantic projects; transfer them first, see [When the owner leaves the project][semantic-builds-owner-removal].
 A member who owns semantic projects and leaves the project themselves names a data owner to take their files, or transfers the semantic projects first.
+
+### What happens to a member's Superset content { #member-superset-content }
+
+Each member reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+When the member loses the access a connection relies on, Hopsworks deletes it.
+Superset deletes the saved queries and SQL Lab tabs on the connection with it, so copy the SQL you want to keep before the change.
+Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks first deletes the datasets on the connection, the charts built on them, and the alerts and reports on those charts or on the connection.
+Dashboards keep their other charts.
+
+| Change | Connections deleted |
+| --- | --- |
+| The member is removed | The online feature store and Trino connections |
+| The member's role changes to Observer, or to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since these roles hold no privilege in the project's online database |
+| A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing], or that feature group is deleted or stops serving online | The online feature store connection |
+
+Clearing a feature group, and each full load of a DLT ingestion job, deletes the feature group and creates it again.
+The grants on it go with the old feature group, but the member's Superset connection is kept, with what is built on it, so granting them the new feature group gives them back their content.
+
+When the member has a connection to lose, the remove dialog warns that its saved queries go with it, how many SQL Lab tabs, datasets, charts, alerts and reports are deleted, and how many dashboards lose charts.
+A role change that deletes a connection asks you to type a confirmation first, with the same warning.
+When Hopsworks cannot check the connection, the dialog says Superset content may be deleted.
+The Python SDK and the REST API make the same changes without a warning.
+
+Removing a member also revokes their Feature store restricted grants, so a member added back starts with none.
 
 ## Transfer ownership
 
@@ -31624,7 +31651,9 @@ It provides an intuitive interface for creating interactive dashboards, running 
 To use Superset, you need:
 
 - Membership in a Hopsworks project with Superset enabled
-- Appropriate project role permissions (Data Owner or Data Scientist)
+- Appropriate project role permissions (Data Owner, Data Scientist or Feature Store Restricted)
+
+A Feature Store Restricted member reaches the Online Feature Store only once a Data owner grants them an online feature group, see [Sharing a feature group with selected features][sharing-a-feature-group-with-selected-features].
 
 ## Accessing Superset
 
@@ -54461,7 +54490,10 @@ These roles are automatically created and managed by Hopsworks to maintain prope
 
 With the semantic layer enabled, the role of a Data owner or Data scientist also has access to that member's semantic connection of the project, named `Semantic__<project_name>__<username>_superset`, as described in [Dashboards in Superset][semantic-superset-access].
 
-## Database Connections
+<!-- markdownlint-disable-next-line MD042 -->
+[](){ #database-connections }
+
+## Database Connections { #superset-database-connections }
 
 Superset uses database connections to access data from the Hopsworks Feature Store.
 Database connections are created automatically based on project configuration and Feature Store setup.
@@ -54483,7 +54515,8 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Backend**: MySQL
 - **Purpose**: Access to the Online Feature Store for exploration
 - **Use cases**: Real-time dashboards, monitoring online features
-- **Created when**: An Online Feature Store is created in the project
+- **Created when**: The project has an Online Feature Store, for each Data owner and Data scientist, and for each Feature store restricted member who holds a grant on an online feature group
+- **Deleted when**: The member loses access to the project's online database: they are removed, their role changes to Observer or to Feature store restricted without a grant on an online feature group, or their last such grant is revoked or its feature group is deleted or stops serving online
 
 #### Offline Feature Store Connection (Trino)
 
@@ -54515,6 +54548,12 @@ Database connections support various capabilities indicated in the connections l
 ### Managing Connections
 
 Database connections are automatically created and configured by Hopsworks.
+Hopsworks also deletes them: a member's online feature store connection when the member loses access to the online database, both of a removed member's Feature Store connections, and every member's connections when a project is deleted.
+Superset deletes the saved queries and SQL Lab tabs on a connection with it.
+Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks deletes a connection together with its datasets, the charts built on them, and the alerts and reports on those charts or on the connection.
+Dashboards keep their other charts.
+The project members page warns a Data owner before a change that deletes Superset content, see [What happens to a member's Superset content][member-superset-content].
+
 Manual connection management is typically not required, but administrators can:
 
 - View connection details and properties

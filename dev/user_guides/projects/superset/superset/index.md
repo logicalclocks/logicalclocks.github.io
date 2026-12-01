@@ -8,7 +8,9 @@ It provides an intuitive interface for creating interactive dashboards, running 
 To use Superset, you need:
 
 - Membership in a Hopsworks project with Superset enabled
-- Appropriate project role permissions (Data Owner or Data Scientist)
+- Appropriate project role permissions (Data Owner, Data Scientist or Feature Store Restricted)
+
+A Feature Store Restricted member reaches the Online Feature Store only once a Data owner grants them an online feature group, see [Sharing a feature group with selected features][sharing-a-feature-group-with-selected-features].
 
 ## Accessing Superset
 
