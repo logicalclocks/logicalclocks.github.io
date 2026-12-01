@@ -301,7 +301,7 @@ The database is created on demand the first time an app with database access sta
 | --- | --- |
 | `MYSQL_HOST`, `MYSQL_PORT` | the online feature store MySQL server |
 | `MYSQL_DB` | the project database, the project name in lowercase |
-| `MYSQL_USER` | the app's own MySQL user; for an app created before Hopsworks 5.2.2, the MySQL user of the person who **started** the app |
+| `MYSQL_USER` | the app's own MySQL user, `hopsapp_<job id>`; for an app created before Hopsworks 5.2.2, the MySQL user of the person who **started** the app |
 | `MYSQL_PASSWORD_SECRET_NAME` | the Hopsworks secret holding that user's password |
 | `TRINO_HOST`, `TRINO_PORT` | the Trino coordinator (HTTPS), when Trino is enabled |
 | `TRINO_USER` | the Trino user of the person who started the app, `<project>__<username>` |
@@ -315,6 +315,7 @@ In the online database, the app's own user reads every table of the project data
 An app created before Hopsworks 5.2.2 connects as the user who started it, with that user's privileges in the online database.
 Started by a Data Owner, it has every privilege on the project database, so it can create tables and write to any of them.
 Started by a Data Scientist, it reads the whole project database, creates no table, and writes the rows of the tables a Data Scientist is granted writes on, the tables of the project's newer apps among them.
+On Trino, every app has the privileges of the user who started it, by project role: a Data Owner's app can create tables and write, a Data Scientist's app has read-only access.
 There is no `TRINO_CATALOG` because the catalog depends on each feature group's format: `delta` for Delta feature groups, `hudi` for Hudi ones.
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
@@ -348,9 +349,11 @@ The online database is for the app's own tables and for primary-key lookups on t
 ```python
 import os
 
+import hopsworks
 import pymysql
 
-password = project.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
+
+password = hopsworks.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
 conn = pymysql.connect(
     host=os.environ["MYSQL_HOST"],
     port=int(os.environ["MYSQL_PORT"]),
