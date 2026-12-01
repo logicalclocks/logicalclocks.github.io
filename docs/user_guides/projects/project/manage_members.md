@@ -149,7 +149,10 @@ Dashboards keep their other charts.
 | The member's role changes to Observer, or to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since these roles hold no privilege in the project's online database |
 | A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing], or that feature group is deleted or stops serving online | The online feature store connection |
 
-When the member has a connection to lose, the remove dialog warns that its saved queries and SQL Lab tabs go with it, how many datasets, charts, alerts and reports are deleted, and how many dashboards lose charts.
+Clearing a feature group, and each full load of a DLT ingestion job, deletes the feature group and creates it again.
+The grants on it go with the old feature group, but the member's Superset connection is kept, with what is built on it, so granting them the new feature group gives them back their content.
+
+When the member has a connection to lose, the remove dialog warns that its saved queries go with it, how many SQL Lab tabs, datasets, charts, alerts and reports are deleted, and how many dashboards lose charts.
 A role change that deletes a connection asks you to type a confirmation first, with the same warning.
 When Hopsworks cannot check the connection, the dialog says Superset content may be deleted.
 The Python SDK and the REST API make the same changes without a warning.
