@@ -8,7 +8,7 @@ The query engine enforces who can read what, so data one project owns is not vis
 Two kinds of share reach the query engine:
 
 - A **catalog share** gives another project read access to one of your Trino catalogs: the whole catalog, or chosen schemas and tables, down to some columns of a table, optionally with masked values.
-- A **feature group share**, made from the feature store, also makes the shared feature group queryable through the query engine in the receiving project.
+- A **feature group share**, made from the feature store, also makes a feature group shared whole queryable through the query engine in the receiving project, see [Sharing feature groups through the query engine](#sharing-feature-groups-through-the-query-engine).
 
 A share always grants read access, and always to the receiving project's Data Owners and Data Scientists.
 It grants tables only: the receiving project cannot run the catalog's functions, such as `system.query` of a JDBC catalog, which would run any SQL on the source database as the catalog's database user.
@@ -153,26 +153,29 @@ A shared catalog is queried by its own name, like any other catalog, with the SQ
 
 ## Sharing feature groups through the query engine
 
-A feature group shared with another project, as described in [Sharing a feature group with selected features][sharing-a-feature-group-with-selected-features], is also queryable by that project through the query engine.
-Where it is read from depends on whether the whole feature group was shared or a subset of its features.
+A feature group shared with another project, as described in [Sharing a feature group with selected features][sharing-a-feature-group-with-selected-features], is also queryable by that project through the query engine when the whole feature group is shared.
+A share of a subset of its features is not, by default (see below), and the two are read from different catalogs:
 
 | Shared | Catalog | Readable |
 | --- | --- | --- |
 | The whole feature group, or the whole feature store | The catalog named after the feature group's format: `delta`, `hudi`, `iceberg` or `hive` | Every feature |
-| A subset of the features | The shared catalog of its format: `delta_shared`, `hudi_shared` or `iceberg_shared` | The shared features only |
+| A subset of the features | The shared catalog of its format: `delta_shared`, `hudi_shared` or `iceberg_shared` | The shared features only, off by default (see below) |
 
 The schema is the owning project's feature store, `<project>_featurestore`, and the table is `<feature group>_<version>`.
+
+Because of a security fix, a subset share is not queryable through the query engine by default.
+[The shared feature store catalogs][the-shared-feature-store-catalogs] describes the setting.
 
 The share dialog says which catalog the other project will read from, or that the share is not queryable through the query engine.
 
 <figure>
   <img src="../../../../assets/images/guides/trino/fg-share-subset.png" alt="Sharing a subset of a feature group" />
-  <figcaption>A subset of the features is read through <code>delta_shared</code></figcaption>
+  <figcaption>By default, a subset share is not queryable through the query engine</figcaption>
 </figure>
 
 ### A subset of the features
 
-A subset share is read through the shared catalog of the feature group's format.
+When subset shares are turned on, a subset share is read through the shared catalog of the feature group's format.
 The primary key and the event time are always shared, and the receiving project reads the other shared features alongside them.
 
 ```sql
