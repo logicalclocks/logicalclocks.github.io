@@ -125,7 +125,7 @@ Take each visual from the first of these sources that has a fitting one:
 1. A diagram that the highlight's docs page includes with `--8<-- "<path>.html"`, as of the release, when it shows the feature: `git show $C:diagrams/<path>.html > figures/<name>.html`.
 2. A new diagram in `figures/<name>.html`, drawn with the diagram kit as the Diagrams section of `.claude/docs/design-system.md` describes, with a `data-viz-scene` timeline that plays the mechanism step by step: requests arriving, instances starting, a pipeline appearing.
    Show only what the post describes, with values that read as real, and end the scene on the state the post's paragraph describes.
-   Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, so a dot carries the request along them before the step's change fades in; `"<<id>"` sends it back, for a response.
+   Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, so a dot carries the request along them before the step's change fades in; `"<<id>"` sends it back, for a response, and a list of ids in place of one, such as `[["<a>", "<b>"]]`, sends a dot along each of them at once, for work that runs in parallel.
    Give each hop its own step, so each node lights up as the request reaches it.
    Node subtitles and frame titles render in capitals, so keep code and file names out of them; node titles and `viz-meta` text keep their case.
    Run `python3 .claude/docs/viz_overlap_check.py figures/<name>.html` until it passes.
@@ -133,7 +133,7 @@ Take each visual from the first of these sources that has a fitting one:
 4. A new screenshot or GIF of the UI, only when the user has a cluster running the release, taken as `.claude/docs/captures.md` describes.
 
 Render a diagram to a GIF that plays its scene once and holds the final frame, or to a PNG of the final frame when it has no scene.
-The GIF runs at 25 frames a second, with eased fades between the steps and the request dots of `$flow`.
+The GIF runs at 25 frames a second: each change fades in eased, a node that a step lights up sends out a pulse, a number that a step changes in a text counts up to its new value, and the dots of `$flow` leave a glowing trail and splash where they land.
 It needs Google Chrome, and Pillow for a GIF; set `CHROME` to Chrome's path when it isn't `google-chrome`:
 
 ```sh
