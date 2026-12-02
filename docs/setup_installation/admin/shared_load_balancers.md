@@ -69,8 +69,6 @@ global:
     rdrs:
       http:
         targetGroupId: TARGET_GROUP_ARN
-      grpc:
-        targetGroupId: ""
     mysqld:
       targetGroupId: TARGET_GROUP_ARN
     arrowflight:
@@ -117,8 +115,8 @@ hopsfs:
 - Every service whose load balancer is enabled needs its key, or the chart fails to render.
   To leave a service out, turn its load balancer off with the `externalLoadBalancer.enabled` value of its chart, listed in the [AWS getting started guide][aws-getting-started-with-eks], and drop its key, listener and target group.
   Model serving has no switch of its own: its three bindings follow `global._hopsworks.externalLoadBalancers.enabled`.
-- A key needs every entry shown under it: `istio` takes all three, and `rdrs` both `http` and `grpc`.
-  `rdrs.grpc` stays empty, because the chart binds only the HTTP port of the REST API, so the NLB needs no gRPC listener.
+- A key needs every entry shown under it: `istio` takes all three.
+  On 5.2, `rdrs` also needs `grpc` with an empty `targetGroupId`, because the values schema of 5.2 requires it, though the chart binds only the HTTP port of the REST API and the NLB needs no gRPC listener.
 - From 5.3, a semantic layer gateway that is exposed takes a listener on port 18446 and the key `semanticGateway.targetGroupId`, with the two host name settings described in [Flight SQL load balancer][semantic-connect-admin-lb].
 - Prometheus and the Hive metastore are not exposed by default.
   To expose them, also set `prometheus.externalLoadBalancer.enabled: true` with `prometheus.prometheus.server.service.type: NodePort`, or `hive.externalLoadBalancer.enabled: true`, and add their keys.
