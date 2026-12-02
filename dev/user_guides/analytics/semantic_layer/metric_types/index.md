@@ -38,6 +38,7 @@ Error: Semantic layer request on 'sales' failed (HTTP 400, SEMANTIC_LAYER_INVALI
 ```
 
 A metric that needs a time spine fails the compile with a `TIME_SPINE` error when none is bound, see [Without a time spine][semantic-time-spine-missing].
+A metric over a measure [without a time dimension][semantic-define-no-time] has no `metric_time`, so none of the rows of the table that need it can be defined over such a measure.
 
 ## Simple metrics { #semantic-metric-types-simple }
 

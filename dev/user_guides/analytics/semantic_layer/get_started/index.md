@@ -86,7 +86,9 @@ semantic_models:
       - name: country
         type: categorical
         expr: country
-    # No measures: the feature group has no event time, and every measure needs a time dimension.
+    # No measures: the feature group has no event time.
+    # A measure added here has no time, so its metrics cannot use metric_time;
+    # to aggregate by a parent's date, set agg_time_dimension: <entity>__<time dimension>.
 
 # One simple metric per measure. Uncomment the ones to serve, with the `metrics:` line, give them
 # labels and descriptions, then run `hops semantic compile sales --wait`.
@@ -112,7 +114,8 @@ Each feature group becomes a semantic model:
 - string features are categorical dimensions;
 - the measures are a row count, and a sum per numeric feature that is not a key.
 
-A feature group without a timestamp or date event time gets no measures, since every measure needs a time dimension; it still serves dimensions to the other models.
+A feature group without a timestamp or date event time gets no measures; it still serves dimensions to the other models.
+A measure you add to it has no time, or takes the date of a parent, see [Measures without a time of their own][semantic-define-own-time]; over an event time of another type it must name an `agg_time_dimension`.
 The metrics are written commented out, one per measure: uncomment the ones to serve, add labels, descriptions, ratios and derived metrics, and compile.
 Edit the files in the [project terminal][terminal] under `/hopsfs/Resources/semantic/sales`, in Jupyter, or in the file browser.
 

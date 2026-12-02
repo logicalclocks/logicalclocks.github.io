@@ -185,8 +185,52 @@ print(
 ```
 
 The rows come from the semantic model that reaches every group-by and filter with the fewest joins, and `metric_time` from the time spine.
-Over REST, the query body takes `"minMaxOnly": true` for the smallest and largest value of its one group-by, and `"applyGroupBy": false` for every row instead of the distinct ones.
+`apply_group_by=False` returns every row of that semantic model instead of the distinct combinations, which lists rows and not aggregates:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+sales = project.get_semantic_layer_api().get_project("sales")
+rows = sales.query(
+    group_by=["order", "order__status", "order__order_ts__day"],
+    filters=[("order__status", "=", "shipped")],
+    apply_group_by=False,
+    limit=100,
+)
+```
+
+Only entities and dimensions can be listed, so a feature to list, such as an amount, is declared as a dimension under another name than its measure.
+With `metric_time` among the group-bys, each row repeats once per period of the time spine, so group by the semantic model's own time dimension, such as `order__order_ts__day`, to keep one per row.
+Over REST the query body takes `"applyGroupBy": false`, and `"minMaxOnly": true` for the smallest and largest value of its one group-by.
 The CLI's `hops semantic query` needs `--metrics` or `--saved-query`; `hops semantic dimension-values` lists the values of one group-by.
+
+### How a query was answered { #semantic-query-execute }
+
+`execute` takes the arguments of `query` and returns the rows together with what the gateway says about the run:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+sales = project.get_semantic_layer_api().get_project("sales")
+result = sales.execute(metrics=["revenue"], group_by=["customer__country"])
+print(result.sql)
+print(result.build_id, result.stale, result.truncated, result.cache)
+print(result.served_from)
+df = result.rows
+```
+
+| Field | Value |
+| --- | --- |
+| `rows` | What `query` returns, in the `dataframe_type` asked for. |
+| `sql` | The statement that ran on Trino. |
+| `build_id`, `stale` | The build that answered, and whether the newest compile is invalid, failed or still running. A `PINNED` project that answers from an older build after a valid compile is not `stale`. |
+| `truncated` | Whether the [row cap][semantic-query-limits] cut the result; an Arrow result that exactly fills the cap counts as cut. |
+| `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. A result too large for the cache is never kept, so it is a `miss` on every run. |
+| `served_from` | `export:<export>` when the rows were read from an [export][semantic-exports-serving], else `None`. |
 
 ## Query in the UI { #semantic-query-ui }
 
@@ -247,7 +291,7 @@ Every response carries the `buildId` that answered and whether it is `stale`; an
 | `X-Semantic-Truncated` | `query` | `true` when the row cap cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
 | `X-Semantic-Feature-Groups` | `query`, `sql` | The ids of the feature groups the query reads through its semantic models, comma-separated. |
 | `X-Semantic-Sql-Base64` | Arrow `query` | The SQL that ran, base64 encoded. |
-| `X-Semantic-Cache` | JSON `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
+| `X-Semantic-Cache` | `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. An Arrow result carries it from Hopsworks 5.3. |
 | `X-Semantic-Served-From`, `X-Semantic-Export-Feature-Group` | `query` | The export, and its feature group, an answer was read from, see [Answer queries from an export][semantic-exports-serving]. |
 | `X-Semantic-Source-Versions` | `query` | The Delta version of each source feature group the rows were computed from, on an answer read from an export. |
 | `X-Semantic-Definition` | `query` | The definition fingerprint of the saved query the request names. |
@@ -291,6 +335,7 @@ A replica keeps a caller's session for 60 seconds, so while Hopsworks restarts, 
 
     - <code class="doc-symbol doc-symbol-class"></code> [`SemanticProject`][hopsworks_common.semantic_layer.SemanticProject]
         - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.SemanticProject.query]
+        - <code class="doc-symbol doc-symbol-method"></code> [`execute`][hopsworks_common.semantic_layer.SemanticProject.execute]
         - <code class="doc-symbol doc-symbol-method"></code> [`sql`][hopsworks_common.semantic_layer.SemanticProject.sql]
         - <code class="doc-symbol doc-symbol-method"></code> [`list_metrics`][hopsworks_common.semantic_layer.SemanticProject.list_metrics]
         - <code class="doc-symbol doc-symbol-method"></code> [`list_saved_queries`][hopsworks_common.semantic_layer.SemanticProject.list_saved_queries]

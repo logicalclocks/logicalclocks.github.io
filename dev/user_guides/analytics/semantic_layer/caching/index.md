@@ -62,7 +62,7 @@ A query that runs on Trino reads the data and the access of that moment, as with
 - A query while Hopsworks cannot answer for commits, access or the Trino rules revision: it runs on Trino.
 - The runs of [metric exports][semantic-exports], which always read the data as it is.
 
-A JSON answer of the REST `query` endpoint says in its `X-Semantic-Cache` header whether the cache answered it:
+An answer of the REST `query` endpoint says in its `X-Semantic-Cache` header whether the cache answered it, and [`SemanticProject.execute`][hopsworks_common.semantic_layer.SemanticProject.execute] returns it as `cache`:
 
 | Value | Meaning |
 | --- | --- |

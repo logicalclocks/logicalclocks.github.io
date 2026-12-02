@@ -85,6 +85,44 @@ curl -X POST -H "Authorization: ApiKey $HOPSWORKS_API_KEY" -H "Content-Type: app
 
 `revision` comes back as sent, so a client can drop the answer to an older buffer.
 
+The Python API makes the same calls, for code that drafts or changes definitions:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+sales = project.get_semantic_layer_api().get_project("sales")
+
+file = sales.read_file("models/semantic.yml")
+draft = file.content.replace("label: Revenue", "label: Net revenue")
+checked = sales.validate({file.path: draft})
+if checked.status == "VALID":
+    sales.save_file(file.path, draft, etag=file.etag)
+    sales.compile()
+else:
+    for issue in checked.issues:
+        print(issue.rule, issue.file, issue.line, issue.message)
+```
+
+`save_file` without an `etag` creates the file and is refused when it exists; with the `etag` of the version read it replaces that version and is refused when the file has changed.
+Either refusal raises `SemanticLayerException` with `status_code` 412, and nothing is written.
+`list_files` lists the files with their ETags, and `delete_file` takes the `etag` of the version to delete.
+A path is checked before any request: it is relative to the root path, names a `.yml` or `.yaml` file, has no empty, `.` or `..` component, and contains none of `:`, `\`, `%` and `;`; any other path raises `ValueError`.
+Validate a draft before saving it: every file under the root path is compiled by the next [background compile][semantic-builds-triggers].
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticProject`][hopsworks_common.semantic_layer.SemanticProject]
+        - <code class="doc-symbol doc-symbol-method"></code> [`validate`][hopsworks_common.semantic_layer.SemanticProject.validate]
+        - <code class="doc-symbol doc-symbol-method"></code> [`list_files`][hopsworks_common.semantic_layer.SemanticProject.list_files]
+        - <code class="doc-symbol doc-symbol-method"></code> [`read_file`][hopsworks_common.semantic_layer.SemanticProject.read_file]
+        - <code class="doc-symbol doc-symbol-method"></code> [`save_file`][hopsworks_common.semantic_layer.SemanticProject.save_file]
+        - <code class="doc-symbol doc-symbol-method"></code> [`delete_file`][hopsworks_common.semantic_layer.SemanticProject.delete_file]
+    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticFile`][hopsworks_common.semantic_layer.SemanticFile]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
+
 | Error | Code | Status | Meaning |
 | --- | --- | --- | --- |
 | `SEMANTIC_LAYER_FILE_NOT_FOUND` | 600060 | 404 | The file does not exist. |
