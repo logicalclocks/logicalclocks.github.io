@@ -25,14 +25,14 @@ Read first, in full:
 3. The highlights: only features, no fixes, security fixes or version upgrades, anywhere in the post; with an emphasis, the features it names lead; without one, they are the features a reader would most want, as `SKILL.md` says.
    The title names them in the order the post covers them.
    On an X.Y.0, no entry marked `(also in ...)` is presented as new, and nothing users could already do in the previous minor version is: check its docs on `$R/branch-<previous X.Y>`.
-   Read the later releases of the same minor version: the post mentions no feature that one of them changed for a security fix, as `SKILL.md` defines it, and when one of them tells operators to upgrade to it instead, the post says so.
+   Read the later releases of the same minor version: the post mentions no feature that one of them changed for a security fix, as `SKILL.md` defines it.
 4. Every link resolves: the page exists in `$R/branch-X.Y` of the docs repo, and so does the anchor.
 5. The voice: the post reads as written by a person, as `SKILL.md` says.
    Quote each sentence that doesn't, with a rewrite, and each sentence of 25 words or more.
 6. The visuals: open each one; for a GIF, open its diagram source in `figures/` and check each step of its scene.
    It shows what its paragraph says and nothing from another feature, its text is readable, nothing is cut off, and its alt text matches it.
    A drawn screen or an image of UI the docs don't show is wrong.
-7. The shape and format: each highlight has its problem, what's new, how to use it and a docs link; `## Upgrading` is there; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 400 to 700 words.
+7. The shape and format: each highlight has its problem, what's new, how to use it and a docs link; no upgrade advice, no word on whether a feature is on or off by default, and no setting that turns one on or off; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 400 to 700 words.
 
 ## Report (your final message)
 

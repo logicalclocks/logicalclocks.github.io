@@ -32,7 +32,7 @@ git show $R/main:docs/releases/X.Y/index.md
 Stop and tell the user when the release has no section: its notes come first, with `/release-notes X.Y.Z`.
 
 Read the sections of the later releases of the same minor version too.
-A later patch release can change a feature for a security fix, or tell operators to upgrade to it instead of this release.
+A later patch release can change a feature for a security fix.
 
 The docs pages that the entries link explain what a feature does and how to use it.
 Use them to explain a highlight, never as a source of claims about the release.
@@ -54,7 +54,7 @@ mkdir -p .release-blog/<X.Y.Z>/images .release-blog/<X.Y.Z>/figures
 
 A reader remembers two or three things from a post, so pick two or three highlights, not every entry.
 Only features count: entries that add something users can do or change how they do it, usually the ones that start with "Added" or "Changed".
-Fixes, security fixes, upgraded components and configuration changes stay in the release notes.
+Fixes, security fixes, upgraded components, configuration changes and upgrade steps stay in the release notes.
 
 - With an emphasis, the features it names are the highlights, in that order.
   Stop and ask the user when no entry covers it.
@@ -77,20 +77,18 @@ Write `.release-blog/X.Y.Z/post.md`, 400 to 700 words:
 - one `##` section per highlight, in this order:
   - the problem it solves, in one sentence;
   - what's new, in two or three sentences;
-  - how to use it: one command, setting or click path from its docs page;
-  - the setting that turns it on, and one limit, when the release notes or the docs page state them;
+  - how to use it: one command, API call or click path from its docs page;
+  - one limit, when the release notes or the docs page state one;
   - its visual, and for a feature of the clients or the CLI optionally a short code block from its docs page;
   - a link to its docs page;
 - `## Also in X.Y.Z`: the other features in one short paragraph, and a link to the full release notes;
-- `## Upgrading`: what operators do before or after they upgrade, from the release's breaking changes and upgrade steps, and a link to the upgrade guide sections its `### Upgrade steps` links.
-  When the notes tell operators to upgrade to a later patch release instead, the post says so.
-  When the release has neither, one sentence says so;
 - the last line: how to get the Python client of the release, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
 
 The release manager writes it, as "we" for the team that built the release.
 It must read as written by a person:
 
 - Say what a user can do now, with the names the UI and the API use, not that something "was improved".
+- Leave out how a feature is turned on or off, whether it is on by default, and the Helm values or cluster settings involved: the post is for users, and the docs cover what operators set.
 - Write "we" for the team and "you" for the reader, in the present tense and the active voice.
 - Keep sentences under 25 words and paragraphs short, and vary their length.
 - Back an adjective with a number or a mechanism, or leave it out: not "significantly faster" or "greatly simplified".
