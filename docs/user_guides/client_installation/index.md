@@ -588,6 +588,7 @@ The ingest job's first stage, the sources stage, turns each data source into fea
 The stage records each catalog and each mount in `system.yaml`, under `sources.catalogs` and `sources.mounts`, with `created: true` for what it made and `created: false` for what it found; deleting the system deletes only what it created.
 A source `ontology.yaml` no longer names is removed from the ontology at the next ingest.
 While a column of a feature group is tagged as personal data, the ingest job keeps the keyword `pii` on the feature group, and it removes only a `pii` keyword it added.
+Tagging a column as personal data also deletes the sample values the ontology keeps of it, and removing the tag does not bring them back: compile reads values only from new and changed tables.
 Compile fills an empty description of a feature group, and of a feature, at most 256 characters, with the one it generated, on the mounts the system found as well as on those it created; a description someone wrote in Hopsworks is never overwritten, and is what the next ingest reads.
 
 #### Documents of an ontology
