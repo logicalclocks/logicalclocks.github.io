@@ -75,7 +75,8 @@ Use backfill when you need to re-process historical data or seed a feature group
 
 ### From the UI
 
-On the job's **Run** dialog, tick **Run with time window (one-shot backfill)** and pick the `HOPS_START_TIME` / `HOPS_END_TIME` datetimes (UTC). The execution is submitted with those env vars set; any schedule-derived values are overridden for this run.
+On the job's **Run** dialog, tick **Run with time window (one-shot backfill)** and pick the start and end in your time zone; the run gets them in UTC as `HOPS_START_TIME` and `HOPS_END_TIME`.
+The execution is submitted with those environment variables set, and they override the values a schedule would set for this run.
 
 <p align="center">
   <figure>

@@ -51,13 +51,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Select `SPARK` to configure a PySpark job.
 
 ### Step 4: Set the script
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
@@ -148,8 +149,11 @@ For example, changing the configuration variables for the Kryo Serializer or set
 
 ### Step 7: (Kueue enabled) Select a Queue
 
-Currently we do not have Kueue support for Spark.
-You do not need to select a queue to run the job in.
+If the cluster is installed with Kueue enabled, you can select a queue in which the job should run.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page; without one, the job runs in the project's default queue.
+Under Kueue a Spark job runs with a fixed number of executors, see [Spark jobs and Kueue](../scheduling/kueue_details.md#spark-jobs).
+
+![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
 ### Step 8: Execute the job
 
@@ -167,6 +171,8 @@ Then open the `Executions` tab to see the list of all executions.
 
 Each execution row of a Spark job carries `Spark UI`, `Metrics`, `Monitor`, `Logs` and `Live Logs`.
 While the execution is running, click `Spark UI` to open the Spark UI in a separate tab, or `Live Logs` to follow the logs as they are produced.
+While the execution runs, `Monitor` shows the execution's Kubernetes pods and their events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pods of a failed run can still be read.
 
 Once the execution is finished, you can click on `Logs` to see the full logs for execution.
 

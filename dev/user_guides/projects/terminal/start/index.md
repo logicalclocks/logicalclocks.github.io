@@ -15,7 +15,8 @@ A Spark terminal has no GPUs.
 
 ## LLM Provider
 
-**LLM Provider**, under **Start**, shows the provider the terminal's coding agents use; **Subscription**, the default, leaves `claude`, `codex`, `copilot`, `opencode`, `pi` and `hermes` on their own logins.
+**LLM Provider**, under **Start**, shows the provider the terminal's coding agents use.
+It defaults to the project's own model when the project has one the terminal can use, and to **Subscription** otherwise, which leaves `claude`, `codex`, `copilot`, `opencode`, `pi` and `hermes` on their own logins.
 Clicking it shows the providers as cards, each saying whether its key is saved: Kimi, DeepMind, Berget, Mistral, GLM, Anthropic, OpenAI, Meta and OpenRouter.
 For a provider, pick a model or type a model id, enter its API key and press **Save key**, then **Test**, which checks the key against the provider's model list without spending tokens and says whether the model is listed.
 

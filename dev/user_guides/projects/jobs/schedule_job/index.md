@@ -94,7 +94,9 @@ You can optionally provide an end time, in which case the scheduler stops firing
 
 In the job overview you can see the current scheduling configuration, whether it is enabled, and when the next execution is planned for.
 
-All times are in UTC.
+Times are shown and entered in your browser's time zone.
+A recurring schedule is saved in UTC, so its local run time shifts when your UTC offset changes, for example at a daylight saving change.
+When a recurrence has no single UTC equivalent, for example because its times fall on different days in UTC, **Enter the recurrence in UTC** switches the editor to UTC.
 
 <p align="center">
   <figure>
@@ -123,16 +125,18 @@ The Schedule form exposes these fields for controlling the data window, concurre
 | `skip_to_date` | *unset* | When `catchup=true`, missed intervals strictly before this date are skipped during reconciliation. |
 | `max_catchup_runs` | *unset* | When `catchup=true`, caps how many missed intervals are replayed, keeping the most recent. |
 
-#### Example: "process the previous 25 hours, not the previous hour"
+#### Example: process each hour one day later
 
-Defaults give you the natural cron interval (`[previous fire, current fire)`). To process a 25-hour trailing window every hour (e.g. to include a little overlap for late-arriving data), shift `start` 24 hours earlier. The end stays at the current fire because it's `start + cron interval = start + 1 h`:
+Defaults give you the natural cron interval (`[previous fire, current fire)`).
+To process each hour a day after it ends, for example because its data arrives a day late, shift the start 24 hours earlier.
+The window stays one hour long, because the end is always `start + cron interval`:
 
 ```text
-start_time_offset_seconds = 25 * 3600   # HOPS_START_TIME = previous fire − 25 h
+start_time_offset_seconds = 24 * 3600   # HOPS_START_TIME = previous fire − 24 h
 # end_time_offset_seconds is ignored; HOPS_END_TIME = HOPS_START_TIME + 1 h
 ```
 
-At 11:00 UTC on an hourly schedule the container sees `HOPS_START_TIME = 09:00 (previous day)` and `HOPS_END_TIME = 10:00 (previous day)`.
+At 11:00 UTC on an hourly schedule the container sees `HOPS_START_TIME = 10:00 (previous day)` and `HOPS_END_TIME = 11:00 (previous day)`.
 
 #### Example: `catchup=false` after a 6-hour outage
 

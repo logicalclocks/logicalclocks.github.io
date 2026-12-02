@@ -8,21 +8,21 @@ The same commands run from your laptop, from a CI pipeline, from a coding agent,
 
 ## Install and connect
 
-Install the library with the `python` profile and the CLI comes with it.
-The profile brings the Arrow and Kafka dependencies the data commands (`fg preview`, `fv get`, `sql`) read and write through.
+Install the library with the `python` and `trino` profiles and the CLI comes with it.
+The `python` profile brings the Arrow and Kafka dependencies of the data commands, such as `fg preview` and `fv get`, and the `trino` profile the client of `sql`.
 
 === "uv"
 
     ```bash
     uv venv && source .venv/bin/activate
-    uv pip install "hopsworks[python]"
+    uv pip install "hopsworks[python,trino]"
     ```
 
 === "pip"
 
     ```bash
     python3 -m venv .venv && source .venv/bin/activate
-    pip install "hopsworks[python]"
+    pip install "hopsworks[python,trino]"
     ```
 
 On your own machine, `hops setup` opens a browser, lets you pick a project, creates an API key and caches it in `~/.hops.toml`:
@@ -36,6 +36,8 @@ Non-interactive environments such as CI use an existing API key instead:
 ```bash
 hops login --host https://my.hopsworks.ai --api-key "$HOPSWORKS_API_KEY" --project fraud_detection
 ```
+
+An API key used with `hops sql` needs the `USER` scope, which the key that `hops setup` creates has.
 
 Inside the [project terminal][terminal] no login is needed, `hops` is pointed at the project you opened it from.
 
@@ -78,11 +80,11 @@ hops fg info transactions --json
 ## For coding agents
 
 The CLI is the simplest way to give an agent access to Hopsworks: allow it to run `hops` and it can read and write the project.
-`hops init` scaffolds the Hopsworks skill, slash command and sub-agent for Claude Code into a repository and allows `Bash(hops *)` there:
+`hops skills install` copies the Hopsworks skills for Claude Code into a repository; repeat `--agent` to install them for other coding agents:
 
 ```bash
-hops init --dir .
+hops skills install --dir .
 ```
 
 `hops skills list` shows the Hopsworks skills the agent can load, feature groups, feature views, training, online inference, monitoring and more.
-The [project terminal][terminal] has Claude Code and Codex preinstalled with `hops` already connected, and the [Wizard][wizard] uses exactly this path to build a system end to end.
+The [project terminal][terminal] has Claude Code and Codex preinstalled with `hops` already connected, and the [Factory][build-an-ml-system] builds ML systems there the same way.

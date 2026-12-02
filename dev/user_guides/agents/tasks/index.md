@@ -40,7 +40,7 @@ alerts, log capture, and execution history you do for any other Hopsworks job.
 
 3. **The `agent-job` Python environment** (or a clone of it) - this is the
    runtime base image. It's installed by default; clone it in
-   Project Settings -> Python Environments if you need to layer additional
+   Compute -> Environment if you need to layer additional
    libraries on top.
 
 ## UI

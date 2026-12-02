@@ -16,9 +16,11 @@ The related `terminal_*` variables (image, session length, shared memory size) a
 
 Click on `>_ Terminal` in the top navigation bar of your project.
 A panel opens on the right side of the page.
-
-Select the environment for the session, `Python` or `Spark`, and set the CPU cores and memory for the terminal pod.
-Then click `Start Terminal`.
+`Start` (1) starts the terminal with the settings you used last.
+`Settings` (2), the gear icon, sets the CPU cores, memory, GPUs and an optional Spark cluster.
+`LLM Provider` (3) sets the provider of the coding agents.
+It defaults to the project's own model when the project has one the terminal can use, and to `Subscription` otherwise.
+See [Start the Terminal][start-the-terminal] for these settings.
 
 <figure>
   <img src="../../../assets/images/guides/terminal/terminal_start.png" alt="Terminal start form"/>
@@ -26,7 +28,8 @@ Then click `Start Terminal`.
 </figure>
 
 The session starts a pod in your project namespace, so it is subject to the same resource quotas and scheduling as jobs and notebooks.
-A session expires after a fixed lifetime, four hours by default (`terminal_session_hours`).
+A session expires after a set lifetime, eight hours by default (`terminal_session_hours`).
+The panel header shows the time left, and the button next to it, `+8h` by default, extends the session by another lifetime.
 
 ## Use the terminal
 

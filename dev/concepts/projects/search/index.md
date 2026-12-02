@@ -42,7 +42,7 @@ Keywords can be used to help it make it easier to find ML assets or understand t
 
 However, it may be preferable to have a stronger governance framework for ML assets than keywords alone.
 For this, you can define a *schematized tag*, defining a list of key/value tags along with a type for a value.
-In the figure below, you can see an example of a schematized tag with two key/value pairs: *pii* of type boolean (indicating if this feature group contains PII data), and *owner* of type string (indicating who the owner of the data in this feature group is).
+In the figure below, you can see an example of a schematized tag, `data_privacy`, with three properties: *pii* of type boolean (whether the feature group contains PII data), and *business_unit* and *data_owner* of type string (who is responsible for the data).
 Keywords are not part of a schematized tag and are not shown in this panel.
 They are attached in the feature group header instead, for example a *eu_region* keyword indicating the data has its origins in the EU.
 

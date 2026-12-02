@@ -43,13 +43,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Select `SPARK` to configure a Spark job.
 
 ### Step 4: Set the jar
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 After that set the name for the job.
 By default, the job name is the same as the file name, but you can customize it here.
 
@@ -63,7 +64,7 @@ By default, the job name is the same as the file name, but you can customize it 
 ### Step 5: Set the main class
 
 Next step is to set the main class for the application.
-Then specify [advanced configuration](#step-7-optional-advanced-configuration) or click `Create New Job` to create the job.
+Then specify [advanced configuration](#step-7-optional-advanced-configuration) or click `Create job` to create the job.
 
 <p align="center">
   <figure>
@@ -71,8 +72,6 @@ Then specify [advanced configuration](#step-7-optional-advanced-configuration) o
     <figcaption>Set the main class</figcaption>
   </figure>
 </p>
-
-Then click `Create job` to create the job.
 
 ### Step 6 (optional): Set the Spark script arguments
 
@@ -154,8 +153,11 @@ For example, changing the configuration variables for the Kryo Serializer or set
 
 ### Step 8: (Kueue enabled) Select a Queue
 
-Currently we do not have Kueue support for Spark.
-You do not need to select a queue to run the job in.
+If the cluster is installed with Kueue enabled, you can select a queue in which the job should run.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page; without one, the job runs in the project's default queue.
+Under Kueue a Spark job runs with a fixed number of executors, see [Spark jobs and Kueue](../scheduling/kueue_details.md#spark-jobs).
+
+![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
 ### Step 9: Execute the job
 
@@ -172,6 +174,8 @@ Now click the `Run` button to start the execution of the job, and then click on 
 
 Each execution row of a Spark job carries `Spark UI`, `Metrics`, `Monitor`, `Logs` and `Live Logs`.
 While the execution is running, click `Spark UI` to open the Spark UI in a separate tab, or `Live Logs` to follow the logs as they are produced.
+While the execution runs, `Monitor` shows the execution's Kubernetes pods and their events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pods of a failed run can still be read.
 
 Once the execution is finished, you can click on `Logs` to see the full logs for execution.
 

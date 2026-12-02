@@ -55,14 +55,13 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
-On clusters where Ray is enabled, `RAY` is offered as well.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Select `RAY` to configure a Ray job.
 
 ### Step 4: Set the script
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor, as demonstrated below.
 After that set the name for the job.
 By default, the job name is the same as the file name, but you can customize it here.
 
@@ -138,7 +137,7 @@ environment and additional files">
 ### Step 6: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advanced options`, in the `Scheduler` section of the full configuration page.
+Select it in the `Kubernetes scheduling constraints` card of the job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 

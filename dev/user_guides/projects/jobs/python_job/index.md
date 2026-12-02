@@ -43,20 +43,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Leave it on `PYTHON` to configure a Python job.
-
-<p align="center">
-  <figure>
-    <img src="../../../../assets/images/guides/jobs/jobs_select_python.gif" alt="Select Python job type">
-    <figcaption>Select Python job type</figcaption>
-  </figure>
-</p>
 
 ### Step 4: Set the script
 
 Next step is to select the python script to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
@@ -109,7 +103,7 @@ There you can also set the following configuration settings for a `PYTHON` job.
 ### Step 7: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advanced options`, in the `Scheduler` section.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -119,6 +113,9 @@ Now click the `Run` button to start the execution of the job.
 Then open the `Executions` tab to see the list of all executions.
 
 Once the execution is finished, click on `Logs` to see the logs for the execution.
+While the execution runs, `Monitor` on its row shows the execution's Kubernetes pod and its events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pod of a failed run can still be read.
+For an execution that was re-run, the logs open on the latest attempt, and a selector switches to an earlier one; `execution.download_logs(attempt=...)` downloads an earlier attempt's logs.
 
 <p align="center">
   <figure>

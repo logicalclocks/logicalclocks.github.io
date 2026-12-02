@@ -152,6 +152,6 @@ spec:
 A Cluster Queue uses a topology through the `topologyName` of its Resource Flavor; the default flavor names none.
 
 When creating a new job, the user can select a topology unit for the job to run in and thus decide if all pods of a job should run on the same hostname, in the same zone or in the same region.
-The user can select the topology for jobs, notebooks and deployments from `Advanced options`, in the `Scheduler` section of the full configuration page.
+The user selects the topology in the `Kubernetes scheduling constraints` section: on the full job configuration page for jobs, in the `Configuration` card of the Jupyter page for notebooks, and in the deployment form for deployments.
 
 ![Default queue for user and system jobs](../../../assets/images/guides/project/scheduler/job_topology_unit.png)

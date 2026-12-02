@@ -10,7 +10,7 @@ In this guide, you will learn how to clone an environment.
 
 ## Step 1: Select an environment
 
-Under the `Project settings` section you can find the `Python environment` setting.
+Under the `Compute` section you can find `Environment`.
 
 First select an environment, for example the `python-feature-pipeline`.
 

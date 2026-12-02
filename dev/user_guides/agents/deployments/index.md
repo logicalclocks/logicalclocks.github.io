@@ -17,7 +17,7 @@ For a fire-and-forget run that does a job and exits, use [Agent Tasks][how-to-ru
 
 ## Where to find it in the UI
 
-In the project sidebar, go to **Agents** and then **Agent Deployments**.
+In the project sidebar, go to **AI** and then **Agent Deployments**.
 Each agent's page shows its status, logs and configuration, its traces, and an **Evaluation** tab for its suites, monitors and analysis.
 **Chat in panel** at the top opens a chat panel beside the page to talk to it, and **Open in chat app** opens its [chat app][share-an-agent-through-a-chat-app].
 

@@ -32,7 +32,7 @@ In the current UI both are listed under `Agent Deployments` and created from the
 
 ### Step 1: Create a new deployment
 
-Navigate to `Agent Deployments` under the `Agents` section of the navigation menu on the left, then click on `New agent`.
+Navigate to `Agent Deployments` under the `AI` section of the navigation menu on the left, then click on `New agent`.
 
 <p align="center">
   <figure>

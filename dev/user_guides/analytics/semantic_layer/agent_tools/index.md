@@ -67,4 +67,4 @@ for list in metrics dimensions entities saved-queries; do hops semantic $list sa
 
 To stay under it, give each business domain its own semantic project with only the feature groups its questions need, leave out dimensions nobody groups or filters by, and add saved queries for the most-asked questions.
 Two semantic projects can model the same feature group, so splitting a large project by domain loses no data.
-The [Hopsworks CLI][hopsworks-cli] guide covers installing the skills into a repository with `hops init`.
+The [Hopsworks CLI][hopsworks-cli] guide covers installing the skills into a repository with `hops skills install`.

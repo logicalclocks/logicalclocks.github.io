@@ -15,7 +15,7 @@ Each app is backed by a Hopsworks job and a Kubernetes deployment, so it can be 
 ## Where to find Apps
 
 1. Open your project in Hopsworks.
-2. In the current sidebar, open **AI/ML** and click **Apps**.
+2. In the sidebar, click **Apps**.
 3. Click **New App** to create one.
 
 The Apps page lists each app with its name, owner, state, UI link, uptime, and action buttons.
@@ -297,7 +297,7 @@ The database is created on demand the first time an app with database access sta
 | --- | --- |
 | `MYSQL_HOST`, `MYSQL_PORT` | the online feature store MySQL server |
 | `MYSQL_DB` | the project database, the project name in lowercase |
-| `MYSQL_USER` | the app's own MySQL user; for an app created before Hopsworks 5.2.2, the MySQL user of the person who **started** the app |
+| `MYSQL_USER` | the app's own MySQL user, `hopsapp_<job id>`; for an app created before Hopsworks 5.2.2, the MySQL user of the person who **started** the app |
 | `MYSQL_PASSWORD_SECRET_NAME` | the Hopsworks secret holding that user's password |
 | `TRINO_HOST`, `TRINO_PORT` | the Trino coordinator (HTTPS), when Trino is enabled |
 | `TRINO_USER` | the Trino user of the person who started the app, `<project>__<username>` |
@@ -311,6 +311,7 @@ In the online database, the app's own user reads every table of the project data
 An app created before Hopsworks 5.2.2 connects as the user who started it, with that user's privileges in the online database.
 Started by a Data Owner, it has every privilege on the project database, so it can create tables and write to any of them.
 Started by a Data Scientist, it reads the whole project database, creates no table, and writes the rows of the tables a Data Scientist is granted writes on, the tables of the project's newer apps among them.
+On Trino, every app has the privileges of the user who started it, by project role: a Data Owner's app can create tables and write, a Data Scientist's app has read-only access.
 There is no `TRINO_CATALOG` because the catalog depends on each feature group's format: `delta` for Delta feature groups, `hudi` for Hudi ones.
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
@@ -344,9 +345,11 @@ The online database is for the app's own tables and for primary-key lookups on t
 ```python
 import os
 
+import hopsworks
 import pymysql
 
-password = project.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
+
+password = hopsworks.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
 conn = pymysql.connect(
     host=os.environ["MYSQL_HOST"],
     port=int(os.environ["MYSQL_PORT"]),
@@ -508,7 +511,7 @@ Things to know:
 <p align="center">
   <figure>
     <img src="../../../assets/images/guides/apps/app_details.png" alt="App details page">
-    <figcaption>The app details page: lifecycle actions, source, URL and metrics</figcaption>
+    <figcaption>The app details page: lifecycle actions, source and URL</figcaption>
   </figure>
 </p>
 
@@ -517,26 +520,26 @@ The details page includes:
 - App details, type, and description
 - App URL
 - App base path, proxy routing mode, and readiness probe path
-- Public access status for Streamlit apps
+- Public access status
 - Git source details, if the app is Git-backed, including the branch, the deployed commit, and whether auto-redeploy is enabled
 - Monitoring configuration
 - Whether the app scales to zero when idle, with its cooldown and cold-start timeout
 - Resource requests
 - Runtime environment
 - Environment variables: the per-app ones and the database and feature store access variables the platform injects
+- A `Tables` button, for an app with its own database user, which lists the app's tables (see [App tables](#app-tables)); it is disabled until the app creates a table
 - App metrics and Kubernetes health
 
-## Public access for Streamlit apps
+## Public access
 
-!!! warning "Public Streamlit links are not read-only"
+!!! warning "Public links are not read-only"
     Anyone with the link can use the app with the app's own credentials, secrets, and data access.
     Disabling public access revokes all live links immediately.
 
 Public access is only available when all of the following are true:
 
-- The app is a Streamlit app.
 - You are a Data Owner in the project.
-- The administrator has enabled the `streamlit_sharing` feature flag.
+- The administrator has set `enable_public_apps` to `true`.
 - The app is currently serving.
 
 When public access is enabled, Hopsworks shows a share link in the UI.

@@ -407,6 +407,6 @@ Feature groups created through the APIs appear in the `Catalog` section of the p
 From there you can inspect features and statistics, edit metadata, and manage sharing and tags.
 
 <figure>
-  <img src="../../../../assets/images/guides/feature_group/feature_group_list.png" alt="The Catalog listing the project's feature groups with their format, online and shared badges" />
+  <img src="../../../../assets/images/guides/feature_group/feature_group_list.png" alt="The Catalog listing the project's feature groups with their format and online badges" />
   <figcaption>The Catalog lists every feature group with its table format, online status and version.</figcaption>
 </figure>

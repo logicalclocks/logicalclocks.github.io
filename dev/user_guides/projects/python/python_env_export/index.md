@@ -9,7 +9,7 @@ In this guide, you will learn how to export a python environment.
 
 ## Step 1: Go to environment
 
-Under the `Project settings` section you can find the `Python environment` setting.
+Under the `Compute` section you can find `Environment`.
 
 ## Step 2: Select a CUSTOM environment
 

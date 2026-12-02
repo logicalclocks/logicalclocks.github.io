@@ -32,10 +32,17 @@ The image below shows the Jupyter service page in Hopsworks and is accessed by c
 
 From this page, you can configure various options and settings to start Jupyter with as described in the sections below.
 
-## Step 2 (Optional): Configure Ray
+## Step 2: Select the environment
+
+Hopsworks provides a variety of environments to run Jupyter notebooks.
+Select the environment you want to use from the dropdown menu next to `Run Jupyter`.
+To run a Ray notebook, select an environment that has the Ray kernel installed: the Jupyter server card then shows `Ray kernel` with a check mark.
+Select the environment before you change the configuration, because the `Configuration` card follows the environment and is rebuilt when it changes.
+
+## Step 3 (Optional): Configure Ray
 
 Next step is to configure the Ray cluster configuration that will be created when you start Ray session later in Jupyter.
-Click `edit configuration` to get to the configuration page and select `Ray`.
+Set it in the `Configuration` card below the Jupyter server card, on its `Ray` tab.
 
 ### Resource and compute
 
@@ -87,7 +94,7 @@ Runtime environment and Additional files required for the Ray job can also be pr
 - `Additional files`: List of other files required for the Ray job.
   These files will be placed in `/srv/hops/ray/job`.
 
-- `Ray cluster HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` in the Ray head and in every worker.
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` in the Ray head and in every worker.
   Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
   The Jupyter server's own mount is set on the Python or Spark tab.
 
@@ -99,9 +106,9 @@ environment and additional files">
   </figure>
 </p>
 
-Click `Save` to save the new configuration.
+The configuration is saved when you click `Run Jupyter`.
 
-## Step 3 (Optional): Configure max runtime and root path
+## Step 4 (Optional): Configure max runtime and root path
 
 Before starting the server there are two additional configurations that can be set next to the `Run Jupyter` button.
 
@@ -116,7 +123,7 @@ If a limited runtime is not desirable, this can be disabled by setting `no limit
 </p>
 
 The root path from which to start the Jupyter instance can be configured.
-By default it starts by setting the `/Jupyter` folder as the root.
+By default it starts in your home folder, `/Users/<username>`.
 
 <p align="center">
   <figure>
@@ -125,17 +132,10 @@ By default it starts by setting the `/Jupyter` folder as the root.
   </figure>
 </p>
 
-## Step 4: Select the environment
-
-Hopsworks provides a variety of environments to run Jupyter notebooks.
-Select the environment you want to use by clicking on the dropdown menu.
-In order to be able to run a Ray notebook, you need to select the environment that has the Ray kernel installed.
-Environment with Ray kernel have a `Ray Enabled` label next to them.
-
 ## Step 5: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the notebook should run.
-This can be done from `Advanced options`, in the `Scheduler` section of the full configuration page.
+Select it in the `Kubernetes scheduling constraints` section of the `Configuration` card.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 

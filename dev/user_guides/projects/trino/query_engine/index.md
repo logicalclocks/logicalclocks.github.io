@@ -4,8 +4,8 @@ The Query Engine in Hopsworks is powered by Trino, a distributed SQL query engin
 
 ## Accessing the Query Engine
 
-Open **Queries** under **Analytics** in your project's left sidebar.
-The page carries four tabs: **SQL Runner**, **Cluster Overview**, **Catalogs** and **Queries**.
+Open **SQL** under **Analytics** in your project's left sidebar.
+The page carries five tabs: **SQL Runner**, **Cluster Overview**, **Catalogs**, **Connect** and **Queries**.
 
 <figure>
   <img src="../../../../assets/images/guides/trino/query-engine.png" alt="Query Engine" />
@@ -19,8 +19,8 @@ The SQL runner is where you write and execute SQL queries against your data.
 **To run a query:**
 
 1. Pick a **Catalog** and a **Schema** in the **Explorer**.
-   The tables in that schema are then listed below, and you can write the query against bare table names instead of qualifying every one.
-2. Write the query in the editor, or click a table to start from `SELECT * FROM <table>`.
+   You can then write the query against bare table names instead of qualifying every one.
+2. Write the query in the editor, or pick a **Table** and click **Preview table**.
 3. Choose a row limit, which is appended to the query as a `LIMIT`.
 4. Click **Run query**, or press `Ctrl/Cmd + Enter`.
 
@@ -112,6 +112,15 @@ Together they say whether the cluster is busy and whether a slow query is compet
 
 The Catalogs tab is where a project makes an external data source queryable from the SQL runner.
 Creating a catalog from a data source or by hand, referencing credentials, testing the connection, and when a change reaches the query engine are all covered in [Trino Catalogs][trino-catalogs].
+
+## Connect
+
+The Connect tab lists the connection details a BI tool such as Tableau, Power BI or DBeaver needs to query the project's catalogs over JDBC, with Trino as the database type.
+Pick a **Catalog**, then paste the **JDBC URL** or fill in the host, port, catalog, user and password the tab lists.
+The user is `<project>__<username>`, so the credentials are yours and only for this project.
+**Download CA certificate** saves the certificate the tool must trust, and **Where you saved the CA certificate** puts its path into the JDBC URL.
+A catalog on a data source where each member gives their own login needs that login too: **Load extra credentials** shows it as the value of the driver's `extraCredentials` property.
+When the cluster has no external Trino address, the tab says so instead; an administrator sets one up with the Trino external load balancer of the Helm chart.
 
 ## Queries
 
