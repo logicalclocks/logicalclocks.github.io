@@ -19,15 +19,15 @@ Asynchronous operations in Hopsworks are processed by background timers rather t
 
 ## Operation Status
 
-Each operation displays status information for every service that has registered a handler. The status table shows:
+Each operation is a card with its details, such as the category, the operation, the user and the project.
+Next to them, a table lists every service that has registered a handler for the operation:
 
-- **Operation ID**: Unique identifier for the operation
-- **Service**: The service handling this operation
-- **Status**: Current state (pending, running, completed, failed)
-- **Retry count**: Number of retry attempts made
-- **Last execution**: Timestamp of the most recent execution attempt
+- **Service**: the service handling the operation
+- **Status**: `PENDING`, `SUCCESS`, `SKIPPED` or `FAILURE`
+- **Attempts**: how many times the handler ran
+- **Updated on**: when the status last changed
 
-Click on an operation to view detailed status messages and execution logs.
+Click the document icon on a service's row to read its status or error message.
 
 <figure>
   <img src="../../../assets/images/admin/operation-logs/operation-logs-msg.png" alt="Service Operations status message" />
@@ -46,12 +46,10 @@ This approach prevents overwhelming services with continuous retries while allow
 
 ## Resetting Backoff
 
-For operations with more than 10 retry attempts, administrators can manually reset the backoff:
+When a service has more than 10 attempts at an operation, administrators can manually reset the backoff:
 
 1. Locate the failed operation in the Service Operations list
-2. Click on the operation to view details
-3. If the retry count exceeds 10, a "Reset Backoff" button will be available
-4. Click to reset the backoff to its initial value
+2. In the row of the failing service, click the **Reset attempts** icon.
 
 This allows the operation to retry sooner after you've resolved the underlying issue.
 

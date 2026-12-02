@@ -53,6 +53,8 @@ Before enabling:
 
 2. Check the [cluster requirements][llm-gateway-requirements]: Envoy Gateway, cert-manager, the backend role.
 3. On an airgapped cluster, mirror the four [images][llm-gateway-images].
+4. If your values restate `prometheus.prometheus.serverFiles."prometheus.yml".scrape_configs`, keep the two `gen_ai_*` `metric_relabel_configs` rules of the `kubernetes-service-endpoints` job as the chart has them.
+   With [external providers][llm-gateway-external-providers] on, the chart fails to render without them, because they keep each project's metrics in its own namespace.
 
 Then enable with one `helm upgrade`.
 Two hook Jobs run before the templates, a few seconds each: `envoy-ai-gateway-crd-install`, which applies the six CRDs, and the existing `kserve-ingress-gateway-apply`, which now also applies the AI Gateway.
@@ -162,6 +164,25 @@ Every listing, `GET .../v1/models` under any prefix, and every other path are re
 Requests authenticate with `Authorization: Bearer <api key>` or `ApiKey <api key>`, or with `x-api-key: <api key>` when no `Authorization` header is sent.
 When both are sent, an `x-api-key` that holds a Hopsworks API key must match the one in `Authorization`, or the request is refused with `401`.
 Any other `x-api-key` value is left to the client and not checked.
+
+## External providers { #llm-gateway-external-providers }
+
+Cluster administrators can register external LLM providers, such as OpenAI, Anthropic and OpenAI-compatible APIs, and give projects their models.
+Project members call a provider's model as `<provider>/<model>` on their project's LLM Gateway.
+The gateway applies the project's rate limits, usage attribution and access logs, and members never see the provider's API key.
+
+To register a provider, choose *LLM Providers* under *Platform* in the cluster settings sidebar, then **New provider**:
+
+1. Pick the provider type and give the provider a name.
+2. Enter the API key.
+   For an OpenAI-compatible API, also enter its base URL: an HTTPS URL with a DNS name, or the HTTP URL of an in-cluster service, `<service>.<namespace>.svc.cluster.local`.
+3. Pick the models to offer, and the projects with access, or all projects.
+
+The key is kept only in a Secret in the Hopsworks namespace and is never shown again.
+
+External providers are on by default.
+To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
+This removes their routes but keeps the registered providers, their project access and their keys.
 
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
@@ -385,7 +406,7 @@ The access logs carry the same user, model and token counts per request, for aud
   An explicit minimum of 0 is allowed, and a deployment with it is not served by the LLM Gateway.
 - Any member of the project can reach every one of its deployments through the LLM Gateway, unless a Data Owner turns it off for the project or for a deployment, as described under [Access to the LLM Gateway][llm-gateway-access].
 - Sharing is per deployment and has no finer grain: a deployment shared with a project is open to every member of it with an allowed role, and one shared with all projects to every user with an allowed role.
-- External providers, MCP and `InferencePool` backends are not part of it.
+- MCP and `InferencePool` backends are not part of it.
 - On RonDB 26.02 (26.02.11 and 26.02.13 tested), the queries behind the trace pages can stop a RonDB data node with error 2341, `DBQACC (Line: 2154) Check m_curr_acc->oprec_pool.getValidPtr(loopPtr) failed`.
   It happens when one statement reads the `messages` column and looks up parent spans by primary key, which the project trace list, the session view and the message search do, with the table in memory or on disk alike.
   That is why [tracing][llm-gateway-tracing] is off by default.

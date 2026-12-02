@@ -88,7 +88,9 @@ The presumption is that other, more important queues, defined by the cluster adm
 [Local Queues](https://kueue.sigs.k8s.io/docs/concepts/local_queue/) are the mechanism to provide access to a queue (cluster queue) to a specific project in Hopsworks (Kubernetes namespace).
 
 Every new project gets automatic access to the default Hopsworks queue.
-An administrator can define the default queue for projects user jobs and system jobs.
+An administrator sets the default queues in `hopsworks.variables` of the Helm values: `kueue_project_default_cluster_queue` and `kueue_project_default_local_queue` for user jobs, and `kueue_system_jobs_cluster_queue` and `kueue_system_jobs_local_queue` for system jobs.
+System jobs use the user job queues when their own are not set.
+The chart writes these variables when Hopsworks is upgraded, so a value changed only in **Cluster settings** → **Configuration** goes back after an upgrade.
 
 ![Default queue for user and system jobs](../../../assets/images/guides/project/scheduler/default_queue.png)
 

@@ -196,7 +196,7 @@ It starts reporting counters on the next scan.
 
 ### Cluster-Wide
 
-Administrators can see every RDRS node's purge worker under **Settings → TTL Purge**.
+Administrators can see every RDRS node's purge worker under **Cluster settings → TTL Purge**.
 
 <p align="center">
   <figure>

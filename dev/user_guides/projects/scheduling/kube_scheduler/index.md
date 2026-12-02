@@ -106,10 +106,23 @@ This can be done from the `Available in Hopsworks` sub-section.
     If the roles are missing, admins would be required to enter them as free text and should be careful about typos.
     Any typos here will be propagated in the other configuration and use levels leading to errors or missbehaviour when running computation.
 
+Admins can also change node labels and priority classes in Kubernetes from this page, once the Helm values grant Hopsworks the permissions.
+Both are off by default.
+
+- **Node labels**, with `hopsworks.rbac.nodeLabels.edit: true`: **Label nodes** adds the label to the nodes you select and removes it from the unselected nodes where Hopsworks had set it.
+  Running pods stay where they are, and labels set outside Hopsworks are read-only.
+- **Priority classes**, with `hopsworks.rbac.priorityClasses.edit: true`: **New priority class** creates a class with a name, a value and a preemption policy; the value and the policy cannot be changed later.
+  You can delete only the classes Hopsworks created, after you uncheck **Hopsworks** for them.
+
+`hopsworks.rbac.nodeLabels.edit` gives Hopsworks the `patch` permission on all nodes.
+Kubernetes RBAC cannot limit this permission to labels, so it also covers node taints.
+
 ### Queues
 
 Every new project gets automatic access to the default Hopsworks queue.
-An administrator can define the default queue for projects user jobs and system jobs.
+An administrator sets the default queues in `hopsworks.variables` of the Helm values: `kueue_project_default_cluster_queue` and `kueue_project_default_local_queue` for user jobs, and `kueue_system_jobs_cluster_queue` and `kueue_system_jobs_local_queue` for system jobs.
+System jobs use the user job queues when their own are not set.
+The chart writes these variables when Hopsworks is upgraded, so a value changed only in **Cluster settings** → **Configuration** goes back after an upgrade.
 
 ![Default queue for user and system jobs](../../../assets/images/guides/project/scheduler/default_queue.png)
 

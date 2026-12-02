@@ -337,7 +337,7 @@ kubectl create namespace hopsworks
 
 Create a `values.aws.yaml` file with the following content.
 This example covers the values needed for a basic deployment; see the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
-Update the placeholders (ECR_AWS_ACCOUNT_ID, REGION, NAMESPACE, BUCKET_NAME, the certificate ARN from Step 1.7, and HOST_DOMAIN) with your values:
+Update the placeholders (ECR_AWS_ACCOUNT_ID, REGION, NAMESPACE, BUCKET_NAME, the certificate ARN from Step 1.7, HOST_DOMAIN and ADMIN_PASSWORD) with your values:
 
 ```yaml
 global:
@@ -378,6 +378,7 @@ hopsworks:
     backup:
       enabled: false
   variables:
+    admin_password: "ADMIN_PASSWORD"
     # awsregcred Secret contains the docker configuration to use Cloud
     # specific docker login helper method instead of username/password
     # Currently only AWS and GCP support this method
@@ -466,6 +467,10 @@ kserve:
         - https://HOST_DOMAIN
 ```
 
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
 ### Step 2.4: Install the Helm chart
 
 To pull the images from your own registry or an Amazon ECR pull-through cache, install as described in [Private registries and air-gapped installs][private-registry] instead, which writes a registry values file and installs from the unpacked chart.
@@ -507,13 +512,7 @@ The `HOST_DOMAIN` must be covered by the ACM certificate from Step 1.7, otherwis
 
 ### Step 3.2: Log in
 
-Open `https://HOST_DOMAIN` in your browser and log in with the default administrator account:
-
-- Username: `admin@hopsworks.ai`
-- Password: `admin`
-
-Change this password immediately after the first login, because these defaults are public and identical across every installation.
-To start with a different password, set `hopsworks.variables.admin_password` (and `hopsworks.variables.admin_email`) in the values file before installing.
+Open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
 ## Resources created
 
@@ -546,7 +545,8 @@ The RonDB load balancers (mysql and rdrs) do not read `global._hopsworks.externa
 Without these, the AWS Load Balancer Controller creates them with its default scheme, `internal`, which only clients with private connectivity to the VPC can reach.
 
 Each service has its own `externalLoadBalancer.enabled` (or, for HopsFS, `loadBalancer.enabled`) value, nested inside the relevant subchart.
-When that value is left unset it inherits `global._hopsworks.externalLoadBalancers.enabled`, which defaults to `true`, so all of these load balancers are provisioned unless you disable them.
+When that value is left unset it follows `global._hopsworks.externalLoadBalancers.enabled`, which defaults to `true`, so all of these load balancers are provisioned unless you disable them.
+The RonDB values are the exception, as with the annotations above: they take the global default when the chart is built, so setting the global value to `false` leaves the mysql and rdrs load balancers on until you also set their own values to `false`.
 The exact value paths are:
 
 - `arrowflight.externalLoadBalancer.enabled`

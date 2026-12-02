@@ -193,7 +193,19 @@
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/banner/</loc>
+         <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/branding/</loc>
+         <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/build_performance/</loc>
+         <lastmod>2026-12-02</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>

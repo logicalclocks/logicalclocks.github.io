@@ -238,7 +238,7 @@ Independent [feature, training and inference pipelines](concepts/fti.md), connec
 | :material-rocket-launch-outline: Deploy | [AWS](setup_installation/aws/getting_started.md), [Azure](setup_installation/azure/getting_started.md), [GCP](setup_installation/gcp/getting_started.md), [on-prem](setup_installation/on_prem/contact_hopsworks.md), [Helm values][helm-chart-values-reference] |
 | :material-monitor-dashboard: Operate | [Administration](setup_installation/admin/index.md), [monitoring](setup_installation/admin/monitoring/grafana.md), [alerts](setup_installation/admin/alert.md), [HA and DR](setup_installation/admin/ha-dr/intro.md), [service operations](setup_installation/admin/operationLogs.md) |
 | :material-wrench-outline: Troubleshoot | [Model serving](user_guides/mlops/serving/troubleshooting.md), [Python deployments](user_guides/projects/python-deployment/troubleshooting.md), [online ingestion](user_guides/fs/feature_group/online_ingestion_observability.md), [Jupyter session capacity](user_guides/projects/jupyter/session_capacity_warnings.md) |
-| :material-arrow-up-circle-outline: Upgrade | [3.x to 4.0 migration](user_guides/migration/40_migration.md), [Airflow 3 upgrade](user_guides/projects/airflow/airflow3_upgrade.md), [Airflow 3 operator notes](setup_installation/admin/airflow3.md) |
+| :material-arrow-up-circle-outline: Upgrade | [Hopsworks upgrades][upgrading-hopsworks], [Helm 4][upgrading-with-helm-4], [3.x to 4.0 migration](user_guides/migration/40_migration.md), [Airflow 3 upgrade](user_guides/projects/airflow/airflow3_upgrade.md), [Airflow 3 operator notes](setup_installation/admin/airflow3.md) |
 
 <div class="hops-colophon" markdown>
 
@@ -11547,7 +11547,7 @@ It starts reporting counters on the next scan.
 
 ### Cluster-Wide
 
-Administrators can see every RDRS node's purge worker under **Settings → TTL Purge**.
+Administrators can see every RDRS node's purge worker under **Cluster settings → TTL Purge**.
 
 <p align="center">
   <figure>
@@ -24295,10 +24295,23 @@ This can be done from the `Available in Hopsworks` sub-section.
     If the roles are missing, admins would be required to enter them as free text and should be careful about typos.
     Any typos here will be propagated in the other configuration and use levels leading to errors or missbehaviour when running computation.
 
+Admins can also change node labels and priority classes in Kubernetes from this page, once the Helm values grant Hopsworks the permissions.
+Both are off by default.
+
+- **Node labels**, with `hopsworks.rbac.nodeLabels.edit: true`: **Label nodes** adds the label to the nodes you select and removes it from the unselected nodes where Hopsworks had set it.
+  Running pods stay where they are, and labels set outside Hopsworks are read-only.
+- **Priority classes**, with `hopsworks.rbac.priorityClasses.edit: true`: **New priority class** creates a class with a name, a value and a preemption policy; the value and the policy cannot be changed later.
+  You can delete only the classes Hopsworks created, after you uncheck **Hopsworks** for them.
+
+`hopsworks.rbac.nodeLabels.edit` gives Hopsworks the `patch` permission on all nodes.
+Kubernetes RBAC cannot limit this permission to labels, so it also covers node taints.
+
 ### Queues
 
 Every new project gets automatic access to the default Hopsworks queue.
-An administrator can define the default queue for projects user jobs and system jobs.
+An administrator sets the default queues in `hopsworks.variables` of the Helm values: `kueue_project_default_cluster_queue` and `kueue_project_default_local_queue` for user jobs, and `kueue_system_jobs_cluster_queue` and `kueue_system_jobs_local_queue` for system jobs.
+System jobs use the user job queues when their own are not set.
+The chart writes these variables when Hopsworks is upgraded, so a value changed only in **Cluster settings** → **Configuration** goes back after an upgrade.
 
 ![Default queue for user and system jobs](../../../assets/images/guides/project/scheduler/default_queue.png)
 
@@ -24430,7 +24443,9 @@ The presumption is that other, more important queues, defined by the cluster adm
 [Local Queues](https://kueue.sigs.k8s.io/docs/concepts/local_queue/) are the mechanism to provide access to a queue (cluster queue) to a specific project in Hopsworks (Kubernetes namespace).
 
 Every new project gets automatic access to the default Hopsworks queue.
-An administrator can define the default queue for projects user jobs and system jobs.
+An administrator sets the default queues in `hopsworks.variables` of the Helm values: `kueue_project_default_cluster_queue` and `kueue_project_default_local_queue` for user jobs, and `kueue_system_jobs_cluster_queue` and `kueue_system_jobs_local_queue` for system jobs.
+System jobs use the user job queues when their own are not set.
+The chart writes these variables when Hopsworks is upgraded, so a value changed only in **Cluster settings** → **Configuration** goes back after an upgrade.
 
 ![Default queue for user and system jobs](../../../assets/images/guides/project/scheduler/default_queue.png)
 
@@ -42703,7 +42718,7 @@ kubectl create namespace hopsworks
 
 Create a `values.aws.yaml` file with the following content.
 This example covers the values needed for a basic deployment; see the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
-Update the placeholders (ECR_AWS_ACCOUNT_ID, REGION, NAMESPACE, BUCKET_NAME, the certificate ARN from Step 1.7, and HOST_DOMAIN) with your values:
+Update the placeholders (ECR_AWS_ACCOUNT_ID, REGION, NAMESPACE, BUCKET_NAME, the certificate ARN from Step 1.7, HOST_DOMAIN and ADMIN_PASSWORD) with your values:
 
 ```yaml
 global:
@@ -42744,6 +42759,7 @@ hopsworks:
     backup:
       enabled: false
   variables:
+    admin_password: "ADMIN_PASSWORD"
     # awsregcred Secret contains the docker configuration to use Cloud
     # specific docker login helper method instead of username/password
     # Currently only AWS and GCP support this method
@@ -42832,6 +42848,10 @@ kserve:
         - https://HOST_DOMAIN
 ```
 
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
 ### Step 2.4: Install the Helm chart
 
 To pull the images from your own registry or an Amazon ECR pull-through cache, install as described in [Private registries and air-gapped installs][private-registry] instead, which writes a registry values file and installs from the unpacked chart.
@@ -42873,13 +42893,7 @@ The `HOST_DOMAIN` must be covered by the ACM certificate from Step 1.7, otherwis
 
 ### Step 3.2: Log in
 
-Open `https://HOST_DOMAIN` in your browser and log in with the default administrator account:
-
-- Username: `admin@hopsworks.ai`
-- Password: `admin`
-
-Change this password immediately after the first login, because these defaults are public and identical across every installation.
-To start with a different password, set `hopsworks.variables.admin_password` (and `hopsworks.variables.admin_email`) in the values file before installing.
+Open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
 ## Resources created
 
@@ -42912,7 +42926,8 @@ The RonDB load balancers (mysql and rdrs) do not read `global._hopsworks.externa
 Without these, the AWS Load Balancer Controller creates them with its default scheme, `internal`, which only clients with private connectivity to the VPC can reach.
 
 Each service has its own `externalLoadBalancer.enabled` (or, for HopsFS, `loadBalancer.enabled`) value, nested inside the relevant subchart.
-When that value is left unset it inherits `global._hopsworks.externalLoadBalancers.enabled`, which defaults to `true`, so all of these load balancers are provisioned unless you disable them.
+When that value is left unset it follows `global._hopsworks.externalLoadBalancers.enabled`, which defaults to `true`, so all of these load balancers are provisioned unless you disable them.
+The RonDB values are the exception, as with the annotations above: they take the global default when the chart is built, so setting the global value to `false` leaves the mysql and rdrs load balancers on until you also set their own values to `false`.
 The exact value paths are:
 
 - `arrowflight.externalLoadBalancer.enabled`
@@ -43697,7 +43712,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Azu
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - An Azure resource group in which the Hopsworks cluster will be deployed.
 - The [azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) installed and [logged in](https://docs.microsoft.com/en-us/cli/azure/authenticate-azure-cli).
 - kubectl (to manage the AKS cluster)
@@ -43710,9 +43725,9 @@ The deployment requires cluster admin access to create ClusterRoles, ServiceAcco
 A namespace is also required for deploying the Hopsworks stack.
 If you don’t have permissions to create a namespace, ask your AKS administrator to provision one for you.
 
-To run all the commands on this page the user needs to have at least the following permissions on the Azure resource group:
+To run all the commands on this page, the user needs the *Owner* role on the Azure resource group, or *Contributor* together with *User Access Administrator*, because the commands create a custom role and role assignments.
 
-You will also need to have a role such as *Application Administrator* on the Azure Active Directory to be able to create the hopsworks.ai service principal.
+You will also need a role such as *Application Administrator* in Microsoft Entra ID to create the service principal of Step 1.5.
 
 ## Step 1: Azure Kubernetes Service (AKS) Setup
 
@@ -43805,11 +43820,13 @@ Provision an AKS cluster with a number of nodes:
 
 ```bash
 az aks create --resource-group $RESOURCE_GROUP --name $KUBERNETES_CLUSTER_NAME --network-plugin azure \
-    --enable-cluster-autoscaler --min-count 1 --max-count 4 --node-count 3 --node-vm-size Standard_D8_v4 \
+    --enable-cluster-autoscaler --min-count 1 --max-count 6 --node-count 6 --node-vm-size Standard_D8_v4 \
     --attach-acr $CONTAINER_REGISTRY_NAME \
     --assign-identity $UA_IDENTITY_RESOURCE_ID --assign-kubelet-identity $UA_IDENTITY_RESOURCE_ID \
     --enable-managed-identity --generate-ssh-keys
 ```
+
+The Hopsworks pods request almost all the CPU of five Standard_D8_v4 nodes, so the example uses six nodes to leave room for user jobs and notebooks.
 
 ## Step 2: Configure kubectl
 
@@ -43851,7 +43868,34 @@ helm repo add hopsworks $HOPSWORKS_REPO
 helm repo update hopsworks
 ```
 
-### Step 4.2: Create helm values file
+### Step 4.2: Install the NGINX Ingress controller
+
+The Hopsworks chart exposes the UI and the REST API through an Ingress of the `nginx` class.
+Install the NGINX Ingress controller behind an Azure load balancer:
+
+```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update ingress-nginx
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --version 4.15.1 \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.annotations."service\.beta\.kubernetes\.io/azure-load-balancer-health-probe-request-path"=/healthz
+```
+
+The annotation points the health probe of the Azure load balancer at `/healthz`, the path on which the controller answers.
+Version 4.15.1 is the last release of ingress-nginx, which its maintainers have retired, and it is tested on Kubernetes versions up to 1.35.
+
+Get the external IP address of the load balancer:
+
+```bash
+kubectl get service ingress-nginx-controller --namespace ingress-nginx
+```
+
+If `EXTERNAL-IP` shows `<pending>`, wait a minute and retry.
+In your DNS provider, create an A record that maps the domain name you will use for Hopsworks, `HOST_DOMAIN` below, to this address.
+
+### Step 4.3: Create helm values file
 
 Below is a simplifield values.azure.yaml file to get started which can be updated for improved performance and further customisation.
 See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
@@ -43872,8 +43916,13 @@ global:
     minio:
       enabled: false
 
+    # Backups are not supported on Azure.
+    backups:
+      enabled: false
+
 hopsworks:
   variables:
+    admin_password: "ADMIN_PASSWORD"
     docker_operations_managed_docker_secrets: &azregcred "azregcred"
     docker_operations_image_pull_secrets: *azregcred
   dockerRegistry:
@@ -43881,6 +43930,14 @@ hopsworks:
       usePullPush: false
       secrets:
         - *azregcred
+  ingress:
+    host: &host HOST_DOMAIN
+    hosts:
+      - *host
+    tls:
+      - hosts:
+          - *host
+        secretName: hopsworks-ingress-crypto-material
 
 hopsfs:
   objectStorage:
@@ -43889,8 +43946,43 @@ hopsfs:
     azure:
       storage:
         account: "STORAGE_ACCOUNT_NAME"
-        container: "STORAGE_ACCOUNT_CONTAINER_NAME"
+        container: "CONTAINER_NAME"
         identityClientId: "UA_IDENTITY_CLIENT_ID"
+
+kserve:
+  istio:
+    envoyFilter:
+      corsAllowedOrigins:
+        - https://HOST_DOMAIN
+```
+
+During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
+Browsers do not trust that authority, so they show a certificate warning.
+The `corsAllowedOrigins` entry lets the Hopsworks UI call the model serving endpoints.
+
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
+The chart also creates a load balancer for each service that clients outside the cluster connect to, such as the Python client in a notebook outside Hopsworks: ArrowFlight, Kafka, MySQL, RDRS, OpenSearch, Trino, and the HopsFS NameNode and DataNodes.
+AKS gives each of them a public IP address.
+If every client runs inside the cluster, turn them off in the values file.
+The MySQL and RDRS load balancers need their own switches, because the chart copies the global default into them and an override of the global value does not reach them:
+
+```yaml
+global:
+  _hopsworks:
+    externalLoadBalancers:
+      enabled: false
+rondb:
+  rondb:
+    meta:
+      mysqld:
+        externalLoadBalancer:
+          enabled: false
+      rdrs:
+        externalLoadBalancer:
+          enabled: false
 ```
 
 ## Step 5: Deploy Hopsworks
@@ -43898,7 +43990,7 @@ hopsfs:
 Deploy Hopsworks in the created namespace.
 
 ```bash
-helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=600s
+helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=3600s
 ```
 
 Check that Hopsworks is installing on your provisioned AKS cluster.
@@ -43909,11 +44001,7 @@ kubectl get pods --namespace=hopsworks
 kubectl get svc -n hopsworks -o wide
 ```
 
-Upon completion (circa 20 minutes), setup a load balancer to access Hopsworks:
-
-```bash
-kubectl expose deployment hopsworks --type=LoadBalancer --name=hopsworks-service --namespace <namespace>
-```
+Once all pods in the `hopsworks` namespace are running (about 20 minutes), open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
 ## Step 6: Next steps
 
@@ -43938,7 +44026,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Goo
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - [gcloud CLI](https://cloud.google.com/sdk/gcloud) to provision the GCP resources
 - [gke-gcloud-auth-plugin](https://cloud.google.com/blog/products/containers-kubernetes/kubectl-auth-changes-in-gke) to manage authentication with the GKE cluster
 - [helm](https://helm.sh/) to deploy Hopsworks
@@ -43952,20 +44040,42 @@ If you don’t have permissions to create a namespace, ask your GKE administrato
 
 ## Step 1: GCP GKE Setup
 
-### Step 1.1: Create a Google Cloud Storage (GCS) bucket
-
-Create a bucket to store project data.
-Ensure the bucket is in the same region as your GKE cluster for performance and cost optimization.
+Set the names that the commands on this page use:
 
 ```bash
-gsutil mb -l $region gs://$bucket_name
+export PROJECT_ID=<your GCP project id>
+export REGION=europe-north1
+export ZONE=europe-north1-a
+export CLUSTER_NAME=hopsworks
+export BUCKET_NAME=<a globally unique bucket name>
+export REPO_NAME=hopsworks
+```
+
+Enable the Kubernetes Engine and Artifact Registry APIs in the project:
+
+```bash
+gcloud services enable container.googleapis.com artifactregistry.googleapis.com --project=$PROJECT_ID
+```
+
+### Step 1.1: Create a Google Cloud Storage (GCS) bucket
+
+Create a bucket to store project data, in the same region as the GKE cluster for performance and cost:
+
+```bash
+gcloud storage buckets create gs://$BUCKET_NAME --project=$PROJECT_ID --location=$REGION
+```
+
+Enable object versioning on the bucket, because the Hopsworks chart checks for it before it installs and stops the install without it:
+
+```bash
+gcloud storage buckets update gs://$BUCKET_NAME --versioning
 ```
 
 ### Step 1.2: Create Service Account
 
 Create a file named `hopsworksai_role.yaml` with the following content:
 
-```bash
+```yaml
 title: Hopsworks AI Instances
 description: Role that allows Hopsworks AI Instances to access resources
 stage: GA
@@ -43989,8 +44099,7 @@ includedPermissions:
 - artifactregistry.tags.delete
 ```
 
-Execute the following gcloud command to create a custom role from the file.
-Replace $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to create a custom role from the file:
 
 ```bash
 gcloud iam roles create hopsworksai_instances \
@@ -43998,18 +44107,16 @@ gcloud iam roles create hopsworksai_instances \
   --file=hopsworksai_role.yaml
 ```
 
-Execute the following gcloud command to create a service account for Hopsworks AI instances.
-Replace $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to create a service account for Hopsworks AI instances:
 
 ```bash
-gcloud iam service-accounts create hopsworksai_instances \
+gcloud iam service-accounts create hopsworks-ai-instances \
   --project=$PROJECT_ID \
   --description="Service account for Hopsworks AI instances" \
   --display-name="Hopsworks AI instances"
 ```
 
-Execute the following gcloud command to bind the custom role to the service account.
-Replace all occurrences $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to bind the custom role to the service account:
 
 ```bash
 gcloud projects add-iam-policy-binding $PROJECT_ID \
@@ -44017,16 +44124,35 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
   --role="projects/$PROJECT_ID/roles/hopsworksai_instances"
 ```
 
+GKE also needs the Kubernetes Engine Default Node Service Account role on the service account, to write the logs and metrics of the nodes:
+
+```bash
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+  --member="serviceAccount:hopsworks-ai-instances@$PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/container.defaultNodeServiceAccount"
+```
+
 ### Step 1.3: Create a GKE Cluster
 
 ```bash
-gcloud container clusters create <cluster-name> \
-  --zone <zone> \
+gcloud container clusters create $CLUSTER_NAME \
+  --project $PROJECT_ID \
+  --zone $ZONE \
   --machine-type n2-standard-8 \
-  --num-nodes 1 \
+  --disk-size 250 \
+  --num-nodes 6 \
   --enable-ip-alias \
-  --service-account my-service-account@my-project.iam.gserviceaccount.com
+  --service-account hopsworks-ai-instances@$PROJECT_ID.iam.gserviceaccount.com \
+  --scopes cloud-platform
 ```
+
+With `--scopes cloud-platform`, the roles of the service account decide what the nodes can access.
+The default scopes only allow reading from Cloud Storage, and Hopsworks writes its data to the bucket.
+
+The image builder, which installs libraries and builds custom environments, requests 70Gi of ephemeral storage.
+GKE keeps about half of the boot disk for itself, so with the default 100 GB disk the builds never start, and the example uses 250 GB.
+
+The Hopsworks pods request almost all the CPU of five n2-standard-8 nodes, so the example uses six nodes to leave room for user jobs and notebooks.
 
 Once the creation process is completed, you should be able to access the cluster using the kubectl CLI tool:
 
@@ -44034,23 +44160,23 @@ Once the creation process is completed, you should be able to access the cluster
 kubectl get nodes
 ```
 
-### Step 1.4: Create GCR repository
+### Step 1.4: Create an Artifact Registry repository
 
 Hopsworks allows users to customize images for Python jobs, Jupyter Notebooks, and (Py)Spark applications.
-These images should be stored in Google Container Registry (GCR).
-The GKE cluster needs access to a GCR repository to push project images.
+These images are stored in Artifact Registry, and the GKE cluster pushes project images to a repository there.
 
-Enable Artifact Registry and create a GCR repository to store images:
+Create a Docker repository to store images:
 
 ```bash
-gcloud artifacts repositories create <repo-name> \
+gcloud artifacts repositories create $REPO_NAME \
+  --project=$PROJECT_ID \
   --repository-format=docker \
-  --location=<region>
+  --location=$REGION
 ```
 
-## Step 3: Setup Hopsworks for Deployment
+## Step 2: Setup Hopsworks for Deployment
 
-### Step 3.1: Add the Hopsworks Helm repository
+### Step 2.1: Add the Hopsworks Helm repository
 
 To obtain access to the Hopsworks helm chart repository, please [obtain](https://www.hopsworks.ai/try) an evaluation/startup licence.
 
@@ -44062,46 +44188,131 @@ helm repo add hopsworks $HOPSWORKS_REPO
 helm repo update hopsworks
 ```
 
-### Step 3.2: Create Hopsworks namespace
+### Step 2.2: Create Hopsworks namespace
 
 ```bash
 kubectl create namespace hopsworks
 ```
 
-### Step 3.3: Create helm values file
+### Step 2.3: Install the NGINX Ingress controller
 
-Below is a simplifield values.gcp.yaml file to get started which can be updated for improved performance and further customisation.
-See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
+The Hopsworks chart exposes the UI and the REST API through an Ingress of the `nginx` class.
+Install the NGINX Ingress controller behind a GKE load balancer:
 
 ```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update ingress-nginx
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --version 4.15.1 \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.type=LoadBalancer
+```
+
+Version 4.15.1 is the last release of ingress-nginx, which its maintainers have retired, and it is tested on Kubernetes versions up to 1.35.
+
+Get the external IP address of the load balancer:
+
+```bash
+kubectl get service ingress-nginx-controller --namespace ingress-nginx
+```
+
+If `EXTERNAL-IP` shows `<pending>`, wait a minute and retry.
+In your DNS provider, create an A record that maps the domain name you will use for Hopsworks, `HOST_DOMAIN` below, to this address.
+
+### Step 2.4: Create helm values file
+
+Below is a simplifield values.gcp.yaml file to get started which can be updated for improved performance and further customisation.
+Replace `PROJECT_ID`, `REGION`, `REPO_NAME` and `BUCKET_NAME` with the values you exported in Step 1, `HOST_DOMAIN` with the domain name of Step 2.3, and `ADMIN_PASSWORD` with the password of the administrator account.
+See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
+
+```yaml
 global:
   _hopsworks:
     storageClassName: null
     cloudProvider: "GCP"
     managedDockerRegistery:
       enabled: true
-      domain: "europe-north1-docker.pkg.dev"
-      namespace: "PROJECT_ID/hopsworks"
+      domain: "REGION-docker.pkg.dev"
+      namespace: "PROJECT_ID/REPO_NAME"
       credHelper:
         enabled: true
         secretName: &gcpregcred "gcpregcred"
 
-    managedObjectStorage:
-      enabled: true
-      s3:
-        bucket:
-          name: &bucket "hopsworks"
-        region: &region "europe-north1"
-        endpoint: &gcpendpoint "https://storage.cloud.google.com"
-        secret:
-          name: &gcpcredentials "gcp-credentials"
-          access_key_id: &gcpaccesskey "access-key-id"
-          secret_key_id: &gcpsecretkey "secret-access-key"
     minio:
       enabled: false
+
+    # Backups are not supported on GCP.
+    backups:
+      enabled: false
+
+hopsworks:
+  variables:
+    admin_password: "ADMIN_PASSWORD"
+    docker_operations_managed_docker_secrets: *gcpregcred
+    # GKE nodes pull from Artifact Registry with the node service account,
+    # so project namespaces need no copied pull secret.
+    docker_operations_image_pull_secrets: ""
+  dockerRegistry:
+    preset:
+      usePullPush: false
+      secrets:
+        - *gcpregcred
+  ingress:
+    host: &host HOST_DOMAIN
+    hosts:
+      - *host
+    tls:
+      - hosts:
+          - *host
+        secretName: hopsworks-ingress-crypto-material
+
+hopsfs:
+  objectStorage:
+    enabled: true
+    provider: "GCS"
+    gcs:
+      bucket:
+        name: "BUCKET_NAME"
+        location: "REGION"
+
+kserve:
+  istio:
+    envoyFilter:
+      corsAllowedOrigins:
+        - https://HOST_DOMAIN
 ```
 
-## Step 4: Deploy Hopsworks
+During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
+Browsers do not trust that authority, so they show a certificate warning.
+The `corsAllowedOrigins` entry lets the Hopsworks UI call the model serving endpoints.
+
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
+The chart also creates a load balancer for each service that clients outside the cluster connect to, such as the Python client in a notebook outside Hopsworks: ArrowFlight, Kafka, MySQL, RDRS, OpenSearch, Trino, and the HopsFS NameNode and DataNodes.
+GKE gives each of them an external IP address.
+If every client runs inside the cluster, turn them off in the values file.
+The MySQL and RDRS load balancers need their own switches, because the chart copies the global default into them and an override of the global value does not reach them:
+
+```yaml
+global:
+  _hopsworks:
+    externalLoadBalancers:
+      enabled: false
+rondb:
+  rondb:
+    meta:
+      mysqld:
+        externalLoadBalancer:
+          enabled: false
+      rdrs:
+        externalLoadBalancer:
+          enabled: false
+```
+
+## Step 3: Deploy Hopsworks
 
 Deploy Hopsworks in the created namespace.
 
@@ -44109,10 +44320,10 @@ Deploy Hopsworks in the created namespace.
 helm install hopsworks hopsworks/hopsworks \
   --namespace hopsworks \
   --values values.gcp.yaml \
-  --timeout=600s
+  --timeout=3600s
 ```
 
-Check that Hopsworks is installing on your provisioned AKS cluster.
+Check that Hopsworks is installing on your provisioned GKE cluster.
 
 ```bash
 kubectl get pods --namespace=hopsworks
@@ -44120,13 +44331,9 @@ kubectl get pods --namespace=hopsworks
 kubectl get svc -n hopsworks -o wide
 ```
 
-Upon completion (circa 20 minutes), setup a load balancer to access Hopsworks:
+Once all pods in the `hopsworks` namespace are running (about 20 minutes), open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
-```bash
-kubectl expose deployment hopsworks --type=LoadBalancer --name=hopsworks-service --namespace <namespace>
-```
-
-## Step 5: Next steps
+## Step 4: Next steps
 
 Check out our other guides for how to get started with Hopsworks and the Feature Store:
 
@@ -44314,6 +44521,9 @@ You can find the configuration page by navigating in the UI:
 To edit an existing configuration, simply find the property using the search field, then click the *edit* button to change the value of the setting or its visibility.
 Once you have made the change, don't forget to click *save* to persist the changes.
 
+Many of these variables are also set by the Helm chart, which writes them from `hopsworks.variables.<name>` of the Helm values when Hopsworks is upgraded.
+For those, set the value in the Helm values, because a value changed only on this page goes back after an upgrade.
+
 #### Visibility
 
 The visibility setting indicates whether a setting can be read only by **Hops Admins** or also by simple **Hops Users**, that is everyone.
@@ -44359,6 +44569,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_base_image_name` | String | `agent-job` | Settings.java |
 | `agent_default_max_turns` | Integer | `50` | Settings.java |
 | `agent_default_model` | String | `claude-sonnet-5-5` | Settings.java |
+| `agent_deployment_artifact_inline_bytes` | Integer | `262144` | Settings.java |
 | `agent_deployment_claude_login_enabled` | Boolean | `true` | Settings.java |
 | `agent_deployment_otel_cpu` | Double | `0.5` | Settings.java |
 | `agent_deployment_otel_enabled` | Boolean | `true` | Settings.java |
@@ -44367,6 +44578,13 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
+| `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
+| `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |
+| `agent_deployment_task_max_bytes` | Integer | `2097152` | Settings.java |
+| `agent_deployment_task_reaper_enabled` | Boolean | `true` | Settings.java |
+| `agent_deployment_task_reaper_interval_ms` | Integer | `15000` | Settings.java |
+| `agent_deployment_task_retention_days` | Integer | `30` | Settings.java |
 | `agent_image` | String | `agent-job` | Settings.java |
 | `agent_jobs_enabled` | Boolean | `true` | Settings.java |
 | `airflow_enabled` | Boolean | `true` | Settings.java |
@@ -44437,6 +44655,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `disable_password_login` | Boolean | `false` | Settings.java |
 | `disable_registration` | Boolean | `false` | Settings.java |
 | `disable_registration_ui` | Boolean | `false` | Settings.java |
+| `dlt_files_credentials_duration_seconds` | Integer | `3600` | Settings.java |
+| `dlt_files_listing_timeout_seconds` | Integer | `3600` | Settings.java |
 | `dlt_schema_fetch_job_deadline_seconds` | Long | `1800` | Settings.java |
 | `dlthub-warehouse` | String | `dlthub-warehouse` | Settings.java |
 | `dlthub_image_name` | String | `docker.hops.works/hopsworks/dlt` | Settings.java |
@@ -44539,6 +44759,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_gcs_storage_connectors` | Boolean | `false` | Settings.java |
 | `enable_glue_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_gmail_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_google_drive_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_google_sheets_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jobs` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jupyter` | Boolean | `false` | Settings.java |
@@ -44554,6 +44775,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_redshift_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_rest_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sap_hana_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_sftp_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sharepoint_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_snowflake_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sql_storage_connectors` | Boolean | `true` | Settings.java |
@@ -44603,6 +44825,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `git_sync_poll_interval_seconds` | Integer | `60` | Settings.java |
 | `git_watcher_cpu` | Double | `0.2` | Settings.java |
 | `git_watcher_memory_mb` | Integer | `128` | Settings.java |
+| `grafana_assertion_key_file` | String | `/srv/hops/secrets/grafana-assertion/key` | Settings.java |
 | `grafana_version` | String | *(empty string)* | Settings.java |
 | `hadoop_configmap_name` | String | `hopsfs-config` | Settings.java |
 | `hadoop_dir` | String | `/srv/hops/hadoop` | Settings.java |
@@ -44881,6 +45104,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `ray_job_worker_gpus` | Integer | `0` | Settings.java |
 | `ray_job_worker_memory` | Integer | `4096` | Settings.java |
 | `ray_materialization_dir` | String | `/srv/hops/ray/job` | Settings.java |
+| `ray_token_auth` | String | `enabled` | Settings.java |
 | `ray_version` | String | `2.59.0` | Settings.java |
 | `ray_warehouse_dir` | String | `ray-warehouse` | Settings.java |
 | `reject_remote_user_no_group` | Boolean | `false` | Settings.java |
@@ -44961,6 +45185,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `serving_tracing_max_traces_per_minute` | Integer | `60` | Settings.java |
 | `serving_tracing_online_ttl_hours` | Integer | `36` | Settings.java |
 | `serving_tracing_pause_free_percent` | Integer | `20` | Settings.java |
+| `sftp_allow_private_ranges` | Boolean | `false` | Settings.java |
 | `spark_configmap_name` | String | `spark` | Settings.java |
 | `spark_dir` | String | `/srv/hops/spark` | Settings.java |
 | `spark_executor_min_memory` | Integer | `1024` | Settings.java |
@@ -45575,7 +45800,7 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/project/
 Hopsworks provides an administrator with a view of the projects in a Hopsworks cluster.
 
 A Hopsworks administrator is not automatically a member of all the projects in a cluster.
-However, they can see which projects exist, who is the project owner, and they can limit the storage quota and compute quota for each project.
+However, they can see which projects exist, who is the project owner, and they can limit the quotas of each project.
 They can also transfer a project to a new owner.
 
 ## Prerequisites
@@ -45615,32 +45840,16 @@ If Hopsworks is deployed on-premise using hard drives to store the data, i.e., H
 As an example, a 100MB file stored with a replication factor of 3, will consume 300MB of space quota.
 
 By default, all storage quotas are disabled and not enforced.
-Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
+Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     featurestore_default_quota: [default quota in bytes, -1 to disable]
     hdfs_default_quota: [default quota in bytes, -1 to disable]
 ```
 
-The values specified will be set during project creation and administrators will be able to customize each project using this UI.
-
-### Compute
-
-Compute quotas represents the amount of compute a project can use to run Spark applications as well as Tez queries.
-Quota is expressed as number of seconds a container of size 1 CPU and 1GB of RAM can run for.
-
-If the Hopsworks cluster is connected to a Kubernetes cluster, Python jobs, Jupyter notebooks and KServe models are not subject to the compute quota.
-Currently, Hopsworks does not support defining quotas for compute scheduled on the connected Kubernetes cluster.
-
-By default, the compute quota is disabled.
-Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
-
-```yaml
-hopsworks:
-    yarn_default_payment_type: [NOLIMIT to disable the quota, PREPAID to enable it]
-    yarn_default_quota: [default quota in seconds]
-```
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
 
 The values specified will be set during project creation and administrators will be able to customize each project using this UI.
 
@@ -45665,18 +45874,33 @@ An index that reaches its size limit turns read-only: rows written to it afterwa
 OpenSearch checks the size every five minutes or so, so an index can grow past the limit by what is written in between.
 
 All three quotas are unlimited by default.
-Administrators can change the defaults on the _Quotas and Rate Limits_ page of the cluster settings, or by setting the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
+Administrators can change the defaults on the _Quotas and Rate Limits_ page of the cluster settings, or by setting the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     opensearch_default_max_vector_index_size_mb: [size limit of each vector index in MB, -1 for unlimited]
     opensearch_default_max_index_size_mb: [size limit of each other project index in MB, -1 for unlimited]
     opensearch_default_max_num_embedding_indices: [number of vector indices, -1 for unlimited]
 ```
 
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
+
 Unlike the storage quotas, the defaults apply to every project that has no limit of its own, including existing ones.
 An administrator can give a project its own limits in this UI, or put it back on the defaults.
 Raising a project's index size limit makes its read-only indices writable again within a few minutes.
+
+## Departments
+
+Departments group projects, for example by team.
+Every cluster has a `default` department, which holds the projects not assigned to another one.
+
+To manage them, choose _Departments_ under _Projects & Data_ in the cluster settings sidebar.
+Click **New department** to create one with a name and an optional description.
+Use the icons in a department's row to edit or delete it.
+Deleting a department moves its projects to the default department, which cannot be deleted.
+
+To move a project to another department, use the _Department_ panel on the project's _Manage_ tab.
 
 ## Force deleting a project
 
@@ -45726,12 +45950,15 @@ How ownership interacts with group mapping is described in [Ownership and group 
 Every user on Hopsworks can create projects.
 By default, each user can create up to 10 projects.
 For production environments, the number of projects should be limited and controlled for resource allocation purposes as well as closer control over the data.
-Administrators can control how many projects a user can provision by setting the following configuration in the [Configuration](../admin/variables.md) UI and/or cluster definition:
+Administrators can control how many projects a user can provision by setting the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     max_num_proj_per_user: [Maximum number of projects each user can create]
 ```
+
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
 
 This value will be set when the user is provisioned.
 Administrators can grant additional projects to a specific user through the [User Administration](../admin/user.md) UI.
@@ -45983,6 +46210,58 @@ curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/project-roles" \
 The status codes the endpoints answer with are listed under `ProjectRoleErrorCode` in [REST API Status Codes][rest-api-status-codes].
 
 ================================================================================
+# Banners
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/banner/
+
+# Banners
+
+Administrators can show a message to every user of the cluster, for example to announce maintenance.
+Active banners appear on the sign-in page and in the bottom right corner of the Hopsworks UI.
+
+## Create a banner
+
+1. Click on your user name in the top right corner, then select *Cluster Settings*.
+2. In the left sidebar, under *Platform*, select *Banner*.
+3. Click **New banner**, write the message in Markdown (up to 255 characters), and check **Active**.
+4. Click **Save**.
+
+To change a banner's message, turn it on or off, or delete it, use the icons in its row of the list.
+
+Users can hide the banners until they open another page, or hide them permanently in their browser.
+They can show them again with the arrow in the bottom right corner.
+
+================================================================================
+# Branding
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/branding/
+
+# Branding
+
+Administrators can change the name, logos, colors and fonts of the Hopsworks UI for every user of the cluster.
+
+## Enable branding
+
+Branding is off by default.
+Set `enable_custom_branding` to `true` on the [Configuration][cluster-configuration] page.
+*Branding* then appears in the cluster settings sidebar, under *Platform*.
+
+## Change the branding
+
+The page has these cards:
+
+- **Product name and favicon**: the name replaces "Hopsworks" in page titles, sign-in pages, menus and account emails, and the favicon is the icon in the browser tab.
+- **Color Palettes**: the colors of the UI.
+- **Interface**: border radius, border width, drop shadow and border color.
+- **Logo**: the login logo, shown on every sign-in page, and the header logo with text.
+- **Fonts**: a font file for each weight, from Thin (100) to Extra Bold (900).
+
+The light and the dark theme each have their own logos and colors.
+Pick the theme to edit with **Theme** at the top of the page.
+Click **Save Branding Settings** to apply the changes for every user.
+
+**Export** and **Import** save and load the whole branding as a JSON file, for example to copy it to another cluster.
+**Reset all** sets every card back to the Hopsworks defaults when you click **Save Branding Settings**.
+
+================================================================================
 # Configure Alerts
 Source: https://docs.hopsworks.ai/latest/setup_installation/admin/alert/
 
@@ -46109,9 +46388,11 @@ It will try to load the new configuration to the alertmanager and show any error
 
 A status indicator next to the _Advanced configuration_ heading shows whether the configuration Hopsworks has saved matches what the alert manager currently has loaded.
 
-- _Synced_: the loaded configuration matches the saved configuration.
-- _Pending reload_: a change has been saved but the alert manager has not loaded it yet. This is expected right after an edit because changes take some time to propagate.
-- _Warning_: the change has stayed unloaded past the timeout, which usually means the alert manager rejected the configuration. The reason reported by the alert manager is shown so you can find and fix the offending section.
+- `loaded`: the alert manager has loaded the saved configuration.
+- `pending reload`: a change has been saved but the alert manager has not loaded it yet.
+  This is expected right after an edit, because changes take some time to propagate.
+- `not loaded`: the change has stayed unloaded past the timeout, which usually means the alert manager rejected the configuration.
+  The reason reported by the alert manager is shown, so you can find and fix the offending section.
 
 <figure>
   <img src="../../../assets/images/alerts/advanced-config-status.png" alt="Advanced configuration load status"/>
@@ -46503,7 +46784,8 @@ Once a mapping is created, project membership is controlled through Hopsworks gr
 
 ## Prerequisites
 
-1. Hopsworks group mapping sync enabled. This can be done by setting the variable ```hw_group_mapping_sync_enabled=true```.
+1. Hopsworks group mapping sync enabled: set `hopsworks.variables.hw_group_mapping_sync_enabled` to `"true"` in the Helm values.
+The chart writes the variable when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
 See [Cluster Configuration](./variables.md) on how to change variable values in Hopsworks.
 
 <figure>
@@ -47281,6 +47563,45 @@ ray:
 ```
 
 A subchart setting overrides the global one, so the same pattern moves a single service to another pool.
+
+================================================================================
+# Compute Allocation
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/
+
+# Compute Allocation
+
+Compute Allocation sets how much CPU, memory and GPUs each department and project is guaranteed, and how much more it can borrow while the cluster has idle capacity.
+Hopsworks applies the allocation as Kueue Cohorts and ClusterQueues.
+
+## Prerequisites
+
+The cluster runs Kueue and is installed with `global._hopsworks.kueue.queueModel: per_project` in the Helm values.
+Set it when you install Hopsworks: a running cluster cannot be switched from the default `shared` model.
+
+*Compute Allocation* then appears in the cluster settings sidebar, under *Infrastructure*.
+
+## Set the allocation
+
+On the *Allocations* tab, select the cluster, a department or a project to edit its allocation of each resource:
+
+- **Configured** (cluster only): the capacity that the departments' guarantees come from.
+  Lower it when the cluster loses nodes.
+- **Guaranteed**: what the department or project always gets.
+  A department's guarantee comes from the cluster, and a project's from its department.
+- **Can borrow up to**: how much idle capacity it can use on top of its guarantee; empty means no limit.
+- **Protected from lending**: the part of its guarantee that others cannot borrow.
+- **Share weight**: who gets idle capacity first when borrowers compete.
+
+Saving applies the change to Kueue.
+If Kueue refuses part of it, Hopsworks keeps retrying and the *Audit* tab shows the operation.
+
+## Monitor usage
+
+- **Overview**: the guarantees of each department and project, what is reserved now, and what needs attention.
+- **Workloads**: admitted and pending workloads; a pending workload waits for its project's guarantee or for idle capacity.
+- **Analytics**: usage per project and department over time, and how much of it was borrowed.
+- **Node pools**: the configured capacity of each pool against what its nodes can allocate.
+- **Audit**: the changes Hopsworks applied to Kueue, with their state and attempts.
 
 ================================================================================
 # Private Registries and Air Gap
@@ -48182,6 +48503,8 @@ Before enabling:
 
 2. Check the [cluster requirements][llm-gateway-requirements]: Envoy Gateway, cert-manager, the backend role.
 3. On an airgapped cluster, mirror the four [images][llm-gateway-images].
+4. If your values restate `prometheus.prometheus.serverFiles."prometheus.yml".scrape_configs`, keep the two `gen_ai_*` `metric_relabel_configs` rules of the `kubernetes-service-endpoints` job as the chart has them.
+   With [external providers][llm-gateway-external-providers] on, the chart fails to render without them, because they keep each project's metrics in its own namespace.
 
 Then enable with one `helm upgrade`.
 Two hook Jobs run before the templates, a few seconds each: `envoy-ai-gateway-crd-install`, which applies the six CRDs, and the existing `kserve-ingress-gateway-apply`, which now also applies the AI Gateway.
@@ -48291,6 +48614,25 @@ Every listing, `GET .../v1/models` under any prefix, and every other path are re
 Requests authenticate with `Authorization: Bearer <api key>` or `ApiKey <api key>`, or with `x-api-key: <api key>` when no `Authorization` header is sent.
 When both are sent, an `x-api-key` that holds a Hopsworks API key must match the one in `Authorization`, or the request is refused with `401`.
 Any other `x-api-key` value is left to the client and not checked.
+
+## External providers { #llm-gateway-external-providers }
+
+Cluster administrators can register external LLM providers, such as OpenAI, Anthropic and OpenAI-compatible APIs, and give projects their models.
+Project members call a provider's model as `<provider>/<model>` on their project's LLM Gateway.
+The gateway applies the project's rate limits, usage attribution and access logs, and members never see the provider's API key.
+
+To register a provider, choose *LLM Providers* under *Platform* in the cluster settings sidebar, then **New provider**:
+
+1. Pick the provider type and give the provider a name.
+2. Enter the API key.
+   For an OpenAI-compatible API, also enter its base URL: an HTTPS URL with a DNS name, or the HTTP URL of an in-cluster service, `<service>.<namespace>.svc.cluster.local`.
+3. Pick the models to offer, and the projects with access, or all projects.
+
+The key is kept only in a Secret in the Hopsworks namespace and is never shown again.
+
+External providers are on by default.
+To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
+This removes their routes but keeps the registered providers, their project access and their keys.
 
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
@@ -48514,7 +48856,7 @@ The access logs carry the same user, model and token counts per request, for aud
   An explicit minimum of 0 is allowed, and a deployment with it is not served by the LLM Gateway.
 - Any member of the project can reach every one of its deployments through the LLM Gateway, unless a Data Owner turns it off for the project or for a deployment, as described under [Access to the LLM Gateway][llm-gateway-access].
 - Sharing is per deployment and has no finer grain: a deployment shared with a project is open to every member of it with an allowed role, and one shared with all projects to every user with an allowed role.
-- External providers, MCP and `InferencePool` backends are not part of it.
+- MCP and `InferencePool` backends are not part of it.
 - On RonDB 26.02 (26.02.11 and 26.02.13 tested), the queries behind the trace pages can stop a RonDB data node with error 2341, `DBQACC (Line: 2154) Check m_curr_acc->oprec_pool.getValidPtr(loopPtr) failed`.
   It happens when one statement reads the `messages` column and looks up parent spans by primary key, which the project trace list, the session view and the message search do, with the table in memory or on disk alike.
   That is why [tracing][llm-gateway-tracing] is off by default.
@@ -50637,6 +50979,7 @@ Before enabling, as listed under [How to enable it][llm-gateway-enable]:
   Once the feature is on, such a deployment answers `404` through the Istio ingress and is not served by the LLM Gateway; it keeps answering through the Envoy Gateway.
 - Check cert-manager, a network plugin that enforces NetworkPolicies, and the backend's grants in the release namespace.
 - On an airgapped cluster, mirror the four images.
+- If your values restate the Prometheus `scrape_configs`, keep the chart's two `gen_ai_*` relabel rules, or rendering fails while [external providers][llm-gateway-external-providers] are on.
 
 Enable with one `helm upgrade`: no predictive pod, Knative pod or `kserve-ingress-gateway` pod restarts, and the AI Gateway's Envoy pods roll once when the first route attaches.
 Data Owners can then turn the LLM Gateway off per project and per deployment, both on by default.
@@ -52370,10 +52713,11 @@ Click on the _Service Logs_ link to open the OpenSearch Dashboards web applicati
 In the OpenSearch dashboard web application you will see by default all the logs generated by all monitored services in the last 15 minutes.
 
 You can filter the logs of a specific service by searching for the term `service:[service name]`.
-As shown in the picture below, you can search for the _namenode_ logs by querying `service:namenode`.
+As shown in the picture below, you can search for the NameNode logs by querying `service:hopsfs AND component:namenode`.
 
-Currently only the logs of the following services are collected and indexed: Hopsworks web application (called `domain1` in the log entries), namenodes, resource managers, datanodes, nodemanagers, Kafka brokers, Hive services and RonDB.
-These are the core component of the platform, additional logs will be added in the future.
+The logs of the following services are collected and indexed: `airflow`, `arrowflight`, `consul`, `hivemetastore`, `hopsfs`, `hopsworks`, `kafka`, `onlinefs`, `opensearch`, `rdrs` and `rondb`.
+The `component` field distinguishes the parts of a service, for example `namenode` and `datanode` for `hopsfs`.
+To collect the logs of other services, add them to `olk.logstash.extendServicesPipeline` in the Helm values.
 
 <figure>
   <img src="../../../../assets/images/admin/monitoring/services_logs.png" alt="OpenSearch Dashboards with services logs" />
@@ -53085,7 +53429,8 @@ Once a mapping is created, project membership is controlled through OAuth2 group
 ## Prerequisites
 
 1. A server configured with OAuth2. See [Register Identity Provider in Hopsworks](./create-client.md) for instructions on how to do this.
-2. OAuth2 group mapping sync enabled. This can be done by setting the variable ```oauth_group_mapping_sync_enabled=true```.
+2. OAuth2 group mapping sync enabled: set `hopsworks.variables.oauth_group_mapping_sync_enabled` to `"true"` in the Helm values.
+The chart writes the variable when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
 See [Cluster Configuration](../variables.md) on how to change variable values in Hopsworks.
 
 <figure>
@@ -53340,7 +53685,7 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure
 
 ## Introduction
 
-LDAP and Kerberos integration need some configuration in the helm charts for your cluster definition used to deploy your Hopsworks cluster.
+LDAP and Kerberos integration are configured in the Helm values of your Hopsworks installation.
 This tutorial shows an administrator how to configure the application server for LDAP and Kerberos integration.
 
 ## Prerequisites
@@ -53350,54 +53695,46 @@ A Kerberos Key Distribution Center (KDC) running on the same domain as Hopsworks
 
 ### Step 1: Server Configuration for LDAP
 
-The LDAP attributes below are used to configure JNDI external resource in Payara.
-The JNDI resource will communicate with your LDAP server to perform the authentication.
+Hopsworks uses the LDAP values below to configure the JNDI resource `ldap/LdapResource`, which communicates with your LDAP server to perform the authentication.
 
 ```yaml
-ldap:
-    enabled: true
-    jndilookupname: "dc=hopsworks,dc=ai"
-    provider_url: "ldap://193.10.66.104:1389"
-    attr_binary_val: "entryUUID"
-    security_auth: "none"
-    security_principal: ""
-    security_credentials: ""
-    referral: "ignore"
-    additional_props: ""
+hopsworks:
+  payara:
+    ldap:
+      enabled: true
+      jndilookupname: "dc=hopsworks,dc=ai"
+      property:
+        provider_url: "ldaps://ldap.hopsworks.ai:636"
+        attributes_binary: "entryUUID"
+        referral: "ignore"
+        security:
+          authentication: "simple"
+          principal: "cn=hopsworks-lookup,ou=services,dc=hopsworks,dc=ai"
+        additional_props:
+          - key: "hopsworks\\.ldap\\.basedn"
+            value: "dc=hopsworks,dc=ai"
 ```
 
-- jndilookupname: should contain the LDAP domain.
-- attr_binary_val: is the binary unique identifier that will be used in subsequent logins to identify the user.
-- security_auth: how to authenticate to the LDAP server.
-- security_principal: contains the username of the user that will be used to query LDAP.
-- security_credentials: contains the password of the user that will be used to query LDAP.
+- jndilookupname: should contain the LDAP domain, and so should the `hopsworks.ldap.basedn` entry of additional_props.
+- provider_url: the address of the LDAP server.
+  Use `ldaps://`, so the passwords Hopsworks sends to the server are encrypted.
+- attributes_binary: is the binary unique identifier that will be used in subsequent logins to identify the user.
+- security.authentication: how to authenticate to the LDAP server.
+- security.principal: the user that will be used to query LDAP, a dedicated account that can only read the directory.
 - referral: whether to follow or ignore an alternate location in which an LDAP Request may be processed.
 
-An already deployed instance can be configured to connect to LDAP.
-Go to the payara admin UI and create a new JNDI external resource.
-The name of the resource should be __ldap/LdapResource__.
-
-<figure>
-  <img src="../../../../assets/images/admin/ldap/ldap-resource.png" alt="LDAP Resource" />
-  <figcaption>LDAP Resource</figcaption>
-</figure>
-
-This can also be achieved by running the below asadmin command.
+Hopsworks reads the password of `security.principal` from the `credentials` key of the `ldap-credentials-secret` Secret.
+The chart creates that Secret with a placeholder password, unless a Secret of that name already holds one.
+To set the password, create the Secret before the install, or before the upgrade that turns LDAP on, and mark it as managed by the Hopsworks release:
 
 ```bash
-asadmin create-jndi-resource \
- --restype javax.naming.ldap.LdapContext \
- --factoryclass com.sun.jndi.ldap.LdapCtxFactory \
- --jndilookupname dc\=hopsworks\,dc\=ai \
- --property java.naming.provider.url=ldap\\://193\.10\.66\.104\\:1389:\
- hopsworks.ldap.basedn=dc\\\=hopsworks\,dc\\\=ai:\
- java.naming.ldap.attributes.binary=entryUUID:\
- java.naming.security.authentication=simple:\
- java.naming.security.principal=<username>:\
- java.naming.security.credentials=<password>:\
- java.naming.referral=ignore \
- ldap/LdapResource
+kubectl create secret generic ldap-credentials-secret -n <namespace> --from-literal=credentials=<password>
+kubectl label secret ldap-credentials-secret -n <namespace> app.kubernetes.io/managed-by=Helm
+kubectl annotate secret ldap-credentials-secret -n <namespace> meta.helm.sh/release-name=<release> meta.helm.sh/release-namespace=<namespace>
 ```
+
+Without the label and the annotations, Helm refuses to install over a Secret that it does not manage.
+With `hopsworks.create_secrets: false` the chart does not create the Secret, so create it with the first command only.
 
 ### Step 2: Server Configuration for Kerberos
 
@@ -53406,33 +53743,29 @@ SPNEGO is used to establish a secure context between the requester and the appli
 authentication.
 
 ```yaml
-kerberos:
-    enabled: true
-    krb_conf_path: "/etc/krb5.conf"
-    krb_server_key_tab_path: "/etc/security/keytabs/service.keytab"
-    krb_server_key_tab_name: "service.keytab"
-    spnego_server_conf: '\nuseKeyTab=true\nprincipal=\"HTTP/server.hopsworks.ai@HOPSWORKS.AI\"\nstoreKey=true\nisInitiator=false'
-ldap:
-    jndilookupname: "dc=hopsworks,dc=ai"
-    provider_url: "ldap://193.10.66.104:1389"
-    attr_binary_val: "objectGUID"
-    security_auth: "none"
-    security_principal: ""
-    security_credentials: ""
-    referral: "ignore"
-    additional_props: ""
+hopsworks:
+  payara:
+    kerberos:
+      enabled: true
+      keyTabPrincipal: "HTTP/hopsworks.hopsworks.ai@HOPSWORKS.AI"
+      keyTabSecretName: keytab-secret
+      keyTabName: service.keytab
+      krb5ConfigName: server-krb5-config
 ```
 
 Both Kerberos and LDAP attributes need to be specified to configure Kerberos.
 The LDAP attributes are explained above.
 
-- krb_conf_path: contains the path to the krb5.conf used by SPNEGO to get information about the default domain and the location of the Kerberos KDC.
-  The file is copied by the recipe in to /srv/hops/domains/domain1/config.
-- krb_server_key_tab_path: contains the path to the Kerberos service keytab.
-  The keytab is copied by the recipe in to /srv/hops/domains/domain/config with the name set in the __krb_server_key_tab_name__ attribute.
-- spnego_server_conf: contains the configuration that will be appended to Payara's (application serve used to host hopsworks) login.conf.
-  In particular, it should contain useKeyTab=true, and the principal name to be used in the authentication phase.
-  Initiator should be set to false.
+- keyTabPrincipal: the service principal, `HTTP/<host>@<REALM>`, where the host is the fully qualified name browsers use to reach Hopsworks.
+- keyTabSecretName and keyTabName: the Secret that holds the service keytab, and its key in that Secret.
+- krb5ConfigName: the ConfigMap that holds `krb5.conf`, from which SPNEGO reads the default realm and the location of the Kerberos KDC.
+
+Create the keytab Secret and the `krb5.conf` ConfigMap before installing:
+
+```bash
+kubectl create secret generic keytab-secret -n <namespace> --from-file=service.keytab=<keytab file>
+kubectl create configmap server-krb5-config -n <namespace> --from-file=krb5.conf=<krb5.conf file>
+```
 
 ================================================================================
 # Configure Project Mapping
@@ -53452,7 +53785,8 @@ For example, if a user is removed from the LDAP group, they will also be removed
 ## Prerequisites
 
 1. A server configured with LDAP or Kerberos. See [Server Configuration for Kerberos](./configure-server.md#step-2-server-configuration-for-kerberos) and [Server Configuration for LDAP](./configure-server.md#step-1-server-configuration-for-ldap) for instructions on how to do this.
-2. LDAP group mapping sync enabled. This can be done by setting the variable ```ldap_group_mapping_sync_enabled=true```.
+2. LDAP group mapping sync enabled: set `hopsworks.variables.ldap_group_mapping_sync_enabled` to `"true"` in the Helm values.
+The chart writes the variable when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
 
 See [Cluster Configuration](../variables.md) on how to change variable values in Hopsworks.
 <figure>
@@ -53569,7 +53903,7 @@ At a high level a Hopsworks cluster can be divided into 4 groups of nodes.
 Each node group should be deployed according to the requirements (e.g., 3/5/7 nodes for the head node group) to guarantee the availability of the components.
 
 - **Head nodes**: The head node is responsible for running all the metadata, public API, and user interface services that are required for Hopsworks to provide its functionality.
-  They need to be deployed in an odd number (1, 3, 5) as the head nodes run services like Zookeeper and OpenSearch which enforce consistency through quorum based protocols.
+  They need to be deployed in an odd number (1, 3, 5) as the head nodes run services such as OpenSearch, which enforce consistency through quorum-based protocols.
   The head nodes are also responsible for managing the services running on the remaining group of nodes.
 - **Worker nodes**: The worker node is responsible for executing the feature engineering pipeline code as well as storing the data for the offline feature store (HopsFS).
   In an on-prem deployment, the data is stored and replicated on the workers’ local hard drives.
@@ -53683,7 +54017,9 @@ After configuring backups, go to the cluster settings and choose Backup under In
   <figcaption>Backup overview page</figcaption>
 </figure>
 
-If any service is misconfigured, the backup status shows as `partial`. In the example below, Velero is disabled because it was not configured correctly. Fix partial backups before relying on them for recovery.
+If any service is misconfigured, the backup status shows as `partial`.
+In the example below, the Kubernetes backup (Velero) is disabled because it was not configured correctly.
+Fix partial backups before relying on them for recovery.
 
 <figure>
   <img width="800px" src="../../../../assets/images/admin/ha_dr/backup_partial.png" alt="Backup overview page (partial setup)"/>
@@ -54369,19 +54705,18 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/audit/audit-lo
 ## Introduction
 
 Hopsworks collects audit logs on all URL requests to the application server.
-These logs are saved in Payara log directory under ```<payara-log-dir>/audit``` by default.
+A Filebeat sidecar of the `hopsworks-instance` pods ships them to Logstash, which writes them to OpenSearch, into the daily `.rest_api_audit-*` indices.
 
 ## Prerequisites
 
-In order to access the audit logs you need the following:
-
-- Administrator account on the Hopsworks cluster.
-- SSH access to the Hopsworks cluster with a user in the ```glassfish``` group.
+You need an administrator account on the Hopsworks cluster.
 
 ## Step 1: Configure Audit logs
 
-Audit logs can be configured from the _Cluster Settings_ Configuration page.
-You can access it by clicking on your name, in the top right corner, choosing _Cluster Settings_ from the dropdown menu, then choosing _Configuration_ under _Infrastructure_ in the left sidebar.
+Set the audit log variables in `hopsworks.variables` of the Helm values.
+The chart writes them from the Helm values when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
+The exception is `audit_log_date_format`, which the chart does not set: change it on the _Cluster Settings_ Configuration page.
+You can access the page by clicking on your name, in the top right corner, choosing _Cluster Settings_ from the dropdown menu, then choosing _Configuration_ under _Infrastructure_ in the left sidebar.
 
 <figure>
  <img src="../../../../assets/images/admin/audit/audit-log-vars.png" alt="Audit log configuration" />
@@ -54396,20 +54731,25 @@ To edit a configuration variable, you can click on the edit button (:material-pe
     | Name                  | Description                                                                                                                                                                                        |
     | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | audit_log_count       | the number of files to keep when rotating logs (java.util.logging.FileHandler count)                                                                                                               |
+    | audit_log_date_format | the Java date pattern of the `dateTime` field, `yyyy-MM-dd HH:mm:ss` by default.                                                                                                                  |
     | audit_log_file_format | log file name pattern. (java.util.logging.FileHandler.pattern)                                                                                                                                     |
-    | audit_log_file_path   | the directory the audit log files are written to.                                                                                                                                                  |
-    | audit_log_file_type   | the output format of the log file. Can be one of java.util.logging.SimpleFormatter (default), io.hops.hopsworks.audit.helper.JSONLogFormatter, or io.hops.hopsworks.audit.helper.HtmlLogFormatter. |
+    | audit_log_file_path   | the directory the audit log files are written to, `/audit-logs` by default.                                                                                                                        |
+    | audit_log_file_type   | the output format of the log file. Can be one of io.hops.hopsworks.audit.helper.JSONLogFormatter (default), java.util.logging.SimpleFormatter, or io.hops.hopsworks.audit.helper.HtmlLogFormatter. |
     | audit_log_size_limit  | the maximum number of bytes to write to any one file. (java.util.logging.FileHandler.limit)                                                                                                        |
 
 !!! warning
-    Hopsworks application needs to be reloaded for any changes to be applied.
-    For doing that, go to the Payara admin panel (```https://<your-domain>:4848```), click on _Applications_ on the side menu and reload the _hopsworks-ear_ application.
+    Hopsworks reads these variables when it starts, so restart the `hopsworks-instance` pods to apply changes.
+    OpenSearch parses only the JSONLogFormatter file type, so keep it.
 
 ## Step 2: Access the Logs
 
-To access the audit logs, SSH into the **instance pod** of your Hopsworks cluster and navigate to the path ```/opt/payara/appserver/glassfish/nodes/<node name>/<instance name>/logs/audit```.
+Open OpenSearch Dashboards from the _Monitoring_ page, as described in [Services Logs](../monitoring/services-logs.md), and select the `.rest_api_audit-*` index pattern.
 
-Audit logs follow the format set in the _audit\_log\_file\_type_ configuration variable.
+The files themselves are in the `hopsworks-instance` pods, under `audit_log_file_path`:
+
+```bash
+kubectl exec -n <namespace> deploy/hopsworks-instance -c hopsworks-instance -- ls /audit-logs
+```
 
 !!! note "Example of audit logs using JSONLogFormatter"
 
@@ -54446,56 +54786,30 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/audit/export-a
 ## Introduction
 
 Audit logs can be exported to your storage of preference.
-In case audit logs have not been configured yet in your Hopsworks cluster, please see [Access Audit Logs](../audit/audit-logs.md).
-
-!!! note
-        As an example, in this guide we will show how to export audit logs to BigQuery using the ```bq``` command-line tool.
+See [Access Audit Logs](../audit/audit-logs.md) for what the audit logs contain.
 
 ## Prerequisites
 
-In order to export audit logs you need SSH access to the Hopsworks cluster.
+You need access to the Helm values of the Hopsworks installation.
 
-## Step 1: Create a BigQuery Table
+## Add an output
 
-Create a dataset and a table in [BigQuery](https://cloud.google.com/bigquery/docs/datasets#console).
+Logstash sends the audit logs to OpenSearch.
+To send them to your own storage as well, add a Logstash output to `olk.logstash.additional_audit_outputs` in the Helm values, for example:
 
-The table schema is shown below.
-
-```plaintext
-fullname        mode     type      description
-pathInfo        NULLABLE STRING
-methodName      NULLABLE STRING
-caller          NULLABLE RECORD
-dateTime        NULLABLE TIMESTAMP bq-datetime
-userAgent       NULLABLE STRING
-clientIp        NULLABLE STRING
-outcome         NULLABLE STRING
-parameters      NULLABLE STRING
-className       NULLABLE STRING
-caller.userId   NULLABLE STRING
-caller.email    NULLABLE STRING
-caller.username NULLABLE STRING
+```yaml
+olk:
+  logstash:
+    additional_audit_outputs: |
+      http {
+        url => "https://audit.example.com/hopsworks"
+        http_method => "post"
+        format => "json"
+      }
 ```
 
-## Step 2: Export Audit Logs to the BigQuery Table
-
-Audit logs can be exported in different formats.
-For instance, to export audit logs in JSON format set ```audit_log_file_type=io.hops.hopsworks.audit.helper.JSONLogFormatter```.
-
-!!! info
-        For more information on how to configure the audit log file type see the ```audit_log_file_type``` configuration variable in [Audit logs](../audit/audit-logs.md#step-1-configure-audit-logs).
-
-To export the audit logs to the BigQuery table created in the previous step, run the following command.
-
-```sh
-bq load --project_id <projectId> \
-        --source_format=NEWLINE_DELIMITED_JSON \
-        <DATASET.TABLE> \
-        /srv/hops/domains/domain1/logs/audit/server_audit_log0.log
-```
-
-!!! tip
-        This command can be configured to run periodically on a given schedule by setting up a cronjob.
+Then apply the values with `helm upgrade`.
+Logstash then sends every audit log entry, with the fields listed in [Access Audit Logs](../audit/audit-logs.md), to your output as well as to OpenSearch.
 
 ================================================================================
 # Service Operations
@@ -54522,15 +54836,15 @@ Asynchronous operations in Hopsworks are processed by background timers rather t
 
 ## Operation Status
 
-Each operation displays status information for every service that has registered a handler. The status table shows:
+Each operation is a card with its details, such as the category, the operation, the user and the project.
+Next to them, a table lists every service that has registered a handler for the operation:
 
-- **Operation ID**: Unique identifier for the operation
-- **Service**: The service handling this operation
-- **Status**: Current state (pending, running, completed, failed)
-- **Retry count**: Number of retry attempts made
-- **Last execution**: Timestamp of the most recent execution attempt
+- **Service**: the service handling the operation
+- **Status**: `PENDING`, `SUCCESS`, `SKIPPED` or `FAILURE`
+- **Attempts**: how many times the handler ran
+- **Updated on**: when the status last changed
 
-Click on an operation to view detailed status messages and execution logs.
+Click the document icon on a service's row to read its status or error message.
 
 <figure>
   <img src="../../../assets/images/admin/operation-logs/operation-logs-msg.png" alt="Service Operations status message" />
@@ -54549,12 +54863,10 @@ This approach prevents overwhelming services with continuous retries while allow
 
 ## Resetting Backoff
 
-For operations with more than 10 retry attempts, administrators can manually reset the backoff:
+When a service has more than 10 attempts at an operation, administrators can manually reset the backoff:
 
 1. Locate the failed operation in the Service Operations list
-2. Click on the operation to view details
-3. If the retry count exceeds 10, a "Reset Backoff" button will be available
-4. Click to reset the backoff to its initial value
+2. In the row of the failing service, click the **Reset attempts** icon.
 
 This allows the operation to retry sooner after you've resolved the underlying issue.
 
@@ -54593,13 +54905,13 @@ As a Hopsworks administrator, you can monitor and manage the Trino cluster used 
 
 ## Cluster Overview
 
-The cluster overview provides a comprehensive view of your Trino deployment, including:
+In the **Cluster settings**, open **Query Engine**.
+Its **Cluster** tab shows the Trino version, environment and uptime, and live graphs of:
 
-- **Cluster status**: Overall health and availability
-- **Active queries**: Total number of running queries across all projects
-- **Worker nodes**: Number of active and total workers
-- **Resource utilization**: Cluster-wide CPU and memory usage
-- **Query throughput**: Average query execution times and data processed
+- **Queries**: running, queued and blocked queries across all projects
+- **Workers**: active workers, runnable drivers and worker parallelism
+- **Memory**: reserved memory
+- **Input**: rows and bytes read per second
 
 Use this dashboard to monitor overall cluster health and identify capacity issues.
 
@@ -54650,13 +54962,10 @@ This view helps you monitor the cluster topology and identify any nodes that may
 
 ### Worker Status Details
 
-Click on a worker to view detailed status information:
+Click on a worker to see its uptime, heap size, processors and addresses, and:
 
-- **Resource metrics**: Detailed CPU, memory, and network usage over time
-- **Task breakdown**: Types and number of tasks being executed
-- **Error logs**: Any errors or warnings from the worker
-- **Configuration**: Worker settings and assigned resources
-- **Performance history**: Historical performance trends
+- **Resource utilization**: process and system CPU, heap and non-heap memory over time
+- **Memory**: the memory pool, with the memory available, reserved and revocable, and the queries using it
 
 Use this detailed view to diagnose worker-specific issues and optimize resource allocation.
 
@@ -55197,7 +55506,7 @@ The Superset admin interface is accessible from the Hopsworks cluster settings.
 In **Cluster Settings**, choose **Superset** under _External_ in the left sidebar to access administrative controls for the Superset deployment.
 
 <figure>
-  <img src="../../../assets/images/admin/superset/admin-superset.png" alt="Superset admin tab" />
+  <img width="263px" src="../../../assets/images/admin/superset/admin-superset.png" alt="Superset admin tab" />
   <figcaption>Superset administration in cluster settings</figcaption>
 </figure>
 
@@ -85600,6 +85909,9 @@ Do not hand-edit the tables below; regenerate them instead.
 | 100083 | `OPENCOST_NOT_ENABLED` | 404 NOT_FOUND | Cost tracking with OpenCost is not enabled on this cluster. |
 | 100084 | `OPENCOST_NAMESPACE_SHARED` | 409 CONFLICT | The project's namespace is shared with other projects, so its costs cannot be told apart. |
 | 100085 | `RESOURCE_QUOTA_EXCEEDED` | 412 PRECONDITION_FAILED | The project does not have enough quota left to start this. |
+| 100086 | `RAY_TOKEN_AUTH_NOT_ENFORCEABLE` | 412 PRECONDITION_FAILED | The Ray cluster cannot be started with token authentication. |
+| 100087 | `RAY_TOKEN_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | The authentication token of the Ray cluster could not be read. |
+| 100088 | `GRAFANA_ASSERTION_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | The dashboard identity could not be signed. |
 
 ## DatasetErrorCode
 
@@ -85781,6 +86093,16 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130092 | `PYTHON_APP_BUSY` | 409 CONFLICT | Another start, stop or cleanup of this app is in progress. Try again in a minute. |
 | 130093 | `PYTHON_APP_AGENT_INVALID` | 400 BAD_REQUEST | The agent the app names is not an agent deployment of this project. |
 | 130094 | `DLT_JOB_FILE_COLUMNS_INVALID` | 400 BAD_REQUEST | The file columns of the ingestion job are not valid. |
+| 130095 | `DLT_JOB_FILES_CONFIG_INVALID` | 400 BAD_REQUEST | The files ingestion configuration is not valid. |
+| 130096 | `DLT_JOB_FILES_NOT_DATA_OWNER` | 403 FORBIDDEN | Only data owners can create, change or run a files ingestion job. |
+| 130097 | `DLT_JOB_FILES_DATASET_OWNED` | 409 CONFLICT | Another files ingestion job already copies into this dataset. |
+| 130098 | `DLT_JOB_FILES_INDEX_INVALID` | 400 BAD_REQUEST | The index feature group name is not valid or is already taken. |
+| 130099 | `DLT_JOB_FILES_CONFIG_IMMUTABLE` | 400 BAD_REQUEST | The mode, data source and dataset of a files ingestion job cannot change; create a new job. |
+| 130100 | `DLT_JOB_FILES_DATASET_ERROR` | 500 INTERNAL_SERVER_ERROR | Could not create or access the dataset of the files ingestion job. |
+| 130101 | `DLT_JOB_FILES_CREDENTIALS_UNAVAILABLE` | 400 BAD_REQUEST | The data source has no credentials a files ingestion job can use. |
+| 130102 | `DLT_JOB_FILES_INDEX_CREATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not create the index feature group of the files ingestion job. |
+| 130103 | `EXECUTION_RESOURCES_INVALID` | 400 BAD_REQUEST | The resources given for the execution are not valid. |
+| 130104 | `EXECUTION_RESOURCES_NOT_FOUND` | 404 NOT_FOUND | The job has no saved execution resources with this id. |
 
 ## RequestErrorCode
 
@@ -86191,7 +86513,25 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240077 | `SERVING_SHARING_NOT_SUPPORTED` | 400 BAD_REQUEST | Only a vLLM deployment served by the LLM gateway can be shared with other projects. |
 | 240078 | `SERVING_SHARING_DISABLED` | 400 BAD_REQUEST | Sharing deployments with other projects is disabled on this cluster. |
 | 240079 | `SERVING_SHARING_PROJECT_NOT_FOUND` | 404 NOT_FOUND | The project to share the deployment with does not exist or is the owner of the deployment. |
+| 240080 | `VLLM_OMNI_NOT_ENABLED` | 400 BAD_REQUEST | vLLM-Omni is not enabled on this cluster |
+| 240081 | `LOADING_STRATEGY_NOT_SUPPORTED` | 400 BAD_REQUEST | Loading strategy not supported for this deployment |
 | 240082 | `KNATIVE_MODE_DEPRECATED` | 400 BAD_REQUEST | Knative mode is deprecated: new deployments and mode changes must use Standard mode |
+| 240083 | `AGENT_CARD_REFUSED` | 400 BAD_REQUEST | The Agent Card is not one the platform signs for this deployment |
+| 240084 | `AGENT_CARD_NOT_SIGNED` | 500 INTERNAL_SERVER_ERROR | The Agent Card could not be signed |
+| 240085 | `AGENT_CALLBACK_KEY_REFUSED` | 400 BAD_REQUEST | A callback key could not be issued for this deployment |
+| 240086 | `AGENT_CARD_SIGNER_FORBIDDEN` | 403 FORBIDDEN | Only the deployment itself, with its own workload API key, can have its Agent Card signed |
+| 240087 | `LLM_EXTERNAL_PROVIDER_NOT_FOUND` | 404 NOT_FOUND | External LLM provider not found |
+| 240088 | `LLM_EXTERNAL_PROVIDER_ALREADY_EXISTS` | 409 CONFLICT | An external LLM provider with this name already exists |
+| 240089 | `LLM_EXTERNAL_PROVIDER_NOT_VALID` | 400 BAD_REQUEST | External LLM provider not valid |
+| 240090 | `LLM_EXTERNAL_BASE_URL_NOT_VALID` | 400 BAD_REQUEST | External LLM provider base URL not valid |
+| 240091 | `LLM_EXTERNAL_MODEL_NOT_VALID` | 400 BAD_REQUEST | External LLM model not valid |
+| 240092 | `LLM_EXTERNAL_API_KEY_NOT_VALID` | 400 BAD_REQUEST | External LLM provider API key not valid |
+| 240094 | `LLM_EXTERNAL_API_KEY_STORE_ERROR` | 500 INTERNAL_SERVER_ERROR | The API key of the external LLM provider could not be stored or removed |
+| 240095 | `LLM_EXTERNAL_GRANT_NOT_VALID` | 400 BAD_REQUEST | External LLM provider grant not valid |
+| 240096 | `LLM_GATEWAY_NOT_PUBLISHED` | 400 BAD_REQUEST | The LLM gateway is not published on this cluster |
+| 240097 | `LLM_EXTERNAL_PROVIDERS_DISABLED` | 400 BAD_REQUEST | External LLM providers are disabled on this cluster |
+| 240098 | `LLM_GATEWAY_USAGE_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | LLM gateway usage is unavailable: Prometheus did not answer |
+| 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
 
 ## InferenceErrorCode
 
@@ -86432,7 +86772,6 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270217 | `FILE_READ_ERROR` | 400 BAD_REQUEST | Failed to read file |
 | 270218 | `DOCKER_FULLNAME_ERROR` | 400 BAD_REQUEST | Failed to retrieve full docker image name |
 | 270220 | `CONNECTION_CHECKER_ERROR` | 400 BAD_REQUEST | Failure in testing connection for storage connector |
-| 270221 | `ERROR_CREATING_ONLINE_FEATURESTORE_KAFKA_OFFSET_TABLE` | 500 INTERNAL_SERVER_ERROR | An error occurred when trying to create the kafka offset table for an online feature store |
 | 270222 | `ERROR_CONSTRUCTING_VALIDATION_REPORT_DIRECTORY_PATH` | 500 INTERNAL_SERVER_ERROR | An error occurred while constructing validation report directory path |
 | 270223 | `SPINE_GROUP_ON_RIGHT_SIDE_OF_JOIN_NOT_ALLOWED` | 400 BAD_REQUEST | Spine groups cannot be used on the right sideof a feature view join. |
 | 270224 | `FEATURE_GROUP_DUPLICATE_FEATURE` | 400 BAD_REQUEST | Feature list contains duplicate |
@@ -86576,6 +86915,13 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270371 | `MAIL_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The mail sync job could not be set up. |
 | 270372 | `EMBEDDING_INDEX_QUOTA_EXCEEDED` | 400 BAD_REQUEST | The project has as many embedding indices as its quota allows. |
 | 270373 | `OUTLOOK_ACCESS_TOKEN_ERROR` | 400 BAD_REQUEST | Microsoft refused to issue an Outlook access token for the data source's credentials. |
+| 270374 | `ONLINEFS_OFFSETS_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | Could not read or set the Kafka offsets of OnlineFS. |
+| 270375 | `ONLINEFS_OFFSETS_TOPIC_NOT_FOUND` | 404 NOT_FOUND | No online feature group of the project writes to a topic of that name. |
+| 270376 | `ONLINEFS_OFFSETS_READ_ONLY` | 409 CONFLICT | The OnlineFS offsets of this topic cannot be changed. |
+| 270377 | `ONLINEFS_OFFSETS_TOPIC_CHANGED` | 409 CONFLICT | The topic was deleted and created again since its offsets were read. Read them again before changing them. |
+| 270378 | `ONLINEFS_OFFSET_CHANGE_INVALID` | 400 BAD_REQUEST | Invalid OnlineFS offset change. |
+| 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
+| 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
 
 ## AirflowErrorCode
 

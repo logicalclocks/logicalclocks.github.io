@@ -21,6 +21,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_base_image_name` | String | `agent-job` | Settings.java |
 | `agent_default_max_turns` | Integer | `50` | Settings.java |
 | `agent_default_model` | String | `claude-sonnet-5-5` | Settings.java |
+| `agent_deployment_artifact_inline_bytes` | Integer | `262144` | Settings.java |
 | `agent_deployment_claude_login_enabled` | Boolean | `true` | Settings.java |
 | `agent_deployment_otel_cpu` | Double | `0.5` | Settings.java |
 | `agent_deployment_otel_enabled` | Boolean | `true` | Settings.java |
@@ -29,6 +30,13 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
+| `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
+| `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |
+| `agent_deployment_task_max_bytes` | Integer | `2097152` | Settings.java |
+| `agent_deployment_task_reaper_enabled` | Boolean | `true` | Settings.java |
+| `agent_deployment_task_reaper_interval_ms` | Integer | `15000` | Settings.java |
+| `agent_deployment_task_retention_days` | Integer | `30` | Settings.java |
 | `agent_image` | String | `agent-job` | Settings.java |
 | `agent_jobs_enabled` | Boolean | `true` | Settings.java |
 | `airflow_enabled` | Boolean | `true` | Settings.java |
@@ -99,6 +107,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `disable_password_login` | Boolean | `false` | Settings.java |
 | `disable_registration` | Boolean | `false` | Settings.java |
 | `disable_registration_ui` | Boolean | `false` | Settings.java |
+| `dlt_files_credentials_duration_seconds` | Integer | `3600` | Settings.java |
+| `dlt_files_listing_timeout_seconds` | Integer | `3600` | Settings.java |
 | `dlt_schema_fetch_job_deadline_seconds` | Long | `1800` | Settings.java |
 | `dlthub-warehouse` | String | `dlthub-warehouse` | Settings.java |
 | `dlthub_image_name` | String | `docker.hops.works/hopsworks/dlt` | Settings.java |
@@ -201,6 +211,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_gcs_storage_connectors` | Boolean | `false` | Settings.java |
 | `enable_glue_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_gmail_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_google_drive_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_google_sheets_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jobs` | Boolean | `true` | Settings.java |
 | `enable_hopsfsmount_page_cache_in_jupyter` | Boolean | `false` | Settings.java |
@@ -216,6 +227,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_redshift_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_rest_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sap_hana_storage_connectors` | Boolean | `true` | Settings.java |
+| `enable_sftp_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sharepoint_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_snowflake_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_sql_storage_connectors` | Boolean | `true` | Settings.java |
@@ -265,6 +277,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `git_sync_poll_interval_seconds` | Integer | `60` | Settings.java |
 | `git_watcher_cpu` | Double | `0.2` | Settings.java |
 | `git_watcher_memory_mb` | Integer | `128` | Settings.java |
+| `grafana_assertion_key_file` | String | `/srv/hops/secrets/grafana-assertion/key` | Settings.java |
 | `grafana_version` | String | *(empty string)* | Settings.java |
 | `hadoop_configmap_name` | String | `hopsfs-config` | Settings.java |
 | `hadoop_dir` | String | `/srv/hops/hadoop` | Settings.java |
@@ -543,6 +556,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `ray_job_worker_gpus` | Integer | `0` | Settings.java |
 | `ray_job_worker_memory` | Integer | `4096` | Settings.java |
 | `ray_materialization_dir` | String | `/srv/hops/ray/job` | Settings.java |
+| `ray_token_auth` | String | `enabled` | Settings.java |
 | `ray_version` | String | `2.59.0` | Settings.java |
 | `ray_warehouse_dir` | String | `ray-warehouse` | Settings.java |
 | `reject_remote_user_no_group` | Boolean | `false` | Settings.java |
@@ -623,6 +637,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `serving_tracing_max_traces_per_minute` | Integer | `60` | Settings.java |
 | `serving_tracing_online_ttl_hours` | Integer | `36` | Settings.java |
 | `serving_tracing_pause_free_percent` | Integer | `20` | Settings.java |
+| `sftp_allow_private_ranges` | Boolean | `false` | Settings.java |
 | `spark_configmap_name` | String | `spark` | Settings.java |
 | `spark_dir` | String | `/srv/hops/spark` | Settings.java |
 | `spark_executor_min_memory` | Integer | `1024` | Settings.java |

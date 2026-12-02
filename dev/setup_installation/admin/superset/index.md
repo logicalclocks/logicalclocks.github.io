@@ -9,7 +9,7 @@ The Superset admin interface is accessible from the Hopsworks cluster settings.
 In **Cluster Settings**, choose **Superset** under _External_ in the left sidebar to access administrative controls for the Superset deployment.
 
 <figure>
-  <img src="../../../assets/images/admin/superset/admin-superset.png" alt="Superset admin tab" />
+  <img width="263px" src="../../../assets/images/admin/superset/admin-superset.png" alt="Superset admin tab" />
   <figcaption>Superset administration in cluster settings</figcaption>
 </figure>
 

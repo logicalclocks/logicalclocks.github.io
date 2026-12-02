@@ -4,13 +4,13 @@ As a Hopsworks administrator, you can monitor and manage the Trino cluster used 
 
 ## Cluster Overview
 
-The cluster overview provides a comprehensive view of your Trino deployment, including:
+In the **Cluster settings**, open **Query Engine**.
+Its **Cluster** tab shows the Trino version, environment and uptime, and live graphs of:
 
-- **Cluster status**: Overall health and availability
-- **Active queries**: Total number of running queries across all projects
-- **Worker nodes**: Number of active and total workers
-- **Resource utilization**: Cluster-wide CPU and memory usage
-- **Query throughput**: Average query execution times and data processed
+- **Queries**: running, queued and blocked queries across all projects
+- **Workers**: active workers, runnable drivers and worker parallelism
+- **Memory**: reserved memory
+- **Input**: rows and bytes read per second
 
 Use this dashboard to monitor overall cluster health and identify capacity issues.
 
@@ -61,13 +61,10 @@ This view helps you monitor the cluster topology and identify any nodes that may
 
 ### Worker Status Details
 
-Click on a worker to view detailed status information:
+Click on a worker to see its uptime, heap size, processors and addresses, and:
 
-- **Resource metrics**: Detailed CPU, memory, and network usage over time
-- **Task breakdown**: Types and number of tasks being executed
-- **Error logs**: Any errors or warnings from the worker
-- **Configuration**: Worker settings and assigned resources
-- **Performance history**: Historical performance trends
+- **Resource utilization**: process and system CPU, heap and non-heap memory over time
+- **Memory**: the memory pool, with the memory available, reserved and revocable, and the queries using it
 
 Use this detailed view to diagnose worker-specific issues and optimize resource allocation.
 
