@@ -4,13 +4,13 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796226600` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796235736` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
 !!! info "Upstream charts"
 
-    - Values under `rondb.rondb` go to [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+    - Values under `rondb.rondb` go to [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
 
 ??? example "Defaults as YAML"
 
@@ -106,6 +106,8 @@ Always deployed.
                 supplyOwnSecret: true
         mysql:
           clusterUser: bench
+          config:
+            disabledStorageEngines: InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED
           credentialsSecretName: mysql-users-secrets
           exporter:
             enabled: true
@@ -220,7 +222,7 @@ Always deployed.
         ```
 
 `rondb.rondb` <a class="headerlink" href="#helm.rondb.rondb" title="Permanent link">#</a> { #helm.rondb.rondb }
-:   Type `object`, passed to the [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+:   Type `object`, passed to the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
     override rondb values
 
     ??? note "Default"
@@ -303,6 +305,8 @@ Always deployed.
             registry: docker.hops.works
             repository: hopsworks
         mysql:
+          config:
+            disabledStorageEngines: InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED
           clusterUser: bench
           exporter:
             enabled: true
@@ -351,11 +355,15 @@ Always deployed.
                   access: mgmd-and-ndbmtd
         ```
 
+`rondb.rondb.mysql.config.disabledStorageEngines` <a class="headerlink" href="#helm.rondb.rondb.mysql.config.disabledStorageEngines" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.config.disabledStorageEngines }
+:   Type `string`, default `"InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED"`.
+    Storage engines the SQL nodes behind mysql.service.consul refuse to create tables in. A table in a local engine lives on one SQL node only, where an app or a client behind the mysqld Service cannot rely on finding it again and cleanup through another node never sees it. Applied only with the DDL SQL node (meta.ddlMySQLd.enabled), which keeps them for the migrations. CREATE TEMPORARY TABLE then fails on these SQL nodes, and existing local tables are not converted to NDB; check the applications that run SQL on them before upgrading: <https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/#upgrade-serving-storage-engines>
+
 </div>
 
 ## `rondb` chart values { #helm-values-rondb-rondb }
 
-These are the values of the [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) chart, set under `rondb.rondb`.
+These are the values of the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, set under `rondb.rondb`.
 The defaults are what Hopsworks deploys: the chart's own, with the `rondb` and `rondb.rondb` overrides above applied.
 Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
@@ -1521,6 +1529,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
         mysql:
           clusterUser: bench
           config:
+            disabledStorageEngines: InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED
             maxConnectErrors: '9223372036854775807'
             maxConnections: 512
             maxPreparedStmtCount: 65530
@@ -1557,6 +1566,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 `rondb.rondb.mysql.config` <a class="headerlink" href="#helm.rondb.rondb.mysql.config" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.config }
 :   Type `object`.
     MySQL configuration options
+
+`rondb.rondb.mysql.config.disabledStorageEngines` <a class="headerlink" href="#helm.rondb.rondb.mysql.config.disabledStorageEngines" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.config.disabledStorageEngines }
+:   Type `string`, default `"InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED"`, Hopsworks overrides the `rondb` chart default `""`.
+    Comma-separated storage engines that tables cannot be created with on the MySQLd StatefulSet (disabled_storage_engines), e.g. 'InnoDB,MyISAM,MEMORY'. A table in a local engine lives on one MySQLd only, so clients that may land on any MySQLd should only create NDB tables. Not applied to the DDL MySQLd, binlog servers, replica appliers or the setup Jobs, which may need local temporary tables. Note that CREATE TEMPORARY TABLE uses InnoDB by default and fails on a MySQLd where InnoDB is disabled. Applied only when meta.ddlMySQLd.enabled: without a DDL MySQLd the serving MySQLds run the DDL, migrations and local temporary tables themselves, so nothing is disabled. Empty disables nothing.
 
 `rondb.rondb.mysql.config.maxConnectErrors` <a class="headerlink" href="#helm.rondb.rondb.mysql.config.maxConnectErrors" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.config.maxConnectErrors }
 :   Type `string`, default `"9223372036854775807"`.
