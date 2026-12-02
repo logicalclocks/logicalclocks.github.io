@@ -833,6 +833,18 @@ kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- sh -c \
 
 [Kafka offsets][onlinefs-offsets-admin] in `Cluster Settings` → `OnlineFS` then shows the moved offsets as the current offset of each partition.
 
+### Jupyter terminals and settings { #upgrade-53-jupyter-settings }
+
+From 5.3, a JupyterLab terminal starts in the user's home directory in the project, `/hopsfs/Users/<username>`, instead of the project root, `/hopsfs`.
+The upgrade sets the new default of `hopsworks.variables.jupyter_shell_command`.
+If your values set `hopsworks.variables.jupyter_shell_command`, your command is kept, and terminals start where it says.
+
+JupyterLab settings, plugin choices and layout now persist in `Users/<username>/.jupyter` in each project, as described in [Your JupyterLab settings][jupyterlab-settings].
+This applies to Jupyter servers that mount HopsFS and run on an environment built on a 5.3 base image.
+The Helm chart mounts HopsFS unless `hopsworks.hopsfsMount.enabled` is `false`.
+With the HDFS contents manager, settings last for one server session.
+Environments built on an earlier base image keep their settings for one session, as before, until they are rebuilt.
+
 ### Search index rebuild { #upgrade-53-search-reindex }
 
 After the upgrade, the `post-upgrade-opensearch-reindex-job` hook indexes the existing data sources, which 5.3 adds to search, and datasets, which a cluster upgraded from 5.1 may lack, without emptying the index.

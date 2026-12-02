@@ -206,6 +206,7 @@ nav:
               - Run PySpark Notebook: user_guides/projects/jupyter/spark_notebook.md
               - Run Ray Notebook: user_guides/projects/jupyter/ray_notebook.md
               - Remote Filesystem Driver: user_guides/projects/jupyter/remote_filesystem_driver.md
+              - JupyterLab Settings: user_guides/projects/jupyter/jupyterlab_settings.md
               - Session Capacity Warnings: user_guides/projects/jupyter/session_capacity_warnings.md
           - Terminal:
               - Browser Terminal: user_guides/compute/terminal.md
