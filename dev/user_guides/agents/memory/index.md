@@ -21,6 +21,39 @@ This guide assumes an agent that speaks the chat contract, see [the chat contrac
 
 ## Turning memory on
 
+### By default
+
+An agent built on `AgentApp` has memory without anyone turning it on.
+When `deploy_agent` is called without `memory=` on an agent that has no stored policy, it gives the deployment one with every tier on: working memory, semantic memory, and episodic memory with semantic search.
+
+Short-term memory is folded by the model provider the agent already uses, so no second key is needed:
+
+- `openai_agents` agents fold with OpenAI, and `claude_agents` agents with Anthropic.
+- Other agents fold with OpenAI or Anthropic when their source imports exactly one of them.
+- Otherwise no summarizer is set and the turns stay verbatim.
+
+A summarizer is never guessed when the source sends its model calls elsewhere: a client given its own `base_url`, Azure, Bedrock, Vertex or LiteLLM, client arguments unpacked from a variable, or a module that cannot be read.
+A summary carries the conversation, so it goes only where the agent's own calls go; name the summarizer in the policy for such an agent, as shown below.
+An agent deployed from Git is not read, so it gets the default only when `chat_config="hopsworks"` is passed, and without a summarizer.
+
+A stored policy is kept when the agent is deployed again, a switched-off one included.
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+ms = project.get_model_serving()
+
+# replace the stored policy with the default
+ms.deploy_agent(entry="my_agent.py", name="support_agent", memory=True)
+
+# deploy without memory
+ms.deploy_agent(entry="my_agent.py", name="support_agent", memory=False)
+```
+
+`hops agent create` has no option for the memory policy, since its `--memory` is the memory limit of the pod in MB; use the Python SDK or the deployment form to change it.
+
 ### From the deployment
 
 A deployment carries a memory policy, set in its form and injected into the agent as `AGENT_MEMORY_CONFIG`.
@@ -57,9 +90,37 @@ To keep earlier conversations out of an answer altogether, leave the `search` to
 
 A policy that cannot be honoured in full degrades to the part that can be, and says so in the deployment log, rather than refusing to start.
 
+To fold with a model behind an endpoint of your own, or with an LLM served in the same project, name it:
+
+```python
+from hsml.deployment_memory_config import DeploymentMemoryConfig
+
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    memory=DeploymentMemoryConfig(
+        summarize={
+            "provider": "openai",
+            "base_url": "http://vllm.default:8000/v1",
+            "model": "llama-3.1-8b",
+        },
+    ),
+)
+
+# or an LLM deployed in this project, which needs no key
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    memory=DeploymentMemoryConfig(
+        summarize={"provider": "hopsworks", "deployment": "my-llm"}
+    ),
+)
+```
+
 ### In code
 
-An agent can configure its own store instead, which is what you want when the agent is developed outside Hopsworks or needs a summarizer the form does not offer.
+An agent can configure its own store instead, which is what you want when the agent is developed outside Hopsworks or needs an option the policy has no field for, such as a custom embedder or vector store.
+Prefer the deployment's policy otherwise: it is the one switch the form, `memory=True` and `memory=False` act on.
 
 ```python
 from hopsworks_agents.protocol import AgentApp, ManagedMemoryService, openai_summarizer
@@ -75,14 +136,16 @@ agent_app = AgentApp(
 ```
 
 **Code wins.** The deployment's policy is applied only when the agent passed no `memory=` of its own, and an explicit `memory=None` stays off however the deployment is configured.
+So an agent that builds its own store keeps recording after `deploy_agent(memory=False)`; pass `memory=None` to `AgentApp` to make it stateless.
 The manifest reports which it was under `capabilities.custom.hopsworks.memory.source`, as `code` or `deployment`.
 
 Inside a deployment `ManagedMemoryService()` needs no arguments: the project database URL comes from the platform-injected environment and the table names are derived from the deployment id.
 Outside one, pass any SQLAlchemy URL and install the extra, `pip install 'hopsworks[agents-memory]'`.
 
 !!! warning "Do not keep two sources of truth"
-    If your framework already persists conversation state, such as a LangGraph checkpointer or a LlamaIndex chat store, key it by `conversation_id` and leave `memory=` off.
-    Two stores holding the same history diverge, and the one the model reads is the one that decides what the agent knows.
+    A framework that persists conversation state itself, such as a LangGraph checkpointer or a LlamaIndex chat store, usually keeps it in the process, which a restart or a scale to zero loses.
+    Read the conversation from `ctx.history` instead and give the framework no thread id it holds history for, or the model reads every turn twice.
+    If you keep the framework's own store, deploy with `memory=False`: two stores holding the same history diverge, and the one the model reads is the one that decides what the agent knows.
 
 ## Reading memory in a handler
 
