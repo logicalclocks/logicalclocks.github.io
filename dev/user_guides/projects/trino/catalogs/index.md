@@ -4,7 +4,7 @@ A Trino catalog makes an external data source queryable from the query engine.
 Each catalog names a Trino connector and the properties that connector needs to reach the source, such as a connection URL and credentials.
 Once a catalog is live, its databases and tables can be queried from the SQL runner alongside your feature groups.
 
-Navigate to **Query Engine** → **Catalogs** in your project to see the project's catalogs and your own private catalogs.
+Open **SQL** under **Analytics** in your project's left sidebar and select the **Catalogs** tab to see the project's catalogs and your own private catalogs.
 The cluster's shared default catalogs are listed once you add **Default** to the **Type** filter.
 A catalog belongs either to the project or to you:
 
@@ -200,6 +200,7 @@ A catalog can be valid to save and still be rejected by the query engine, for ex
 The query engine reads catalogs only at startup and refuses to start if it cannot load one, so such a catalog is removed from the engine automatically and marked **Failed**, which keeps the query engine available for everyone.
 
 The status carries the error the query engine reported, which says what to correct.
+Hover over the error to read it in full.
 Edit the catalog to fix the definition, and it returns to Pending approval and follows the normal flow again.
 Testing the connection before saving catches most of these earlier.
 

@@ -141,7 +141,8 @@ Start the Jupyter instance by clicking the `Run Jupyter` button.
 
 ## Step 7: Access Spark UI
 
-Navigate back to Hopsworks and a Spark session will have appeared, click on the `Spark UI` button to go to the Spark UI.
+Navigate back to Hopsworks and a Spark session will have appeared.
+Click on the `Spark UI` button (1) to go to the Spark UI, or on `Live Logs` (2) to follow the output of the driver and executors.
 
 <p align="center">
   <figure>

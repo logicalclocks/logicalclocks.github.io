@@ -21,7 +21,7 @@ Access Superset from your Hopsworks project:
 3. Click on **Superset**
 
 <figure>
-  <img src="../../../../assets/images/guides/superset/project-superset.png" alt="Superset in project menu" />
+  <img width="255px" src="../../../../assets/images/guides/superset/project-superset.png" alt="Superset in project menu" />
   <figcaption>Accessing Superset from a Hopsworks project</figcaption>
 </figure>
 

@@ -122,7 +122,8 @@ Then open the `Executions` tab to see the list of all executions.
 
 ### Step 9: Visualize output notebook
 
-Once the execution is finished, click `Logs` and then `notebook out` to see the logs for the execution.
+Once the execution is finished, click `Logs`.
+The `notebook out` tab shows the output notebook, with the output of each cell.
 
 <p align="center">
   <figure>
@@ -131,7 +132,7 @@ Once the execution is finished, click `Logs` and then `notebook out` to see the 
   </figure>
 </p>
 
-You can directly edit and save the output notebook by clicking `Open Notebook`.
+Click `Download` to save the output notebook as an `.ipynb` file.
 
 ## Code
 
