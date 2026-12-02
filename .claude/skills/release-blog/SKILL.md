@@ -1,19 +1,20 @@
 ---
 name: release-blog
-description: Write a short blog post about a Hopsworks release, such as 5.2.6, from its release notes in docs/releases, with a graphic for each highlight. Optionally takes what to emphasize. Delivers a zip of the Markdown post and its images for marketing to review and publish. Use when asked for a release blog or a release write-up.
-argument-hint: <X.Y.Z> ["<what to emphasize>"]
+description: Write a short blog post about the new features of a Hopsworks release, such as 5.2.0, from its release notes in docs/releases, with an informative, preferably animated visual for each highlight. Optionally takes the features to emphasize. Delivers a zip of the Markdown post and its images for marketing to review and publish. Use when asked for a release blog or a release write-up.
+argument-hint: <X.Y.Z> ["<features to emphasize>"]
 ---
 
 # Release blog for a release
 
-Writes a short blog post about the release given as the first argument, from its release notes.
-The second argument, if given, says what to emphasize, such as "Airflow 3 and the faster online feature store".
+Writes a short blog post about the new features of the release given as the first argument, from its release notes.
+The second argument, if given, names the features to emphasize, such as "Airflow 3 and the faster online feature store".
+The post is about features: it leaves out bug fixes and security fixes, which the release notes list.
 The post is a draft: marketing reviews and publishes it.
 Nothing goes into the repo.
 
 Read `.claude/docs/releases.md` first: the post is public, and its rules for public content apply to the post too.
 
-The work has five stages: read the release, pick the highlights, draft, make the graphics, check.
+The work has five stages: read the release, pick the highlights, draft, make the visuals, check.
 
 ## 1. The release
 
@@ -52,40 +53,52 @@ mkdir -p .release-blog/<X.Y.Z>/images .release-blog/<X.Y.Z>/figures
 ## 2. Pick the highlights
 
 A reader remembers two or three things from a post, so pick two or three highlights, not every entry.
+Only features count: entries that add something users can do or change how they do it, usually the ones that start with "Added" or "Changed".
+Fixes, security fixes, upgraded components and configuration changes stay in the release notes.
 
-- With an emphasis, the entries it covers are the highlights.
+- With an emphasis, the features it names are the highlights, in that order.
   Stop and ask the user when no entry covers it.
-- Without one, pick the changes a reader would most want to try or has waited for: new features, and changes many users notice.
-  A fix is a highlight only when it ends data loss, an outage or a failed upgrade that many users hit.
-- A security fix is never a highlight.
-- A feature that a later release changed for a security fix is not mentioned at all, because the post would point at the vulnerable area.
+- Without one, pick the features a reader would most want to try or has waited for, the ones that reach the most users first.
+- A feature that a later release of the same minor version changed for a security fix is not mentioned at all, because the post would point at the vulnerable area.
+  A later release changed it when one of its entries about the feature is a breaking change "Because of a security fix", an opt-out that keeps the behaviour "without the fix", or an "Addressed vulnerabilities in <component>" entry tagged `[API]` or `[FRONTEND]` whose component is the feature.
+  An untagged "Addressed vulnerabilities in ... images" entry patches the dependencies of images and doesn't rule out a feature.
 - On an X.Y.0, an entry marked `(also in ...)` already shipped in a patch release, so it is not presented as new.
+- Present only what is new: when an entry adds a way to do something users could already do, such as a new mode or backend, read the docs page of the previous minor version (`git show $R/branch-<previous X.Y>:docs/<path>.md`) and write about what changed, not about the old capability.
 
-Two to four other changes go into one short paragraph.
+Two to four other features go into one short paragraph.
 Everything else stays in the release notes, which the post links.
 
 ## 3. Draft
 
 Write `.release-blog/X.Y.Z/post.md`, 400 to 700 words:
 
-- `# Hopsworks X.Y.Z: <the highlights in a few words>`;
-- an opening of two or three sentences: what the release brings, and who it is for;
-- one `##` section per highlight: what users can do now, a concrete example from its docs page, its graphic, and a link to that page;
-- `## Also in X.Y.Z`: the other changes in one short paragraph, and a link to the full release notes;
-- `## Upgrading`, only when the release has breaking changes or upgrade steps: one or two sentences that send operators to the release notes and to the upgrade guide sections its `### Upgrade steps` links.
+- the title names the highlights in the order the post covers them: `# Hopsworks X.Y: <A>, <B> and <C>` for an X.Y.0, `# Hopsworks X.Y.Z: ...` for a patch release;
+- the opening: "Hopsworks X.Y is now generally available." (or "Hopsworks X.Y.Z is now available."), then one or two sentences on what readers gain from the release, which don't repeat the title;
+- one `##` section per highlight, in this order:
+  - the problem it solves, in one sentence;
+  - what's new, in two or three sentences;
+  - how to use it: one command, setting or click path from its docs page;
+  - the setting that turns it on, and one limit, when the release notes or the docs page state them;
+  - its visual, and for a feature of the clients or the CLI optionally a short code block from its docs page;
+  - a link to its docs page;
+- `## Also in X.Y.Z`: the other features in one short paragraph, and a link to the full release notes;
+- `## Upgrading`: what operators do before or after they upgrade, from the release's breaking changes and upgrade steps, and a link to the upgrade guide sections its `### Upgrade steps` links.
   When the notes tell operators to upgrade to a later patch release instead, the post says so.
+  When the release has neither, one sentence says so;
+- the last line: how to get the Python client of the release, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
 
 The release manager writes it, as "we" for the team that built the release.
 It must read as written by a person:
 
 - Say what a user can do now, with the names the UI and the API use, not that something "was improved".
-- Use short sentences and short paragraphs, in the active voice, and vary their length.
-- Leave out hype and filler, such as "excited", "thrilled", "game-changer", "seamless", "unlock", "empower", "leverage", "robust", "cutting-edge", "delve" or "elevate".
+- Write "we" for the team and "you" for the reader, in the present tense and the active voice.
+- Keep sentences under 25 words and paragraphs short, and vary their length.
+- Back an adjective with a number or a mechanism, or leave it out: not "significantly faster" or "greatly simplified".
+- Leave out hype and filler, such as "excited to announce", "thrilled", "game-changer", "seamless", "unlock", "empower", "leverage", "robust", "cutting-edge", "delve", "elevate" or "the full power of".
 - Leave out sentences that would fit any release, such as "This release brings many improvements".
 - No exclamation marks, emoji, rhetorical questions, em dashes or closing summary.
 
 The post is public, so the rules for public content in `releases.md` apply.
-A security fix is at most "addressed vulnerabilities in <component>".
 No customer names, Jira keys, PR numbers or links to private repos.
 
 The file leaves the repo and is pasted into other editors, so write plain Markdown:
@@ -94,33 +107,37 @@ The file leaves the repo and is pasted into other editors, so write plain Markdo
 - inline links with absolute URLs to the docs of the release's minor version, `https://docs.hopsworks.ai/X.Y/...`;
 - the release notes are `https://docs.hopsworks.ai/X.Y/releases/X.Y/#hopsworks-X-Y-Z`;
 - no mkdocs syntax: no `{ #id }`, reference autorefs, admonitions or snippet includes;
-- each image is `![<alt text>](images/<name>.png)`, under the paragraph it illustrates, with one sentence of alt text that says what it shows.
+- each visual is `![<alt text>](images/<name>.gif)` or `.png`, under the paragraph it illustrates, with one sentence of alt text that says what it shows.
 
-## 4. Graphics
+## 4. Visuals
 
-Each highlight gets one graphic that shows what the feature does, saved as `.release-blog/X.Y.Z/images/<name>.png`.
-A feature that users work with on a screen is best shown by a screenshot of that screen.
-A mechanism, such as how something scales or flows, is best shown by a diagram.
-Take the graphic from the first of these sources that has a fitting one:
+Each highlight gets one visual, saved in `.release-blog/X.Y.Z/images/`.
+It has to be worth looking at and teach something: the reader should understand what the feature does from the visual alone.
+Motion explains better than a still, so animate where the feature has steps or a flow, and give every post at least one animated visual.
 
-1. A screenshot that the highlight's docs page shows, with `![...]` or `<img src>`, as of the release: `git show $C:docs/assets/images/<path>.png > images/<name>.png`.
-2. A diagram that the docs page includes with `--8<-- "<path>.html"`, rendered from `diagrams/<path>.html` as of the release:
+- A mechanism, such as how something scales, flows or is built, is an animated diagram, a GIF.
+- A feature users work with on a screen is a screenshot of that screen, or a GIF of the workflow when a cluster runs the release.
 
-   ```sh
-   git show $C:diagrams/<path>.html > figures/<name>.html
-   python3 .claude/skills/release-blog/render_figure.py figures/<name>.html images/<name>.png
-   ```
+Take each visual from the first of these sources that has a fitting one:
 
-3. A new diagram, drawn as a static fragment in `figures/<name>.html` with the diagram kit, as the Diagrams section of `.claude/docs/design-system.md` describes.
-   Show only the mechanism the post describes.
+1. A diagram that the highlight's docs page includes with `--8<-- "<path>.html"`, as of the release, when it shows the feature: `git show $C:diagrams/<path>.html > figures/<name>.html`.
+2. A new diagram in `figures/<name>.html`, drawn with the diagram kit as the Diagrams section of `.claude/docs/design-system.md` describes, with a `data-viz-scene` timeline that plays the mechanism step by step: requests arriving, instances starting, a pipeline appearing.
+   Show only what the post describes, with values that read as real, and end the scene on the state the post's paragraph describes.
    Node titles and subtitles render in capitals, so keep code and file names out of them; `viz-meta` text keeps its case.
-   Run `python3 .claude/docs/viz_overlap_check.py figures/<name>.html` until it passes, then render it with `render_figure.py` as above.
-4. A new screenshot, only when the user has a cluster running the release, taken as `.claude/docs/captures.md` describes.
+   Run `python3 .claude/docs/viz_overlap_check.py figures/<name>.html` until it passes.
+3. A screenshot that the docs page shows, with `![...]` or `<img src>`, as of the release: `git show $C:docs/assets/images/<path>.png > images/<name>.png`.
+4. A new screenshot or GIF of the UI, only when the user has a cluster running the release, taken as `.claude/docs/captures.md` describes.
+
+Render a diagram to a GIF that plays its scene once and holds the final frame, or to a PNG of the final frame when it has no scene.
+It needs Google Chrome, and Pillow for a GIF; set `CHROME` to Chrome's path when it isn't `google-chrome`:
+
+```sh
+uv run --no-project --with pillow python3 .claude/skills/release-blog/render_figure.py figures/<name>.html images/<name>.gif
+```
 
 Never draw a mock-up of the UI, and never use an image generator: a picture of a screen that doesn't exist misleads the reader.
-`render_figure.py` needs Google Chrome; set `CHROME` to its path when it isn't `google-chrome`.
 
-Open every image before you use it.
+Open every visual before you use it, and for a GIF look at each of its states.
 Check that its text is readable at the width of a blog column, that nothing is cut off, and that it shows only the feature its paragraph describes.
 
 ## 5. Check
@@ -141,6 +158,6 @@ python3 -m zipfile -c ../release-blog-<X.Y.Z>.zip post.md images
 Tell the user:
 
 - the path of the zip, `.release-blog/release-blog-X.Y.Z.zip`, to send to marketing;
-- the highlights and why you picked them, and the source of each graphic;
+- the highlights and why you picked them, and the source of each visual;
 - what the check changed;
 - every `UNSURE` item, as a question.
