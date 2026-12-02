@@ -32,7 +32,7 @@ Read first, in full:
 6. The visuals: open each one; for a GIF, open its diagram source in `figures/` and check each step of its scene, and that each `$flow` follows the edges its step describes.
    It shows what its paragraph says and nothing from another feature, its text is readable, nothing is cut off, and its alt text matches it.
    A drawn screen or an image of UI the docs don't show is wrong.
-7. The shape and format: each highlight opens with one short sentence and its visual, then has its problem, what's new, how to use it and a docs link; no upgrade advice, no word on whether a feature is on or off by default, no setting that turns one on or off, and no limitation, requirement or caveat; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 350 to 650 words.
+7. The shape and format: each highlight opens with one short sentence and its visual, then has its problem, what's new, how to use it and a docs link; no upgrade advice, no word on whether a feature is on or off by default, no setting that turns one on or off, no limitation, requirement or caveat, and nothing on how a feature was tested or validated; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 350 to 650 words.
 
 ## Report (your final message)
 

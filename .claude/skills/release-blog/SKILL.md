@@ -92,6 +92,7 @@ It must read as written by a person:
 - Show the value in concrete terms: what a feature saves the reader, removes from their work or makes possible.
 - Let the features carry the post: no superlatives, slogans or sweeping claims, such as "the most powerful" or "puts your AI on your own terms", and never a number, a comparison or a capability the release notes don't support.
 - Leave out how a feature is turned on or off, whether it is on by default, and the Helm values or cluster settings involved: the post is for users, and the docs cover what operators set.
+- Leave out how a feature was tested or validated, such as the models, versions or setups the team verified it with, even when its docs page says so.
 - Leave out limitations, requirements and caveats, such as what a feature doesn't support, what it needs or when not to use it: the post says what a feature does, and its docs page says the rest.
 - Write "we" for the team and "you" for the reader, in the present tense and the active voice.
 - Keep sentences under 25 words and paragraphs short, and vary their length.
