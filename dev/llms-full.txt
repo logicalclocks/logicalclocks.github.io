@@ -2429,12 +2429,13 @@ The `artifactId` for the Spark build is `hsfs-spark-spark{spark.version}`, if yo
 ```xml
 <dependency>
     <groupId>com.logicalclocks</groupId>
-    <artifactId>hsfs-spark-spark3.1</artifactId>
+    <artifactId>hsfs-spark-spark4.1</artifactId>
     <version>${hsfs.version}</version>
 </dependency>
 ```
 
-Hopsworks provides builds for Spark 3.1, 3.3 and 3.5. The builds are also provided as JAR files which can be downloaded from [Hopsworks repository](https://repo.hops.works/master/hsfs)
+Hopsworks provides a build for Spark 4.1 and Scala 2.13.
+The build is also available as a JAR file from the [Hopsworks repository](https://repo.hops.works/master/hsfs).
 
 ## Next Steps
 
@@ -2718,6 +2719,30 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/jdbc.md)
 
+- :material-database:{ .lg .middle style="color:#CC2927" } **SQL Server**
+
+    ---
+
+    Query SQL Server databases and tables using SQL.
+
+    [:octicons-arrow-right-24: Configure][sql-server-specific-notes]
+
+- :simple-clickhouse:{ .lg .middle } **ClickHouse**
+
+    ---
+
+    Query ClickHouse databases and tables using SQL, over the HTTP interface.
+
+    [:octicons-arrow-right-24: Configure][clickhouse-specific-notes]
+
+- :simple-elasticsearch:{ .lg .middle style="color:#005571" } **Elasticsearch**
+
+    ---
+
+    Read Elasticsearch indices, aliases and data streams as external feature groups.
+
+    [:octicons-arrow-right-24: Configure][data-source-elasticsearch]
+
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
     ---
@@ -2750,6 +2775,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][data-source-outlook]
 
+- :material-microsoft-sharepoint:{ .lg .middle style="color:#038387" } **SharePoint**
+
+    ---
+
+    Copy a folder of a SharePoint document library into a project dataset with a sync job.
+
+    [:octicons-arrow-right-24: Configure](creation/sharepoint.md)
+
 - :material-folder-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **HopsFS**
 
     ---
@@ -2757,6 +2790,22 @@ Cloud agnostic storage systems:
     Connect and read from directories of Hopsworks' internal file system.
 
     [:octicons-arrow-right-24: Configure](creation/hopsfs.md)
+
+- :material-folder-key-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **SFTP**
+
+    ---
+
+    Copy the files under a path of an SFTP server into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-sftp]
+
+- :simple-googledrive:{ .lg .middle style="color:#4285F4" } **Google Drive**
+
+    ---
+
+    Copy the files of a Google Drive folder into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-google-drive]
 
 </div>
 
@@ -2878,8 +2927,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to query the database using Spark through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -2900,8 +2949,8 @@ jdbc:mysql://10.0.2.15:3306/[databaseName]?useSSL=false&allowPublicKeyRetrieval=
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `JDBC` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `JDBC` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -2957,8 +3006,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to query the database using Spark through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3007,8 +3056,8 @@ These are a few additional **optional** arguments:
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Snowflake` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Snowflake` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3057,8 +3106,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to read from Kafka topics in your cluster using Spark through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3079,8 +3128,8 @@ Before you begin this guide you'll need to retrieve the following information fr
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Kafka` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Kafka` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3155,8 +3204,8 @@ In this guide, you will configure a HopsFS Data Source in Hopsworks which points
 When you're finished, you'll be able to write training data to different locations in your cluster through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3167,8 +3216,7 @@ Before you begin this guide you'll need to identify a **directory on the filesys
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `HopsFS` card to open the creation form.
+The `Set up data source` form opens: pick `HopsFS` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3239,8 +3287,8 @@ Before you begin this guide you'll need to retrieve the following information fr
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `S3` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `S3` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3435,8 +3483,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to read tables using Spark through Hopsworks APIs, and to create managed feature groups whose offline data is stored in the Glue-registered location on S3.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3455,9 +3503,10 @@ Before you begin this guide you'll need to retrieve the following information fr
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `AWS Glue` card to open the creation form.
-The card is only offered where the connector is supported, so it is absent or disabled on non-cloud clusters.
+The `Set up data source` form opens: pick `AWS Glue` under `Select data source`.
+Glue data sources are on by default.
+An administrator can turn them off with the `enable_glue_storage_connectors` variable on the cluster's Configuration page.
+While they are off, `Select data source` does not list `AWS Glue`, and its card in the `Add a data source` catalog below the list of data sources is greyed out, with `Not enabled on this feature store` on hover.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3555,8 +3604,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to query the database using Spark through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3580,8 +3629,8 @@ Before you begin this guide you'll need to retrieve the following information fr
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Redshift` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Redshift` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3644,17 +3693,17 @@ This way, all jobs and Jupyter instances in the project will have the driver att
 </figure>
 
 Alternatively, you can choose the "From Project" option.
-You will first have to upload the jar file to the Project using the File Browser.
+You will first have to upload the jar file to the project in `Files`.
 After you have uploaded the jar file, you can select it using the "From Project" option.
-To upload the jar file to the Project through the File Browser, see the example below:
+To upload the jar file, see the example below:
 
-   1. Open File Browser
+   1. Open `Files`
    2. Navigate to "Resources" directory
    3. Upload the jar file
 
 <figure markdown>
   ![Redshift Driver Upload](../../../../assets/images/guides/fs/data_source/driver_upload.png)
-  <figcaption>Redshift Driver Upload in the File Browser</figcaption>
+  <figcaption>Redshift driver upload in Files</figcaption>
 </figure>
 
 !!! tip
@@ -3683,8 +3732,8 @@ When you're finished, you'll be able to read files using Spark through Hopsworks
 You can also use the connector to write out training data from the Feature Store, in order to make it accessible by third parties.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3703,9 +3752,10 @@ Note that your storage account must belong to an Azure resource group.
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `Azure Data Lake` card to open the creation form.
-The card is only offered where the connector is supported, so it is absent or disabled on non-cloud clusters.
+The `Set up data source` form opens: pick `Azure Data Lake` under `Select data source`.
+ADLS data sources are off by default.
+While they are off, `Select data source` does not list `Azure Data Lake`, and its card in the `Add a data source` catalog below the list of data sources is greyed out, with `Not enabled on this feature store` on hover.
+An administrator turns them on with `hopsworks.variables.enable_adls_storage_connectors` in the Helm values.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3797,8 +3847,8 @@ The data source uses the Google `spark-bigquery-connector` behind the scenes.
 To read more about the spark connector, like the spark options or usage, check [Apache Spark SQL connector for Google BigQuery.](https://github.com/GoogleCloudDataproc/spark-bigquery-connector#usage 'github.com/GoogleCloudDataproc/spark-bigquery-connector')
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3818,8 +3868,8 @@ Before you begin this guide you'll need to retrieve the following information ab
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Google BigQuery` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Google BigQuery` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3884,8 +3934,8 @@ The Data Source uses the Google `gcs-connector-hadoop` behind the scenes.
 For more information, check out [Google Cloud Data Source for Spark and Hadoop](https://github.com/GoogleCloudDataproc/hadoop-connectors/tree/master/gcs#google-cloud-storage-connector-for-spark-and-hadoop 'google-cloud-storage-connector-for-spark-and-hadoop').
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -3907,8 +3957,8 @@ Before you begin this guide you'll need to retrieve the following information ab
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Google Cloud Storage` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Google Cloud Storage` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -3953,7 +4003,7 @@ Source: https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/sql
 ## Introduction
 
 The SQL Data Source connects Hopsworks to a Relational Database Service.
-Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, and **Microsoft SQL Server** (including Azure SQL Database).
+Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, **ClickHouse** and **Microsoft SQL Server** (including Azure SQL Database).
 Using this connector, you can query and update data in your relational database from Hopsworks.
 
 In this guide, you will configure a Data Source in Hopsworks to securely store the authentication information needed to set up a connection to your database instance.
@@ -3979,7 +4029,7 @@ Before you begin, ensure you have the following information from your database i
   For Oracle, this is the **service name** (e.g. `ORCL` or a TNS alias).
   For SQL Server, this is the database the login connects to by default; every database the login can access can still be browsed.
 
-- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `1433` for SQL Server).
+- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `8123` for ClickHouse, `1433` for SQL Server).
 
 - **Username and Password:** A username and password with the necessary permissions to access the required tables.
 
@@ -4006,8 +4056,9 @@ If your Oracle database requires mutual TLS (mTLS) authentication, which is comm
 ### Step 1: Set up a new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick your database's card under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`, to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick your database there, under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`.
+`ClickHouse` is under `Data warehouse`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -4023,8 +4074,8 @@ Start by giving the connector a **name** and an optional **description**.
    Click `Change source` to pick a different one.
 2. Enter the host endpoint.
    Leave it empty when using an Oracle wallet: the wallet supplies the connection details, and the database field names the TNS alias to use.
-3. Enter the database name (service name for Oracle).
-4. Specify the port.
+3. Specify the port.
+4. Enter the database name (service name for Oracle).
 5. For Oracle, choose under `Credentials` whether they are `Stored with the data source` (the default) or `Provided by each user`.
    With `Provided by each user` the username, password and wallet fields disappear and every member adds their own later, see [provided credentials][data-source-provided-credentials].
 6. For `Stored with the data source`, provide the username and password.
@@ -4032,8 +4083,8 @@ Start by giving the connector a **name** and an optional **description**.
 8. Click on "Save Credentials".
 
 <figure markdown>
-  ![SQL Connector Creation](../../../../assets/images/guides/fs/data_source/sql_creation.png)
-  <figcaption>SQL Connector Creation Form</figcaption>
+  ![SQL data source creation form for a PostgreSQL database](../../../../assets/images/guides/fs/data_source/sql_creation.png)
+  <figcaption>SQL data source creation form, for a PostgreSQL database; steps 5 and 7 are for Oracle and do not appear</figcaption>
 </figure>
 
 ## Oracle-Specific Notes
@@ -4066,7 +4117,12 @@ The MySQL, PostgreSQL and SQL Server drivers are included in Hopsworks by defaul
 The Python engine reads Oracle via the Hopsworks Arrow Flight service, which handles the database connection server-side.
 No JDBC driver or wallet files are needed on the client, and the Spark JDBC limitations above do not apply.
 
-## SQL Server-Specific Notes
+## ClickHouse-Specific Notes { #clickhouse-specific-notes }
+
+Hopsworks connects to ClickHouse over its HTTP interface, so the port is `8123`, not the native protocol port `9000`.
+For HTTPS, set the port to `8443` and add `ssl` with the value `true` under **Options**.
+
+## SQL Server-Specific Notes { #sql-server-specific-notes }
 
 ### Host and port
 
@@ -4407,6 +4463,57 @@ Move on to the [usage guide for data sources][data-source-usage] to see how you 
 You can also make the database queryable from the query engine by adding a [Trino catalog][trino-catalogs] derived from this data source.
 
 ================================================================================
+# Elasticsearch
+Source: https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/elasticsearch/
+
+# How-To set up an Elasticsearch Data Source { #data-source-elasticsearch }
+
+## Introduction
+
+An Elasticsearch data source connects a Hopsworks project to an Elasticsearch cluster.
+Its indices, aliases and data streams can be browsed, previewed and mounted as [external feature groups][create-external-feature-group], which feature views and training data read through the Hopsworks Query Service.
+There is no ingestion job for this source.
+
+The `Elasticsearch` card is on by default.
+An administrator can turn it off with `hopsworks.variables.enable_elasticsearch_storage_connectors` in the Helm values.
+
+!!! note
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create elasticsearch` in the `hops` CLI.
+
+## Prerequisites
+
+- **Host**: the host name of the cluster, without scheme or port, for example `my-cluster.es.example.com`.
+- **Port**: `9200` by default.
+- **Credentials**: a username and password, an encoded API key, or none for a cluster without authentication.
+- **Truststore**: if the cluster's certificate is signed by a private certificate authority, a JKS or PKCS12 truststore uploaded to the project, and its password.
+
+## Creation in the UI
+
+### Step 1: Set up a new Data Source
+
+Head to the `Data Sources` view on Hopsworks and click `New data source`.
+The `Set up data source` form opens: pick `Elasticsearch` under `Select data source`, in the `Database` group.
+
+### Step 2: Enter Elasticsearch Settings
+
+Start by giving the data source a **name** and an optional **description**.
+
+1. Enter the **Host** and the **Port**.
+2. Choose the **Protocol**, `HTTPS` by default or `HTTP`.
+3. Choose the **Authentication** (`Username and password`, `API key` or `None`) and fill in the fields it shows.
+   [Trino catalogs][trino-catalogs] cannot use an API key, since the Trino Elasticsearch connector does not sign in with one.
+4. Optionally set a **Default index**: an index, alias, data stream or pattern.
+5. For `HTTPS`, `Verify the server certificate and hostname` is on by default.
+   Set the **Truststore path** and **Truststore password** when the certificate is signed by a private certificate authority.
+6. Optionally add **Arguments** as key/value pairs.
+7. Click `Save Credentials`.
+
+## Next Steps
+
+Move on to the [usage guide for data sources][data-source-usage] to learn how to use the data source.
+
+================================================================================
 # CRM, Sales & Analytics
 Source: https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/crm_sales_analytics/
 
@@ -4429,8 +4536,8 @@ The following sources are available:
 In this guide, you will configure a Data Source in Hopsworks by saving the credentials required by the selected source.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -4446,23 +4553,18 @@ Before you begin, make sure you have:
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `CRM, Sales & Analytics` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Each platform has its own entry under `API & SaaS`, such as `HubSpot` or `Shopify`: pick yours there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
   <figcaption>The Data Source View in the User Interface</figcaption>
 </figure>
 
-### Step 2: Name the data source and select the platform
+### Step 2: Name the data source
 
-The form opens with `Source` set to `CRM, Sales & Analytics`, and `Change source` takes you back to the catalog.
-Enter a unique **Name**, an optional **Description**, and pick the platform you want to configure in the **Source** radio group of the connection section.
-
-<figure markdown>
-  ![CRM, Sales & Analytics - Facebook Ads](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_facebook_ads.png)
-  <figcaption>CRM, Sales & Analytics data source selection</figcaption>
-</figure>
+The form opens with `Source` set to the platform you picked, and `Change source` takes you back to the catalog.
+Enter a unique **Name**, which defaults to the platform in lower case, such as `hubspot`, and an optional **Description**.
 
 ### Step 3: Enter source-specific credentials
 
@@ -4562,7 +4664,9 @@ Required fields:
 Required fields:
 
 - **Shop URL**
-- **Private App Password**
+- Either a **Private App Password**, or the **Client ID** and **Client Secret** of an app.
+  With a client ID and secret, each run requests a new access token.
+  With a client ID and secret, the shop URL must be `https://<shop>.myshopify.com`.
 
 <figure markdown>
   ![Shopify Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_shopify.png)
@@ -4594,8 +4698,8 @@ You can use it to store the base connection details, optional headers, and the a
 In this guide, you will configure a REST API Data Source in the Hopsworks UI.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -4611,8 +4715,8 @@ Before you begin, make sure you have:
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `REST API` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `REST API` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -4683,8 +4787,8 @@ Once configured, you can browse catalogs, schemas, and tables, and mount Delta t
     Managed non-Delta tables, Iceberg tables, views, streaming tables, and materialised views are filtered out when browsing.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 !!! warning
     Direct Spark reads from Unity Catalog are not supported in this release.
@@ -4707,20 +4811,22 @@ The first three are on the Databricks side and are the most common source of 400
   GRANT EXTERNAL USE SCHEMA ON SCHEMA <catalog>.<schema> TO `<principal>`;
   ```
 
-  where `<principal>` is the user (or service principal) that owns the PAT you are about to paste into Hopsworks. Without this grant the temporary-table-credentials endpoint returns `400 Bad Request`.
+  where `<principal>` is the user or service principal whose credentials you are about to enter in Hopsworks.
+  Without this grant the temporary-table-credentials endpoint returns `400 Bad Request`.
 - **`USE CATALOG`, `USE SCHEMA`, and `SELECT` grants** on the specific catalog / schema / tables you want to mount.
 - **Delta format.** Unity Catalog tables backed by Iceberg, non-Delta file formats, views, or streaming / materialised views cannot be read through this connector in v1.
 
 ### Hopsworks side
 
 - **Databricks workspace URL**, for example `https://<workspace>.cloud.databricks.com`.
-- **Personal access token** for the principal to which the grants above were issued.
+- **Credentials** of the principal to which the grants above were issued: a personal access token, or the client ID and secret of a service principal for OAuth machine-to-machine authentication.
 - **A catalog name** containing the Delta tables you want to mount. It is optional but recommended to set this as the default catalog on the connector so the UI opens the browse view directly.
 - Optional: an **AWS region** (for example `us-west-2`). If you omit it, the backend guesses the region by parsing the STS session-token returned with the table credentials. For FIPS regions or for any workspace where the guess has been wrong once, set the region explicitly on the connector.
 
-The personal access token is stored encrypted in the Hopsworks `secrets` table.
+The personal access token or client secret is stored encrypted in the Hopsworks `secrets` table.
 It is never written to the connector table in plaintext.
 PAT rotation is manual in this release: when the token expires, edit the connector and paste in a fresh one. Unity Catalog PATs are typically short-lived (hours to a few days), so expect to do this periodically.
+With OAuth, Hopsworks requests short-lived tokens with the client secret, so only the secret needs rotating.
 
 ## Feature flag
 
@@ -4732,8 +4838,7 @@ An administrator must set it to `true` in the admin variables UI before the conn
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view in Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `Databricks Unity Catalog` card to open the creation form.
+The `Set up data source` form opens: pick `Databricks Unity Catalog` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -4748,13 +4853,19 @@ Start by giving it a unique **name** and an optional **description**.
 1. The form opens with `Source` set to `Databricks Unity Catalog`.
    Click `Change source` to pick a different one.
 2. **Databricks Workspace URL**: the full `https://` URL of your workspace.
-3. **Access Token**: a Databricks personal access token; the field is masked and stored encrypted.
+3. **Authentication method**: `Personal access token` or `OAuth (service principal)`.
+   For a token, paste it in **Personal Access Token**.
+   For OAuth, pick a **Token endpoint** and fill in its fields:
+    - `Workspace`: the **Client ID** and **Client Secret** of the service principal, from its Secrets tab in the workspace settings.
+    - `Account`: the service principal's **UUID** and **Client Secret**, the **Account ID**, and the **Account host** of the Databricks account console.
+      The host must be in the `databricks_account_host_allowlist` cluster variable, which allows the AWS, Azure and GCP account hosts by default.
 4. **Default Catalog**: optional; the Unity Catalog catalog to pre-select when browsing.
 5. **AWS Region**: optional; set explicitly (for example `us-west-2`) when the backend's region guess from the STS session-token is wrong or your workspace is in a FIPS region. Leave empty to use the guess.
 6. **Arguments**: optional key/value pairs passed through to the query service.
 7. Click "Save Credentials".
 
-On save, Hopsworks calls the Unity Catalog `/catalogs` endpoint using the provided token; an HTTP 2xx response is required for the connector to be accepted.
+Saving only checks that the fields are filled in.
+Wrong credentials show up when you browse the catalogs in the next step.
 
 ### Step 3: Browse and mount a table
 
@@ -4783,8 +4894,8 @@ Once configured, you can use the same data source as the basis for an external (
 In this guide, you will configure a Data Source in Hopsworks that holds the authentication information needed to connect to your SAP HANA database.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -4822,8 +4933,7 @@ These are a few additional **optional** arguments:
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks and click `New data source`.
-The `Add a data source` catalog opens below.
-Pick the `SAP HANA` card to open the creation form.
+The `Set up data source` form opens: pick `SAP HANA` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -4935,8 +5045,7 @@ When the variable is not set, it connects to the host of the data source on port
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks and click `New data source`.
-The `Add a data source` catalog opens below.
-Pick the `Hopsworks` card to open the creation form.
+The `Set up data source` form opens: pick `Hopsworks` under `Select data source`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -5095,8 +5204,7 @@ Use this for a mailbox in a Google Workspace domain that you administer.
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks and click `New data source`.
-The `Add a data source` catalog opens below.
-Pick the `Gmail` card under `API & SaaS` to open the creation form.
+The `Set up data source` form opens: pick `Gmail` under `Select data source`, in the `API & SaaS` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -5508,7 +5616,7 @@ A sync job runs as the user who started it, and its schedule as the job's creato
 
 ## Creation in the UI
 
-Head to the `Data Sources` view, click `New data source`, and pick the `Outlook` card under `API & SaaS`.
+Head to the `Data Sources` view, click `New data source`, and pick `Outlook` under `Select data source`, in the `API & SaaS` group.
 
 1. Give the data source a **name** and an optional **description**.
 2. Enter the **Mailbox**, the email address to read.
@@ -5786,7 +5894,7 @@ The following cluster variables, set by an administrator, apply to every sync:
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `SharePoint` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `SharePoint` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -6204,7 +6312,7 @@ Clients older than 5.3.0 do not know the SFTP type and fail to list a feature st
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `SFTP` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `SFTP` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -6213,12 +6321,10 @@ Pick the `SFTP` card, in the `Files & documents` category.
 
 ### Step 2: Enter the connection details
 
-<!-- TODO screenshot sftp_creation.png to capture; uncomment once the file exists:
 <figure markdown>
   ![SFTP Data Source Creation](../../../../assets/images/guides/fs/data_source/sftp_creation.png)
   <figcaption>The SFTP creation form</figcaption>
 </figure>
--->
 
 1. **Name** and an optional **Description**.
 2. **Host**: the host name or IP address of the server, without a scheme or a path, such as `sftp.example.com`.
@@ -6232,7 +6338,7 @@ Click `Test connection` to check that the server is reachable.
 Hopsworks checks that an SSH server answers at the host and port, and reports `SSH server reached at <host>:<port>` when it does.
 The test does not log in, so a wrong username, password or key is only found by the first run of a files ingestion job.
 
-Click `Next` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
+Click `Next: Copy files` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
 The `Browse` button of the prefix is not available for SFTP, so type the prefix.
 
 ### Editing the data source
@@ -6420,7 +6526,7 @@ Clients older than 5.3.0 do not know the Google Drive type and fail to list a fe
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `Google Drive` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `Google Drive` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -6429,23 +6535,21 @@ Pick the `Google Drive` card, in the `Files & documents` category.
 
 ### Step 2: Enter the folder and the key file
 
-<!-- TODO screenshot google_drive_creation.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Google Drive Data Source Creation](../../../../assets/images/guides/fs/data_source/google_drive_creation.png)
   <figcaption>The Google Drive creation form</figcaption>
 </figure>
--->
 
 1. **Name** and an optional **Description**.
-2. **Service account key file**: upload the JSON key file from your machine with `Upload new file`, or pick one already in the project with `From Project`.
-3. **Folder ID**: the ID copied from the folder's URL.
-4. **Folder name**: an optional label shown next to the ID in the UI; it is not used to find the folder.
+2. **Folder ID**: the ID copied from the folder's URL.
+3. **Folder name**: an optional label shown next to the ID in the UI; it is not used to find the folder.
+4. **Service account key file**: upload the JSON key file from your machine with `Upload new file`, or pick one already in the project with `From Project`.
 
 Click `Test connection` to check the key file.
 Hopsworks reads it from the project and checks that it is a service account key, with a `client_email` and a `private_key`, and answers with the service account's email and a reminder to share the folder with it, such as `Service account ingest@acme.iam.gserviceaccount.com; share folder 1AbCdEfGhIjKlMnOpQrStUvWxYz with it`.
 The test does not call Google Drive, so a folder that is not shared with the service account, or a project without the Drive API enabled, is only found by the first run of a files ingestion job; see [Troubleshooting](#troubleshooting) for the messages such a run shows.
 
-Click `Next` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
+Click `Next: Copy files` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
 The `Browse` button of the prefix is not available for Google Drive, so type the prefix.
 
 ### Editing the data source
@@ -6577,6 +6681,7 @@ We retrieve a data source simply by its unique name.
     feature_store = project.get_feature_store()
     # Retrieve data source
     ds = feature_store.get_data_source("data_source_name")
+    connector = ds.storage_connector
     ```
 
 === "Scala"
@@ -6826,32 +6931,30 @@ The Python client and the `hops` CLI need the same version or later.
 ### Step 1: Open the data source
 
 Head to the `Data Sources` view in Hopsworks and open the data source, or create it and continue from its last step.
-Click `Next` to open the second step of the wizard.
+Click `Next: Select Tables` (S3, GCS) or `Next: Copy files` (ADLS, SFTP, Google Drive) to open the second step of the wizard.
 
 ### Step 2: Choose `Copy files into a dataset`
 
 The second step offers two ways to use the data source: `External feature group over a path`, which keeps the files where they are, and `Copy files into a dataset`, which this guide covers.
-For an ADLS, SFTP or Google Drive data source only the second is offered, since those types back no feature groups.
+ADLS, SFTP and Google Drive data sources cannot back an external feature group, so for them `Next: Copy files` skips this choice.
 
-<!-- TODO screenshot files_ingestion_wizard.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Copy files into a dataset](../../../assets/images/guides/fs/data_source/files_ingestion_wizard.png)
   <figcaption>The second step of the wizard, with Copy files into a dataset selected</figcaption>
 </figure>
--->
 
 1. **Prefix**: the path inside the bucket or container whose files are copied, for example `handbook/2026/`.
    It is relative to the root of the bucket or container; the path set on an S3 data source is not applied, so repeat it in the prefix when the files live under it.
    For SFTP it is relative to the root path of the data source, and for Google Drive it is a path of folder names below the shared folder, so a run lists `sftp://<host>:<port><root path>/<prefix>` or `gdrive://<folder ID>/<prefix>`.
    A prefix is a folder, not the start of a key: the job lists under `<prefix>/`, so `handbook` selects `handbook/a.pdf` but not `handbook-old/a.pdf`.
-   Click `Browse` to pick it from a listing of the bucket; each level lists its folders and files, with their size and modification time.
+   Click `Browse` to pick it from a listing of the bucket; each level lists its folders and files, with the size of each file.
    Browsing is not available for ADLS, SFTP and Google Drive, so type the prefix there.
    An empty prefix copies the whole bucket, root path or folder; see [How a run works](#how-a-run-works) before doing that on a large one.
 2. **Include** and **Exclude**: glob patterns, one per line, matched against the path of each file relative to the prefix, not to the bucket.
    With prefix `handbook/`, write `**/*.pdf`, not `handbook/**/*.pdf`.
    `**` matches across folders, so `**/*.pdf` selects every PDF under the prefix and `**/~$*` excludes Office lock files.
    A file is copied when it matches at least one include pattern, or all of them when there is none, and no exclude pattern.
-3. **Dataset**: a new dataset in the project root, or an existing one.
+3. **Target dataset**: a new dataset in the project root, or an existing one.
    A new dataset is created editable by data owners only, and an existing one is accepted only with that permission, since every run writes into it as a data owner.
    The platform datasets `Logs`, `Resources`, `Jupyter`, `Models`, and the training-datasets and feature-store datasets cannot be targets.
    A dataset can be the target of at most one files ingestion job across all data sources of the project; choosing one that another job already copies into is refused.
@@ -6859,65 +6962,60 @@ For an ADLS, SFTP or Google Drive data source only the second is offered, since 
    Off by default, so a plain run only adds and updates.
 5. **Index the files in a feature group**: keep a feature group with one row per file; see [The file index](#the-file-index).
    **Feature group** names it; empty means `files_<dataset>`.
-6. **Maximum file size** in MB; larger files are skipped and reported. Empty or `0` copies every file.
-7. **Schedule**: an optional schedule for recurring runs, as for any [scheduled job](../../projects/jobs/schedule_job.md): a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in UTC, seconds first, so `0 0 2 ? * *` runs daily at 02:00.
-8. **Memory** and **CPU cores** of the job, `2048` MB and `1` core by default; downloads wait on the network most of the time, so memory matters more than cores.
-9. Under `Advanced`:
-    - **Files per page**: how many objects a listing request returns, `100` by default.
+6. Under `Advanced`:
+    - **Maximum file size (MB)**: larger files are skipped and reported. Empty or `0` copies every file.
     - **Parallel downloads**: how many files are downloaded at the same time, `4` by default and at most `16`; see [Parallel downloads](#parallel-downloads).
-    - **Fail on first error**: stop the run at the first file that fails instead of continuing with the others.
+    - **Stop at the first file that fails to copy**: stop the run at the first file that fails, instead of continuing with the others.
     - **Transform script**: an optional Python file of the project that runs on every file before it is stored; see [Transforming files](#transforming-files).
       **Keep the original files**, shown once a script is chosen, also stores each file as it is in the source.
-    - **Job name**: `<data source>_<dataset>_files` by default, with every character outside letters, digits and underscore replaced by `_`.
-    - **Alerts**: an alert receiver notified when a run fails.
 
-<!-- TODO screenshot files_ingestion_prefix_browser.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Prefix browser](../../../assets/images/guides/fs/data_source/files_ingestion_prefix_browser.png)
   <figcaption>Browsing the bucket for the prefix</figcaption>
 </figure>
--->
 
-Click `Create` to create the job, the dataset if it is new, and the index feature group if indexing is on.
-The job is also started unless you turn `Start the job after creation` off.
+The `Ingestion job` card sets up the job that copies the files:
+
+- **Job name**: `<data source>_<dataset>_files` by default, with every character outside letters, digits and underscore replaced by `_`.
+- **Environment**: `dlthub-ingestion-pipeline` by default, or another Python environment based on it.
+- **CPU cores** and **Memory (MB)**: `1` core and `2048` MB by default; downloads wait on the network most of the time, so memory matters more than cores.
+- **Schedule**: `Add schedule` sets up recurring runs, as for any [scheduled job](../../projects/jobs/schedule_job.md).
+  Times are in your time zone, and the schedule is saved in UTC.
+- **Start the job after creation**: on by default.
+
+Click `Create job` to create the job, the dataset if it is new, and the index feature group if indexing is on.
 
 ### The job page
 
 The job appears in the `Jobs` view like any other ingestion job, and its page shows the data source, prefix, patterns and dataset it copies into.
-`Edit` changes the prefix, patterns, mirroring, indexing, size cap, transform script, schedule and resources; the data source and the dataset of a job cannot change, so create another job to copy into a different dataset.
+`edit configuration`, in the job's `Configuration` card, changes the prefix, patterns, mirroring, indexing, size cap, files per listing page, parallel downloads, transform script, schedule and resources; the data source and the dataset of a job cannot change, so create another job to copy into a different dataset.
 
-<!-- TODO screenshot files_ingestion_job.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Files ingestion job page](../../../assets/images/guides/fs/data_source/files_ingestion_job.png)
   <figcaption>The page of a files ingestion job</figcaption>
 </figure>
--->
 
 Each execution row shows the counters of the run: files listed (after the include and exclude patterns), copied, updated, skipped as unchanged, deleted, failed, oversized and unsupported, and the bytes copied.
 A run of a job with a transform script also shows the files it transformed and the files the script dropped.
 The `Audit` link of a run that changed something opens its audit CSV in the file browser; see [State and audit files](#state-and-audit-files).
 The execution logs show every file the run touched and the error of each file that failed.
 
-<!-- TODO screenshot files_ingestion_executions.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Executions of a files ingestion job](../../../assets/images/guides/fs/data_source/files_ingestion_executions.png)
   <figcaption>The executions of a files ingestion job with their counters and audit link</figcaption>
 </figure>
--->
 
 ### Deleting the job
 
 Deleting the job removes its schedule, its credentials in the cluster and its state directory, and keeps the dataset and the index feature group by default.
-The delete dialog offers `Also delete the dataset` and `Also delete the index feature group`.
+The delete dialog offers `Also delete the dataset`, and `Also delete the index feature group` for a job that indexes its files.
 The index is only deleted when it is the feature group the job created, so a feature group that existed before the job is never removed.
 A data source that still has files ingestion jobs cannot be deleted; delete the jobs first.
 
-<!-- TODO screenshot files_ingestion_delete.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Deleting a files ingestion job](../../../assets/images/guides/fs/data_source/files_ingestion_delete.png)
   <figcaption>The delete dialog of a files ingestion job</figcaption>
 </figure>
--->
 
 ## Using the Python client
 
@@ -7020,7 +7118,7 @@ A run goes through these steps.
    A run that finds a lease refreshed within the last five minutes by another execution exits without copying anything, as a success, with `another run is active` in its log; this is what happens when a schedule fires while the previous run is still copying.
    A lease older than five minutes is taken over, so a killed run does not block the next one.
 2. **Listing**.
-   The run lists every object under the prefix, in pages of `Files per page`, and applies the include and exclude patterns.
+   The run lists every object under the prefix, in pages of `Files per listing page` objects (`files_per_page` in Python), and applies the include and exclude patterns.
    The listing is full every run, with no incremental listing, so a run over a prefix with millions of objects spends most of its time listing; narrow the prefix, or split it across jobs, for very large buckets.
    The run waits `dlt_files_listing_timeout_seconds`, an hour by default, for the listing; the timeout bounds the listing only, not the copies.
    A listing that exceeds it fails the run with an incomplete listing, `listingComplete` false in the stats, and deletions are never mirrored from one.
@@ -7041,7 +7139,7 @@ A run goes through these steps.
    A file an earlier run stored keeps its path for as long as its source is listed, so `plan-v1.pdf` added next to a stored `plan–v1.pdf` fails until one of them is renamed or deleted in the source.
    A file over the size cap holds the path only when an earlier copy of it is stored there.
 4. **Failures**.
-   A file that cannot be downloaded or written, or whose download does not match the checksum of the data source, is counted as `failed`, logged with its error, and the run continues with the next file unless `Fail on first error` is on.
+   A file that cannot be downloaded or written, or whose download does not match the checksum of the data source, is counted as `failed`, logged with its error, and the run continues with the next file unless `Stop at the first file that fails to copy` is on.
    The previous copy of a failed file, if any, stays in place and in the manifest, and the file is retried on the next run.
    A run that cannot list the prefix, reach the dataset or write its state fails outright.
 5. **Mirroring and indexing**, when turned on; see the next sections.
@@ -7054,9 +7152,9 @@ The outcome of a run is its `status` in the stats file and the state of its exec
 | --- | --- | --- | --- |
 | `ok` | `0` | `FINISHED` | Every listed file is in the dataset, copied or unchanged; oversized files are reported but do not fail the run. |
 | `partial` | `2` | `FAILED` | Some files failed, or the prefix listed nothing while the dataset holds copies; the successful copies are kept and the failed ones are retried on the next run. |
-| `failed` | `1` | `FAILED` | The run stopped on an error, named in `error` and in the logs; with `Fail on first error`, that of the first file. |
+| `failed` | `1` | `FAILED` | The run stopped on an error, named in `error` and in the logs; with **Stop at the first file that fails to copy**, that of the first file. |
 
-A partial run fails its execution so that the alert receiver is notified and the execution row shows it; the dataset still holds every file that was copied.
+A partial run fails its execution so that job alerts fire and the execution row shows it; the dataset still holds every file that was copied.
 
 A run that is killed, or that loses its credentials when an IAM role session expires, leaves no partial file in the dataset, since copies are renamed into place only when complete, and leaves its lease to expire.
 The manifest is written whole at the end of a run, so the files such a run copied are compared by size and modification date again on the next run and found unchanged.
@@ -7532,12 +7630,13 @@ When you create a feature group, you can specify the table format you want to us
 The currently supported values are `"HUDI"`, `"DELTA"`, `"ICEBERG"`, and `"NONE"` (which stores as Parquet without time travel support).
 The parameter defaults to `"DELTA"`.
 
-The feature group overview in the UI shows a **Table DDL** card with the generated Spark SQL `CREATE TABLE` statement for the offline table (including the table format and any partition columns), and, for online-enabled feature groups, the `CREATE TABLE` statement for the online (RonDB) table.
+The feature group overview in the UI shows a **DDL** card with the generated Spark SQL `CREATE TABLE` statement for the offline table (including the table format and any partition columns), and, for online-enabled feature groups, the `CREATE TABLE` statement for the online (RonDB) table.
 
 ##### Data Source
 
 During the creation of a feature group, it is possible to define the `data_source` parameter, this allows for management of offline data in the desired table format outside the Hopsworks cluster.
-Currently, [S3][data-source-s3] and [GCS][data-source-gcs] connectors with `"DELTA"` or `"ICEBERG"` `time_travel_format` are supported.
+Currently, [S3][data-source-s3], [GCS][data-source-gcs] and [AWS Glue][data-source-glue] data sources with `"DELTA"` or `"ICEBERG"` `time_travel_format` are supported.
+S3 and Glue data sources need a region for this.
 
 ##### Online Table Configuration
 
@@ -7563,6 +7662,13 @@ fg = fs.create_feature_group(
     },
 )
 ```
+
+The `online_config` dictionary also takes `primary_key_index_type`, which sets the index of the primary key: `"HASH"` for lookups by exact key only, with the least memory and write overhead, or `"ORDERED"` for range scans over the primary key as well.
+If you do not set it, the index is `"HASH"`, or `"ORDERED"` when the feature group has [TTL][feature-group-ttl-usage-guide].
+It can only be set when the feature group is created.
+
+It also takes `secondary_indexes`, which indexes the online table on other features: each index is a list of feature names, such as `[["user_id"], ["country", "city"]]`.
+Secondary indexes can also only be set when the feature group is created.
 
 !!! note Table Space
     The table space needs to be provisioned at system level before it can be used.
@@ -7797,6 +7903,13 @@ first_rows = fg.read(limit=50)
 
 With the Python engine, the Hopsworks Query Service stops reading once it has `limit` rows, so an unfiltered read of a large feature group stays cheap; with a filter it reads until `limit` rows match.
 With the Spark engine, the limit is applied to the Spark DataFrame.
+
+Pass `start_time` and `end_time` to read only the rows whose event time is at or after `start_time` and before `end_time`.
+In a scheduled or backfill run, `read` without them reads the run's time window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+
+```python
+first_week = fg.read(start_time="2026-01-01", end_time="2026-01-08")
+```
 
 !!! api "API reference"
 
@@ -8383,7 +8496,7 @@ Table browsing is available for database and warehouse sources such as Snowflake
   </figure>
 </p>
 
-Open the data source with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
+Open such a data source, `transactions_mysql` in the figure, with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
 
 <p align="center">
   <figure>
@@ -8686,6 +8799,15 @@ Two write modes are available:
 
 - **APPEND**: Appends new data without merging with existing rows. This greatly speeds up writes and uses less memory, but can result in duplicate rows. If you are ingesting a large amount of data, this is the recommended mode and duplicates can be handled later in a separate pipeline step.
 - **MERGE**: Merges incoming data with existing rows using the feature-group primary key. This avoids duplicate rows, but slows down ingestion and requires more memory, especially for large ingestions. Use it when ingesting smaller amounts of data.
+
+### Several tables in one job
+
+When two or more tables are set to ingest into new feature groups, the wizard creates one ingestion job for all of them.
+The job name, environment, schedule and `Start the job after creation` are set once, above the tables.
+Each table is a row of the `Tables` card and is copied by its own worker pod.
+Click `Configure` on a row to set the table's loading strategy, transformation, write mode, tuning and resources.
+In the `Execution` card, choose `Sequential` to copy the tables one after another, or `Parallel` to copy `Tables at a time` of them together.
+The card also shows the peak resources the job can use at once.
 
 ## Step 4: Choose a loading strategy
 
@@ -9064,7 +9186,7 @@ Users can also un-deprecate the feature group if need be, by setting the `deprec
 ## Deprecate using the UI
 
 You can deprecate/de-deprecate feature groups through the UI.
-For this, navigate to the `Feature Groups` section and select a feature group.
+For this, navigate to the `Catalog` section and select a feature group.
 
 <p align="center">
   <figure>
@@ -9080,7 +9202,7 @@ Subsequently, make sure that the necessary feature group version is picked.
   </figure>
 </p>
 
-Finally, click on the button with three vertical dots in the right corner and select `Deprecate`.
+Finally, click the `...` button at the top right and select `Deprecate`.
 
 <p align="center">
   <figure>
@@ -9174,13 +9296,16 @@ Only a subset of the data types can be used as primary key, as indicated in the 
 | FLOAT                         | FLOAT                |             |                                                          |
 | DOUBLE                        | DOUBLE               |             |                                                          |
 | DECIMAL(PREC, SCALE)          | DECIMAL(PREC, SCALE) |             | e.g. DECIMAL(38, 18)                                     |
-| TIMESTAMP                     | TIMESTAMP            |             | s. [Timestamps and Timezones](#timestamps-and-timezones) |
+| TIMESTAMP                     | TIMESTAMP            | x           | s. [Timestamps and Timezones](#timestamps-and-timezones) |
 | DATE                          | DATE                 | x           |                                                          |
 | STRING                        | VARCHAR(100)         | x           | Also supports: TEXT                                      |
 | ARRAY&lt;TYPE&gt;             | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | STRUCT&lt;NAME: TYPE, ...&gt; | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | BINARY                        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | MAP&lt;String,TYPE&gt;        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
+
+A TIMESTAMP feature can also be stored online as `TIMESTAMP(n)` or `DATETIME(n)`, with a fractional-second precision `n` from 0 to 6.
+Set it as the feature's `online_type` in an [explicit schema definition](#explicit-schema-definition).
 
 More on how Hopsworks handles [string types](#string-online-data-types),  [complex data types](#complex-online-data-types) and the online restrictions for [primary keys](#online-restrictions-for-primary-key-data-types) and [row size](#online-restrictions-for-row-size) in the following sections.
 
@@ -9217,7 +9342,7 @@ When in doubt, use the BLOB type instead, but note that it comes with a potentia
 #### Online restrictions for primary key data types
 
 When a feature is being used as a primary key, certain types are not allowed.
-Examples of such types are *FLOAT*, *DOUBLE*, *TEXT* and *BLOB*.
+Examples of such types are *FLOAT*, *DOUBLE*, *DATETIME*, *TEXT* and *BLOB*.
 Additionally, the size of the sum of the primary key online data types storage requirements **should not exceed 4KB**.
 
 #### Online restrictions for row size
@@ -9506,7 +9631,7 @@ By default the value is empty list `[]` and the statistics are computed for all 
 ## Enable statistics after creating a feature group
 
 You can change the statistics configuration after a feature group was created, to add or remove a class of statistics or to change the set of features for which to compute them.
-In the UI, open the feature group in the `Catalog` and click the edit icon; the statistics configuration sits at the top of the edit page.
+In the UI, open the feature group in the `Catalog` and click the edit icon; the statistics configuration is below the online serving and topic settings of the edit page.
 
 <figure>
   <img src="../../../../assets/images/guides/feature_group/edit_statistics_config.png" alt="Edit Feature Group page with the statistics configuration checkboxes" />
@@ -9594,7 +9719,7 @@ Data validation is an optional step and is not required to write to a Feature Gr
 
 ### Step 1: Find and Edit Feature Group
 
-Click on the Feature Group section in the navigation menu.
+Click on `Catalog` in the navigation menu.
 Find your Feature Group in the list and click on its name to access the Feature Group page.
 Select `edit` in the top right corner or scroll to the Expectations section and click on `Edit Expectation Suite`.
 
@@ -11362,6 +11487,14 @@ fg.enable_ttl(ttl=60)
 Once enabled, TTL will apply to all data in the feature group based on the `event_time` column.
 For detailed API reference on all possible types of TTL values and additional options, see the [FeatureGroup.enable_ttl API documentation][hsfs.feature_group.FeatureGroup.enable_ttl].
 
+### In the UI
+
+The create and edit forms of an online-enabled feature group have an `Expire online rows after a time to live (TTL)` checkbox.
+TTL needs an event time feature, and the form refuses a TTL on a feature group without one.
+Check it to set the **TTL** and its **Unit**, from seconds to days.
+Clearing the checkbox disables TTL and keeps the value for a later re-enable, as `disable_ttl()` does.
+Saving a TTL that deletes more online rows than before asks for confirmation first, since deleted rows cannot be recovered.
+
 ---
 
 ## Monitoring TTL Purging
@@ -11643,6 +11776,8 @@ Once you have created a feature view, you can retrieve it by its name and versio
 
 If there are some feature view instances which you do not use anymore, you can delete a feature view.
 It is important to mention that all training datasets (include all materialised hopsfs training data) will be deleted along with the feature view.
+The deletion fails while a registered model is linked to one of its training datasets, since that model and its deployments could break.
+Delete those models first, or call `feature_view.delete(force=True)` in Python to delete the feature view anyway.
 
 === "Python"
 
@@ -11708,13 +11843,14 @@ To see a full example of how to create training data, you can read [this noteboo
 <!-- markdownlint-disable-next-line MD042 -->
 [](){ #arrowflight-server-with-duckdb }
 Python clients read and create in-memory training data through the ArrowFlight Server with DuckDB, which Hopsworks enables by default.
-For small and moderately sized datasets (what fits in a pandas DataFrame) it avoids the start-up cost of a Spark job; larger datasets can still be created with Spark by setting `read_options={"use_hive": True}`.
+For small and moderately sized datasets (what fits in a pandas DataFrame) it avoids the start-up cost of a Spark job.
+Larger datasets can be materialised to files.
 
 ## Creation
 
 It can be created as in-memory DataFrames or materialised as `tfrecords`, `parquet`, `csv`, or `tsv` files to HopsFS or in all other locations, for example, S3, GCS.
-If you materialise a training dataset, a `PySparkJob` will be launched.
-By default, `create_training_data` waits for the job to finish.
+A `parquet` training dataset, the default format, is written by the ArrowFlight Server with DuckDB when it goes to the default location and has no splits or transformation functions; set `write_options={"use_spark": True}` to write it with Spark instead.
+Any other training dataset is written by a `PySparkJob`, and `create_training_data` waits for that job to finish by default.
 However, you can run the job asynchronously by passing `write_options={"wait_for_job": False}`.
 You can monitor the job status in the [jobs overview UI](../../projects/jobs/pyspark_job.md#step-1-jobs-overview).
 
@@ -11841,15 +11977,6 @@ version, job = feature_view.create_train_validation_test_split(
     test_size=0.2,
     description="transactions fraud batch training dataset",
     data_format="csv",
-)
-```
-
-To create a particular in-memory training dataset with Spark instead of the ArrowFlight Server with DuckDB, set `read_options={"use_hive": True}`.
-
-```python
-# create a training dataset as DataFrame with Hive
-X_train, X_test, y_train, y_test = feature_view.train_test_split(
-    test_size=0.2, read_options={"use_hive": True}
 )
 ```
 
@@ -12036,14 +12163,7 @@ To retrieve the primary key(s) and/or event time when retrieving batch data for 
     Make sure to define the join prefix if primary key and event time columns have the same names across feature groups.
 
 Python clients read batch data through the ArrowFlight Server with DuckDB, which Hopsworks enables by default and which is much faster than Spark for small and moderately sized data.
-To read this particular batch data with Spark instead, set the read options to `{"use_hive": True}`.
-
-```python
-# get batch data with Hive
-df = feature_view.get_batch_data(
-    start_time="20220620", end_time="20220627", read_options={"use_hive": True}
-)
-```
+PySpark jobs and notebooks read batch data with Spark.
 
 ## Extra filters {#batch-data-extra-filters}
 
@@ -13400,6 +13520,14 @@ The filters can be applied at any point of the query:
         .filter(creditCardTransactionsFg.getFeature("category").eq("Grocery")))
     ```
 
+#### Limit
+
+`limit` caps the number of rows a query returns, for example to look at a few rows of a large join:
+
+```python
+first_rows = credit_card_transactions_fg.select_all().limit(100).read()
+```
+
 #### Joins and/or Filters on feature view query
 
 The query retrieved from a feature view can be extended with new joins and/or new filters.
@@ -13682,7 +13810,12 @@ Feature encoding is one example of such a transformations.
 Feature encoding is parameterized by statistics from the training dataset, and, as such, many model-dependent transformations require the training dataset statistics as a parameter.
 Hopsworks enhances the robustness of AI pipelines by preventing [training-inference skew](https://www.hopsworks.ai/dictionary/training-inference-skew) by ensuring that the same model-dependent transformations and statistical parameters are used during both training dataset generation and online inference.
 
-Additionally, Hopsworks offers built-in model-dependent transformation functions, such as `min_max_scaler`, `standard_scaler`, `robust_scaler`, `label_encoder`, and `one_hot_encoder`, which can be easily imported and declaratively applied to features in a feature view.
+Additionally, Hopsworks offers built-in model-dependent transformation functions, which can be easily imported and declaratively applied to features in a feature view:
+
+- Scaling: `min_max_scaler`, `standard_scaler`, `robust_scaler`, `log_transform`, `quantile_transformer`, `rank_normalizer`, and `winsorize`, which clips outliers.
+- Encoding: `label_encoder` and `one_hot_encoder`.
+- Binning: `equal_width_binner`, `equal_frequency_binner`, `quantile_binner`, and `top_k_categorical_binner`.
+- Imputation: `impute_mean`, `impute_median`, `impute_constant`, `impute_mode`, and `impute_category`.
 
 ## Model Dependent Transformation Function Creation
 
@@ -13780,7 +13913,7 @@ The only difference is that they can either be retrieved from the Hopsworks or i
         )
         ```
 
-To attach built-in transformation functions from the `hopsworks` module they can be directly imported into the code from `hopsworks.builtin_transformations`.
+To attach built-in transformation functions from the `hopsworks` module they can be directly imported into the code from `hopsworks.hsfs.builtin_transformations`.
 
 !!! example "Creating model-dependent transformation using built-in transformation functions imported from hopsworks"
     === "Python"
@@ -16411,7 +16544,7 @@ The three files (`keyStore.jks`, `trustStore.jks` and `material_passwd`) should 
 
 !!! warning "Spark version limitation"
 
-    Currently Spark version 3.3.x is suggested to be able to use the full suite of Hopsworks Feature Store capabilities.
+    The Hopsworks jars are built for Spark 4.1 and Scala 2.13, so the Spark cluster needs the same versions.
 
 Add the following configuration to the Spark application:
 
@@ -16863,7 +16996,7 @@ This allows you to share specific data without granting access to your entire fe
 
 ### Step 1: Navigate to the feature group
 
-In the `Feature Groups` section, select the feature group you want to share and click the `Sharing` tab.
+In the `Catalog` section, select the feature group you want to share and click the `Sharing` tab.
 
 <p align="center">
   <figure>
@@ -16979,6 +17112,10 @@ The revoke dialog warns first when the connection would be deleted; `fg.revoke_r
 
 From the API, use `fs.unshare`, `fg.unshare` and `fg.revoke_restricted_access` as shown above.
 
+A data owner of the receiving project can also remove a shared feature group from it, with the `Remove from project` trash icon on its card in `Catalog`.
+This removes only the share: the feature group stays in the project that owns it.
+A feature group that comes with an entire shared feature store cannot be removed on its own, so the dialog offers to remove the feature store share instead.
+
 ## Using shared features
 
 Once features have been shared with your project, you can access them through the UI or the API.
@@ -16986,7 +17123,7 @@ Once features have been shared with your project, you can access them through th
 ### Using the UI
 
 Navigate to the project that has access to shared features.
-In the `Feature Groups` section, use the dropdown in the upper right corner to select which feature store to view.
+In the `Catalog` section, use the dropdown in the upper right corner to select which feature store to view.
 
 <p align="center">
   <figure>

@@ -182,6 +182,15 @@ Two write modes are available:
 - **APPEND**: Appends new data without merging with existing rows. This greatly speeds up writes and uses less memory, but can result in duplicate rows. If you are ingesting a large amount of data, this is the recommended mode and duplicates can be handled later in a separate pipeline step.
 - **MERGE**: Merges incoming data with existing rows using the feature-group primary key. This avoids duplicate rows, but slows down ingestion and requires more memory, especially for large ingestions. Use it when ingesting smaller amounts of data.
 
+### Several tables in one job
+
+When two or more tables are set to ingest into new feature groups, the wizard creates one ingestion job for all of them.
+The job name, environment, schedule and `Start the job after creation` are set once, above the tables.
+Each table is a row of the `Tables` card and is copied by its own worker pod.
+Click `Configure` on a row to set the table's loading strategy, transformation, write mode, tuning and resources.
+In the `Execution` card, choose `Sequential` to copy the tables one after another, or `Parallel` to copy `Tables at a time` of them together.
+The card also shows the peak resources the job can use at once.
+
 ## Step 4: Choose a loading strategy
 
 The `Loading Strategy` section controls whether the pipeline reads the entire source or only new data.

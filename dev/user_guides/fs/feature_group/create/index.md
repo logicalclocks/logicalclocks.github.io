@@ -108,12 +108,13 @@ When you create a feature group, you can specify the table format you want to us
 The currently supported values are `"HUDI"`, `"DELTA"`, `"ICEBERG"`, and `"NONE"` (which stores as Parquet without time travel support).
 The parameter defaults to `"DELTA"`.
 
-The feature group overview in the UI shows a **Table DDL** card with the generated Spark SQL `CREATE TABLE` statement for the offline table (including the table format and any partition columns), and, for online-enabled feature groups, the `CREATE TABLE` statement for the online (RonDB) table.
+The feature group overview in the UI shows a **DDL** card with the generated Spark SQL `CREATE TABLE` statement for the offline table (including the table format and any partition columns), and, for online-enabled feature groups, the `CREATE TABLE` statement for the online (RonDB) table.
 
 ##### Data Source
 
 During the creation of a feature group, it is possible to define the `data_source` parameter, this allows for management of offline data in the desired table format outside the Hopsworks cluster.
-Currently, [S3][data-source-s3] and [GCS][data-source-gcs] connectors with `"DELTA"` or `"ICEBERG"` `time_travel_format` are supported.
+Currently, [S3][data-source-s3], [GCS][data-source-gcs] and [AWS Glue][data-source-glue] data sources with `"DELTA"` or `"ICEBERG"` `time_travel_format` are supported.
+S3 and Glue data sources need a region for this.
 
 ##### Online Table Configuration
 
@@ -139,6 +140,13 @@ fg = fs.create_feature_group(
     },
 )
 ```
+
+The `online_config` dictionary also takes `primary_key_index_type`, which sets the index of the primary key: `"HASH"` for lookups by exact key only, with the least memory and write overhead, or `"ORDERED"` for range scans over the primary key as well.
+If you do not set it, the index is `"HASH"`, or `"ORDERED"` when the feature group has [TTL][feature-group-ttl-usage-guide].
+It can only be set when the feature group is created.
+
+It also takes `secondary_indexes`, which indexes the online table on other features: each index is a list of feature names, such as `[["user_id"], ["country", "city"]]`.
+Secondary indexes can also only be set when the feature group is created.
 
 !!! note Table Space
     The table space needs to be provisioned at system level before it can be used.
@@ -373,6 +381,13 @@ first_rows = fg.read(limit=50)
 
 With the Python engine, the Hopsworks Query Service stops reading once it has `limit` rows, so an unfiltered read of a large feature group stays cheap; with a filter it reads until `limit` rows match.
 With the Spark engine, the limit is applied to the Spark DataFrame.
+
+Pass `start_time` and `end_time` to read only the rows whose event time is at or after `start_time` and before `end_time`.
+In a scheduled or backfill run, `read` without them reads the run's time window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+
+```python
+first_week = fg.read(start_time="2026-01-01", end_time="2026-01-08")
+```
 
 !!! api "API reference"
 

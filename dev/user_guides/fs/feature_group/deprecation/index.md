@@ -47,7 +47,7 @@ Users can also un-deprecate the feature group if need be, by setting the `deprec
 ## Deprecate using the UI
 
 You can deprecate/de-deprecate feature groups through the UI.
-For this, navigate to the `Feature Groups` section and select a feature group.
+For this, navigate to the `Catalog` section and select a feature group.
 
 <p align="center">
   <figure>
@@ -63,7 +63,7 @@ Subsequently, make sure that the necessary feature group version is picked.
   </figure>
 </p>
 
-Finally, click on the button with three vertical dots in the right corner and select `Deprecate`.
+Finally, click the `...` button at the top right and select `Deprecate`.
 
 <p align="center">
   <figure>

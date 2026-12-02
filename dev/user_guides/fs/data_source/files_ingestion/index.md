@@ -53,32 +53,30 @@ The Python client and the `hops` CLI need the same version or later.
 ### Step 1: Open the data source
 
 Head to the `Data Sources` view in Hopsworks and open the data source, or create it and continue from its last step.
-Click `Next` to open the second step of the wizard.
+Click `Next: Select Tables` (S3, GCS) or `Next: Copy files` (ADLS, SFTP, Google Drive) to open the second step of the wizard.
 
 ### Step 2: Choose `Copy files into a dataset`
 
 The second step offers two ways to use the data source: `External feature group over a path`, which keeps the files where they are, and `Copy files into a dataset`, which this guide covers.
-For an ADLS, SFTP or Google Drive data source only the second is offered, since those types back no feature groups.
+ADLS, SFTP and Google Drive data sources cannot back an external feature group, so for them `Next: Copy files` skips this choice.
 
-<!-- TODO screenshot files_ingestion_wizard.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Copy files into a dataset](../../../assets/images/guides/fs/data_source/files_ingestion_wizard.png)
   <figcaption>The second step of the wizard, with Copy files into a dataset selected</figcaption>
 </figure>
--->
 
 1. **Prefix**: the path inside the bucket or container whose files are copied, for example `handbook/2026/`.
    It is relative to the root of the bucket or container; the path set on an S3 data source is not applied, so repeat it in the prefix when the files live under it.
    For SFTP it is relative to the root path of the data source, and for Google Drive it is a path of folder names below the shared folder, so a run lists `sftp://<host>:<port><root path>/<prefix>` or `gdrive://<folder ID>/<prefix>`.
    A prefix is a folder, not the start of a key: the job lists under `<prefix>/`, so `handbook` selects `handbook/a.pdf` but not `handbook-old/a.pdf`.
-   Click `Browse` to pick it from a listing of the bucket; each level lists its folders and files, with their size and modification time.
+   Click `Browse` to pick it from a listing of the bucket; each level lists its folders and files, with the size of each file.
    Browsing is not available for ADLS, SFTP and Google Drive, so type the prefix there.
    An empty prefix copies the whole bucket, root path or folder; see [How a run works](#how-a-run-works) before doing that on a large one.
 2. **Include** and **Exclude**: glob patterns, one per line, matched against the path of each file relative to the prefix, not to the bucket.
    With prefix `handbook/`, write `**/*.pdf`, not `handbook/**/*.pdf`.
    `**` matches across folders, so `**/*.pdf` selects every PDF under the prefix and `**/~$*` excludes Office lock files.
    A file is copied when it matches at least one include pattern, or all of them when there is none, and no exclude pattern.
-3. **Dataset**: a new dataset in the project root, or an existing one.
+3. **Target dataset**: a new dataset in the project root, or an existing one.
    A new dataset is created editable by data owners only, and an existing one is accepted only with that permission, since every run writes into it as a data owner.
    The platform datasets `Logs`, `Resources`, `Jupyter`, `Models`, and the training-datasets and feature-store datasets cannot be targets.
    A dataset can be the target of at most one files ingestion job across all data sources of the project; choosing one that another job already copies into is refused.
@@ -86,65 +84,60 @@ For an ADLS, SFTP or Google Drive data source only the second is offered, since 
    Off by default, so a plain run only adds and updates.
 5. **Index the files in a feature group**: keep a feature group with one row per file; see [The file index](#the-file-index).
    **Feature group** names it; empty means `files_<dataset>`.
-6. **Maximum file size** in MB; larger files are skipped and reported. Empty or `0` copies every file.
-7. **Schedule**: an optional schedule for recurring runs, as for any [scheduled job](../../projects/jobs/schedule_job.md): a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in UTC, seconds first, so `0 0 2 ? * *` runs daily at 02:00.
-8. **Memory** and **CPU cores** of the job, `2048` MB and `1` core by default; downloads wait on the network most of the time, so memory matters more than cores.
-9. Under `Advanced`:
-    - **Files per page**: how many objects a listing request returns, `100` by default.
+6. Under `Advanced`:
+    - **Maximum file size (MB)**: larger files are skipped and reported. Empty or `0` copies every file.
     - **Parallel downloads**: how many files are downloaded at the same time, `4` by default and at most `16`; see [Parallel downloads](#parallel-downloads).
-    - **Fail on first error**: stop the run at the first file that fails instead of continuing with the others.
+    - **Stop at the first file that fails to copy**: stop the run at the first file that fails, instead of continuing with the others.
     - **Transform script**: an optional Python file of the project that runs on every file before it is stored; see [Transforming files](#transforming-files).
       **Keep the original files**, shown once a script is chosen, also stores each file as it is in the source.
-    - **Job name**: `<data source>_<dataset>_files` by default, with every character outside letters, digits and underscore replaced by `_`.
-    - **Alerts**: an alert receiver notified when a run fails.
 
-<!-- TODO screenshot files_ingestion_prefix_browser.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Prefix browser](../../../assets/images/guides/fs/data_source/files_ingestion_prefix_browser.png)
   <figcaption>Browsing the bucket for the prefix</figcaption>
 </figure>
--->
 
-Click `Create` to create the job, the dataset if it is new, and the index feature group if indexing is on.
-The job is also started unless you turn `Start the job after creation` off.
+The `Ingestion job` card sets up the job that copies the files:
+
+- **Job name**: `<data source>_<dataset>_files` by default, with every character outside letters, digits and underscore replaced by `_`.
+- **Environment**: `dlthub-ingestion-pipeline` by default, or another Python environment based on it.
+- **CPU cores** and **Memory (MB)**: `1` core and `2048` MB by default; downloads wait on the network most of the time, so memory matters more than cores.
+- **Schedule**: `Add schedule` sets up recurring runs, as for any [scheduled job](../../projects/jobs/schedule_job.md).
+  Times are in your time zone, and the schedule is saved in UTC.
+- **Start the job after creation**: on by default.
+
+Click `Create job` to create the job, the dataset if it is new, and the index feature group if indexing is on.
 
 ### The job page
 
 The job appears in the `Jobs` view like any other ingestion job, and its page shows the data source, prefix, patterns and dataset it copies into.
-`Edit` changes the prefix, patterns, mirroring, indexing, size cap, transform script, schedule and resources; the data source and the dataset of a job cannot change, so create another job to copy into a different dataset.
+`edit configuration`, in the job's `Configuration` card, changes the prefix, patterns, mirroring, indexing, size cap, files per listing page, parallel downloads, transform script, schedule and resources; the data source and the dataset of a job cannot change, so create another job to copy into a different dataset.
 
-<!-- TODO screenshot files_ingestion_job.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Files ingestion job page](../../../assets/images/guides/fs/data_source/files_ingestion_job.png)
   <figcaption>The page of a files ingestion job</figcaption>
 </figure>
--->
 
 Each execution row shows the counters of the run: files listed (after the include and exclude patterns), copied, updated, skipped as unchanged, deleted, failed, oversized and unsupported, and the bytes copied.
 A run of a job with a transform script also shows the files it transformed and the files the script dropped.
 The `Audit` link of a run that changed something opens its audit CSV in the file browser; see [State and audit files](#state-and-audit-files).
 The execution logs show every file the run touched and the error of each file that failed.
 
-<!-- TODO screenshot files_ingestion_executions.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Executions of a files ingestion job](../../../assets/images/guides/fs/data_source/files_ingestion_executions.png)
   <figcaption>The executions of a files ingestion job with their counters and audit link</figcaption>
 </figure>
--->
 
 ### Deleting the job
 
 Deleting the job removes its schedule, its credentials in the cluster and its state directory, and keeps the dataset and the index feature group by default.
-The delete dialog offers `Also delete the dataset` and `Also delete the index feature group`.
+The delete dialog offers `Also delete the dataset`, and `Also delete the index feature group` for a job that indexes its files.
 The index is only deleted when it is the feature group the job created, so a feature group that existed before the job is never removed.
 A data source that still has files ingestion jobs cannot be deleted; delete the jobs first.
 
-<!-- TODO screenshot files_ingestion_delete.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Deleting a files ingestion job](../../../assets/images/guides/fs/data_source/files_ingestion_delete.png)
   <figcaption>The delete dialog of a files ingestion job</figcaption>
 </figure>
--->
 
 ## Using the Python client
 
@@ -247,7 +240,7 @@ A run goes through these steps.
    A run that finds a lease refreshed within the last five minutes by another execution exits without copying anything, as a success, with `another run is active` in its log; this is what happens when a schedule fires while the previous run is still copying.
    A lease older than five minutes is taken over, so a killed run does not block the next one.
 2. **Listing**.
-   The run lists every object under the prefix, in pages of `Files per page`, and applies the include and exclude patterns.
+   The run lists every object under the prefix, in pages of `Files per listing page` objects (`files_per_page` in Python), and applies the include and exclude patterns.
    The listing is full every run, with no incremental listing, so a run over a prefix with millions of objects spends most of its time listing; narrow the prefix, or split it across jobs, for very large buckets.
    The run waits `dlt_files_listing_timeout_seconds`, an hour by default, for the listing; the timeout bounds the listing only, not the copies.
    A listing that exceeds it fails the run with an incomplete listing, `listingComplete` false in the stats, and deletions are never mirrored from one.
@@ -268,7 +261,7 @@ A run goes through these steps.
    A file an earlier run stored keeps its path for as long as its source is listed, so `plan-v1.pdf` added next to a stored `plan–v1.pdf` fails until one of them is renamed or deleted in the source.
    A file over the size cap holds the path only when an earlier copy of it is stored there.
 4. **Failures**.
-   A file that cannot be downloaded or written, or whose download does not match the checksum of the data source, is counted as `failed`, logged with its error, and the run continues with the next file unless `Fail on first error` is on.
+   A file that cannot be downloaded or written, or whose download does not match the checksum of the data source, is counted as `failed`, logged with its error, and the run continues with the next file unless `Stop at the first file that fails to copy` is on.
    The previous copy of a failed file, if any, stays in place and in the manifest, and the file is retried on the next run.
    A run that cannot list the prefix, reach the dataset or write its state fails outright.
 5. **Mirroring and indexing**, when turned on; see the next sections.
@@ -281,9 +274,9 @@ The outcome of a run is its `status` in the stats file and the state of its exec
 | --- | --- | --- | --- |
 | `ok` | `0` | `FINISHED` | Every listed file is in the dataset, copied or unchanged; oversized files are reported but do not fail the run. |
 | `partial` | `2` | `FAILED` | Some files failed, or the prefix listed nothing while the dataset holds copies; the successful copies are kept and the failed ones are retried on the next run. |
-| `failed` | `1` | `FAILED` | The run stopped on an error, named in `error` and in the logs; with `Fail on first error`, that of the first file. |
+| `failed` | `1` | `FAILED` | The run stopped on an error, named in `error` and in the logs; with **Stop at the first file that fails to copy**, that of the first file. |
 
-A partial run fails its execution so that the alert receiver is notified and the execution row shows it; the dataset still holds every file that was copied.
+A partial run fails its execution so that job alerts fire and the execution row shows it; the dataset still holds every file that was copied.
 
 A run that is killed, or that loses its credentials when an IAM role session expires, leaves no partial file in the dataset, since copies are renamed into place only when complete, and leaves its lease to expire.
 The manifest is written whole at the end of a run, so the files such a run copied are compared by size and modification date again on the next run and found unchanged.

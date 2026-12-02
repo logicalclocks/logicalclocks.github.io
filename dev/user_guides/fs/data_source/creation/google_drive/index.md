@@ -57,7 +57,7 @@ Clients older than 5.3.0 do not know the Google Drive type and fail to list a fe
 ### Step 1: Set up a new data source
 
 Head to the `Data Sources` view in Hopsworks and click `New data source`.
-Pick the `Google Drive` card, in the `Files & documents` category.
+The `Set up data source` form opens: pick `Google Drive` under `Select data source`, in the `Files & documents` group.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -66,23 +66,21 @@ Pick the `Google Drive` card, in the `Files & documents` category.
 
 ### Step 2: Enter the folder and the key file
 
-<!-- TODO screenshot google_drive_creation.png to capture; uncomment once the file exists:
 <figure markdown>
   ![Google Drive Data Source Creation](../../../../assets/images/guides/fs/data_source/google_drive_creation.png)
   <figcaption>The Google Drive creation form</figcaption>
 </figure>
--->
 
 1. **Name** and an optional **Description**.
-2. **Service account key file**: upload the JSON key file from your machine with `Upload new file`, or pick one already in the project with `From Project`.
-3. **Folder ID**: the ID copied from the folder's URL.
-4. **Folder name**: an optional label shown next to the ID in the UI; it is not used to find the folder.
+2. **Folder ID**: the ID copied from the folder's URL.
+3. **Folder name**: an optional label shown next to the ID in the UI; it is not used to find the folder.
+4. **Service account key file**: upload the JSON key file from your machine with `Upload new file`, or pick one already in the project with `From Project`.
 
 Click `Test connection` to check the key file.
 Hopsworks reads it from the project and checks that it is a service account key, with a `client_email` and a `private_key`, and answers with the service account's email and a reminder to share the folder with it, such as `Service account ingest@acme.iam.gserviceaccount.com; share folder 1AbCdEfGhIjKlMnOpQrStUvWxYz with it`.
 The test does not call Google Drive, so a folder that is not shared with the service account, or a project without the Drive API enabled, is only found by the first run of a files ingestion job; see [Troubleshooting](#troubleshooting) for the messages such a run shows.
 
-Click `Next` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
+Click `Next: Copy files` to save the data source and go on to the second step of the wizard, `Copy files into a dataset`, described in the [files ingestion guide][files-ingestion].
 The `Browse` button of the prefix is not available for Google Drive, so type the prefix.
 
 ### Editing the data source

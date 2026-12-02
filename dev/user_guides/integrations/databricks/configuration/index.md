@@ -39,7 +39,7 @@ To register a new Databricks instance, first navigate to `Project settings`, whi
   </figure>
 </p>
 
-Registering a Databricks instance requires adding the instance address and the Databricks API key.
+To register an instance, click `Add a new instance` and enter its address and a Databricks API key.
 
 The instance name corresponds to the address of the Databricks instance and should be in the format `[UUID].cloud.databricks.com` (or `adb-[UUID].19.azuredatabricks.net` for Databricks on Azure), essentially the same web address used to reach the Databricks instance from the browser.
 
@@ -60,7 +60,9 @@ The cluster can be in any state prior to the configuration.
 
 !!! warning "Runtime limitation"
 
-    Currently Runtime 12.2 LTS is suggested to be able to use the full suite of Hopsworks Feature Store capabilities.
+    The Hopsworks jars are built for Spark 4.1 and Scala 2.13, so the cluster needs a Databricks Runtime with the same versions.
+    Hopsworks installs the jars as libraries from DBFS root, which Databricks Runtime 15.1 and later [disable by default](https://docs.databricks.com/aws/en/libraries).
+    To allow them, set the Spark configuration `spark.databricks.driver.dbfsLibraryInstallationAllowed true` on the cluster.
 
 ## Configure a cluster
 
@@ -79,10 +81,9 @@ Hopsworks `Data Owners` are allowed to configure clusters for other project user
 
 During the cluster configuration the following steps will be taken:
 
-- Upload an archive to DBFS containing the necessary Jars for Hopsworks and HopsFS to be able to read and write from the Hopsworks Feature Store
-- Add an initScript to configure the Jars when the cluster is started
-- Install `hsfs` python library
+- Upload the Hopsworks client jars and your certificates to DBFS
 - Configure the necessary Spark properties to authenticate and communicate with the Feature Store
+- Install the jars and the `hopsworks[great-expectations]` Python library as cluster libraries
 
 !!! note "HopsFS configuration"
     It is not necessary to configure HopsFS if data is stored outside the Hopsworks file system.

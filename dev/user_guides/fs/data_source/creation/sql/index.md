@@ -3,7 +3,7 @@
 ## Introduction
 
 The SQL Data Source connects Hopsworks to a Relational Database Service.
-Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, and **Microsoft SQL Server** (including Azure SQL Database).
+Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, **ClickHouse** and **Microsoft SQL Server** (including Azure SQL Database).
 Using this connector, you can query and update data in your relational database from Hopsworks.
 
 In this guide, you will configure a Data Source in Hopsworks to securely store the authentication information needed to set up a connection to your database instance.
@@ -29,7 +29,7 @@ Before you begin, ensure you have the following information from your database i
   For Oracle, this is the **service name** (e.g. `ORCL` or a TNS alias).
   For SQL Server, this is the database the login connects to by default; every database the login can access can still be browsed.
 
-- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `1433` for SQL Server).
+- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `8123` for ClickHouse, `1433` for SQL Server).
 
 - **Username and Password:** A username and password with the necessary permissions to access the required tables.
 
@@ -56,8 +56,9 @@ If your Oracle database requires mutual TLS (mTLS) authentication, which is comm
 ### Step 1: Set up a new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick your database's card under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`, to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick your database there, under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`.
+`ClickHouse` is under `Data warehouse`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -73,8 +74,8 @@ Start by giving the connector a **name** and an optional **description**.
    Click `Change source` to pick a different one.
 2. Enter the host endpoint.
    Leave it empty when using an Oracle wallet: the wallet supplies the connection details, and the database field names the TNS alias to use.
-3. Enter the database name (service name for Oracle).
-4. Specify the port.
+3. Specify the port.
+4. Enter the database name (service name for Oracle).
 5. For Oracle, choose under `Credentials` whether they are `Stored with the data source` (the default) or `Provided by each user`.
    With `Provided by each user` the username, password and wallet fields disappear and every member adds their own later, see [provided credentials][data-source-provided-credentials].
 6. For `Stored with the data source`, provide the username and password.
@@ -82,8 +83,8 @@ Start by giving the connector a **name** and an optional **description**.
 8. Click on "Save Credentials".
 
 <figure markdown>
-  ![SQL Connector Creation](../../../../assets/images/guides/fs/data_source/sql_creation.png)
-  <figcaption>SQL Connector Creation Form</figcaption>
+  ![SQL data source creation form for a PostgreSQL database](../../../../assets/images/guides/fs/data_source/sql_creation.png)
+  <figcaption>SQL data source creation form, for a PostgreSQL database; steps 5 and 7 are for Oracle and do not appear</figcaption>
 </figure>
 
 ## Oracle-Specific Notes
@@ -116,7 +117,12 @@ The MySQL, PostgreSQL and SQL Server drivers are included in Hopsworks by defaul
 The Python engine reads Oracle via the Hopsworks Arrow Flight service, which handles the database connection server-side.
 No JDBC driver or wallet files are needed on the client, and the Spark JDBC limitations above do not apply.
 
-## SQL Server-Specific Notes
+## ClickHouse-Specific Notes { #clickhouse-specific-notes }
+
+Hopsworks connects to ClickHouse over its HTTP interface, so the port is `8123`, not the native protocol port `9000`.
+For HTTPS, set the port to `8443` and add `ssl` with the value `true` under **Options**.
+
+## SQL Server-Specific Notes { #sql-server-specific-notes }
 
 ### Host and port
 

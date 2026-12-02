@@ -80,6 +80,7 @@
 - [BigQuery](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/bigquery/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/bigquery/index.md))
 - [GCS](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/gcs/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/gcs/index.md))
 - [SQL](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/sql/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/sql/index.md))
+- [Elasticsearch](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/elasticsearch/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/elasticsearch/index.md))
 - [CRM, Sales & Analytics](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/crm_sales_analytics/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/crm_sales_analytics/index.md))
 - [REST API](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/rest_api/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/rest_api/index.md))
 - [Unity Catalog](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/unity_catalog/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/data_source/creation/unity_catalog/index.md))

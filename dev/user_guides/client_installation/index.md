@@ -459,12 +459,13 @@ The `artifactId` for the Spark build is `hsfs-spark-spark{spark.version}`, if yo
 ```xml
 <dependency>
     <groupId>com.logicalclocks</groupId>
-    <artifactId>hsfs-spark-spark3.1</artifactId>
+    <artifactId>hsfs-spark-spark4.1</artifactId>
     <version>${hsfs.version}</version>
 </dependency>
 ```
 
-Hopsworks provides builds for Spark 3.1, 3.3 and 3.5. The builds are also provided as JAR files which can be downloaded from [Hopsworks repository](https://repo.hops.works/master/hsfs)
+Hopsworks provides a build for Spark 4.1 and Scala 2.13.
+The build is also available as a JAR file from the [Hopsworks repository](https://repo.hops.works/master/hsfs).
 
 ## Next Steps
 

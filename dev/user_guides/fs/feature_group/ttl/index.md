@@ -143,6 +143,14 @@ fg.enable_ttl(ttl=60)
 Once enabled, TTL will apply to all data in the feature group based on the `event_time` column.
 For detailed API reference on all possible types of TTL values and additional options, see the [FeatureGroup.enable_ttl API documentation][hsfs.feature_group.FeatureGroup.enable_ttl].
 
+### In the UI
+
+The create and edit forms of an online-enabled feature group have an `Expire online rows after a time to live (TTL)` checkbox.
+TTL needs an event time feature, and the form refuses a TTL on a feature group without one.
+Check it to set the **TTL** and its **Unit**, from seconds to days.
+Clearing the checkbox disables TTL and keeps the value for a later re-enable, as `disable_ttl()` does.
+Saving a TTL that deletes more online rows than before asks for confirmation first, since deleted rows cannot be recovered.
+
 ---
 
 ## Monitoring TTL Purging

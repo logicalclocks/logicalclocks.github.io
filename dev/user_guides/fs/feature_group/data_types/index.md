@@ -78,13 +78,16 @@ Only a subset of the data types can be used as primary key, as indicated in the 
 | FLOAT                         | FLOAT                |             |                                                          |
 | DOUBLE                        | DOUBLE               |             |                                                          |
 | DECIMAL(PREC, SCALE)          | DECIMAL(PREC, SCALE) |             | e.g. DECIMAL(38, 18)                                     |
-| TIMESTAMP                     | TIMESTAMP            |             | s. [Timestamps and Timezones](#timestamps-and-timezones) |
+| TIMESTAMP                     | TIMESTAMP            | x           | s. [Timestamps and Timezones](#timestamps-and-timezones) |
 | DATE                          | DATE                 | x           |                                                          |
 | STRING                        | VARCHAR(100)         | x           | Also supports: TEXT                                      |
 | ARRAY&lt;TYPE&gt;             | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | STRUCT&lt;NAME: TYPE, ...&gt; | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | BINARY                        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | MAP&lt;String,TYPE&gt;        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
+
+A TIMESTAMP feature can also be stored online as `TIMESTAMP(n)` or `DATETIME(n)`, with a fractional-second precision `n` from 0 to 6.
+Set it as the feature's `online_type` in an [explicit schema definition](#explicit-schema-definition).
 
 More on how Hopsworks handles [string types](#string-online-data-types),  [complex data types](#complex-online-data-types) and the online restrictions for [primary keys](#online-restrictions-for-primary-key-data-types) and [row size](#online-restrictions-for-row-size) in the following sections.
 
@@ -121,7 +124,7 @@ When in doubt, use the BLOB type instead, but note that it comes with a potentia
 #### Online restrictions for primary key data types
 
 When a feature is being used as a primary key, certain types are not allowed.
-Examples of such types are *FLOAT*, *DOUBLE*, *TEXT* and *BLOB*.
+Examples of such types are *FLOAT*, *DOUBLE*, *DATETIME*, *TEXT* and *BLOB*.
 Additionally, the size of the sum of the primary key online data types storage requirements **should not exceed 4KB**.
 
 #### Online restrictions for row size

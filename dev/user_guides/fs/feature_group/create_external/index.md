@@ -160,7 +160,7 @@ Table browsing is available for database and warehouse sources such as Snowflake
   </figure>
 </p>
 
-Open the data source with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
+Open such a data source, `transactions_mysql` in the figure, with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
 
 <p align="center">
   <figure>

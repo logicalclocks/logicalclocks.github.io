@@ -74,6 +74,30 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/jdbc.md)
 
+- :material-database:{ .lg .middle style="color:#CC2927" } **SQL Server**
+
+    ---
+
+    Query SQL Server databases and tables using SQL.
+
+    [:octicons-arrow-right-24: Configure][sql-server-specific-notes]
+
+- :simple-clickhouse:{ .lg .middle } **ClickHouse**
+
+    ---
+
+    Query ClickHouse databases and tables using SQL, over the HTTP interface.
+
+    [:octicons-arrow-right-24: Configure][clickhouse-specific-notes]
+
+- :simple-elasticsearch:{ .lg .middle style="color:#005571" } **Elasticsearch**
+
+    ---
+
+    Read Elasticsearch indices, aliases and data streams as external feature groups.
+
+    [:octicons-arrow-right-24: Configure][data-source-elasticsearch]
+
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
     ---
@@ -106,6 +130,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][data-source-outlook]
 
+- :material-microsoft-sharepoint:{ .lg .middle style="color:#038387" } **SharePoint**
+
+    ---
+
+    Copy a folder of a SharePoint document library into a project dataset with a sync job.
+
+    [:octicons-arrow-right-24: Configure](creation/sharepoint.md)
+
 - :material-folder-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **HopsFS**
 
     ---
@@ -113,6 +145,22 @@ Cloud agnostic storage systems:
     Connect and read from directories of Hopsworks' internal file system.
 
     [:octicons-arrow-right-24: Configure](creation/hopsfs.md)
+
+- :material-folder-key-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **SFTP**
+
+    ---
+
+    Copy the files under a path of an SFTP server into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-sftp]
+
+- :simple-googledrive:{ .lg .middle style="color:#4285F4" } **Google Drive**
+
+    ---
+
+    Copy the files of a Google Drive folder into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-google-drive]
 
 </div>
 
