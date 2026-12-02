@@ -4,7 +4,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -297,7 +297,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           image: rss
           initImage: hops-rss-init
-          initImageVersion: 0.9.3
+          initImageVersion: 0.9.4
           pullPolicy: Always
         namespaceSelector: ''
         nodeSelector: {}
@@ -413,7 +413,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           image: rss
           initImage: hops-rss-init
-          initImageVersion: 0.9.3
+          initImageVersion: 0.9.4
           pullPolicy: Always
         namespaceSelector: ''
         nodeSelector: {}
@@ -1547,10 +1547,6 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         tolerations: []
         ```
 
-`spark.sparkOperatorUpgradeJob.crdImage` <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.crdImage" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.crdImage }
-:   Type `object`, default `{"repository":"spark-operator-crds","tag":"2.2.1-1.4"}`.
-    Image for the pre-upgrade Job. Must ship the spark-operator CRDs at `/opt/spark-operator-crds/` and provide `bash` and `kubectl`.
-
 `spark.sparkOperatorUpgradeJob.leaderElectionLockName` <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.leaderElectionLockName" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.leaderElectionLockName }
 :   Type `string`, default `"spark-operator-lock"`.
     Leader election lease name used by the old chart (only if replicaCount > 1).
@@ -1574,6 +1570,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `spark.sparkOperatorUpgradeJob.sparkJobNamespace` <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.sparkJobNamespace" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.sparkJobNamespace }
 :   Type `string`, default `""`.
     Namespace where spark app RBAC/SA were created by the old chart.
+
+`spark.sparkOperatorUpgradeJob.crdImage` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.crdImage" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.crdImage }
+:   Type `object`, default `{"repository":"spark-operator-crds","tag":"2.2.1-1.4"}`.
+    Deprecated and ignored: the Job runs on the toolbox image (global._hopsworks.toolbox), which has the bash and kubectl its cleanup script needs. Kept so values that set it still validate.
 
 </div>
 

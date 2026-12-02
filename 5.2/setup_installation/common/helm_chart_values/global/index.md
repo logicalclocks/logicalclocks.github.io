@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 ## General { #helm-values-global-general }
 
@@ -123,9 +123,9 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
       _kserve:
         servingruntime:
           vllmomni:
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
-            tag: v0.32.0
+            tag: v0.34.0
       imageDigests: {}
       unmanagedLoadBalancers: {}
     ```
@@ -391,21 +391,21 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
         ```yaml
         servingruntime:
           vllmomni:
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
-            tag: v0.32.0
+            tag: v0.34.0
         ```
 
 `global._kserve.servingruntime` <a class="headerlink" href="#helm.global._kserve.servingruntime" title="Permanent link">#</a> { #helm.global._kserve.servingruntime }
-:   Type `object`, default `{"vllmomni":{"tag":"v0.32.0"},"vllmopenai":{"tag":"v0.32.0"}}`.
+:   Type `object`, default `{"vllmomni":{"tag":"v0.34.0"},"vllmopenai":{"tag":"v0.34.0"}}`.
     Mirrors the kserve subchart's `kserve.servingruntime` layout. Tags here drive both the kserve ClusterServingRuntime images and the kube_serving_vllm*_versions hopsworks variable seeds.
 
 `global._kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni }
-:   Type `object`, default `{"tag":"v0.32.0"}`.
+:   Type `object`, default `{"tag":"v0.34.0"}`.
     vLLM-Omni runtime image tag. Drives both the kserve ClusterServingRuntime image and the kube_serving_vllm_omni_versions hopsworks variable seed.
 
 `global._kserve.servingruntime.vllmopenai` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmopenai" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmopenai }
-:   Type `object`, default `{"tag":"v0.32.0"}`.
+:   Type `object`, default `{"tag":"v0.34.0"}`.
     vLLM-OpenAI runtime image tag. Drives both the kserve ClusterServingRuntime image and the kube_serving_vllm_versions hopsworks variable seed.
 
 `global.imageDigests` <a class="headerlink" href="#helm.global.imageDigests" title="Permanent link">#</a> { #helm.global.imageDigests }
@@ -917,7 +917,7 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
             mountWaitSeconds: 300
             storeRoot: /apps/trino
           image:
-            tag: 483-v4
+            tag: 483-v5
           mountRetryTimeLimit: 2m
           mountableSecrets:
             csi:
@@ -1017,11 +1017,11 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
     Where the files live in HopsFS. Preset by charts/hopsfs, passed to the sidecar as `--srcDir` and seeded to the backend as `trino_files_path`. Moving it does not move existing files.
 
 `global._hopsworks.trino.image` <a class="headerlink" href="#helm.global._hopsworks.trino.image" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image }
-:   Type `object`, default `{"tag":"483-v4"}`.
+:   Type `object`, default `{"tag":"483-v5"}`.
     The Trino image this release deploys, restated here for the backend.
 
 `global._hopsworks.trino.image.tag` <a class="headerlink" href="#helm.global._hopsworks.trino.image.tag" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image.tag }
-:   Type `string`, default `"483-v4"`.
+:   Type `string`, default `"483-v5"`.
     The Trino image tag, seeded to the backend as `trino_image_tag` so it can tell when its connector-property table is stale. Duplicates trino.image.tag in charts/trino/values.yaml, which cannot be templated; charts/trino fails the render when they disagree. Bump both.
 
 `global._hopsworks.trino.mountRetryTimeLimit` <a class="headerlink" href="#helm.global._hopsworks.trino.mountRetryTimeLimit" title="Permanent link">#</a> { #helm.global._hopsworks.trino.mountRetryTimeLimit }

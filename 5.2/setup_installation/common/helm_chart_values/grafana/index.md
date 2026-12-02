@@ -4,7 +4,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -215,7 +215,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             verify_email_enabled: false
             viewers_can_edit: false
         image:
-          tag: 12.4.14-h4
+          tag: 12.4.15-h0.2
         nodeSelector: {}
         rbac:
           create: false
@@ -454,7 +454,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             verify_email_enabled: false
             viewers_can_edit: false
         image:
-          tag: 12.4.14-h4
+          tag: 12.4.15-h0.2
         nodeSelector: {}
         rbac:
           create: false

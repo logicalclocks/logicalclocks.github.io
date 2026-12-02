@@ -42263,7 +42263,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 ## Common values { #helm-values-common }
 
@@ -42290,7 +42290,7 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
 | [`airflow`][helm-values-airflow] |  | 151 |
 | [`arrowflight`][helm-values-arrowflight] |  | 46 |
 | [`certs-operator`][helm-values-certs-operator] |  | 29 |
-| [`consul`][helm-values-consul] | [`consul` 1.8.16](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.16) | 24 |
+| [`consul`][helm-values-consul] | [`consul` 1.8.18](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.18) | 24 |
 | [`docker-registry`][helm-values-docker-registry] |  | 90 |
 | [`grafana`][helm-values-grafana] | [`grafana` 7.0.17](https://artifacthub.io/packages/helm/grafana/grafana/7.0.17) | 7 |
 | [`hive`][helm-values-hive] |  | 79 |
@@ -42308,7 +42308,7 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
 | [`onlinefs`][helm-values-onlinefs] |  | 94 |
 | [`prometheus`][helm-values-prometheus] | [`prometheus` 25.20.2](https://artifacthub.io/packages/helm/prometheus-community/prometheus/25.20.2), [`prometheus-adapter` 4.11.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-adapter/4.11.0) | 9 |
 | [`ray`][helm-values-ray] | [`kuberay-operator` 1.4.0](https://artifacthub.io/packages/helm/kuberay-operator/kuberay-operator/1.4.0) | 2 |
-| [`rondb`][helm-values-rondb] | [`rondb` 26.2.26](https://github.com/logicalclocks/rondb-helm/blob/v26.2.26/values.schema.json) | 500 |
+| [`rondb`][helm-values-rondb] | [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) | 500 |
 | [`spark`][helm-values-spark] | [`spark-operator` 2.5.1](https://github.com/kubeflow/spark-operator/blob/v2.5.1/charts/spark-operator-chart/README.md) | 160 |
 | [`superset`][helm-values-superset] | [`mysql` 12.3.5](https://artifacthub.io/packages/helm/bitnami/mysql/12.3.5), [`superset` 0.15.0](https://artifacthub.io/packages/helm/superset/superset/0.15.0) | 25 |
 | [`trino`][helm-values-trino] | [`trino` 1.41.0](https://artifacthub.io/packages/helm/trino/trino/1.41.0) | 41 |
@@ -42342,7 +42342,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 ## General { #helm-values-global-general }
 
@@ -42461,9 +42461,9 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
       _kserve:
         servingruntime:
           vllmomni:
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
-            tag: v0.32.0
+            tag: v0.34.0
       imageDigests: {}
       unmanagedLoadBalancers: {}
     ```
@@ -42729,21 +42729,21 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
         ```yaml
         servingruntime:
           vllmomni:
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
-            tag: v0.32.0
+            tag: v0.34.0
         ```
 
 `global._kserve.servingruntime` <a class="headerlink" href="#helm.global._kserve.servingruntime" title="Permanent link">#</a> { #helm.global._kserve.servingruntime }
-:   Type `object`, default `{"vllmomni":{"tag":"v0.32.0"},"vllmopenai":{"tag":"v0.32.0"}}`.
+:   Type `object`, default `{"vllmomni":{"tag":"v0.34.0"},"vllmopenai":{"tag":"v0.34.0"}}`.
     Mirrors the kserve subchart's `kserve.servingruntime` layout. Tags here drive both the kserve ClusterServingRuntime images and the kube_serving_vllm*_versions hopsworks variable seeds.
 
 `global._kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni }
-:   Type `object`, default `{"tag":"v0.32.0"}`.
+:   Type `object`, default `{"tag":"v0.34.0"}`.
     vLLM-Omni runtime image tag. Drives both the kserve ClusterServingRuntime image and the kube_serving_vllm_omni_versions hopsworks variable seed.
 
 `global._kserve.servingruntime.vllmopenai` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmopenai" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmopenai }
-:   Type `object`, default `{"tag":"v0.32.0"}`.
+:   Type `object`, default `{"tag":"v0.34.0"}`.
     vLLM-OpenAI runtime image tag. Drives both the kserve ClusterServingRuntime image and the kube_serving_vllm_versions hopsworks variable seed.
 
 `global.imageDigests` <a class="headerlink" href="#helm.global.imageDigests" title="Permanent link">#</a> { #helm.global.imageDigests }
@@ -43255,7 +43255,7 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
             mountWaitSeconds: 300
             storeRoot: /apps/trino
           image:
-            tag: 483-v4
+            tag: 483-v5
           mountRetryTimeLimit: 2m
           mountableSecrets:
             csi:
@@ -43355,11 +43355,11 @@ _Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
     Where the files live in HopsFS. Preset by charts/hopsfs, passed to the sidecar as `--srcDir` and seeded to the backend as `trino_files_path`. Moving it does not move existing files.
 
 `global._hopsworks.trino.image` <a class="headerlink" href="#helm.global._hopsworks.trino.image" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image }
-:   Type `object`, default `{"tag":"483-v4"}`.
+:   Type `object`, default `{"tag":"483-v5"}`.
     The Trino image this release deploys, restated here for the backend.
 
 `global._hopsworks.trino.image.tag` <a class="headerlink" href="#helm.global._hopsworks.trino.image.tag" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image.tag }
-:   Type `string`, default `"483-v4"`.
+:   Type `string`, default `"483-v5"`.
     The Trino image tag, seeded to the backend as `trino_image_tag` so it can tell when its connector-property table is stale. Duplicates trino.image.tag in charts/trino/values.yaml, which cannot be templated; charts/trino fails the render when they disagree. Bump both.
 
 `global._hopsworks.trino.mountRetryTimeLimit` <a class="headerlink" href="#helm.global._hopsworks.trino.mountRetryTimeLimit" title="Permanent link">#</a> { #helm.global._hopsworks.trino.mountRetryTimeLimit }
@@ -43452,7 +43452,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -44318,7 +44318,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -44600,7 +44600,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -44788,13 +44788,13 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
 !!! info "Upstream charts"
 
-    - Values under `consul.consul` go to [`consul` 1.8.16](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.16) from `https://helm.releases.hashicorp.com`.
+    - Values under `consul.consul` go to [`consul` 1.8.18](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.18) from `https://helm.releases.hashicorp.com`.
 
     Only the values Hopsworks sets under `consul.consul` are listed on this page.
     Any other value of the chart can be set there too; the link opens its documentation for the version Hopsworks pins.
@@ -44836,7 +44836,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           gossipEncryption:
             autoGenerate: true
           image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h1
-          imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.16
+          imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.18
           logLevel: info
           metrics:
             disableAgentHostName: true
@@ -44952,7 +44952,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ttlSecondsAfterFinished for the cleanup Job; null falls through to the global default
 
 `consul.consul` <a class="headerlink" href="#helm.consul.consul" title="Permanent link">#</a> { #helm.consul.consul }
-:   Type `object`, passed to the [`consul` 1.8.16](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.16) chart, whose other values are documented there.
+:   Type `object`, passed to the [`consul` 1.8.18](https://artifacthub.io/packages/helm/hashicorp/consul/1.8.18) chart, whose other values are documented there.
     override consul values
 
     ??? note "Default"
@@ -44976,7 +44976,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           gossipEncryption:
             autoGenerate: true
           image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h1
-          imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.16
+          imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.18
           logLevel: info
           metrics:
             disableAgentHostName: true
@@ -45122,7 +45122,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -45573,7 +45573,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -45784,7 +45784,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             verify_email_enabled: false
             viewers_can_edit: false
         image:
-          tag: 12.4.14-h4
+          tag: 12.4.15-h0.2
         nodeSelector: {}
         rbac:
           create: false
@@ -46023,7 +46023,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             verify_email_enabled: false
             viewers_can_edit: false
         image:
-          tag: 12.4.14-h4
+          tag: 12.4.15-h0.2
         nodeSelector: {}
         rbac:
           create: false
@@ -46071,7 +46071,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -46489,7 +46489,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -47654,7 +47654,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -47924,7 +47924,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -47957,7 +47957,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       hopsworkslib: {}
       imageBuilder:
         image: image-builder
-        tag: '0.2'
+        tag: '0.3'
       imageBuilderServiceAccount:
         annotations: {}
         create: true
@@ -47979,7 +47979,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       objectStorageEnvInformation: null
       opensearchReindex:
         enabled: true
-      payaraVersion: 6.2025.11-jdk21.4
+      payaraVersion: 6.2025.11-jdk21.5
       payaraconfigmapName: post-boot-commands
       podAnnotations: {}
       podDisruptionBudget:
@@ -48034,8 +48034,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       variables:
         kube_keda_installed: true
         kube_kserve_installed: true
-        kube_serving_vllm_omni_versions: v0.32.0
-        kube_serving_vllm_versions: v0.32.0
+        kube_serving_vllm_omni_versions: v0.34.0
+        kube_serving_vllm_versions: v0.34.0
       volumeMounts:
         admin: []
         migrate: []
@@ -48089,8 +48089,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         variables:
           kube_keda_installed: true
           kube_kserve_installed: true
-          kube_serving_vllm_omni_versions: v0.32.0
-          kube_serving_vllm_versions: v0.32.0
+          kube_serving_vllm_omni_versions: v0.34.0
+          kube_serving_vllm_versions: v0.34.0
         ```
 
 `hopsworks.agent_email` <a class="headerlink" href="#helm.hopsworks.agent_email" title="Permanent link">#</a> { #helm.hopsworks.agent_email }
@@ -48161,7 +48161,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"image-builder"`.
 
 `hopsworks.imageBuilder.tag` <a class="headerlink" href="#helm.hopsworks.imageBuilder.tag" title="Permanent link">#</a> { #helm.hopsworks.imageBuilder.tag }
-:   Type `string`, default `"0.2"`.
+:   Type `string`, default `"0.3"`.
     0.2 is a floor, not a preference. The OpenShift build path passes package-index credentials to buildah as -s id=NAME,src=PATH, and build-and-push.sh only learned that option in 0.2. Against 0.1 the script's getopts rejects it and every environment build on OpenShift fails, so this tag and the backend's docker_operations_image_builder_image move together.
 
 `hopsworks.imageBuilderServiceAccount` <a class="headerlink" href="#helm.hopsworks.imageBuilderServiceAccount" title="Permanent link">#</a> { #helm.hopsworks.imageBuilderServiceAccount }
@@ -48209,7 +48209,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     Rebuild the featurestore search index after an upgrade, when what the index holds has changed since its last rebuild. The hook keys its request with the index generation, featurestore-index-5.1, which the chart bumps only with a change to what the backend indexes: a generation already rebuilt is answered with that run, so patch upgrades and ArgoCD syncs do not rebuild again, and a cluster that missed the rebuild gets it on its next upgrade. Runs requested by earlier charts carry no key, so the first upgrade with this chart rebuilds once. The rebuild runs in the backend after the upgrade and takes hours on a large cluster, with search incomplete until it finishes; its progress shows under Cluster Settings > Service Operations > OpenSearch Index Commands. A failed hook Job is removed after global._hopsworks.jobs.ttlSecondsAfterFinished in the default mode, or when the hook next renders; with global._hopsworks.mode set, as under ArgoCD, delete post-upgrade-opensearch-reindex-job by hand if you turn this off after a failed attempt.
 
 `hopsworks.payaraVersion` <a class="headerlink" href="#helm.hopsworks.payaraVersion" title="Permanent link">#</a> { #helm.hopsworks.payaraVersion }
-:   Type `string`, default `"6.2025.11-jdk21.4"`.
+:   Type `string`, default `"6.2025.11-jdk21.5"`.
 
 `hopsworks.payaraconfigmapName` <a class="headerlink" href="#helm.hopsworks.payaraconfigmapName" title="Permanent link">#</a> { #helm.hopsworks.payaraconfigmapName }
 :   Type `string`, default `"post-boot-commands"`.
@@ -48703,7 +48703,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       dockerRegistry:
         buildkit:
           image: moby/buildkit
-          tag: v0.34.1
+          tag: v0.35.1
         preset:
           affinity: {}
           alternativeRegistry: null
@@ -48744,7 +48744,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"moby/buildkit"`.
 
 `hopsworks.dockerRegistry.buildkit.tag` <a class="headerlink" href="#helm.hopsworks.dockerRegistry.buildkit.tag" title="Permanent link">#</a> { #helm.hopsworks.dockerRegistry.buildkit.tag }
-:   Type `string`, default `"v0.34.1"`.
+:   Type `string`, default `"v0.35.1"`.
     Do not go below v0.31.2. Earlier releases carry published advisories, two of which matter more with the persistent daemon: a Git URL subdirectory path traversal, reachable because a library can be installed from a user-supplied Git URL, and a state-directory escape via a custom frontend, whose blast radius is every project once one daemon holds the state for all of them. Both fixed in v0.28.1; v0.31.2 also covers a Seccomp/AppArmor bypass, an unbounded-parsing DoS and a command injection through Git bundle checkout. A per-build daemon is affected the same way, so this is not a reason to leave the persistent one off.  Most of what a scanner reports on this image is the four `buildkit-cni-*` plugins, which no BuildKit release refreshes and which never run here: the image ships no CNI config, so buildkitd falls back to host networking.  The rootless variant is a separate image, used only when buildkitd.rootless.enabled is on. Both move together.  Moving this pin means revisiting buildkitd.gc.keySyntax, which is version dependent.
 
 `hopsworks.dockerRegistry.preset.affinity` <a class="headerlink" href="#helm.hopsworks.dockerRegistry.preset.affinity" title="Permanent link">#</a> { #helm.hopsworks.dockerRegistry.preset.affinity }
@@ -49254,17 +49254,17 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           tag: null
         filebeat:
           imageName: filebeat
-          tag: 8.19.23
+          tag: 8.19.25
         migration:
           pullPolicy: IfNotPresent
           tag: null
         postInstall:
           pullPolicy: IfNotPresent
-          tag: 6.2025.11-jdk21.4
+          tag: 6.2025.11-jdk21.5
         registry: null
         worker:
           pullPolicy: IfNotPresent
-          tag: 6.2025.11-jdk21.4
+          tag: 6.2025.11-jdk21.5
     ```
 
 <div class="hops-values" markdown>
@@ -49289,7 +49289,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"filebeat"`.
 
 `hopsworks.image.filebeat.tag` <a class="headerlink" href="#helm.hopsworks.image.filebeat.tag" title="Permanent link">#</a> { #helm.hopsworks.image.filebeat.tag }
-:   Type `string`, default `"8.19.23"`.
+:   Type `string`, default `"8.19.25"`.
 
 `hopsworks.image.migration.pullPolicy` <a class="headerlink" href="#helm.hopsworks.image.migration.pullPolicy" title="Permanent link">#</a> { #helm.hopsworks.image.migration.pullPolicy }
 :   Type `string`, default `"IfNotPresent"`.
@@ -49303,7 +49303,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     pull policy for the admin sidecar's payara-node image. admindeployment.yaml already read this key before it was declared here, and its fallback cannot reach global._hopsworks.imagePullPolicy, so the sidecar was pinned to IfNotPresent with no way to override it.
 
 `hopsworks.image.postInstall.tag` <a class="headerlink" href="#helm.hopsworks.image.postInstall.tag" title="Permanent link">#</a> { #helm.hopsworks.image.postInstall.tag }
-:   Type `string`, default `"6.2025.11-jdk21.4"`.
+:   Type `string`, default `"6.2025.11-jdk21.5"`.
 
 `hopsworks.image.registry` <a class="headerlink" href="#helm.hopsworks.image.registry" title="Permanent link">#</a> { #helm.hopsworks.image.registry }
 :   Type `string`, default `nil`.
@@ -49313,7 +49313,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"IfNotPresent"`.
 
 `hopsworks.image.worker.tag` <a class="headerlink" href="#helm.hopsworks.image.worker.tag" title="Permanent link">#</a> { #helm.hopsworks.image.worker.tag }
-:   Type `string`, default `"6.2025.11-jdk21.4"`.
+:   Type `string`, default `"6.2025.11-jdk21.5"`.
 
 </div>
 
@@ -50361,9 +50361,9 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         audit_log_file_path: /audit-logs
         audit_log_file_type: io.hops.hopsworks.audit.helper.JSONLogFormatter
         audit_log_size_limit: '256000000'
-        base_buildkit_image: docker.hops.works/hopsworks/moby/buildkit:v0.34.1-rootless
+        base_buildkit_image: docker.hops.works/hopsworks/moby/buildkit:v0.35.1-rootless
         base_image_name: hopsworks-base
-        base_image_version: 5.2.5
+        base_image_version: 5.2.6
         cert_mater_delay: 3m
         certs_dir: /srv/hops/certs-dir
         check_nodemanagers_status: ''
@@ -50589,8 +50589,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         kube_scheduling_jobinit_memory_requests_mb: 256
         kube_serving_max_num_instances: '10'
         kube_serving_min_num_instances: '-1'
-        kube_serving_vllm_omni_versions: v0.32.0
-        kube_serving_vllm_versions: v0.32.0
+        kube_serving_vllm_omni_versions: v0.34.0
+        kube_serving_vllm_versions: v0.34.0
         kube_skip_namespace_creation: false
         kube_tainted_nodes: ''
         kube_type: kube_cluster
@@ -50923,13 +50923,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"256000000"`.
 
 `hopsworks.variables.base_buildkit_image` <a class="headerlink" href="#helm.hopsworks.variables.base_buildkit_image" title="Permanent link">#</a> { #helm.hopsworks.variables.base_buildkit_image }
-:   Type `string`, default `"docker.hops.works/hopsworks/moby/buildkit:v0.34.1-rootless"`.
+:   Type `string`, default `"docker.hops.works/hopsworks/moby/buildkit:v0.35.1-rootless"`.
 
 `hopsworks.variables.base_image_name` <a class="headerlink" href="#helm.hopsworks.variables.base_image_name" title="Permanent link">#</a> { #helm.hopsworks.variables.base_image_name }
 :   Type `string`, default `"hopsworks-base"`.
 
 `hopsworks.variables.base_image_version` <a class="headerlink" href="#helm.hopsworks.variables.base_image_version" title="Permanent link">#</a> { #helm.hopsworks.variables.base_image_version }
-:   Type `string`, default `"5.2.5"`.
+:   Type `string`, default `"5.2.6"`.
 
 `hopsworks.variables.cert_mater_delay` <a class="headerlink" href="#helm.hopsworks.variables.cert_mater_delay" title="Permanent link">#</a> { #helm.hopsworks.variables.cert_mater_delay }
 :   Type `string`, default `"3m"`.
@@ -51658,10 +51658,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"-1"`.
 
 `hopsworks.variables.kube_serving_vllm_omni_versions` <a class="headerlink" href="#helm.hopsworks.variables.kube_serving_vllm_omni_versions" title="Permanent link">#</a> { #helm.hopsworks.variables.kube_serving_vllm_omni_versions }
-:   Type `string`, default `"v0.32.0"`.
+:   Type `string`, default `"v0.34.0"`.
 
 `hopsworks.variables.kube_serving_vllm_versions` <a class="headerlink" href="#helm.hopsworks.variables.kube_serving_vllm_versions" title="Permanent link">#</a> { #helm.hopsworks.variables.kube_serving_vllm_versions }
-:   Type `string`, default `"v0.32.0"`.
+:   Type `string`, default `"v0.34.0"`.
 
 `hopsworks.variables.kube_skip_namespace_creation` <a class="headerlink" href="#helm.hopsworks.variables.kube_skip_namespace_creation" title="Permanent link">#</a> { #helm.hopsworks.variables.kube_skip_namespace_creation }
 :   Type `bool`, default `false`.
@@ -52841,7 +52841,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -53248,7 +53248,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -53634,7 +53634,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -54117,7 +54117,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -54252,7 +54252,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -55142,7 +55142,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -55173,10 +55173,10 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
         servingruntime:
           vllmomni:
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
       kserveUtilsImage:
         name: hopsworks/kserve-utils
         tag: 0.1.14
@@ -55186,7 +55186,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
       servingTerminationGracePeriodSeconds: 120
       storageInitializer:
         image: hopsworks/storage-initializer
-        tag: 5.2.2
+        tag: 5.2.3
       webhook:
         minReplicas: 1
         podDisruptionBudget:
@@ -55209,10 +55209,10 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
           servingruntime:
             vllmomni:
               imageRegistry: ''
-              tag: v0.32.0
+              tag: v0.34.0
             vllmopenai:
               imageRegistry: ''
-              tag: v0.32.0
+              tag: v0.34.0
         ```
 
 `kserve.activator.minReplicas` <a class="headerlink" href="#helm.kserve.activator.minReplicas" title="Permanent link">#</a> { #helm.kserve.activator.minReplicas }
@@ -55270,7 +55270,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
 :   Type `string`, default `"hopsworks/storage-initializer"`.
 
 `kserve.storageInitializer.tag` <a class="headerlink" href="#helm.kserve.storageInitializer.tag" title="Permanent link">#</a> { #helm.kserve.storageInitializer.tag }
-:   Type `string`, default `"5.2.2"`.
+:   Type `string`, default `"5.2.3"`.
 
 `kserve.webhook.minReplicas` <a class="headerlink" href="#helm.kserve.webhook.minReplicas" title="Permanent link">#</a> { #helm.kserve.webhook.minReplicas }
 :   Type `int`, default `1`.
@@ -55465,7 +55465,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
           requests:
             cpu: '0.1'
             memory: 128Mi
-        tag: 5.2.2
+        tag: 5.2.3
     ```
 
 <div class="hops-values" markdown>
@@ -55534,7 +55534,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
 :   Type `string`, default `"128Mi"`.
 
 `kserve.inferenceLogger.tag` <a class="headerlink" href="#helm.kserve.inferenceLogger.tag" title="Permanent link">#</a> { #helm.kserve.inferenceLogger.tag }
-:   Type `string`, default `"5.2.2"`.
+:   Type `string`, default `"5.2.3"`.
 
 </div>
 
@@ -56117,12 +56117,12 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
             env: []
             image: vllm/vllm-omni
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
           vllmopenai:
             env: []
             image: vllm/vllm-openai
             imageRegistry: ''
-            tag: v0.32.0
+            tag: v0.34.0
         storage:
           caBundleConfigMapName: ''
           caBundleVolumeMountPath: /etc/ssl/custom-certs
@@ -56149,7 +56149,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
             verifySSL: ''
           storageSecretNameAnnotation: serving.kserve.io/secretName
           storageSpecSecretName: storage-config
-          tag: 5.2.2
+          tag: 5.2.3
           uidModelcar: 1010
         tolerations: []
         topologySpreadConstraint: {}
@@ -56424,7 +56424,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
 :   Type `string`, default `"2.20.0"`.
 
 `kserve.kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmomni }
-:   Type `object`, default `{"env":[],"image":"vllm/vllm-omni","imageRegistry":"","tag":"v0.32.0"}`.
+:   Type `object`, default `{"env":[],"image":"vllm/vllm-omni","imageRegistry":"","tag":"v0.34.0"}`.
     backs the `vllm-omni` ClusterServingRuntime (vLLM-Omni)
 
 `kserve.kserve.servingruntime.vllmomni.env` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmomni.env" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmomni.env }
@@ -56436,7 +56436,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
     Registry override for the vllm-omni image. Empty falls back to `global._hopsworks.imageRegistry`.
 
 `kserve.kserve.servingruntime.vllmopenai` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmopenai" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmopenai }
-:   Type `object`, default `{"env":[],"image":"vllm/vllm-openai","imageRegistry":"","tag":"v0.32.0"}`.
+:   Type `object`, default `{"env":[],"image":"vllm/vllm-openai","imageRegistry":"","tag":"v0.34.0"}`.
     backs the `vllm-openai` ClusterServingRuntime (standard vLLM)
 
 `kserve.kserve.servingruntime.vllmopenai.env` <a class="headerlink" href="#helm.kserve.kserve.servingruntime.vllmopenai.env" title="Permanent link">#</a> { #helm.kserve.kserve.servingruntime.vllmopenai.env }
@@ -56556,7 +56556,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
     Storage spec secret name.
 
 `kserve.kserve.storage.tag` <a class="headerlink" href="#helm.kserve.kserve.storage.tag" title="Permanent link">#</a> { #helm.kserve.kserve.storage.tag }
-:   Type `string`, default `"5.2.2"`.
+:   Type `string`, default `"5.2.3"`.
     Hopsworks-built storage initializer tag. Pinned to the Hopsworks version (matching storageInitializer.tag and what the model-serving-webhook publishes), not the KServe version anchor.
 
 `kserve.kserve.storage.uidModelcar` <a class="headerlink" href="#helm.kserve.kserve.storage.uidModelcar" title="Permanent link">#</a> { #helm.kserve.kserve.storage.uidModelcar }
@@ -56645,7 +56645,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
         replicaCount: 1
         serviceAccount:
           annotations: {}
-        tag: 5.2.2
+        tag: 5.2.3
         ttlSecondsAfterFinished: null
     ```
 
@@ -56701,7 +56701,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
     service account annotations
 
 `kserve.servingWebhook.tag` <a class="headerlink" href="#helm.kserve.servingWebhook.tag" title="Permanent link">#</a> { #helm.kserve.servingWebhook.tag }
-:   Type `string`, default `"5.2.2"`.
+:   Type `string`, default `"5.2.3"`.
 
 `kserve.servingWebhook.ttlSecondsAfterFinished` <a class="headerlink" href="#helm.kserve.servingWebhook.ttlSecondsAfterFinished" title="Permanent link">#</a> { #helm.kserve.servingWebhook.ttlSecondsAfterFinished }
 :   Type `string`, default `nil`.
@@ -56721,7 +56721,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -56976,7 +56976,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -57010,7 +57010,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         image:
           registry: docker.hops.works
           repository: prometheus/elasticsearch-exporter
-          tag: 1.11.0-alpine-h2.1
+          tag: 1.11.0-alpine-h3.2
         nodeSelector: {}
         resources:
           limits:
@@ -57071,7 +57071,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         image:
           registry: docker.hops.works
           repository: prometheus/elasticsearch-exporter
-          tag: 1.11.0-alpine-h2.1
+          tag: 1.11.0-alpine-h3.2
         nodeSelector: {}
         resources:
           limits:
@@ -57134,7 +57134,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         startup_timeout: 5000
         tolerations: []
         topologySpreadConstraint: {}
-        version: 3.8.0.3
+        version: 3.8.0.4
     ```
 
 <div class="hops-values" markdown>
@@ -57220,7 +57220,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     The default topology spread constraint. If not defined the global topology spread constraint would be used instead.
 
 `olk.dashboard.version` <a class="headerlink" href="#helm.olk.dashboard.version" title="Permanent link">#</a> { #helm.olk.dashboard.version }
-:   Type `string`, default `"3.8.0.3"`.
+:   Type `string`, default `"3.8.0.4"`.
 
 </div>
 
@@ -57237,7 +57237,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         extraNamespaces: []
         fullnameOverride: null
         image:
-          tag: 8.19.23
+          tag: 8.19.25
         kubernetesMetadata:
           cronjob: null
           deployment: null
@@ -57320,7 +57320,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     full name override
 
 `olk.filebeat.image.tag` <a class="headerlink" href="#helm.olk.filebeat.image.tag" title="Permanent link">#</a> { #helm.olk.filebeat.image.tag }
-:   Type `string`, default `"8.19.23"`.
+:   Type `string`, default `"8.19.25"`.
 
 `olk.filebeat.kubernetesMetadata.cronjob` <a class="headerlink" href="#helm.olk.filebeat.kubernetesMetadata.cronjob" title="Permanent link">#</a> { #helm.olk.filebeat.kubernetesMetadata.cronjob }
 :   Type `bool|null`, default `nil`.
@@ -57496,7 +57496,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
           type: ClusterIP
         tolerations: []
         topologySpreadConstraint: {}
-        version: 7.17.29.8
+        version: 7.17.29.9
         workers: 4
     ```
 
@@ -57607,7 +57607,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     The default topology spread constraint. If not defined the global topology spread constraint would be used instead.
 
 `olk.logstash.version` <a class="headerlink" href="#helm.olk.logstash.version" title="Permanent link">#</a> { #helm.olk.logstash.version }
-:   Type `string`, default `"7.17.29.8"`.
+:   Type `string`, default `"7.17.29.9"`.
 
 `olk.logstash.workers` <a class="headerlink" href="#helm.olk.logstash.workers" title="Permanent link">#</a> { #helm.olk.logstash.workers }
 :   Type `int`, default `4`.
@@ -57705,7 +57705,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         topologySpreadConstraint: {}
         transport_port: 9300
         ttlSecondsAfterFinished: null
-        version: 3.8.0.1
+        version: 3.8.0.2
     ```
 
 <div class="hops-values" markdown>
@@ -57931,7 +57931,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     TTL in seconds for the create-repos Job. Overrides global default.
 
 `olk.opensearch.version` <a class="headerlink" href="#helm.olk.opensearch.version" title="Permanent link">#</a> { #helm.olk.opensearch.version }
-:   Type `string`, default `"3.8.0.1"`.
+:   Type `string`, default `"3.8.0.2"`.
 
 </div>
 
@@ -57947,7 +57947,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Always deployed.
 
@@ -58457,7 +58457,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -58493,7 +58493,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/prometheus/prometheus-adapter
-          tag: 0.12.0-alpine-h2.1
+          tag: 0.12.0-alpine-h3.2
         nameOverride: hopsworks-prometheus-adapter
         nodeSelector: {}
         prometheus:
@@ -58576,7 +58576,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/prometheus/prometheus-adapter
-          tag: 0.12.0-alpine-h2.1
+          tag: 0.12.0-alpine-h3.2
         nameOverride: hopsworks-prometheus-adapter
         nodeSelector: {}
         prometheus:
@@ -58617,7 +58617,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -58764,13 +58764,13 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Always deployed.
 
 !!! info "Upstream charts"
 
-    - Values under `rondb.rondb` go to [`rondb` 26.2.26](https://github.com/logicalclocks/rondb-helm/blob/v26.2.26/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+    - Values under `rondb.rondb` go to [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
 
 ??? example "Defaults as YAML"
 
@@ -58980,7 +58980,7 @@ Always deployed.
         ```
 
 `rondb.rondb` <a class="headerlink" href="#helm.rondb.rondb" title="Permanent link">#</a> { #helm.rondb.rondb }
-:   Type `object`, passed to the [`rondb` 26.2.26](https://github.com/logicalclocks/rondb-helm/blob/v26.2.26/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+:   Type `object`, passed to the [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
     override rondb values
 
     ??? note "Default"
@@ -59115,7 +59115,7 @@ Always deployed.
 
 ## `rondb` chart values { #helm-values-rondb-rondb }
 
-These are the values of the [`rondb` 26.2.26](https://github.com/logicalclocks/rondb-helm/blob/v26.2.26/values.schema.json) chart, set under `rondb.rondb`.
+These are the values of the [`rondb` 26.2.27](https://github.com/logicalclocks/rondb-helm/blob/v26.2.27/values.schema.json) chart, set under `rondb.rondb`.
 The defaults are what Hopsworks deploys: the chart's own, with the `rondb` and `rondb.rondb` overrides above applied.
 Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
@@ -59577,7 +59577,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             name: rondb
             registry: docker.hops.works
             repository: hopsworks
-            tag: 26.02.14
+            tag: 26.02.15
           toolbox:
             name: hwutils
             registry: docker.hops.works
@@ -59639,7 +59639,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `string`, default `"hopsworks"`.
 
 `rondb.rondb.images.rondb.tag` <a class="headerlink" href="#helm.rondb.rondb.images.rondb.tag" title="Permanent link">#</a> { #helm.rondb.rondb.images.rondb.tag }
-:   Type `string`, default `"26.02.14"`.
+:   Type `string`, default `"26.02.15"`.
     The version of RonDB to use; This should always be equivalent to .Chart.AppVersion
 
 `rondb.rondb.images.toolbox` <a class="headerlink" href="#helm.rondb.rondb.images.toolbox" title="Permanent link">#</a> { #helm.rondb.rondb.images.toolbox }
@@ -60394,7 +60394,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.mysql.users[].existingSecret.rotationId` <a class="headerlink" href="#helm.rondb.rondb.mysql.users.existingSecret.rotationId" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.users.existingSecret.rotationId }
 :   Type `string`.
-    Opaque rotation marker. Bump this (e.g. to a date or counter) whenever the Secret's password is rotated. It participates in the user-setup Job's name, forcing a re-run that converges the MySQL password to the Secret (ALTER USER). Required for rotation under Argo CD / template-only rendering, where the release revision is constant; plain `helm upgrade` re-runs the Job on every upgrade regardless.
+    Opaque rotation marker. Bump this (e.g. to a date or counter) when rotating the Secret's password under Argo CD or another template-only renderer. Changing the marker gives the users Job a new name so it applies the password. On ordinary Helm upgrades the release revision already gives the Job a new name. On in-place restores the mysqld setup Job applies the password.
 
 `rondb.rondb.mysql.users[].host` <a class="headerlink" href="#helm.rondb.rondb.mysql.users.host" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.users.host }
 :   Type `string`, example `"%"`.
@@ -61692,7 +61692,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -61985,7 +61985,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           image: rss
           initImage: hops-rss-init
-          initImageVersion: 0.9.3
+          initImageVersion: 0.9.4
           pullPolicy: Always
         namespaceSelector: ''
         nodeSelector: {}
@@ -62101,7 +62101,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         image:
           image: rss
           initImage: hops-rss-init
-          initImageVersion: 0.9.3
+          initImageVersion: 0.9.4
           pullPolicy: Always
         namespaceSelector: ''
         nodeSelector: {}
@@ -63235,10 +63235,6 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         tolerations: []
         ```
 
-`spark.sparkOperatorUpgradeJob.crdImage` <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.crdImage" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.crdImage }
-:   Type `object`, default `{"repository":"spark-operator-crds","tag":"2.2.1-1.4"}`.
-    Image for the pre-upgrade Job. Must ship the spark-operator CRDs at `/opt/spark-operator-crds/` and provide `bash` and `kubectl`.
-
 `spark.sparkOperatorUpgradeJob.leaderElectionLockName` <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.leaderElectionLockName" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.leaderElectionLockName }
 :   Type `string`, default `"spark-operator-lock"`.
     Leader election lease name used by the old chart (only if replicaCount > 1).
@@ -63263,6 +63259,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `""`.
     Namespace where spark app RBAC/SA were created by the old chart.
 
+`spark.sparkOperatorUpgradeJob.crdImage` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.spark.sparkOperatorUpgradeJob.crdImage" title="Permanent link">#</a> { #helm.spark.sparkOperatorUpgradeJob.crdImage }
+:   Type `object`, default `{"repository":"spark-operator-crds","tag":"2.2.1-1.4"}`.
+    Deprecated and ignored: the Job runs on the toolbox image (global._hopsworks.toolbox), which has the bash and kubectl its cleanup script needs. Kept so values that set it still validate.
+
 </div>
 
 <!-- END GENERATED VALUES -->
@@ -63277,7 +63277,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -63322,7 +63322,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
           pullPolicy: IfNotPresent
           registry: docker.hops.works/superset
           repository: mysql
-          tag: 8.4.13-ubuntu24.04-h1
+          tag: 8.4.13-ubuntu24.04-h2
         metrics:
           enabled: true
           image:
@@ -63330,7 +63330,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: mysqld-exporter
-            tag: 0.20.0-alpine-h2.1
+            tag: 0.20.0-alpine-h3.2
           resources:
             limits:
               cpu: 100m
@@ -63354,7 +63354,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: os-shell
-            tag: 12-alpine-h2.1
+            tag: 12-alpine-h3.1
       superset:
         _publicRoleDefaultName: Public
         allowAnonymousAccess: true
@@ -63442,7 +63442,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/hopsworks/superset
-          tag: 6.0.0p4.7
+          tag: 6.0.0p4.8
         init:
           adminUser:
             email: admin@superset.com
@@ -63502,7 +63502,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         initImage:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/superset/dockerize
-          tag: 0.14.0-alpine-h2.1
+          tag: 0.14.0-alpine-h3.2
         postgresql:
           enabled: false
         publicRoleLike: Public
@@ -63609,7 +63609,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               pullPolicy: IfNotPresent
               registry: docker.hops.works/superset
               repository: redis-exporter
-              tag: 1.90.0-alpine-h2.1
+              tag: 1.90.0-alpine-h3.1
             resources:
               limits:
                 cpu: 100m
@@ -63799,7 +63799,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
           pullPolicy: IfNotPresent
           registry: docker.hops.works/superset
           repository: mysql
-          tag: 8.4.13-ubuntu24.04-h1
+          tag: 8.4.13-ubuntu24.04-h2
         metrics:
           enabled: true
           image:
@@ -63807,7 +63807,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: mysqld-exporter
-            tag: 0.20.0-alpine-h2.1
+            tag: 0.20.0-alpine-h3.2
           resources:
             limits:
               cpu: 100m
@@ -63831,7 +63831,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: os-shell
-            tag: 12-alpine-h2.1
+            tag: 12-alpine-h3.1
         ```
 
 `superset.superset` <a class="headerlink" href="#helm.superset.superset" title="Permanent link">#</a> { #helm.superset.superset }
@@ -63927,7 +63927,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/hopsworks/superset
-          tag: 6.0.0p4.7
+          tag: 6.0.0p4.8
         init:
           adminUser:
             email: admin@superset.com
@@ -63987,7 +63987,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         initImage:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/superset/dockerize
-          tag: 0.14.0-alpine-h2.1
+          tag: 0.14.0-alpine-h3.2
         postgresql:
           enabled: false
         publicRoleLike: Public
@@ -64094,7 +64094,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               pullPolicy: IfNotPresent
               registry: docker.hops.works/superset
               repository: redis-exporter
-              tag: 1.90.0-alpine-h2.1
+              tag: 1.90.0-alpine-h3.1
             resources:
               limits:
                 cpu: 100m
@@ -64360,7 +64360,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -64622,7 +64622,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           registry: docker.hops.works
           repository: hopsworks/trino
-          tag: 483-v4
+          tag: 483-v5
         initContainers:
           coordinator:
           - null
@@ -64659,7 +64659,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     Repository location of the Trino image, typically `organization/imagename`
 
 `trino.trino.image.tag` <a class="headerlink" href="#helm.trino.trino.image.tag" title="Permanent link">#</a> { #helm.trino.trino.image.tag }
-:   Type `string`, default `"483-v4"`.
+:   Type `string`, default `"483-v5"`.
     Image tag for the Trino image. This value is explicitly pinned here and overrides any defaulting to `appVersion` from Chart.yaml.
 
 `trino.trino.initContainers.coordinator[2].name` <a class="headerlink" href="#helm.trino.trino.initContainers.coordinator.2.name" title="Permanent link">#</a> { #helm.trino.trino.initContainers.coordinator.2.name }
@@ -64688,7 +64688,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.6` (Hopsworks `5.2.4`)._
+_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -64706,7 +64706,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
       hopsworkslib: {}
       image:
         name: k8s-vpa
-        tag: 1.7.1-3
+        tag: 1.7.1-3.1
       imagesTag: 1.7.1
       installController: true
       recommenderSettings:
@@ -64757,7 +64757,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 :   Type `string`, default `"k8s-vpa"`.
 
 `vpa.image.tag` <a class="headerlink" href="#helm.vpa.image.tag" title="Permanent link">#</a> { #helm.vpa.image.tag }
-:   Type `string`, default `"1.7.1-3"`.
+:   Type `string`, default `"1.7.1-3.1"`.
     Installer toolbox version. Independent of imagesTag.
 
 `vpa.imagesTag` <a class="headerlink" href="#helm.vpa.imagesTag" title="Permanent link">#</a> { #helm.vpa.imagesTag }
