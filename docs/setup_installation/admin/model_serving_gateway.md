@@ -117,6 +117,11 @@ It must not be one label under the agent domain (`global._hopsworks.agents.hostn
 
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
+!!! note "Changed in 5.3: `kube_knative_lb_domain` must be a plain host name"
+
+    The value is written into every URL a client is given, so it is held to the same rule as `inferenceGateway.host`: a DNS name or an IPv4 address, without a scheme, a port or a path.
+    A value that is anything else used to be passed on as it was; it is now ignored, with a warning in the backend's log, and the address is worked out as if the variable were unset.
+
 ## Namespaces without NodePort or LoadBalancer Services { #model-serving-gateway-clusterip }
 
 A namespace whose ResourceQuota sets `services.nodeports: 0` and `services.loadbalancers: 0` rejects the default gateway Service, and the install fails in the `istioctl-install-job` hook:
