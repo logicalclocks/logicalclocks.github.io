@@ -1140,6 +1140,13 @@ Its SQL attributes, the import and export of models, the query history and the p
 Each Hopsworks release installs one relate version: the `relate` CLI and the `relate-db` package in the `python-feature-pipeline`, `python-app-pipeline` and `python-agent-pipeline` environments and in the terminal are the version the ontology app pins.
 A store written by a newer relate does not open in an older one.
 Each checkpoint's `publication.json` records the relate version that wrote it, and the app and the jobs refuse a checkpoint written by a newer relate than their own.
+relate 1.5.0 opens a store that relate 1.4.0 wrote read-only only after one writable open, and a checkpoint is never written again once published.
+So the first writer of a system on relate 1.5.0 publishes its head again: the app before it serves, or a job right after it checks the store out, whichever starts first, opens a copy of the head writable once and publishes it as the next generation, with the same content.
+The vectors are published again the same way, and a restore of a generation that relate 1.4.0 wrote publishes such a copy too.
+The project's copy is built from the new generation as the app starts, or when the job ends.
+Until then, relate 1.5.0 in a terminal or a job refuses to open the older checkpoints and copies: run `hops ontology checkpoint` again once the app serves, and never open a checkpoint writable to get past the refusal, since it would no longer match its `publication.json`.
+Move a system to an environment with relate 1.5.0 while none of its jobs runs: a job still running on relate 1.4.0 holds the lease and goes on publishing what relate 1.5.0 cannot read, and the app stops waiting for it after 30 s and does not start.
+Once the system has moved, relate 1.4.0, in a terminal started before the upgrade or an environment cloned before it, cannot open the generations it publishes.
 An upgrade of Hopsworks does not upgrade a cloned environment ([Concerning upgrades][concerning-upgrades]): a system built in an `ontology-<commit>` clone keeps running in it, and a system built after the upgrade runs in `python-feature-pipeline` when the upgraded image ships the app the release pins, or gets a new clone.
 An environment cloned before the upgrade keeps the relate it was cloned with, so it cannot open the graph of a system that a newer relate writes; clone the environment again from the upgraded base environment to read it.
 
