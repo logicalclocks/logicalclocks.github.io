@@ -15,6 +15,11 @@
       heading_level: 2
       show_root_heading: true
 
+::: hopsworks_common.semantic_layer.SemanticFile
+    options:
+      heading_level: 2
+      show_root_heading: true
+
 ::: hopsworks_common.semantic_layer.SemanticGroupBy
     options:
       heading_level: 2
@@ -31,6 +36,11 @@
       show_root_heading: true
 
 ::: hopsworks_common.semantic_layer.SemanticProject
+    options:
+      heading_level: 2
+      show_root_heading: true
+
+::: hopsworks_common.semantic_layer.SemanticQueryResult
     options:
       heading_level: 2
       show_root_heading: true
