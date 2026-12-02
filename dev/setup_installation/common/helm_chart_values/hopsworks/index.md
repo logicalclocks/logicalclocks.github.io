@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796125150` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796192566` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -1892,6 +1892,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           hsts:
             includeSubDomains: true
             maxAge: 31536000
+          platformOrigins: true
         uniformLogFormatter: false
         versionUpgrade: null
         websocketProxy:
@@ -2066,6 +2067,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         hsts:
           includeSubDomains: true
           maxAge: 31536000
+        platformOrigins: true
         ```
 
 `hopsworks.payara.securityHeaders.cspMode` <a class="headerlink" href="#helm.hopsworks.payara.securityHeaders.cspMode" title="Permanent link">#</a> { #helm.hopsworks.payara.securityHeaders.cspMode }
@@ -2128,6 +2130,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.payara.securityHeaders.hsts.maxAge` <a class="headerlink" href="#helm.hopsworks.payara.securityHeaders.hsts.maxAge" title="Permanent link">#</a> { #helm.hopsworks.payara.securityHeaders.hsts.maxAge }
 :   Type `int`, default `31536000`.
     Strict-Transport-Security max-age, in seconds. Every service on the Hopsworks host, and with `includeSubDomains` on its subdomains, must then be served over HTTPS, as browsers will only use HTTPS there. Set 0 to make browsers forget the host.
+
+`hopsworks.payara.securityHeaders.platformOrigins` <a class="headerlink" href="#helm.hopsworks.payara.securityHeaders.platformOrigins" title="Permanent link">#</a> { #helm.hopsworks.payara.securityHeaders.platformOrigins }
+:   Type `bool`, default `true`.
+    Whether the UI may call the platform's own endpoints that are not on its origin, which today is the inference gateway: the UI calls a deployment from the browser (the chat panel of an agent deployment), and the backend adds the origin of the address it advertises to `connect-src` by itself. That origin is shared by the deployments of every project, so it lets the UI call code a project deploys as well as the platform's API. `false` keeps `connect-src` to `'self'` and `extraSources.connect-src`: the chat panel then works only for a gateway listed there, or served on the UI's own origin.
 
 `hopsworks.payara.uniformLogFormatter` <a class="headerlink" href="#helm.hopsworks.payara.uniformLogFormatter" title="Permanent link">#</a> { #helm.hopsworks.payara.uniformLogFormatter }
 :   Type `bool`, default `false`.

@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796125150` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796192566` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -37,6 +37,10 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796125150` (Hopsworks `5.
         imagePullPolicy: IfNotPresent
         imagePullSecrets: []
         imageRegistry: docker.hops.works
+        inferenceGateway:
+          host: ''
+          port: 0
+          scheme: ''
         initContainerResources:
           runtime:
             limits:
@@ -220,6 +224,22 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796125150` (Hopsworks `5.
 
 `global._hopsworks.imageRegistry` <a class="headerlink" href="#helm.global._hopsworks.imageRegistry" title="Permanent link">#</a> { #helm.global._hopsworks.imageRegistry }
 :   Type `string`, default `"docker.hops.works"`.
+
+`global._hopsworks.inferenceGateway` <a class="headerlink" href="#helm.global._hopsworks.inferenceGateway" title="Permanent link">#</a> { #helm.global._hopsworks.inferenceGateway }
+:   Type `object`, default `{"host":"","port":0,"scheme":""}`.
+    where clients reach model and agent deployments: the address and protocol of the inference gateway, as the UI, the Python client and the agents themselves are told it. The chart writes it, with the gateway Service clients reach and the protocol that gateway terminates, to the `inference-gateway` ConfigMap, which the backend reads: nothing else decides it. Leave it empty on a cluster where clients reach the gateway's own Service: the address is then the external address of the Istio ingress gateway's Service, the one gateway every deployment answers at (it routes Knative-mode deployments itself and forwards Standard-mode ones to the Hopsworks Gateway of Envoy Gateway), over https when `kserve.knative.https.enabled`, else http. Set it when something in front of the gateway decides what clients use: a load balancer that terminates TLS, a DNS name, a remapped port.
+
+`global._hopsworks.inferenceGateway.host` <a class="headerlink" href="#helm.global._hopsworks.inferenceGateway.host" title="Permanent link">#</a> { #helm.global._hopsworks.inferenceGateway.host }
+:   Type `string`, default `""`.
+    the host clients use, a DNS name such as `inference.example.com` or an IPv4 address, without a scheme, a port or a path. It must not be one label under the agent domain (`agents.hostnames.domain`), where it would be taken for an agent's hostname. Empty: the older `hopsworks.variables.kube_knative_lb_domain` when set, else the external address of the gateway's Service.
+
+`global._hopsworks.inferenceGateway.port` <a class="headerlink" href="#helm.global._hopsworks.inferenceGateway.port" title="Permanent link">#</a> { #helm.global._hopsworks.inferenceGateway.port }
+:   Type `int`, default `0`.
+    the port clients use, when it is not the one the gateway's Service exposes for the protocol (0 keeps that one; 443 or 80 when a host is set): a load balancer that remaps it, or a NodePort reached directly.
+
+`global._hopsworks.inferenceGateway.scheme` <a class="headerlink" href="#helm.global._hopsworks.inferenceGateway.scheme" title="Permanent link">#</a> { #helm.global._hopsworks.inferenceGateway.scheme }
+:   Type `string`, default `""`.
+    the protocol clients use, `http` or `https`. Empty: https when `kserve.knative.https.enabled` or when a domain is set (`host` here, or the older `hopsworks.variables.kube_knative_lb_domain`), else http. Set `https` when a load balancer in front of the gateway terminates TLS, and `http` when a domain is served without it.
 
 `global._hopsworks.initContainerResources` <a class="headerlink" href="#helm.global._hopsworks.initContainerResources" title="Permanent link">#</a> { #helm.global._hopsworks.initContainerResources }
 :   Type `object`.
