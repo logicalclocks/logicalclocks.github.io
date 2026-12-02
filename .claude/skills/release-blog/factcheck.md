@@ -27,12 +27,12 @@ Read first, in full:
    On an X.Y.0, no entry marked `(also in ...)` is presented as new, and nothing users could already do in the previous minor version is: check its docs on `$R/branch-<previous X.Y>`.
    Read the later releases of the same minor version: the post mentions no feature that one of them changed for a security fix, as `SKILL.md` defines it.
 4. Every link resolves: the page exists in `$R/branch-X.Y` of the docs repo, and so does the anchor.
-5. The voice: the post sells the release and reads as written by a person, as `SKILL.md` says, and its enthusiasm never stretches a fact.
-   Quote each sentence that is flat, hedged or sounds machine-written, with a rewrite, and each sentence of 25 words or more.
-6. The visuals: open each one; for a GIF, open its diagram source in `figures/` and check each step of its scene.
+5. The voice: the post shows the value of the release without overselling it, and reads as written by a person, as `SKILL.md` says.
+   Quote each sentence that oversells, is flat or hedged, or sounds machine-written, with a rewrite, and each sentence of 25 words or more.
+6. The visuals: open each one; for a GIF, open its diagram source in `figures/` and check each step of its scene, and that each `$flow` follows the edges its step describes.
    It shows what its paragraph says and nothing from another feature, its text is readable, nothing is cut off, and its alt text matches it.
    A drawn screen or an image of UI the docs don't show is wrong.
-7. The shape and format: each highlight has its problem, what's new, how to use it and a docs link; no upgrade advice, no word on whether a feature is on or off by default, no setting that turns one on or off, and no limitation, requirement or caveat; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 350 to 650 words.
+7. The shape and format: each highlight opens with one short sentence and its visual, then has its problem, what's new, how to use it and a docs link; no upgrade advice, no word on whether a feature is on or off by default, no setting that turns one on or off, and no limitation, requirement or caveat; plain Markdown, one line per paragraph, absolute links, no mkdocs syntax, 350 to 650 words.
 
 ## Report (your final message)
 

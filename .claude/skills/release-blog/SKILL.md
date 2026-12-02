@@ -8,7 +8,7 @@ argument-hint: <X.Y.Z> ["<features to emphasize>"]
 
 Writes a short blog post about the new features of the release given as the first argument, from its release notes.
 The second argument, if given, names the features to emphasize, such as "Airflow 3 and the faster online feature store".
-The post is about features, and its job is to make readers want them: it leaves out bug fixes, security fixes and limitations, which the release notes and the docs cover.
+The post is about features, and it shows readers what they gain from them: it leaves out bug fixes, security fixes and limitations, which the release notes and the docs cover.
 The post is a draft: marketing reviews and publishes it.
 Nothing goes into the repo.
 
@@ -75,27 +75,29 @@ Write `.release-blog/X.Y.Z/post.md`, 350 to 650 words:
 - the title names the highlights in the order the post covers them: `# Hopsworks X.Y: <A>, <B> and <C>` for an X.Y.0, `# Hopsworks X.Y.Z: ...` for a patch release;
 - the opening: a first sentence that says the release is out, such as "Hopsworks X.Y is here.", then one or two sentences on the biggest thing readers gain, which don't repeat the title;
 - one `##` section per highlight, in this order:
+  - one short sentence on what the reader gains, which puts the visual in context;
+  - its visual, right under that sentence, so it is near the top and catches the eye;
   - the problem it solves, in one sentence;
   - what's new, in two or three sentences;
   - how to use it: one command, API call or click path from its docs page;
-  - its visual, and for a feature of the clients or the CLI optionally a short code block from its docs page;
+  - for a feature of the clients or the CLI, optionally a short code block from its docs page;
   - a link to its docs page;
 - `## Also in X.Y.Z`: the other features in one short paragraph, and a link to the full release notes;
-- the close: one or two sentences that invite the reader to try the release, then how to get its Python client, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
+- the close: one sentence that invites the reader to try the release, with how to get its Python client, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
 
-The release manager writes it, as "we" for the team that built the release, with energy and confidence: the post sells the release.
+The release manager writes it, as "we" for the team that built the release, with confidence: the post shows the value of the release without overselling it.
 It must read as written by a person:
 
 - Lead with what the reader can do now and why it matters to them, with the names the UI and the API use, not that something "was improved".
-- Be bold: strong verbs and big claims are welcome where the feature earns them.
-  The excitement goes into the framing, never into the facts: never invent a number, a comparison or a capability.
+- Show the value in concrete terms: what a feature saves the reader, removes from their work or makes possible.
+- Let the features carry the post: no superlatives, slogans or sweeping claims, such as "the most powerful" or "puts your AI on your own terms", and never a number, a comparison or a capability the release notes don't support.
 - Leave out how a feature is turned on or off, whether it is on by default, and the Helm values or cluster settings involved: the post is for users, and the docs cover what operators set.
 - Leave out limitations, requirements and caveats, such as what a feature doesn't support, what it needs or when not to use it: the post says what a feature does, and its docs page says the rest.
 - Write "we" for the team and "you" for the reader, in the present tense and the active voice.
 - Keep sentences under 25 words and paragraphs short, and vary their length.
 - Avoid the stock phrases that make text read as machine-written, such as "game-changer", "seamless", "unlock", "empower", "leverage", "robust", "cutting-edge", "delve", "elevate", "in today's fast-paced world" or "the full power of".
 - Leave out sentences that would fit any release, such as "This release brings many improvements".
-- At most one exclamation mark in the post, and no emoji or em dashes.
+- No exclamation marks, emoji or em dashes, and at most one rhetorical question.
 
 The post is public, so the rules for public content in `releases.md` apply.
 No customer names, Jira keys, PR numbers or links to private repos.
@@ -106,7 +108,7 @@ The file leaves the repo and is pasted into other editors, so write plain Markdo
 - inline links with absolute URLs to the docs of the release's minor version, `https://docs.hopsworks.ai/X.Y/...`;
 - the release notes are `https://docs.hopsworks.ai/X.Y/releases/X.Y/#hopsworks-X-Y-Z`;
 - no mkdocs syntax: no `{ #id }`, reference autorefs, admonitions or snippet includes;
-- each visual is `![<alt text>](images/<name>.gif)` or `.png`, under the paragraph it illustrates, with one sentence of alt text that says what it shows.
+- each visual is `![<alt text>](images/<name>.gif)` or `.png`, right under the first sentence of its section, with one sentence of alt text that says what it shows.
 
 ## 4. Visuals
 
@@ -122,12 +124,15 @@ Take each visual from the first of these sources that has a fitting one:
 1. A diagram that the highlight's docs page includes with `--8<-- "<path>.html"`, as of the release, when it shows the feature: `git show $C:diagrams/<path>.html > figures/<name>.html`.
 2. A new diagram in `figures/<name>.html`, drawn with the diagram kit as the Diagrams section of `.claude/docs/design-system.md` describes, with a `data-viz-scene` timeline that plays the mechanism step by step: requests arriving, instances starting, a pipeline appearing.
    Show only what the post describes, with values that read as real, and end the scene on the state the post's paragraph describes.
-   Node titles and subtitles render in capitals, so keep code and file names out of them; `viz-meta` text keeps its case.
+   Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, so a dot carries the request along them before the step's change fades in; `"<<id>"` sends it back, for a response.
+   Give each hop its own step, so each node lights up as the request reaches it.
+   Node subtitles and frame titles render in capitals, so keep code and file names out of them; node titles and `viz-meta` text keep their case.
    Run `python3 .claude/docs/viz_overlap_check.py figures/<name>.html` until it passes.
 3. A screenshot that the docs page shows, with `![...]` or `<img src>`, as of the release: `git show $C:docs/assets/images/<path>.png > images/<name>.png`.
 4. A new screenshot or GIF of the UI, only when the user has a cluster running the release, taken as `.claude/docs/captures.md` describes.
 
 Render a diagram to a GIF that plays its scene once and holds the final frame, or to a PNG of the final frame when it has no scene.
+The GIF runs at 25 frames a second, with eased fades between the steps and the request dots of `$flow`.
 It needs Google Chrome, and Pillow for a GIF; set `CHROME` to Chrome's path when it isn't `google-chrome`:
 
 ```sh
@@ -136,7 +141,7 @@ uv run --no-project --with pillow python3 .claude/skills/release-blog/render_fig
 
 Never draw a mock-up of the UI, and never use an image generator: a picture of a screen that doesn't exist misleads the reader.
 
-Open every visual before you use it, and for a GIF look at each of its states.
+Open every visual before you use it, and for a GIF look at each of its states and at a few frames of each flow.
 Check that its text is readable at the width of a blog column, that nothing is cut off, and that it shows only the feature its paragraph describes.
 
 ## 5. Check
