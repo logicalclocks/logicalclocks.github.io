@@ -8,7 +8,7 @@ argument-hint: <X.Y.Z> ["<features to emphasize>"]
 
 Writes a short blog post about the new features of the release given as the first argument, from its release notes.
 The second argument, if given, names the features to emphasize, such as "Airflow 3 and the faster online feature store".
-The post is about features: it leaves out bug fixes and security fixes, which the release notes list.
+The post is about features, and its job is to make readers want them: it leaves out bug fixes, security fixes and limitations, which the release notes and the docs cover.
 The post is a draft: marketing reviews and publishes it.
 Nothing goes into the repo.
 
@@ -70,31 +70,32 @@ Everything else stays in the release notes, which the post links.
 
 ## 3. Draft
 
-Write `.release-blog/X.Y.Z/post.md`, 400 to 700 words:
+Write `.release-blog/X.Y.Z/post.md`, 350 to 650 words:
 
 - the title names the highlights in the order the post covers them: `# Hopsworks X.Y: <A>, <B> and <C>` for an X.Y.0, `# Hopsworks X.Y.Z: ...` for a patch release;
-- the opening: "Hopsworks X.Y is now generally available." (or "Hopsworks X.Y.Z is now available."), then one or two sentences on what readers gain from the release, which don't repeat the title;
+- the opening: a first sentence that says the release is out, such as "Hopsworks X.Y is here.", then one or two sentences on the biggest thing readers gain, which don't repeat the title;
 - one `##` section per highlight, in this order:
   - the problem it solves, in one sentence;
   - what's new, in two or three sentences;
   - how to use it: one command, API call or click path from its docs page;
-  - one limit, when the release notes or the docs page state one;
   - its visual, and for a feature of the clients or the CLI optionally a short code block from its docs page;
   - a link to its docs page;
 - `## Also in X.Y.Z`: the other features in one short paragraph, and a link to the full release notes;
-- the last line: how to get the Python client of the release, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
+- the close: one or two sentences that invite the reader to try the release, then how to get its Python client, `pip install "hopsworks[python]==<python_client>"`, with the version from the front matter.
 
-The release manager writes it, as "we" for the team that built the release.
+The release manager writes it, as "we" for the team that built the release, with energy and confidence: the post sells the release.
 It must read as written by a person:
 
-- Say what a user can do now, with the names the UI and the API use, not that something "was improved".
+- Lead with what the reader can do now and why it matters to them, with the names the UI and the API use, not that something "was improved".
+- Be bold: strong verbs and big claims are welcome where the feature earns them.
+  The excitement goes into the framing, never into the facts: never invent a number, a comparison or a capability.
 - Leave out how a feature is turned on or off, whether it is on by default, and the Helm values or cluster settings involved: the post is for users, and the docs cover what operators set.
+- Leave out limitations, requirements and caveats, such as what a feature doesn't support, what it needs or when not to use it: the post says what a feature does, and its docs page says the rest.
 - Write "we" for the team and "you" for the reader, in the present tense and the active voice.
 - Keep sentences under 25 words and paragraphs short, and vary their length.
-- Back an adjective with a number or a mechanism, or leave it out: not "significantly faster" or "greatly simplified".
-- Leave out hype and filler, such as "excited to announce", "thrilled", "game-changer", "seamless", "unlock", "empower", "leverage", "robust", "cutting-edge", "delve", "elevate" or "the full power of".
+- Avoid the stock phrases that make text read as machine-written, such as "game-changer", "seamless", "unlock", "empower", "leverage", "robust", "cutting-edge", "delve", "elevate", "in today's fast-paced world" or "the full power of".
 - Leave out sentences that would fit any release, such as "This release brings many improvements".
-- No exclamation marks, emoji, rhetorical questions, em dashes or closing summary.
+- At most one exclamation mark in the post, and no emoji or em dashes.
 
 The post is public, so the rules for public content in `releases.md` apply.
 No customer names, Jira keys, PR numbers or links to private repos.
