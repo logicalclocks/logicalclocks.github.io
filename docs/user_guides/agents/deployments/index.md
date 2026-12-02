@@ -87,6 +87,7 @@ print(reply.text)
 The entry is a `.py` file, or a directory with a `pyproject.toml` that is built as a package.
 `deploy_agent` creates the agent on the first call and updates it on the next ones.
 It leaves the agent's running state alone, so after changing the code call `agent.restart()` to roll a running agent onto it.
+An agent built on `AgentApp` with no stored memory policy is given one with every tier on, see [Agent Memory][agent-memory]; pass `memory=False` to deploy it without.
 `requirements` are installed into `environment`, a Python environment of the project that is created when it does not exist yet.
 
 The same lifecycle from the terminal:
