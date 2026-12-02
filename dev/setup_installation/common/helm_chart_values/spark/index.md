@@ -4,7 +4,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796208225` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796215975` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -430,6 +430,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           size: 10Gi
           storageClassName: null
           volumeNameTemplate: rss-storage
+          volumes: []
         tolerations: []
         topologySpreadConstraint: {}
         ttlSecondsAfterFinished: null
@@ -546,6 +547,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           size: 10Gi
           storageClassName: null
           volumeNameTemplate: rss-storage
+          volumes: []
         tolerations: []
         topologySpreadConstraint: {}
         ttlSecondsAfterFinished: null
@@ -609,6 +611,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `spark.rss.storage.storageClassName` <a class="headerlink" href="#helm.spark.rss.storage.storageClassName" title="Permanent link">#</a> { #helm.spark.rss.storage.storageClassName }
 :   Type `string`, default `nil`.
     storage class name to request for volumes attached to rss
+
+`spark.rss.storage.volumes` <a class="headerlink" href="#helm.spark.rss.storage.volumes" title="Permanent link">#</a> { #helm.spark.rss.storage.volumes }
+:   Type `list`, default `[]`.
+    Shuffle-server volumes, each a PVC claim template mounted at `mountPath`. Empty keeps the single volume from `size`, `storageClassName` and `volumeNameTemplate` at `/data1`. When set, the list replaces that volume. Changing this setting on an existing cluster, including reordering entries or changing an entry's `size` or `storageClassName`, is not applied by `helm upgrade` alone. Follow these steps: drain Spark jobs, scale `rss-controller` to 0, delete the shuffle-server StatefulSet with `--cascade=orphan`, relabel its pods `uniffle.apache.org/shuffle-server=false` and delete them, delete its PVCs, then run `helm upgrade`. The upgrade brings the controller back, and the controller recreates the StatefulSet with the new volumes. If you skip these steps, the shuffle servers keep the old volumes, and a restarted server fails on a missing directory while its pod still shows Ready.
 
 `spark.rss.topologySpreadConstraint` <a class="headerlink" href="#helm.spark.rss.topologySpreadConstraint" title="Permanent link">#</a> { #helm.spark.rss.topologySpreadConstraint }
 :   Type `object`, default `{}`.
