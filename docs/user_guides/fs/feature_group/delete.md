@@ -56,7 +56,7 @@ With `delete_data=False`, the objects under the feature group's path on its S3, 
 Everything else is deleted as with `fg.delete()`.
 
 A feature group whose offline data is stored in Hopsworks cannot keep it, so the deletion fails.
-Keeping the data needs Hopsworks 5.3 or later: an older cluster ignores the option and would delete the data, so the client refuses the call.
+Keeping the data needs Hopsworks 5.3 or later; on an older cluster the call fails and deletes nothing.
 
 From the command line, `hops fg delete <name> --version <version> --keep-data` does the same.
 
@@ -64,6 +64,7 @@ From the command line, `hops fg delete <name> --version <version> --keep-data` d
 
 A feature group created later at the same table location, with the original table format, schema, primary key, event time and partition key, reads and writes the kept table.
 An upsert matches rows on the primary key, event time and partition key, so changing any of them changes which kept rows it updates.
+A Hudi table also needs the original name, version and `hudi_precombine_key`, since Hudi refuses a write whose table name or precombine field differs from the ones the table was created with.
 On S3 or GCS, the same name and version reach that location only when the original feature group used the default path; otherwise pass the original `path`.
 On Glue, the location of an existing catalog table takes precedence over the path, so the same database and table name reach it.
 
@@ -77,7 +78,8 @@ On Glue, the location of an existing catalog table takes precedence over the pat
 `operation="insert"` appends to it instead, except on a stream feature group written from Python, whose client does not pass `operation` on to the materialization job.
 `insert(overwrite=True)` deletes the kept table and its history before writing.
 
-To start with an empty table instead, give the new feature group an unused `path` on S3 or GCS, or another table name on Glue.
+To start with an empty table instead, give the new feature group an unused `path` on S3 or GCS.
+On Glue, give it another table name and either no `path` or an unused one, since a `path` you pass is used when the catalog has no table of that name.
 
 !!! api "API reference"
 

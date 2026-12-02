@@ -224,8 +224,8 @@ hops datasource delete <name> --keep-data
 
 Keeping the data needs Hopsworks 5.3 or later.
 Feature groups whose offline data is stored in Hopsworks, such as ones a dltHub job ingests from the data source, are deleted with their data either way.
-A feature group that a feature view uses stops the deletion.
-Delete it first, as [How to delete a Feature Group][how-to-delete-a-feature-group] describes.
+A feature group that a feature view uses stops the deletion, but other feature groups of the data source can already be deleted by then, while the data source stays.
+To avoid that partial deletion, delete such feature groups first, as [How to delete a Feature Group][how-to-delete-a-feature-group] describes, with `delete_data=False` to keep their data.
 
 ## Next Steps
 
