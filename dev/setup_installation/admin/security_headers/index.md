@@ -52,8 +52,13 @@ A `helm upgrade` that only changes these values needs no restart: once Kubernete
 
 ## Model deployments on another host or port { #security-headers-inference }
 
-The UI calls model deployments, for example from the agent chat, at the inference endpoint.
-When that endpoint is on another host or port than the Hopsworks UI, add it to `connect-src`:
+The UI calls model and agent deployments from the browser, for example from the agent chat, at the inference gateway.
+The gateway is usually on another host or port than the Hopsworks UI, and a page may call only the origins its `connect-src` lists.
+
+The address Hopsworks advertises for the gateway needs nothing: the backend adds its origin to `connect-src` by itself, within a minute of finding it, and follows it when it changes.
+See [the address clients are given][model-serving-gateway-address] for what that address is.
+
+`extraSources.connect-src` is for an address the backend does not advertise, such as a second gateway reached under another name:
 
 ```yaml
 hopsworks:
@@ -63,6 +68,18 @@ hopsworks:
         connect-src:
           - https://serving.example.com:32443
 ```
+
+The gateway's origin is shared by the deployments of every project, so allowing it lets the UI call code a project deploys as well as the platform's API.
+To keep `connect-src` to the UI's own origin and the sources you list, turn the automatic entry off:
+
+```yaml
+hopsworks:
+  payara:
+    securityHeaders:
+      platformOrigins: false
+```
+
+The agent chat then works only for a gateway listed in `extraSources.connect-src`, or served on the UI's own origin.
 
 ## Embedding Hopsworks in another site { #security-headers-embedding }
 

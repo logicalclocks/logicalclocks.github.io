@@ -143,8 +143,9 @@ hopsworks:
 
 Set the variable of every service you expose.
 Without it, clients are not told where the service is.
-Model serving is the exception: its variable, `kube_knative_lb_domain`, takes the inference host that the TLS listener on 443 serves, not the NLB's DNS name, as described in [Direct inference on AWS][model-serving-gateway-external-host-aws].
-Without that listener, leave it empty: clients outside the cluster then call REST deployments through the Hopsworks REST API.
+Model serving is the exception: its address is stated with `global._hopsworks.inferenceGateway` (host, protocol and port), or with the older variable `kube_knative_lb_domain`; see [the address clients are given][model-serving-gateway-address].
+Either takes the inference host that the TLS listener on 443 serves, not the NLB's DNS name, as described in [Direct inference on AWS][model-serving-gateway-external-host-aws].
+Without that listener, leave both empty: clients outside the cluster then call REST deployments through the Hopsworks REST API.
 On 5.2, the install also waits for the address of every exposed service whose `loadbalancer_external_domain_*` variable is empty, which a shared NLB never provides, until it times out.
 
 ## Check { #shared-load-balancers-check }
