@@ -220,8 +220,16 @@ Restore the missing telemetry before using the alert to assess recovery.
     ```
 
 2. Compare two recovery samples and check whether recovered bytes or files advance.
-   Use the allocation explanation to identify the index, shard, replication role and allocation decision.
-   Check a write and a read through a known disposable project index with the affected application's permissions.
+   The allocation explanation without a request body selects one unassigned shard.
+   To inspect a primary named in a failed write, use its index and shard number in the request body.
+
+    ```text
+    GET /_cluster/allocation/explain
+    {"index": "<affected-index>", "shard": 0, "primary": true}
+    ```
+
+    Substitute the affected shard number for `0`.
+    Check a write and a read through a known disposable project index with the affected application's permissions.
 3. If a primary is reported started while its writes fail and recovery remains idle, send the evidence to support with the OpenSearch version and the affected shard IDs.
    If support proposes canceling an affected primary allocation, first verify a recoverable copy and review the dry-run allocation explanation for that specific shard.
 
