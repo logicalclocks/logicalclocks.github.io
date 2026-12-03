@@ -414,8 +414,9 @@ A project can hold several ontology systems, and each one builds:
 `<name_>` is the name with hyphens replaced by underscores, and `<table prefix>` is the app's table prefix.
 The cloned environment, the models and the deployments are shared by the project's ontology systems: a second system reuses those the first one made, and a system takes models into the Model Registry only for the models set to local and the embedding model on CPU, and makes deployments only for the models set to local and an embedding model on a CPU deployment.
 The vectors store holds vectors of the dimension chosen in the form, 2048 with a local embedding model, and with an embedding model on CPU the size it returns, 768 for e5-base and 384 for e5-small, compared by cosine similarity.
-A build in a terminal puts the system's directory in the home directory of the member who builds it, the system's owner, which no other member can read.
-It holds `ontology.yaml`, the system's configuration and the only file written from the answers, `system.yaml`, the record of what the system built, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the ontology app installed in the system's environment, the graph store, `relate/graph/`, and the vectors store, `relate/vectors/`.
+The system's directory goes in the folder the form's **Location** names, your home folder by default, or, from the CLI, in the folder `hops factory run ontology` runs in.
+The member who builds the system is its owner.
+The directory holds `ontology.yaml`, the system's configuration and the only file written from the answers, `system.yaml`, the record of what the system built, the launchers of the app (`app.py`) and of the jobs (`jobs/`), which run the ontology app installed in the system's environment, the graph store, `relate/graph/`, and the vectors store, `relate/vectors/`.
 The vectors store holds the text each object was embedded as, the columns' sample values included, so it is never copied to the project's copy.
 
 #### Before you build an ontology
@@ -454,6 +455,8 @@ The vectors store holds the text each object was embedded as, the columns' sampl
   In an [air-gapped install][private-registry] the LLM gateway, the default for both LLMs, serves models hosted in Hopsworks, an embedding model among them.
 - **`hopsable_proxy_enabled`, for the CLI and MCP**: `hops ontology` and the MCP tools reach the app with a proxy token, which Hopsworks mints only when the cluster variable `hopsable_proxy_enabled` is `true` (`hopsworks.variables.hopsable_proxy_enabled` in the Helm values, `false` by default); otherwise it refuses the token with error code `120012`.
   The app's pages in Hopsworks do not need it.
+- **Your home folder**: build the system in your home folder, which no other member can read: keep the form's **Location** on **My home folder**, or run `hops factory run ontology` in it from the CLI.
+  The graph store and the vectors store in the system's directory hold the columns' sample values, which a shared folder, such as one in `Resources`, shows to every member who can read it.
 - **A Data owner**: a Data owner builds the system: the sales example creates tables and a catalog, which a Data scientist cannot, the ingest job reads a data source's declared keys only in a Data owner's run, and deleting a system's assets needs a Data owner.
   A Data scientist can build a system whose catalogs exist, when `Resources` is editable by members, since the semantic project's root is under it and a confirmed drafted metric is saved there as the member who runs the app.
 
@@ -824,7 +827,7 @@ The Hopsworks app proxy signs the caller's name into every request, and the app 
 | Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy |
 | Not a member | Refused | No | No |
 
-The system's owner, in whose home directory the system is, also reads the graph store itself, which holds what the project's copy leaves out.
+The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out.
 Observers and Feature store restricted members get no chat and no dashboard because both answer with the login of the member who runs the app, and no sample values because they cannot preview data sources in Hopsworks.
 Only Data owners and Data scientists can mint the proxy token, so only they can use `hops ontology` and the MCP tools; an API key needs the `JOB` scope.
 The app, and the jobs it starts, run as the member who last started or redeployed the app.
