@@ -151,6 +151,7 @@ Outside one, pass any SQLAlchemy URL and install the extra, `pip install 'hopswo
     A framework that persists conversation state itself, such as a LangGraph checkpointer or a LlamaIndex chat store, usually keeps it in the process, which a restart or a scale to zero loses.
     Read the conversation from `ctx.history` instead and give the framework no thread id it holds history for, or the model reads every turn twice.
     If you keep the framework's own store, deploy with `memory=False`: two stores holding the same history diverge, and the one the model reads is the one that decides what the agent knows.
+    A Claude Agent SDK session kept with `ctx.claude_session()` is the exception: keep memory on, since without it every turn gets a new session, and put `ctx.history` in the prompt only when `session.resumed` is false (see [Claude Agent SDK sessions](#claude-agent-sdk-sessions)).
 
 ## Reading memory in a handler
 
@@ -181,9 +182,21 @@ In an `async def` handler the memory accessors have awaitable forms, `await ctx.
 
 An agent on the Claude Agent SDK keeps the conversation in its own session, which the Claude CLI writes as a transcript on the pod's disk.
 A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment id>/`, one folder per conversation, readable by the deployment's owner alone.
-It puts the latest transcript back before the turn, and the SDK copies it to HopsFS when the turn ends, failed turns included.
+It puts the latest transcript back before the turn, where the CLI looks for it, and the SDK copies it to HopsFS when the turn ends, failed turns included.
+A save that fails is logged and the turn still answers; that turn is then in managed memory only, and the next one resumes from the last transcript saved.
 
 ```python
+from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, TextBlock, query
+
+
+def with_history(history, text):
+    """This turn's message after the turns before it, for a session that lost them."""
+    lines = [f"{turn['role']}: {turn['content']}" for turn in history if turn.get("content")]
+    if not lines:
+        return text
+    return "Conversation so far:\n" + "\n".join(lines) + f"\n\nuser: {text}"
+
+
 @agent_app.stream
 async def stream(request, ctx):
     session = await asyncio.to_thread(ctx.claude_session)
@@ -196,23 +209,35 @@ async def stream(request, ctx):
     if not session.resumed:
         prompt = with_history(await ctx.ahistory(), request.text)
     async for message in query(prompt=prompt, options=options):
-        ...
+        if isinstance(message, AssistantMessage):
+            for block in message.content:
+                if isinstance(block, TextBlock):
+                    yield block.text
 ```
+
+The `hops-agent-deployment` skill's `references/claude-agent-sdk-memory.md` has the whole agent, with the memory tools.
 
 Pass the options only to the `query()` that answers the user: a nested run, such as an analyst the coordinator calls as a tool, is not the conversation.
 `session.resumed` is false on a first turn and when a transcript was lost, and only then does the history go in the prompt, because a resumed session already holds the earlier turns.
 Managed memory still records every turn, for the Memory tab and as that fallback.
+The fallback is the history window rather than every turn: `ctx.history` holds at most `max_messages` messages, and an agent on a kept session has no summarizer by default, so a lost or expired session goes on from the most recent turns only, while the Memory tab still shows them all.
+In an agent that serves no memory routes (`memory_routes=False`, see [Where the access boundary is](#where-the-access-boundary-is)) the session belongs to the caller as well as the conversation: the same conversation continued under another caller starts a new session.
 
 The transcript follows the conversation's memory:
 
-- Deleting the conversation deletes the transcript, and a turn running at the time cannot bring it back.
+- Deleting the conversation clears its managed memory first and then deletes the transcript, and a turn running at the time cannot bring it back.
+  When the transcript cannot be removed the delete answers a retryable `500` with the code `session_erase_failed`, so check the response and send the delete again.
 - The deployment's message retention applies to it, counted from the oldest message the session holds: an expired session is dropped, and the conversation goes on from `ctx.history`.
   A running deployment erases expired sessions hourly; a stopped one does when it starts.
+  Each save also stores when the session expires, so a deployment redeployed without memory still lets its sessions go.
+  A deleted deployment erases nothing: its folder under `Resources/agent_sessions/` stays until you remove it.
 - With memory off, every turn runs in a new session that is kept nowhere, so the agent stays stateless.
 
 Turns of one conversation answered by different replicas one after another are all kept, because each replica takes the latest transcript before its turn.
 Two replicas answering the same conversation at the same moment save one of the two turns only: the other is missing from the session, though not from managed memory.
-A stored transcript that cannot be read fails the turn with a retryable `503`, rather than answering without the conversation.
+On one replica, a turn that arrives while another turn of the same conversation is still answering is refused with a retryable `409` and the code `conversation_busy`, since two CLI processes on one transcript would interleave.
+A stored transcript that cannot be read fails the turn with a retryable `503` and the code `session_unavailable`, rather than answering without the conversation.
+Both refusals are HTTP statuses on `/v1/chat`; on `/v1/run`, whose stream has already started, they arrive as a `RUN_ERROR` event carrying the status and `retryable` in its metadata.
 
 ## Durable facts and their scope
 
