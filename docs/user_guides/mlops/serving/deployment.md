@@ -46,7 +46,7 @@ In the simplified form, choose the model server that will be used to serve your 
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_1.png" alt="Select the model server">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_1.png" alt="Select the model server">
     <figcaption>Select the model server</figcaption>
   </figure>
 </p>
@@ -55,7 +55,7 @@ Then, select the model you want to deploy from the list of available models unde
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_2.png" alt="Select the model">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_2.png" alt="Select the model">
     <figcaption>Select the model</figcaption>
   </figure>
 </p>
@@ -85,7 +85,7 @@ Optionally, you can access and adjust other parameters of the deployment configu
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
     <figcaption>Advanced options. Go to advanced deployment creation form</figcaption>
   </figure>
 </p>

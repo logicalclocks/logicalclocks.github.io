@@ -58,7 +58,7 @@ For a model registered with `ModelRegistry.triton.create_model(...)`, select `Tr
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_1.png" alt="Select the model server">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_1.png" alt="Select the model server">
     <figcaption>Select the model server</figcaption>
   </figure>
 </p>
@@ -67,7 +67,7 @@ All models compatible with the selected model server will be listed in the model
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_2.png" alt="Select the model">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_2.png" alt="Select the model">
     <figcaption>Select the model</figcaption>
   </figure>
 </p>
@@ -82,7 +82,7 @@ For python models, to select a [predictor script](#predictor-script) click on `F
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_pred.png" alt="Predictor script in the simplified deployment form">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_pred.png" alt="Predictor script in the simplified deployment form">
     <figcaption>Select a predictor script in the simplified deployment form</figcaption>
   </figure>
 </p>
@@ -98,7 +98,7 @@ To create your own it is recommended to [clone](../../projects/python/python_env
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_pred_env.png" alt="Predictor script in the simplified deployment form">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_py_pred_env.png" alt="Predictor script in the simplified deployment form">
     <figcaption>Select an environment for the predictor script</figcaption>
   </figure>
 </p>
@@ -114,7 +114,7 @@ You can find all configuration parameters supported by the vLLM server in the [v
 
 <p align="center">
   <figure>
-    <img style="max-width: 78%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_vllm_conf_file.png" alt="Server configuration file in the simplified deployment form">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_vllm_conf_file.png" alt="Server configuration file in the simplified deployment form">
     <figcaption>Select a configuration file in the simplified deployment form</figcaption>
   </figure>
 </p>
@@ -125,7 +125,7 @@ To access the advanced deployment configuration, click on `advanced options`.
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
     <figcaption>Advanced options. Go to advanced deployment creation form</figcaption>
   </figure>
 </p>

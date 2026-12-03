@@ -16,7 +16,7 @@ While a status represents a high-level view of the state, conditions contain mor
 
 ### Step 1: Inspect deployment status
 
-If you have at least one deployment already created, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one deployment already created, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>

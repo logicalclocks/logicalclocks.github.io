@@ -19,7 +19,7 @@ For these cases, Hopsworks supports fine-grained access control to model deploym
 
 ### Step 1: Navigate to a model deployment
 
-If you have at least one model deployment already created, navigate to the model deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one model deployment already created, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -39,7 +39,7 @@ Once in the model deployments page, find the model deployment you want to config
 
 ### Step 2: Go to External Access
 
-You can find the external access configuration by clicking on `External access` on the navigation menu on the left or scrolling down to the external access section.
+You can find the external access configuration by clicking on `External Access` on the navigation menu on the left or scrolling down to the external access section.
 
 <p align="center">
   <figure>
@@ -123,18 +123,18 @@ You can find the exact URI path for each deployment on its model deployment card
 For detailed instructions on constructing requests and handling authentication, refer to the [REST API Guide](rest-api.md).
 
 !!! tip "Code snippets"
-    For clients sending inference requests using libraries similar to curl or OpenAI API-compatible libraries (e.g., LangChain), you can find code snippet examples by clicking on the `Curl >_` and `LangChain >_` buttons.
+    For clients sending inference requests using libraries similar to curl or OpenAI API-compatible libraries (e.g., LangChain), you can find code snippet examples by clicking on the `CURL >_` and `LangChain >_` buttons.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/mlops/serving/deployment_external_code_snippets.png" alt="Deployment endpoint">
-    <figcaption>Deployment endpoint</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_external_code_snippets.png" alt="Curl code snippet of a model deployment">
+    <figcaption>Curl code snippet</figcaption>
   </figure>
 </p>
 
 ## LLM deployments and the LLM Gateway
 
-On a cluster where the [LLM Gateway][llm-gateway] is enabled, the groups granted on an LLM deployment also let external users call it through the project's LLM Gateway, `<inference endpoint>/v1/<project>/v1/`, with the deployment name as the request's `model`.
+On a cluster where the [LLM Gateway][llm-gateway] is enabled, the groups granted on an LLM deployment also let external users call it through the project's LLM Gateway, `<inference endpoint>/v1/<project_namespace>/v1/`, with the deployment name as the request's `model`.
 An external user can use only the deployments granted to them there, with these operations only:
 
 - Chat completions, `/v1/chat/completions`

@@ -34,7 +34,7 @@ See examples of transformer scripts in the serving [example notebooks](https://g
 
 ### Step 1: Create new deployment
 
-If you have at least one model already trained and saved in the Model Registry, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one model already trained and saved in the Model Registry, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -43,40 +43,35 @@ If you have at least one model already trained and saved in the Model Registry, 
   </figure>
 </p>
 
-Once in the deployments page, you can create a new deployment by either clicking on `New deployment` (if there are no existing deployments) or on `Create new deployment` it the top-right corner.
-Both options will open the deployment creation form.
+On the model deployments page, click `New model deployment` at the top of the page to open the deployment creation form.
 
-### Step 2: Go to advanced options
+### Step 2: Select a transformer script
 
 A simplified creation form will appear including the most common deployment fields from all available configurations.
-Transformers are part of the advanced options of a deployment.
-To navigate to the advanced creation form, click on `Advanced options`.
+Its `Transformer` field, marked optional, takes the transformer script.
+If the script is already located in Hopsworks, click on `From project` and navigate through the file system to find it.
+Otherwise, click on `Upload new file` to upload it, or on `Create new file` to write it in an editor.
+Then click on `Create` to create the deployment, or go on to Step 3 to configure the transformer.
 
 <p align="center">
   <figure>
-    <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
-    <figcaption>Advanced options. Go to advanced deployment creation form</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Simplified deployment creation form with the Transformer field and advanced options">
+    <figcaption>The Transformer field and advanced options in the simplified creation form</figcaption>
   </figure>
 </p>
 
-### Step 3: Select a transformer script
+### Step 3 (Optional): Other advanced options
 
-If the transformer script is already located in Hopsworks, click on `From project` and navigate through the file system to find your script.
-Otherwise, you can click on `Upload new file` to upload the transformer script now.
+To configure the transformer's Python environment, resources or autoscaling, click on `advanced options` to open the advanced creation form.
 
 <p align="center">
   <figure>
-    <img style="max-width: 85%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_trans.png" alt="Transformer script in advanced deployment form">
-    <figcaption>Choose a transformer script in the advanced deployment form</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_trans.png" alt="Transformer script in advanced deployment form">
+    <figcaption>The transformer script in the advanced deployment form</figcaption>
   </figure>
 </p>
 
-After selecting the transformer script, you can optionally configure resources and autoscaling for your transformer (see [Step 4](#step-4-optional-other-advanced-options)).
-Otherwise, click on `Create new deployment` to create the deployment for your model.
-
-### Step 4 (Optional): Other advanced options
-
-In this page, you can also configure the [Python environment](#python-environments) the transformer runs in, the [resources](resources.md) to be allocated for the transformer, as well as the [autoscaling](autoscaling.md) parameters to control how the transformer scales based on traffic.
+In the advanced form, you can configure the [Python environment](#python-environments) the transformer runs in, the [resources](resources.md) to be allocated for the transformer, as well as the [autoscaling](autoscaling.md) parameters to control how the transformer scales based on traffic.
 The transformer has its own environment field, separate from the predictor's.
 
 <p align="center">
@@ -86,7 +81,7 @@ The transformer has its own environment field, separate from the predictor's.
   </figure>
 </p>
 
-Once you are done with the changes, click on `Create new deployment` at the bottom of the page to create the deployment for your model.
+Once you are done with the changes, click on `Create new model deployment` at the bottom of the page to create the deployment for your model.
 
 ## Code
 
@@ -152,7 +147,7 @@ Once you are done with the changes, click on `Create new deployment` at the bott
 
 ### Step 3: Upload the script to your project
 
-!!! info "You can also use the UI to upload your transformer script. See [above](#step-3-select-a-transformer-script)"
+!!! info "You can also use the UI to upload your transformer script. See [above](#step-2-select-a-transformer-script)"
 
 === "Python"
 

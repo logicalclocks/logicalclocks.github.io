@@ -15,7 +15,8 @@ In this guide you will learn how to import a model from the [HuggingFace Hub](ht
 
 ### Step 1: Open the Model Registry
 
-From the project sidebar, open **Data Science → Model Registry**. The list page shows all models registered in this project.
+From the project sidebar, open **AI → Model Registry**.
+The list page shows all models registered in this project.
 
 ### Step 2: Start a HuggingFace import
 
@@ -141,19 +142,22 @@ If the corresponding config file (`vllmconfig.yaml` or `predictor.py`) already e
 
 ## Managing vLLM configs
 
-For models with the `LLM` framework, the model version page shows a **VLLM Configs** button that opens a dialog listing every `*-vllmconfig.yaml` file under the model's `Files/` directory, one per GPU type.
+For models with the `LLM` framework, the model version page shows a **VLLM Config** card for every `*-vllmconfig.yaml` file under the model's `Files/` directory, one per GPU type.
 A file named plain `vllmconfig.yaml` (no prefix) is labelled *Default*; others are keyed by the GPU they target, for example `NVIDIA-RTX-6000-vllmconfig.yaml`.
 
-Each entry can be inspected in-place and switched to edit mode.
+Each card can be switched to edit mode.
 Saving an edit replaces the file in HopsFS and invalidates the cached content.
 
 ### Generate a vLLM config with Platform Intelligence
 
-If the Platform Intelligence feature is enabled on the cluster, the model version page also shows a **Generate VLLM Config** button.
-Pick a GPU type from the dropdown (populated from the cluster's available GPUs) and Platform Intelligence returns a minimal YAML (`dtype`, `max_model_len`, `gpu_memory_utilization`) tuned for that GPU.
-The result is saved as `<gpu-type>-vllmconfig.yaml` next to the model files, and any legacy variants of the same name (with spaces or underscores) are cleaned up.
+When Platform Intelligence is enabled on the cluster, a vLLM config can be generated in two places:
 
-The generator chat session is deleted as soon as the YAML has been uploaded, even if the generation fails.
+- On the deployment creation form, in the **Configure with AI** card: click **Configure** without selecting a server configuration file.
+  The config is generated for a GPU with free capacity, saved as `vllmconfig.yaml` in the model's `Files/` directory, replacing an existing one, and selected in the form.
+- On the model version page, in the **Deploy with AI** dialog: click **Generate with AI** on the row of a GPU type, or **Regenerate**.
+  The config is saved as `<gpu>-vllmconfig.yaml` after you review it.
+
+**Deploy with AI** then generates the rest of the deployment configuration from a prompt, which you review before the deployment is created.
 
 ## Model naming
 

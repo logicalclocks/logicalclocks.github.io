@@ -48,10 +48,17 @@ Where `<path>` depends entirely on the routes defined in your Python server impl
 
 ### Base URL
 
-The base URL is composed of the **Istio ingress gateway IP**, the **project name**, and the **deployment name**.
+The base URL is composed of the **Istio ingress gateway IP**, the **project namespace**, and the **deployment name**.
 
 !!! example ""
-    **`https://<ISTIO_GATEWAY_IP>/v1/<project_name>/<deployment_name>`**
+    **`https://<ISTIO_GATEWAY_IP>/v1/<project_namespace>/<deployment_name>`**
+
+    `<project_namespace>` is the project's Kubernetes namespace: the project name with `_` replaced by `-`, for example `fraud-detection` for `fraud_detection`, unless the namespace was created in advance.
+
+The base URL starts with `https://` when an administrator has set up a domain for model serving, and with `http://` otherwise.
+The deployment page shows the exact base URL.
+Outside Hopsworks, `deployment.get_endpoint_url()` returns it too when the cluster has a load balancer endpoint for inference, and `None` when it has none.
+Inside a Hopsworks job or notebook, it returns the cluster-internal `http://` address, which works only from inside the cluster.
 
 !!! warning "Host-based routing (legacy)"
     Prior to path-based routing, requests were routed using a `Host` header matching the deployment hostname, and **`https://<ISTIO_GATEWAY_IP>`** as base url.
@@ -69,7 +76,7 @@ The base URL is composed of the **Istio ingress gateway IP**, the **project name
     The endpoint URL can be retrieved using the `Deployment` class.
 
     ```python
-    # Returns: https://<istio-host>/v1/<project>/<deployment>
+    # Returns: https://<istio-host>/v1/<project_namespace>/<deployment>
     endpoint_url = deployment.get_endpoint_url()
     ```
 
@@ -85,15 +92,16 @@ There are no framework or protocol constraints: your server defines the expected
         import requests
 
         url = deployment.get_endpoint_url()
+        headers = {"authorization": "ApiKey <your_api_key>"}
 
-        response = requests.post(f"{url}/echo", json={"key": "value"})
+        response = requests.post(f"{url}/echo", json={"key": "value"}, headers=headers)
         print(response.json())
         ```
 
     === "Curl"
 
         ```bash
-        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my_project/pyserver/echo" \
+        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my-project/pyserver/echo" \
           -H "authorization: ApiKey <your_api_key>" \
           -H "content-type: application/json" \
           -d '{"key": "value"}'

@@ -80,7 +80,7 @@ The user can select the topology unit for jobs, notebooks and model deployments 
 
 ### Affinity and priority classes
 
-Hopsworks admins can control the affinity labels and priority classes available on the Hopsworks cluster from the `Cluster Settings -> Scheduler` page:
+Hopsworks admins can control the affinity labels and priority classes available on the Hopsworks cluster from the `Cluster Settings -> Kubernetes Scheduler` page:
 
 ![Cluster Configuration - Node Labels and Priority Classes](../../../assets/images/guides/project/scheduler/admin_cluster_scheduler.png)
 

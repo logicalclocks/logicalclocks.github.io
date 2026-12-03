@@ -16,7 +16,7 @@ Hopsworks supports Kubernetes scheduler abstractions such as [node affinity](htt
 
 ### Step 1: Create new deployment
 
-If you have at least one model already trained and saved in the Model Registry, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one model already trained and saved in the Model Registry, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -25,30 +25,29 @@ If you have at least one model already trained and saved in the Model Registry, 
   </figure>
 </p>
 
-Once in the deployments page, you can create a new deployment by either clicking on `New deployment` (if there are no existing deployments) or on `Create new deployment` it the top-right corner.
-Both options will open the deployment creation form.
+On the model deployments page, click `New model deployment` at the top of the page to open the deployment creation form.
 
 ### Step 2: Go to advanced options
 
 A simplified creation form will appear including the most common deployment fields from all available configurations.
 Scheduling is part of the advanced options of a deployment.
-To navigate to the advanced creation form, click on `Advanced options`.
+To navigate to the advanced creation form, click on `advanced options`.
 
 <p align="center">
   <figure>
-    <img  style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
     <figcaption>Advanced options. Go to advanced deployment creation form</figcaption>
   </figure>
 </p>
 
 ### Step 3: Configure scheduling
 
-In the advanced creation form, go to the **Scheduler** section to set up scheduling options for your deployment.
+In the advanced creation form, go to the **Kubernetes scheduling constraints** card to set up scheduling options for your deployment.
 Here, you can specify [affinity, anti-affinity, and priority classes](#affinity-anti-affinity-and-priority-classes) to control how your deployment pods are scheduled within the cluster.
 
 <p align="center">
   <figure>
-    <img  style="margin: 0 auto" src="../../../../assets/images/guides/project/scheduler/job_configuration.png" alt="Affinity and Priority Classes">
+    <img  style="margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_scheduler.png" alt="Kubernetes scheduling constraints of a model deployment with a node affinity and a priority class">
     <figcaption>Configure affinity and priority classes for the model deployment</figcaption>
   </figure>
 </p>
@@ -69,7 +68,7 @@ If Kueue is ==enabled==, you can also select a [queue and topology](#queues-and-
   </figure>
 </p>
 
-Once you are done with the changes, click on `Create new deployment` at the bottom of the page to create the deployment for your model.
+Once you are done with the changes, click on `Create new model deployment` at the bottom of the page to create the deployment for your model.
 
 ## Affinity, Anti-Affinity, and Priority Classes
 

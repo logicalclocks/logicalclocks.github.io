@@ -30,11 +30,10 @@ alerts, log capture, and execution history you do for any other Hopsworks job.
 
 ## Prerequisites
 
-1. **Feature flag** - agent tasks are gated cluster-wide. An admin must set:
-
-      ```sql
-      UPDATE variables SET value='true' WHERE id='agent_jobs_enabled';
-      ```
+1. **Feature flag** - agent tasks are on by default. An admin can turn them off
+   cluster-wide with the Helm value `hopsworks.variables.agent_jobs_enabled`.
+   A change made only on the Configuration page goes back to the Helm value when
+   Hopsworks is upgraded, because the chart writes it on every upgrade.
 
 2. **Authentication credentials** for whichever provider you choose. The agent
    can pick these up from three sources (see [Authentication](#authentication)
@@ -51,8 +50,7 @@ alerts, log capture, and execution history you do for any other Hopsworks job.
 
 ### Step 1: Open Jobs and create a new Agent Task
 
-Click **Jobs** in the project sidebar, then **New Job**, and pick `AGENT` as the
-job type.
+Click **Jobs** in the project sidebar, then **New Job**, and pick `AGENT TASK` as the job type.
 
 ### Step 2: Write the prompt
 

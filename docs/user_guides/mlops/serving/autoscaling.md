@@ -13,7 +13,7 @@ See [Deployment mode](#deployment-mode), [Scale metrics](#scale-metrics), [Scali
 
 ### Step 1: Create new deployment
 
-If you have at least one model already trained and saved in the Model Registry, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one model already trained and saved in the Model Registry, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -22,25 +22,24 @@ If you have at least one model already trained and saved in the Model Registry, 
   </figure>
 </p>
 
-Once in the deployments page, you can create a new deployment by either clicking on `New deployment` (if there are no existing deployments) or on `Create new deployment` it the top-right corner.
-Both options will open the deployment creation form.
+On the model deployments page, click `New model deployment` at the top of the page to open the deployment creation form.
 
 ### Step 2: Go to advanced options
 
 A simplified creation form will appear including the most common deployment fields from all available configurations.
 Autoscaling is part of the advanced options of a deployment.
-To navigate to the advanced creation form, click on `Advanced options`.
+To navigate to the advanced creation form, click on `advanced options`.
 
 <p align="center">
   <figure>
-    <img  style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_adv_options.png" alt="Advance options">
     <figcaption>Advanced options. Go to advanced deployment creation form</figcaption>
   </figure>
 </p>
 
 ### Step 3: Configure autoscaling
 
-In the `Autoscaling` section of the advanced form, you can configure the scaling parameters for the predictor and/or the transformer (if available).
+In the `Scaling configuration` section of the advanced form, you can configure the scaling parameters for the predictor and/or the transformer (if available).
 The fields depend on the [deployment mode](#deployment-mode), and a new deployment runs in Standard mode.
 
 The form shows the fields of the autoscaler the cluster provides.
@@ -59,8 +58,8 @@ Its tooltip names the one in effect: KEDA where the cluster has it, KServe's own
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_scaling_standard.png" alt="Autoscaling configuration for the predictor and transformer components in Standard mode">
-    <figcaption>Autoscaling configuration for the predictor and transformer in Standard mode</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_scaling_standard.png" alt="Scaling configuration in Standard mode">
+    <figcaption>Scaling configuration in Standard mode</figcaption>
   </figure>
 </p>
 
@@ -68,8 +67,8 @@ The edit form of an existing Knative-mode deployment shows the Knative fields in
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_scaling_knative.png" alt="Autoscaling configuration for the predictor and transformer components in Knative mode">
-    <figcaption>Autoscaling configuration for the predictor and transformer in Knative mode</figcaption>
+    <img src="../../../../assets/images/guides/mlops/serving/deployment_adv_form_scaling_knative.png" alt="Scaling configuration in Knative mode">
+    <figcaption>Scaling configuration in Knative mode</figcaption>
   </figure>
 </p>
 
@@ -77,7 +76,7 @@ The edit form of an existing Knative-mode deployment shows the Knative fields in
     Hopsworks 5.4 removes Knative mode, so it can no longer be selected for a new deployment.
     [Convert existing Knative-mode deployments to Standard mode][knative-mode-deprecated].
 
-Once you are done with the changes, click on `Create new deployment` at the bottom of the page to create the deployment for your model.
+Once you are done with the changes, click on `Create new model deployment` at the bottom of the page to create the deployment for your model.
 
 !!! note "Deployments stored before KEDA was installed"
     A Standard-mode deployment created on a cluster that then gets KEDA keeps its CPU or memory threshold, and KEDA runs it on its next save or start.

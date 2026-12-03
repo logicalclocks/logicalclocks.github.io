@@ -195,7 +195,7 @@ nav:
           - Alerts: user_guides/projects/alerts/index.md
       - Compute:
           - user_guides/compute/index.md
-          - Python:
+          - Environments:
               - Environments Overview: user_guides/projects/python/python_env_overview.md
               - Clone Environment: user_guides/projects/python/python_env_clone.md
               - Install Library: user_guides/projects/python/python_install.md

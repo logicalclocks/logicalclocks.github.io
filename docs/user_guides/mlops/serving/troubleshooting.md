@@ -21,7 +21,7 @@ Similarly, it follows an ordered sequence of states when being stopped, although
 
 ### Step 1: Inspect deployment status
 
-If you have at least one deployment already created, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one deployment already created, navigate to the deployments page by clicking on `Model Deployments`, or `Agent Deployments` for an agent, in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -52,9 +52,7 @@ For instance, when the cluster lacks enough allocatable resources to meet the de
   </figure>
 </p>
 
-However, when the deployment fails to start further details might be needed depending on the source of failure.
-For example, failures in the initialization or starting steps will show a less relevant message.
-In those cases, you can explore the deployments logs in search of the cause of the problem.
+When a component of the deployment fails to start, the page shows the error of the failed run, shortened to two lines, and a `Show log` button that opens that run's log.
 
 <p align="center">
   <figure>
@@ -62,6 +60,10 @@ In those cases, you can explore the deployments logs in search of the cause of t
     <figcaption>Condition of a deployment that fails to start</figcaption>
   </figure>
 </p>
+
+To see what Kubernetes reports about the deployment, click `Kubernetes status` at the top of the deployment overview page.
+It shows the pods of the predictor and, if there is one, the transformer, with their conditions and events, and the status of the deployment's Kueue workload.
+It is available while the deployment is starting, running, idle, updating or stopping, while its logs are being aggregated, and when it has failed.
 
 ### Step 3: Explore transient logs
 
@@ -74,7 +76,7 @@ Therefore, these logs can only be retrieved as long as the deployment components
 
 Transient logs are convenient when access to the most recent logs of a deployment is needed.
 
-To follow them in the UI, click the `Logs` button at the top of the deployment overview page.
+To follow them in the UI, click `See Logs` at the top of the deployment overview page.
 The pane tails the selected component every two seconds and lets you search, copy and download what it has buffered.
 You can also read them with the Hopsworks Machine Learning Python library, as shown in [Step 4](#step-4-explore-transient-logs) of the code section.
 

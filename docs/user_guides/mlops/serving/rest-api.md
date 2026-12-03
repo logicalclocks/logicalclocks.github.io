@@ -47,10 +47,17 @@ Where `server-specific_suffix` depends on the model server type (see [ML Inferen
 
 ### Base URL
 
-The base URL is composed of the **Istio ingress gateway IP**, the **project name**, and the **deployment name**.
+The base URL is composed of the **Istio ingress gateway IP**, the **project namespace**, and the **deployment name**.
 
 !!! example ""
-    **`https://<ISTIO_GATEWAY_IP>/v1/<project_name>/<deployment_name>`**
+    **`https://<ISTIO_GATEWAY_IP>/v1/<project_namespace>/<deployment_name>`**
+
+    `<project_namespace>` is the project's Kubernetes namespace: the project name with `_` replaced by `-`, for example `fraud-detection` for `fraud_detection`, unless the namespace was created in advance.
+
+The base URL starts with `https://` when an administrator has set up a domain for model serving, and with `http://` otherwise.
+The deployment page shows the exact base URL.
+Outside Hopsworks, `deployment.get_endpoint_url()` returns it too when the cluster has a load balancer endpoint for inference, and `None` when it has none.
+Inside a Hopsworks job or notebook, it returns the cluster-internal `http://` address, which works only from inside the cluster.
 
 !!! warning "Host-based routing (legacy)"
     Prior to path-based routing, requests were routed using a `Host` header matching the model deployment hostname, and **`https://<ISTIO_GATEWAY_IP>`** as base url.
@@ -79,7 +86,7 @@ For model deployments using Python, KServe sklearnserver, or TensorFlow Serving,
     ML inference urls can be retrieved using the `Deployment` class.
 
     ```python
-    # Returns: https://<istio-host>/v1/<project>/<deployment>/v1/models/<name>:predict
+    # Returns: https://<istio-host>/v1/<project_namespace>/<deployment>/v1/models/<name>:predict
     inference_url = deployment.get_inference_url()
     ```
 
@@ -102,7 +109,7 @@ The model metadata response lists the input and output tensors from `config.pbtx
     The inference url of a Triton deployment is retrieved the same way.
 
     ```python
-    # Returns: https://<istio-host>/v1/<project>/<deployment>/v2/models/<name>/infer
+    # Returns: https://<istio-host>/v1/<project_namespace>/<deployment>/v2/models/<name>/infer
     inference_url = deployment.get_inference_url()
     ```
 
@@ -141,19 +148,19 @@ Refer to the official [vLLM OpenAI-compatible server documentation](https://docs
     OpenAI-compatible urls can be retrieved using the `Deployment` class.
 
     ```python
-    # Returns: https://<istio-host>/v1/<project>/<deployment>/v1
+    # Returns: https://<istio-host>/v1/<project_namespace>/<deployment>/v1
     # Append /chat/completions or /completions for specific endpoints
     openai_url = deployment.get_openai_url()
     ```
 
 ### LLM Gateway { #rest-api-llm-gateway }
 
-On a cluster where the [LLM Gateway][llm-gateway] is enabled, all the vLLM deployments of a project are also served by one OpenAI-compatible endpoint, `<inference endpoint>/v1/<project>/v1/`.
+On a cluster where the [LLM Gateway][llm-gateway] is enabled, all the vLLM deployments of a project are also served by one OpenAI-compatible endpoint, `<inference endpoint>/v1/<project_namespace>/v1/`.
 The `model` of each request is the name of the deployment it goes to.
 Every deployment also stays on its own path.
 
-The LLM Gateway also serves the Anthropic Messages API, with the base URL `<inference endpoint>/v1/<project>/v1/anthropic` that `ms.get_anthropic_url()` returns.
-A vLLM deployment serves it on its own path too, with the base URL `<inference endpoint>/v1/<project>/<deployment>`, verified from vLLM v0.28.0.
+The LLM Gateway also serves the Anthropic Messages API, with the base URL `<inference endpoint>/v1/<project_namespace>/v1/anthropic` that `ms.get_anthropic_url()` returns.
+A vLLM deployment serves it on its own path too, with the base URL `<inference endpoint>/v1/<project_namespace>/<deployment>`, verified from vLLM v0.28.0.
 Requests go to `<base URL>/v1/messages`, and Claude Code takes the base URL as `ANTHROPIC_BASE_URL`, see [Coding agents][coding-agents].
 
 !!! info "Deployments the LLM Gateway does not serve"
@@ -230,7 +237,7 @@ See [more information on the request format](https://kserve.github.io/website/do
         headers = {"authorization": "ApiKey <your_api_key>", "content-type": "application/json"}
 
         response = requests.post(
-            "https://<ISTIO_GATEWAY_IP>/v1/my_project/fraud/v1/models/fraud:predict",
+            "https://<ISTIO_GATEWAY_IP>/v1/my-project/fraud/v1/models/fraud:predict",
             headers=headers,
             json=data,
         )
@@ -240,7 +247,7 @@ See [more information on the request format](https://kserve.github.io/website/do
     === "Curl"
 
         ```bash
-        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my_project/fraud/v1/models/fraud:predict" \
+        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my-project/fraud/v1/models/fraud:predict" \
           -H "authorization: ApiKey <your_api_key>" \
           -H "content-type: application/json" \
           -d '{
@@ -285,7 +292,7 @@ The body is a JSON object with an `inputs` list holding one tensor per model inp
         headers = {"authorization": "ApiKey <your_api_key>", "content-type": "application/json"}
 
         response = requests.post(
-            "https://<ISTIO_GATEWAY_IP>/v1/my_project/irisonnx/v2/models/irisonnx/infer",
+            "https://<ISTIO_GATEWAY_IP>/v1/my-project/irisonnx/v2/models/irisonnx/infer",
             headers=headers,
             json=data,
         )
@@ -295,7 +302,7 @@ The body is a JSON object with an `inputs` list holding one tensor per model inp
     === "Curl"
 
         ```bash
-        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my_project/irisonnx/v2/models/irisonnx/infer" \
+        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my-project/irisonnx/v2/models/irisonnx/infer" \
           -H "authorization: ApiKey <your_api_key>" \
           -H "content-type: application/json" \
           -d '{
@@ -365,7 +372,7 @@ For generative inference (vLLM), the request follows the [OpenAI specification](
         headers = {"authorization": "ApiKey <your_api_key>", "content-type": "application/json"}
 
         response = requests.post(
-            "https://<ISTIO_GATEWAY_IP>/v1/my_project/my-llm/v1/chat/completions",
+            "https://<ISTIO_GATEWAY_IP>/v1/my-project/my-llm/v1/chat/completions",
             headers=headers,
             json=data,
         )
@@ -375,7 +382,7 @@ For generative inference (vLLM), the request follows the [OpenAI specification](
     === "Curl"
 
         ```bash
-        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my_project/my-llm/v1/chat/completions" \
+        curl -X POST "https://<ISTIO_GATEWAY_IP>/v1/my-project/my-llm/v1/chat/completions" \
         -H "authorization: ApiKey <your_api_key>" \
         -H "content-type: application/json" \
         -d '{
