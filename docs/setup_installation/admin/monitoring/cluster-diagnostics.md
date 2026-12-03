@@ -35,7 +35,7 @@ For a custom role, check that the account can list and create pods, `get`, `watc
 The collector's permissions determine which additional Kubernetes objects it can include.
 
 Treat the archive as sensitive.
-It contains logs, resource descriptions, events and volume descriptions from the Hopsworks namespace only, and node descriptions, which list every pod on the node whatever its namespace.
+It contains logs, resource descriptions, events and volume descriptions from the Hopsworks namespace only, and the node list with each node's usage.
 Resource descriptions show literal environment values, and logs hold whatever applications wrote, credentials included.
 Review the archive before sharing it and use your organization's secure support channel.
 
