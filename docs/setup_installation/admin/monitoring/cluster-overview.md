@@ -77,6 +77,8 @@ On a very large directory tree the page stops waiting after 30 seconds while Hop
 Open **Recommendations** and select a workload to review CPU, memory, and replica advice.
 Check the observation window, its sample coverage, and whether the pod template changed during that window.
 Use a window that covers your busiest periods and the current workload configuration.
+Savings come from requests: the advice never lowers a limit and never adds one to a container that has none.
+It raises a limit when the advised request exceeds it, or when the container is often CPU throttled or was killed for running out of memory.
 
 1. After changing the namespace or a filter, wait for the table to finish refreshing.
    Select the workloads you intend to change and choose **Values file**.

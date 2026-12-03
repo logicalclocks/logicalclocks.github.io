@@ -278,17 +278,16 @@ Check access to persistent volumes before relying on placement estimates for wor
 
 ### Debug terminal credentials on upgrade { #upgrade-debug-terminal-credentials }
 
-The chart provisions a dedicated OpenSearch identity for cluster diagnostics, including on satellite installs, while the terminal remains off by default.
-Its password is stored in the `admin-debug-credentials` Secret.
+The debug terminal is off by default, and with it off this section needs no action.
+While `global._hopsworks.adminDebug.enabled` is `true`, the chart provisions a dedicated OpenSearch identity for the terminal and stores its password in the `admin-debug-credentials` Secret.
+Turning the terminal on or off, during the upgrade or later, rolls OpenSearch once to add or remove that identity.
 An install that supplies its own standard OpenSearch user Secret can leave that Secret as it is.
 
-If your deployment process sets `global._hopsworks.mode` to `install` or `upgrade`, as Argo CD deployments do, create `admin-debug-credentials` before the first render with this release.
+If you turn the terminal on and your deployment process sets `global._hopsworks.mode` to `install` or `upgrade`, as Argo CD deployments do, create `admin-debug-credentials` before the first render with the terminal on.
 The chart generates the password only when the mode is automatic; in an explicit mode it stops with an error if it cannot read the Secret, even when the render has access to the cluster.
-Create it in each release namespace with the key `admin_debug` and set `olk.adminDebug.createCredentialsSecret: false`.
+Create it in each release namespace that turns the terminal on, with the key `admin_debug`, and set `olk.adminDebug.createCredentialsSecret: false`.
 Use your normal secret management process to provide the password, and keep the Secret afterwards: OpenSearch keeps the password it was first given.
 An install that uses an external OpenSearch needs no such Secret.
-
-Plan for an OpenSearch rollout when the diagnostic identity is added.
 
 End existing admin debug sessions before upgrading.
 Upgrade the chart and backend together and wait for both Hopsworks deployments to roll out before opening new sessions.
@@ -322,9 +321,25 @@ With Trino enabled and the default sizing, the coordinator requests 4 CPU and 8 
 Their limits match their requests, and their JVM heaps are 6 GiB.
 Recheck your node and namespace headroom for these requests and for overlapping pods during a rolling upgrade.
 
-The defaults set `query.max-memory` to `4GB` and `query.max-memory-per-node` to `2GB`.
-The default resource group runs two queries concurrently and queues up to 50.
-Review any overrides under `trino.trino` when comparing the new defaults with your current installation.
+The defaults set `query.max-memory` to `4GB` and `query.max-memory-per-node` to `2GB`, and add these limits, each with the value that overrides it:
+
+- Trino ends a query that executes for longer than 2 hours (`query.max-execution-time=2h`) or scans more than 1 TB (`query.max-scan-physical-bytes=1TB`).
+  Both are lines of `trino.trino.server.coordinatorExtraConfig`, which an override replaces as a whole, so set both in it.
+- The default resource group runs two queries concurrently, queues up to 50, and queues every new query while the running ones use more than 80% of the cluster's query memory.
+  Override it with `trino.trino.resourceGroups.resourceGroupsConfig`, a JSON document that also replaces the default as a whole.
+- Kubernetes gives a stopping worker up to 240 seconds before it kills it.
+  Override it with `trino.trino.worker.terminationGracePeriodSeconds`, and keep it below the 300 seconds of the HopsFS CSI driver the workers mount through, or a stopping worker can hang in `Terminating`.
+
+```yaml
+trino:
+  trino:
+    server:
+      coordinatorExtraConfig: |
+        query.max-execution-time=6h
+        query.max-scan-physical-bytes=5TB
+```
+
+Review any other overrides under `trino.trino` against these defaults.
 
 ### Strimzi 1.3 { #upgrade-strimzi-13 }
 

@@ -18,30 +18,43 @@ Use **Collect logs** for a support archive and **Debug terminal** for an interac
 The cluster shares one bundle across administrators.
 Coordinate with other administrators before canceling a collection or deleting an archive.
 Download the bundle before it expires.
+The server ends a request after 15 minutes, so a large bundle over a slow connection may not finish downloading.
+An operator with `kubectl` access to the install namespace can copy the archive from the collection pod instead, and compare its `sha256sum` with the SHA-256 the sheet shows:
+
+```bash
+kubectl -n <namespace> cp -c collector admin-log-bundle:/tmp/bundles/bundle.tar.gz bundle.tar.gz
+```
+
 If the collection exceeds the size limit, select a shorter time window and retry.
 The defaults are a two-hour pod lifetime, including collection and download, and a 2 GiB size limit.
 Set `hopsworks.adminDebug.sessionHours` and `hopsworks.adminDebug.bundleMaxSize` in Helm to change those limits.
+The collection pod and the debug terminal pods take their requests and limits from `hopsworks.adminDebug.resources`, with a CPU limit of 2 by default.
 
 Collection runs in a dedicated pod using the Hopsworks service account.
 For a custom role, check that the account can list and create pods, `get`, `watch` and `delete` the `admin-log-bundle` pod, read pod logs, and use the `pods/exec` subresource for archive status and download.
 The collector's permissions determine which additional Kubernetes objects it can include.
 
 Treat the archive as sensitive.
-It contains logs and resource descriptions from the Hopsworks namespace and `kube-system`, events from every namespace, and node descriptions, which list every pod on the node, project pods included.
+It contains logs, resource descriptions, events and volume descriptions from the Hopsworks namespace only, and node descriptions, which list every pod on the node whatever its namespace.
 Resource descriptions show literal environment values, and logs hold whatever applications wrote, credentials included.
 Review the archive before sharing it and use your organization's secure support channel.
 
 ## Configure the debug terminal { #hopsworks-configure-debug-terminal }
 
 The terminal is off by default.
-Enable it in the Hopsworks Helm values and keep the service account name empty to run the shell without a Kubernetes service account token.
+Enable it with `global._hopsworks.adminDebug.enabled` in the Hopsworks Helm values, and keep the service account name empty to run the shell without a Kubernetes service account token.
 
 ```yaml
+global:
+  _hopsworks:
+    adminDebug:
+      enabled: true
 hopsworks:
   adminDebug:
-    enabled: true
     serviceAccountName: ""
 ```
+
+Enabling the terminal adds an OpenSearch identity for it and disabling it removes that identity, and each switch rolls OpenSearch once.
 
 To provide Kubernetes access from the shell, deploy a dedicated service account in the Hopsworks release namespace and set `hopsworks.adminDebug.serviceAccountName` to its name.
 Grant that account only the permissions you intend to give everyone who uses the debug terminal.
