@@ -103,6 +103,7 @@
 - [Ingest Data with dltHub](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/ingest_with_dlthub/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/ingest_with_dlthub/index.md))
 - [Create Spine](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/create_spine/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/create_spine/index.md))
 - [Deprecate](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/deprecation/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/deprecation/index.md))
+- [Delete](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/delete/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/delete/index.md))
 - [Data Types and Schema management](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/data_types/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/data_types/index.md))
 - [Statistics](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/statistics/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/statistics/index.md))
 
