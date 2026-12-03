@@ -180,7 +180,7 @@ In an `async def` handler the memory accessors have awaitable forms, `await ctx.
 ### Claude Agent SDK sessions
 
 An agent on the Claude Agent SDK keeps the conversation in its own session, which the Claude CLI writes as a transcript on the pod's disk.
-A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment id>/`, one file per conversation, readable by the deployment alone.
+A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment id>/`, one folder per conversation, readable by the deployment's owner alone.
 It puts the latest transcript back before the turn, and the SDK copies it to HopsFS when the turn ends, failed turns included.
 
 ```python
@@ -205,12 +205,13 @@ Managed memory still records every turn, for the Memory tab and as that fallback
 
 The transcript follows the conversation's memory:
 
-- Deleting the conversation deletes the transcript.
-- The deployment's message retention applies to it: a session older than the retention is dropped, and the conversation goes on from `ctx.history`.
+- Deleting the conversation deletes the transcript, and a turn running at the time cannot bring it back.
+- The deployment's message retention applies to it, counted from the oldest message the session holds: an expired session is dropped, and the conversation goes on from `ctx.history`.
+  A running deployment erases expired sessions hourly; a stopped one does when it starts.
 - With memory off, every turn runs in a new session that is kept nowhere, so the agent stays stateless.
 
 Turns of one conversation answered by different replicas one after another are all kept, because each replica takes the latest transcript before its turn.
-Two replicas answering the same conversation at the same moment are not coordinated: the second save is refused, so that turn is missing from the session, though not from managed memory.
+Two replicas answering the same conversation at the same moment save one of the two turns only: the other is missing from the session, though not from managed memory.
 A stored transcript that cannot be read fails the turn with a retryable `503`, rather than answering without the conversation.
 
 ## Durable facts and their scope
