@@ -33,6 +33,7 @@ When `deploy_agent` is called without `memory=` on an agent that has no stored p
 Short-term memory is folded by the model provider the agent already uses, so no second key is needed:
 
 - `openai_agents` agents fold with OpenAI, and `claude_agents` agents with Anthropic.
+- `claude_agents` agents that keep their session on HopsFS (`ctx.claude_session()`, see [Claude Agent SDK sessions][claude-agent-sdk-sessions]) get no summarizer, since the session carries the conversation.
 - Other agents fold with OpenAI or Anthropic when their source imports exactly one of them.
 - Otherwise no summarizer is set and the turns stay verbatim.
 
@@ -175,6 +176,33 @@ The SDK builds it every turn but never places it, because where context belongs 
     Use `ctx.system_context()`, or read both.
 
 In an `async def` handler the memory accessors have awaitable forms, `await ctx.ahistory()`, `await ctx.arecall(...)`, `await ctx.aremember(...)` and `await ctx.aforget(...)`, which keep the event loop free while the store is read.
+
+### Claude Agent SDK sessions
+
+An agent on the Claude Agent SDK keeps the conversation in its own session, which the Claude CLI writes as a transcript on the pod's disk.
+A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment>/`, one file per conversation.
+It puts the transcript back before the turn, and the SDK copies it to HopsFS when the turn ends, failed turns included.
+
+```python
+@agent_app.stream
+async def stream(request, ctx):
+    session = await asyncio.to_thread(ctx.claude_session)
+    options = ClaudeAgentOptions(
+        **session.options,
+        system_prompt=MY_PROMPT + await ctx.asystem_context(),
+        tools=[],
+    )
+    prompt = request.text
+    if not session.resumed:
+        prompt = with_history(await ctx.ahistory(), request.text)
+    async for message in query(prompt=prompt, options=options):
+        ...
+```
+
+Pass the options only to the `query()` that answers the user: a nested run, such as an analyst the coordinator calls as a tool, is not the conversation.
+`session.resumed` is false on a first turn and when a transcript was lost, and only then does the history go in the prompt, because a resumed session already holds the earlier turns.
+Managed memory still records every turn, for the Memory tab and as that fallback.
+A deployment is meant to run one replica for such an agent: two replicas answering one conversation at once would each extend their own copy of the transcript.
 
 ## Durable facts and their scope
 
