@@ -153,7 +153,8 @@ A GitHub repository the build creates, an example's included, is named `hops-<sl
 It opens on a box: describe the system you want, and Platform Intelligence finds the project's factories that could build it, up to five.
 They show as buttons below the box, the most likely highlighted in the middle; a box above them says why the selected factory fits and what it would build, and picking another factory explains that one.
 The green **Build** button opens the selected factory's form, at its blueprint when the description is one, filled in with what the description says, for you to check and press **Create**.
-This needs Platform Intelligence configured on the cluster; without it the box is not shown, and you pick a factory from **From Template**.
+This needs [Platform Intelligence][llm-gateway-platform-intelligence], a model of the LLM Gateway that the administrator names; without it the box is not shown, and you pick a factory from **From Template**.
+When the project cannot call that model, the box says what to change.
 A factory's form has a chat beside it for settling the requirements, and it starts on its own when the form opens.
 It writes a draft `system.yaml` in `factory-drafts/<factory>` of your HopsFS home, with the form's answers, and starts Claude Code there, which says in a few lines what will be built and asks only the few questions that change it: the data, what it produces and for whom, how often and how much history, a dashboard or app, and who hears about failures; technical details are left to the build.
 It writes your answers into the draft, which the form shows as it changes, and notes what the form has no field for, which the build receives too; then it summarizes again and asks whether to create the system or change something.
@@ -581,7 +582,7 @@ The ingest job's first stage, the sources stage, turns each data source into fea
    The declared foreign keys are kept for compile's joins.
 3. **The mounts.** Each selected table that no feature group reads yet is mounted as an external feature group named after the table, its features named after the columns with the types Trino reports, without statistics, and with an event time only when the suggested one is a date or timestamp column that the personal data rules do not flag.
    A column whose name is not a valid feature name is mounted under a valid one, and gets no dimension in the semantic project.
-   With **Describe new mounts with Platform Intelligence**, 50 rows of each new table go to the model the administrator configured, before personal data is detected, and the model writes the feature descriptions.
+   With **Describe new mounts with Platform Intelligence**, 50 rows of each new table go to the Platform Intelligence model through the project's LLM Gateway, before personal data is detected, and the model writes the feature descriptions.
 4. **What it found.** A table some feature group already reads is read through that feature group, as it is.
    The system extends only the mounts it created: a column the source gained is added to them, and a changed key or type stops the stage, since it needs a new version of the feature group.
 

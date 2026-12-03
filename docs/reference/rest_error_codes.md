@@ -1420,6 +1420,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 520015 | `DEPLOYMENT_GENERATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Deployment generation failed. |
 | 520016 | `SOURCE_SUGGESTION_FAILED` | 500 INTERNAL_SERVER_ERROR | Source table suggestion failed. |
 | 520017 | `FACTORY_MATCH_FAILED` | 500 INTERNAL_SERVER_ERROR | Factory matching failed. |
+| 520018 | `GATEWAY_CREDENTIAL_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not authenticate to the LLM gateway. |
 
 ## FeatureStoreMetricsErrorCode
 

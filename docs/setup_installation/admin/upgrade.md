@@ -860,6 +860,19 @@ Enable with one `helm upgrade`: no predictive pod, Knative pod or `kserve-ingres
 Data Owners can then turn the LLM Gateway off per project and per deployment, both on by default.
 Disable with one upgrade with `aiGateway.enabled: false`, as described under [Turn it off][llm-gateway-disable], which also lists what a `helm rollback` leaves behind and how to remove it.
 
+### Platform Intelligence uses the LLM Gateway { #upgrade-platform-intelligence }
+
+[Platform Intelligence][llm-gateway-platform-intelligence] calls a model of the LLM Gateway, which holds the provider's key.
+The upgrade deletes the variables `platform_intelligence_llm_api_key` and `platform_intelligence_llm_base_url`, and the chart ignores the Helm values of the same names.
+It also empties `platform_intelligence_llm_model` when it holds the former default, `gpt-5.4-mini`.
+Platform Intelligence stays off after the upgrade until an administrator:
+
+1. Enables the LLM Gateway, as described under [How to enable it][llm-gateway-enable].
+2. Registers the provider as an [external provider][llm-gateway-external-providers], with its key, and gives its model to the projects that use Platform Intelligence.
+3. Sets `platform_intelligence_llm_model` to the model's `<provider>/<model>` name, in the cluster configuration or in `hopsworks.variables.platform_intelligence_llm_model`.
+
+Remove `platform_intelligence_llm_api_key` from your values files: the chart no longer uses it, and Helm keeps the values of every release.
+
 ### vLLM image versions { #upgrade-vllm-image-versions }
 
 Because of a security fix, new vLLM deployments default to `vllm/vllm-openai:v0.34.0`, which is the only vLLM image version the chart advertises.
