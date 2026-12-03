@@ -904,7 +904,8 @@ hops ontology checkpoint sales-ontology                                  # the a
 `hops ontology ask` prints each step as it is taken, then the answer, its citations of documents, then a `Semantic query (<kind>) on <project>, build <id>:` block with the metrics, the group-bys, the filters, the `where` and `having` conditions, the time range, the order and the limit it asked for, then the SQL, up to 100 rows, a drafted metric with its words, its YAML and the command that confirms it, and the answer's sources.
 It says how many rows the query returned when it returned more.
 With `--json` it prints `answer`, `sql`, `rows`, `row_count`, `truncated`, `reasoning`, `chart`, `sources`, `semantic_query`, `draft` and `passages` instead.
-Without `--conversation-id` a question is answered on its own: no history, nothing saved and no chart.
+Without `--conversation-id` a question is answered on its own: no history, no conversation and no chart.
+The app still records it for **Analytics**, which Data owners read: who asked it and when, the question, and the answer with its SQL, without its rows.
 It waits 900 seconds for the answer, which `--timeout` changes.
 
 The sources of an answer say where it came from and when: the generation of the ontology it used, the semantic query with its project and build, the entity resolutions applied to the question, the models used, and when the answer started and finished.

@@ -198,6 +198,7 @@ While the variable is empty, or names a model the LLM Gateway does not serve on 
 Each request goes to the LLM Gateway of the project it is made in, as the member who made it, with a token that Hopsworks issues for that request and revokes after it.
 The project's rate limits, usage attribution, traces and access logs apply to it as to the member's own calls.
 A project can use Platform Intelligence only while its LLM Gateway is on and it has access to the model; otherwise the request fails with `LLM_NOT_CONFIGURED` (520012) and a message that says what to change.
+When Hopsworks cannot issue the token, the request fails with `GATEWAY_CREDENTIAL_FAILED` (520018) before the model is called, and `infer_metadata` in the Python SDK raises `PlatformIntelligenceException` with the reason `gateway_credential_failed`.
 Hopsworks keeps no provider key for Platform Intelligence: the gateway uses the key registered with the provider.
 
 ## Reserved deployment names { #llm-gateway-reserved-names }
