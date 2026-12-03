@@ -13,7 +13,7 @@ The commands assume Hopsworks is installed in the `hopsworks` namespace.
 | ------- | ---------- | ----------------- |
 | [5.0.x to 5.1.x][upgrade-50-to-51] | 1.3.x to 2.19.x | Kubernetes 1.34 or later before the upgrade, a first Helm 4 upgrade, and from 5.0.13 or earlier to 5.1.2 or later [the Trino query history][upgrade-trino-query-history]. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], and from 5.2.5 [Istio 1.30][upgrade-istio-130]. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], with applications or tools that run SQL on the RonDB SQL nodes [local storage engines refused][upgrade-serving-storage-engines], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], with applications or tools that run SQL on the RonDB SQL nodes [local storage engines refused][upgrade-serving-storage-engines], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], [running Jupyter servers][upgrade-53-jupyter-servers], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -828,6 +828,24 @@ kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- sh -c \
 ```
 
 [Kafka offsets][onlinefs-offsets-admin] in `Cluster Settings` → `OnlineFS` then shows the moved offsets as the current offset of each partition.
+
+### Jupyter terminals and settings { #upgrade-53-jupyter-settings }
+
+From 5.3, on Jupyter servers that mount HopsFS, a JupyterLab terminal starts in the user's home directory in the project, `/hopsfs/Users/<username>`, instead of the project root, `/hopsfs`.
+The upgrade sets the new default of `hopsworks.variables.jupyter_shell_command`.
+If your values set `hopsworks.variables.jupyter_shell_command`, your command is kept, and terminals start where it says.
+
+JupyterLab settings, plugin choices and layout now persist in `Users/<username>/.jupyter` in each project, as described in [Customize Jupyter][jupyterlab-settings].
+This applies to Jupyter servers that mount HopsFS and run on an environment built on a 5.3 base image.
+The Helm chart mounts HopsFS unless `hopsworks.hopsfsMount.enabled` is `false`.
+With the HDFS contents manager, settings last for one server session.
+Environments built on an earlier base image keep their settings for one session, as before, until they are rebuilt.
+
+### Jupyter servers { #upgrade-53-jupyter-servers }
+
+Because of a security fix, stop the Jupyter servers that are running when you upgrade: a server keeps the settings it started with until it is stopped.
+In Jupyter kernels and terminals, the notebook root is in `JUPYTER_SERVER_ROOT`.
+A custom `hopsworks.variables.jupyter_shell_command`, or a script, that reads `JUPYTER_DATA_DIR` for it should read `JUPYTER_SERVER_ROOT` instead.
 
 ### Search index rebuild { #upgrade-53-search-reindex }
 

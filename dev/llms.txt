@@ -217,6 +217,7 @@
 - [Run PySpark Notebook](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/spark_notebook/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/spark_notebook/index.md))
 - [Run Ray Notebook](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/ray_notebook/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/ray_notebook/index.md))
 - [Remote Filesystem Driver](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/remote_filesystem_driver/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/remote_filesystem_driver/index.md))
+- [Customize Jupyter](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/jupyterlab_settings/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/jupyterlab_settings/index.md))
 - [Session Capacity Warnings](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/session_capacity_warnings/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/jupyter/session_capacity_warnings/index.md))
 
 #### Terminal
