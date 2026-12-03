@@ -166,12 +166,20 @@ A catalog counts when it is a project catalog of the project, or one another pro
 The project's own catalogs come first, and among several of a kind, the oldest is read.
 Through a share of a whole catalog, schema or table, a semantic model reads every column of the table.
 Through a share narrowed to columns, it reads the shared columns without a mask: a masked column, and a column the table gained after the share was saved, are unknown to the model, so no metric aggregates masked values unnoticed.
+The share grants a feature by the column it reads, which for a renamed feature is its `column_name`.
 A table the share does not grant, or one whose shared columns are all masked, does not resolve.
 A catalog created from a data source before Hopsworks 5.3 counts when it takes its credentials from the data source.
 An external feature group over a SQL query or a path names no table, and does not resolve.
 
+A feature whose `column_name` names another column of the table, such as `Feature("order_amount", type="double", column_name="amount")`, is read from that column: an `expr` names the feature, `order_amount`, and the query reads `amount`.
+Trino names columns in lower case, so a `column_name` of `AMOUNT` reads the column `amount`.
+
+Two external feature groups can mount one table, each with some of its columns or under other names, and each semantic model reads the features of its own feature group.
+A column that the definitions over both read, through an `expr` or a time spine's columns, must have one type in both feature groups, as the table has one: two types are a `RELATION` error on both semantic models.
+
 A mounted table has no commits, so no result that reads it is cached, see [What is never cached][semantic-result-cache-never], and no saved query that reads it is answered from its export.
 In the `NATIVE` format, `node_relation` names a mounted table by its feature store as `schema_name` and its table as `alias`.
+When more than one feature group mounts the table, a `node_relation` alone is a `RELATION` error that lists them, since it does not say whose features the model reads: name the feature group with `config.meta.hopsworks.feature_group`, or with `ref`.
 
 ## Event time { #semantic-define-event-time }
 

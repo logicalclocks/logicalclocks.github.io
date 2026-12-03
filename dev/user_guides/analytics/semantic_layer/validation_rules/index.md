@@ -60,7 +60,7 @@ Every issue is an `ERROR` unless the table says `WARNING`.
 | `METRIC_AGGREGATION_PARAMS` | `WARNING` | A simple metric with both `metric_aggregation_params` and a measure; the measure is ignored. |
 | `CYCLE` | `ERROR` | Metrics that read each other in a cycle. |
 | `METRIC_TREE` | `ERROR` | A metric that reads through more than 32 levels of input metrics, or expands to more than 1,000 metric references. |
-| `RELATION` | `ERROR` | A semantic model whose feature group does not exist, or is in a feature store neither the project's nor shared with it. |
+| `RELATION` | `ERROR` | A semantic model whose feature group does not exist, or is in a feature store neither the project's nor shared with it; a `node_relation` table that more than one feature group mounts; a column of a table that two feature groups over it type differently, when the definitions over both read it, on both semantic models, see [Mounted tables][semantic-define-mounted]. |
 | `EXPR` | `ERROR` | An `expr` that does not compile against the feature group's features, such as a feature name with a typo. |
 | `TIME_DIMENSION` | `ERROR` | A time dimension whose feature is not a date or a timestamp. |
 | `EVENT_TIME` | `WARNING` | A feature group event time that cannot be linked to a time dimension of a semantic model, see [Event time][semantic-define-event-time]. |
