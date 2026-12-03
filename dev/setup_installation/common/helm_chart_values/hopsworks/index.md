@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796313813` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796334554` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -39,7 +39,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       hopsworkslib: {}
       imageBuilder:
         image: image-builder
-        tag: '0.2'
+        tag: '0.3'
       imageBuilderServiceAccount:
         annotations: {}
         create: true
@@ -254,7 +254,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"image-builder"`.
 
 `hopsworks.imageBuilder.tag` <a class="headerlink" href="#helm.hopsworks.imageBuilder.tag" title="Permanent link">#</a> { #helm.hopsworks.imageBuilder.tag }
-:   Type `string`, default `"0.2"`.
+:   Type `string`, default `"0.3"`.
     0.2 is a floor, not a preference. The OpenShift build path passes package-index credentials to buildah as -s id=NAME,src=PATH, and build-and-push.sh only learned that option in 0.2. Against 0.1 the script's getopts rejects it and every environment build on OpenShift fails, so this tag and the backend's docker_operations_image_builder_image move together.
 
 `hopsworks.imageBuilderServiceAccount` <a class="headerlink" href="#helm.hopsworks.imageBuilderServiceAccount" title="Permanent link">#</a> { #helm.hopsworks.imageBuilderServiceAccount }
