@@ -886,7 +886,7 @@ A question about what was already shown runs no query:
 - **About the result**: "why is March lower?" or "which status is largest?" is answered from the rows shown and the served definitions of the metrics and dimensions they name; the answer says it answers from the result shown, and a figure that is in neither is refused.
 - **Nothing to refer to**: a first question that refers to an earlier answer, such as "graph this", says that the conversation has none yet.
 
-A turn whose query or columns read what is personal data now is not drawn or explained again.
+A column tagged as personal data is identified and tagged, and is otherwise answered like any other column: a turn that reads it is drawn and explained again as any other is.
 Its **Semantic query** names the kind, `redraw`, `about_result` or `no_earlier_turn`, and the turn it refers to.
 A redrawn answer can be added to the dashboard: its tile runs the query of the answer it redrew, drawn as redrawn.
 The answer keeps up to 1,000 rows, and its **Semantic query** names the semantic project and the build that answered.
@@ -952,8 +952,7 @@ A system has one dashboard, shared by its Data owners and Data scientists; Obser
 - **Rename** and **Remove** act for every member.
 
 A tile whose query the served build no longer accepts, because a metric or a dimension it names is gone, is marked **Not current** with the reason and keeps its last result, as does a tile whose refresh failed.
-A tile whose query reads a column tagged as personal data since the tile was added loses its result, on a refresh and when the dashboard is opened, and says so.
-While the semantic layer serves no build or does not answer, the page lists the tiles without their results, since it cannot check them for personal data, and shows them again once it answers.
+A tile whose query reads a column tagged as personal data is shown and refreshed like any other.
 
 A dashboard holds up to 24 tiles and a tile keeps up to 1,000 rows.
 Two refreshes run at a time; a third waits up to 20 seconds, after which the app answers HTTP 429 with `Retry-After`.
@@ -985,7 +984,7 @@ Repeating it, after a lost connection for example, answers with where the first 
 One draft is added at a time per system: while another is being added, the confirmation answers HTTP 409 with `Retry-After`.
 `hops ontology draft confirm --json` prints `draft` and `answer`, and the command exits 1 when the draft ends `failed`.
 
-The chat refuses a draft, and says why, when it reads a column tagged as personal data other than a key in the count of its own table's rows, when it computes what a metric the project serves already computes, when it is a ratio of a metric over itself, or when the semantic layer accepts it only with a warning that its queries would fail.
+The chat refuses a draft, and says why, when it computes what a metric the project serves already computes, when it is a ratio of a metric over itself, or when the semantic layer accepts it only with a warning that its queries would fail.
 Who asked for a drafted metric, and the question, stay in the app's tables; the semantic project and the graph hold only the definition.
 
 #### Entity resolution in an ontology
