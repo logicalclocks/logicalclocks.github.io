@@ -4,7 +4,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796235736` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796296493` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -765,11 +765,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -824,11 +827,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -884,11 +890,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -975,11 +984,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -1429,11 +1441,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -1488,11 +1503,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -1548,11 +1566,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
@@ -1639,11 +1660,14 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             - /bin/bash
             - -c
             - |
-              {{- if .Values.initialization.enabled }}
-              exec kubectl wait --namespace {{ .Release.Namespace | quote }} \
-                --for=condition=complete --timeout={{ .Values.initialization.timeoutSeconds }}s \
-                job/{{ include "superset.initialization.jobName" . }}
-              {{- end }}
+              {{- include "superset.initialization.wait" . | nindent 4 }}
+            env:
+            - name: SUPERSET_INIT_JOB
+              valueFrom:
+                configMapKeyRef:
+                  key: job-name
+                  name: '{{ include "superset.initialization.configMapName" . }}'
+                  optional: true
             image: '{{- $image := include "hopsworkslib.toolboxImage" . -}}{{ $image }}{{ include "hopsworkslib.imageDigest" (dict "global" .Values.global "entry" $image) }}'
             imagePullPolicy: '{{ include "hopsworkslib.imagePullPolicy" . | default "IfNotPresent" }}'
             name: wait-for-initialization
