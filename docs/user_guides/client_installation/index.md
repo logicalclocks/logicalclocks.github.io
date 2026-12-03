@@ -583,7 +583,7 @@ The ingest job's first stage, the sources stage, turns each data source into fea
 2. **The keys**, before mounting, since a feature group's primary key cannot change: the source's declared keys, read through the catalog for MySQL, MariaDB and PostgreSQL in a Data owner's run, else Platform Intelligence's suggestion where it is on, else a column named like a key.
    A key is kept only when a probe through the catalog shows it unique and never null; a table without one is mounted without a key, and nothing joins to it.
    The declared foreign keys are kept for compile's joins.
-3. **The mounts.** Each selected table that no feature group reads yet is mounted as an external feature group named after the table, its features named after the columns with the types Trino reports, without statistics, and with an event time only when the suggested one is a date or timestamp column that the personal data rules do not flag.
+3. **The mounts.** Each selected table that no feature group reads yet is mounted as an external feature group named after the table, its features named after the columns with the types Trino reports, without statistics, and with an event time only when the suggested one is a date or timestamp column.
    A column whose name is not a valid feature name is mounted under a valid one, and gets no dimension in the semantic project.
    With **Describe new mounts with Platform Intelligence**, 50 rows of each new table go to the Platform Intelligence model through the project's LLM Gateway, before personal data is detected, and the model writes the feature descriptions.
 4. **What it found.** A table some feature group already reads is read through that feature group, as it is.
@@ -805,7 +805,7 @@ The semantic layer documents the format: [Define Metrics over Feature Groups][se
 
 `models/generated.yml` holds a semantic model per feature group, bound to it by name and version, with an entity for its primary key and for each join compile found, a dimension for each column, time dimensions at the grain of a day, and the measures and metrics the LLM proposes from the numeric columns, each kept only when the project still validates and the metric answers a query of one row.
 The questions compile suggests become saved queries, and the **Analysis** page lists them.
-No definition reads a column tagged as personal data, except a primary or foreign key as an entity and the count of its own table's rows: such a column is never a dimension, a filter, a group-by or part of another measure.
+A column tagged as personal data is defined like any other column: a dimension, a key or part of a measure.
 The job log lists what was left out, and why.
 One generated file holds about 155 feature groups of 25 columns, or 480 narrow ones; compile stops with that message for a larger system.
 A cumulative or offset metric needs the [time spine][semantic-time-spine] `time_spine_day`, which the build creates when the project has none, and which `models/time_spine.yml` declares.
