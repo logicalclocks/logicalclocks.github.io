@@ -10,6 +10,8 @@ Read first, in full:
 - `<docs>/.claude/docs/releases.md`: the rules for public content;
 - the release's section in `docs/releases/X.Y/index.md` on `main`, read with `git show $R/main:...`, where `R` is the remote of the docs repo that points at `logicalclocks`.
 
+The caller has fetched `main`, `branch-X.Y` and `branch-<previous X.Y>` of `$R`.
+
 ## Hard rules
 
 - Don't edit any file; report your fixes in your final message.
@@ -26,7 +28,7 @@ Read first, in full:
    The title names them in the order the post covers them.
    On an X.Y.0, no entry marked `(also in ...)` is presented as new, and nothing users could already do in the previous minor version is: check its docs on `$R/branch-<previous X.Y>`.
    Read the later releases of the same minor version: the post mentions no feature that one of them changed for a security fix, as `SKILL.md` defines it.
-4. Every link resolves: the page exists in `$R/branch-X.Y` of the docs repo, and so does the anchor.
+4. Every link resolves: the link to the release notes and its anchor in `$R/main:docs/releases/X.Y/index.md`, because release branches have no `docs/releases/` and their builds copy it from `main`, and every other page and its anchor in `$R/branch-X.Y`.
 5. The voice: the post shows the value of the release without overselling it, and reads as written by a person, as `SKILL.md` says.
    Quote each sentence that oversells, is flat or hedged, or sounds machine-written, with a rewrite, and each sentence of 25 words or more.
 6. The visuals: open each one; for a GIF, open its diagram source in `figures/` and check each step of its scene, and that each `$flow` follows the edges its step describes.
