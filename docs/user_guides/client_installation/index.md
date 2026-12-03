@@ -835,10 +835,12 @@ The app is the system's **App** view on its Factory page, served at `/hopsworks-
 Its pages:
 
 - **Chat**: ask a question in plain language; the answer shows its **Semantic query**, the SQL the semantic layer planned, the rows and, when the result has one, a chart, its **Citations** of documents ([Answers from documents][answers-from-documents]), and **Sources** under it says where the answer came from.
-  Conversations are saved per member, and a follow-up question resolves against its conversation's earlier questions.
+  Conversations are saved per member, and a question is answered in its conversation ([The chat's conversation][the-chats-conversation]).
+  The page reopens the conversation you were last in, and **New chat** starts another.
 - **Dashboard**: answers of the chat kept as tiles, each a chart or a table that a member refreshes ([The dashboard of an ontology][the-dashboard-of-an-ontology]).
 - **Discovery**: search the catalog and the ontology.
   Members without chat open the app here.
+  The search box at the top also offers **Ask the chat**, which sends what you typed to the chat, in the conversation you were last in.
 - **Terms**: the business terms with their descriptions, synonyms and columns, to review and edit, in two views: **Glossary**, the page's first view, the terms a document makes and the terms a member wrote, edited or certified, or whose addition from a document a member certified, and **Terms from data**, the other terms compile made for the tables, with what documents add to them shown on their page; each term's **Metrics and Dimensions**, what the semantic project serves over its tables; and its **Entities** ([entity resolution][entity-resolution-in-an-ontology]).
 - **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects.
 - **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]).
@@ -869,6 +871,21 @@ It finds the metrics and dimensions that fit the question among those the served
 - or a statement that the semantic project has no dimension or join for the question, which says what compile or a member would have to add.
 
 A query whose names the build does not hold is repaired at most three times.
+
+#### The chat's conversation
+
+A question is planned with its conversation's last turns: each earlier question, its answer, its semantic query and the rows it showed, up to five turns, eight rows a turn and 8,000 characters, the oldest left out first.
+So a follow-up such as "by month", "only 2025", "top 5 instead" or "and for Georgia?" changes the earlier query rather than starting a new one, and a new question that names no earlier turn does not inherit its filters.
+
+A question about what was already shown runs no query:
+
+- **Redraw**: "graph this", "as a line chart", "as a table" or "draw a diagram" draws an earlier answer's rows again, as asked; when those rows cannot give what is asked, such as months the earlier answer did not group by, a query built from that answer runs instead.
+- **About the result**: "why is March lower?" or "which status is largest?" is answered from the rows shown and the served definitions of the metrics and dimensions they name; the answer says it answers from the result shown, and a figure that is in neither is refused.
+- **Nothing to refer to**: a first question that refers to an earlier answer, such as "graph this", says that the conversation has none yet.
+
+A turn whose query or columns read what is personal data now is not drawn or explained again.
+Its **Semantic query** names the kind, `redraw`, `about_result` or `no_earlier_turn`, and the turn it refers to.
+A redrawn answer can be added to the dashboard: its tile runs the query of the answer it redrew, drawn as redrawn.
 The answer keeps up to 1,000 rows, and its **Semantic query** names the semantic project and the build that answered.
 The app answers at most four questions at a time; past that it answers HTTP 429 with `Retry-After`.
 
