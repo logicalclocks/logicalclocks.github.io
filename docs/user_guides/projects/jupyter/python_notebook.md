@@ -125,3 +125,4 @@ Also, if you write a local file, for example `output.txt`, it will be saved in t
 ## Going Further
 
 You can learn how to [install a library](../python/python_install.md) so that it can be used in a notebook.
+To add JupyterLab plugins, change your JupyterLab settings or customize the terminal, see [Customize Jupyter][jupyterlab-settings].
