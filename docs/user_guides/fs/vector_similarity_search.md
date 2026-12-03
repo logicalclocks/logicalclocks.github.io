@@ -137,6 +137,61 @@ If similarity search is not required, using online store is recommended for low 
 
 Create a new index per feature group to optimize retrieval performance.
 
+### Tune the Index for Recall, Memory and Scale
+
+The vector database builds an HNSW graph for each embedding feature.
+The defaults suit most indexes up to a few million vectors, so change them only for a measured problem: low recall, slow searches, or an index that does not fit in memory.
+These options are fixed once the feature group is created, because the vector database builds the graph when it indexes each row.
+
+```aidl
+embedding_index = EmbeddingIndex(index_name="news_index", num_shards=3)
+embedding_index.add_embedding(
+    "news_description",
+    1024,
+    m=32,                 # links per vector: higher recall, more memory, slower ingestion
+    ef_construction=256,  # graph quality: slower ingestion
+    ef_search=200,        # candidates per search, unless the search passes its own
+    compression_level="2x",  # 16-bit floats in memory: half the memory
+)
+```
+
+| Option | Use it when | Cost |
+|---|---|---|
+| `m` | Recall is low, especially for embeddings of more than about 512 dimensions | More memory and slower ingestion |
+| `ef_construction` | Recall stays low even with a higher `ef_search` | Slower ingestion |
+| `ef_search` | Most searches need more recall than the default of 100 | Slower searches |
+| `engine="lucene"` | Small indexes, or searches whose filter leaves few rows | Fewer compression levels, and `ef_search` only per search |
+| `compression_level` | The index uses too much memory | Lower recall as compression grows |
+| `mode="on_disk"` | The index does not fit in memory: vectors are compressed 32 times in memory and rescored from disk | Slower searches |
+| `num_shards`, `num_replicas` | An index of its own, with `index_name`, holding tens of millions of vectors | More vector database resources |
+
+Shards and replicas cannot be set on the project's default index, which every feature group without an `index_name` shares.
+Which compression levels an engine takes depends on the vector database version, and a feature group with a combination it refuses is not created.
+
+### Tune Each Search
+
+[`find_neighbors`][hsfs.feature_group.FeatureGroup.find_neighbors] on a feature group or a feature view takes options for a single search:
+
+```aidl
+# More recall for this search, at more latency
+news_fg.find_neighbors(embedding, k=10, ef_search=400)
+
+# Every row within a distance, or above a score, at most k of them
+news_fg.find_neighbors(embedding, k=100, max_distance=0.3)
+news_fg.find_neighbors(embedding, k=100, min_score=0.8)
+
+# Rescore 3 times k candidates of a compressed embedding feature
+news_fg.find_neighbors(embedding, k=10, oversample_factor=3.0)
+
+# The true nearest rows: scores every row that passes the filter
+news_fg.find_neighbors(embedding, k=10, exact=True, filter=news_fg.newstype == "sports")
+```
+
+`max_distance` is the vector database's distance: the squared L2 distance for `L2`, one minus the cosine similarity for `COSINE`, and the negated dot product for `DOT_PRODUCT`.
+An exact search returns the true nearest neighbors, so comparing its results with those of the approximate search measures recall.
+It is also the faster search when the filter leaves only a few thousand rows.
+Raise `ef_search` first when recall is low, and recreate the feature group with a higher `m` or `ef_construction` only if that is not enough.
+
 ## Next steps
 
 Explore the [news search example](https://github.com/logicalclocks/hopsworks-tutorials/blob/master/api_examples/vector_similarity_search/1_feature_group_embeddings_api.ipynb), demonstrating how to use Hopsworks for implementing a news search application using natural language in the application.
