@@ -2,6 +2,88 @@
 
 The releases of Hopsworks 5.2, newest first.
 
+## 5.2.7 { #hopsworks-5-2-7 }
+
+Helm chart 5.2.7 · Released on 2026-12-02 · Changes since [5.2.6][hopsworks-5-2-6] · Python client [5.2.5](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.5)
+
+### What's changed
+
+- [API] Fixed OnlineFS reading a Kafka topic from its start again, and so writing every record the topic still held to the online feature store once more, when it could not read a project's saved offsets as it took over the topic's partitions: it now retries the read, then restarts until the read succeeds.
+- [API] [FRONTEND] Fixed starting a job, and writing to a feature group that computes statistics, taking up to minutes on clusters with many projects while Hopsworks renewed the tokens of running jobs.
+- [API] [FRONTEND] Fixed starting or stopping a model deployment being undone when Hopsworks reconciled the state of deployments at the same time.
+- [API] [FRONTEND] Changed the environment of Python apps (`python-app-pipeline`) to Streamlit 1.66.1 and Gradio 6.32.0, from 1.56.0 and 6.29.1.
+- [FRONTEND] Changed the UI to show and take every date and time in the browser's time zone, where some pages used UTC; the schedules of jobs, Airflow DAGs and mail and SharePoint syncs are still saved in UTC, so their local run time moves when your UTC offset changes.
+- [FRONTEND] Fixed the schedule editor of jobs reopening a schedule on Monday and Wednesday as one on Tuesday and Thursday, dropping the weekdays of a schedule that also restricts the day of the month, and writing hour 24 for a time at 00:xx, and the schedule editor of jobs and Airflow DAGs turning `@hourly`, `@daily`, `@weekly` or `@monthly` into a schedule at a random hour.
+- [FRONTEND] Fixed the **Group to project mapping** page of the cluster settings: the LDAP group search found no groups with the filter it filled in, a failed LDAP search broke the page, a cluster with no group mapping sync enabled left the create page loading forever, only one group could be mapped at a time, and it offered the Feature store restricted role, which the server refuses for a mapping ([Group to project mapping][docs-project-mapping]).
+- [FRONTEND] Changed Jupyter to JupyterLab 4.6.6 and Notebook 7.6.5, from 4.5.10 and 7.5.7.
+- [HELM] Fixed an in-place restore from a backup failing when a RonDB MySQL server aborted on a deadlock between two Jobs that both created its MySQL users ([In-place restore][docs-dr-in-place]).
+- [HELM] Fixed `helm upgrade` failing on the `opensearch-index-upgrade` hook when it turns on OpenSearch in a satellite cluster that ran without it, such as for its vector database ([Satellite clusters][docs-satellite-values]).
+- Addressed vulnerabilities in the Hopsworks server, Hopsworks certificate authority and database migration images, and in the Hopsworks server dependencies.
+- Addressed vulnerabilities in the Trino, OpenSearch, OpenSearch Dashboards, Logstash, Filebeat, Grafana, Superset, Superset init, Superset MySQL and its volume permissions, Prometheus, Prometheus adapter and config reloader, Alertmanager, Pushgateway, kube-state-metrics, Consul control plane, BuildKit, Vertical Pod Autoscaler installer and remote shuffle service init images, in the Prometheus node exporter and the OpenSearch, Superset MySQL and Superset Redis metrics exporters, and in the Spark operator's pre-upgrade hook.
+- Addressed vulnerabilities in the Python environment base images, Jupyter, the web terminals, agent jobs, environment builds, the vLLM and vLLM-Omni images, the model serving storage initializer and the ArrowFlight server.
+
+### Breaking changes
+
+- [API] [FRONTEND] Trino now trusts the root certificates of Temurin 25.0.5.1 instead of 25.0.3, which no longer include roots that Mozilla stopped trusting for TLS, such as DigiCert Global Root CA, DigiCert High Assurance EV Root CA and the Entrust roots, so a catalog whose server certificate chains to one of them fails to connect.
+  If the catalog's connector takes a truststore, such as `elasticsearch.tls.truststore-path`, upload one that holds that CA as a [mountable secret][docs-mountable-secrets-catalog], under your account for a private catalog, and reference it from that property.
+- [API] [FRONTEND] [HELM] Because of a security fix, new vLLM and vLLM-Omni deployments run v0.34.0, and the upgrade moves vLLM-Omni deployments created before the 5.0 upgrade to it ([vLLM image versions][docs-upgrade-vllm-image-versions]).
+  Before upgrading, check the vLLM configuration file of each of those against v0.34.0, which fails to start with `model_runner: v1`, or select `v0.32.0` for it, and mirror `vllm/vllm-openai:v0.34.0` and `vllm/vllm-omni:v0.34.0` if you pull images from your own registry.
+- [API] In an environment that keeps NumPy 1 on Python 3.11 or later, pin pyarrow below 26 when you install the 5.2.5 Python client: its `python` and `polars` extras now allow pyarrow 26, which imports only with NumPy 2, instead of holding it below 26; the `sqlalchemy-1` extra now holds it below 26.
+- [API] [FRONTEND] Install daft in your environment if your Ray jobs use it: the Ray environments no longer include it, because no daft release supports pyarrow 26, which they now use.
+
+### Deprecations
+
+- [HELM] Deprecated `spark.sparkOperatorUpgradeJob.crdImage`, which nothing reads any more: the Spark operator's pre-upgrade hook runs on the toolbox image (`global._hopsworks.toolbox`).
+
+### Upgrade steps
+
+Follow [Changes from 5.2.7][docs-upgrade-changes-from-527] in the upgrade guide.
+
+### Upgraded components
+
+| Component | 5.2.6 | 5.2.7 |
+| --------- | ----- | ----- |
+| Alertmanager | 0.34.2-alpine-h2.0 | 0.34.2-alpine-h3.0 |
+| ArrowFlight server | 5.2.3 | 5.2.4 |
+| Base environment images | 5.2.5 | 5.2.6 |
+| BuildKit | v0.34.1 | v0.35.1 |
+| consul-k8s | 1.8.16 | 1.8.18 |
+| Filebeat | 8.19.23 | 8.19.25 |
+| Grafana | 12.4.14-h4 | 12.4.15-h0.2 |
+| Image builder | 0.2 | 0.3 |
+| Inference logger | 5.2.2 | 5.2.3 |
+| kube-state-metrics | 2.20.0-alpine-h2.1 | 2.20.0-alpine-h3.2 |
+| Logstash | 7.17.29.8 | 7.17.29.9 |
+| Model serving webhook | 5.2.2 | 5.2.3 |
+| OnlineFS | 2.5.3 | 2.5.4 |
+| OpenSearch | 3.8.0.1 | 3.8.0.2 |
+| OpenSearch Dashboards | 3.8.0.3 | 3.8.0.4 |
+| OpenSearch metrics exporter | 1.11.0-alpine-h2.1 | 1.11.0-alpine-h3.2 |
+| Payara | 6.2025.11-jdk21.4 | 6.2025.11-jdk21.5 |
+| Prometheus | 3.15.1-alpine-h2.0 | 3.15.1-alpine-h3.0 |
+| Prometheus adapter | 0.12.0-alpine-h2.1 | 0.12.0-alpine-h3.2 |
+| Prometheus config reloader | 0.93.1-alpine-h2.1 | 0.95.2-alpine-h3.0 |
+| Prometheus node exporter | 1.12.1-alpine-h2.1 | 1.12.1-alpine-h3.2 |
+| Pushgateway | 1.11.3-alpine-h2.1 | 1.11.3-alpine-h3.2 |
+| Remote shuffle service init image | 0.9.3 | 0.9.4 |
+| RonDB | 26.02.14 | 26.02.15 |
+| Storage initializer | 5.2.2 | 5.2.3 |
+| Superset | 6.0.0p4.7 | 6.0.0p4.8 |
+| Superset init image | 0.14.0-alpine-h2.1 | 0.14.0-alpine-h3.2 |
+| Superset MySQL | 8.4.13-ubuntu24.04-h1 | 8.4.13-ubuntu24.04-h2 |
+| Superset MySQL metrics exporter | 0.20.0-alpine-h2.1 | 0.20.0-alpine-h3.2 |
+| Superset MySQL volume permissions image | 12-alpine-h2.1 | 12-alpine-h3.1 |
+| Superset Redis metrics exporter | 1.90.0-alpine-h2.1 | 1.90.0-alpine-h3.1 |
+| Trino | 483-v4 | 483-v5 |
+| Vertical Pod Autoscaler installer | 1.7.1-3 | 1.7.1-3.1 |
+| vLLM | v0.32.0 | v0.34.0 |
+| vLLM-Omni | v0.32.0 | v0.34.0 |
+
+### Configuration changes
+
+- [HELM] Changed the Consul control plane image to `consul-k8s-control-plane:1.8.18` in `values.consul.yaml` (`global.imageK8S`), the values of a separately installed Consul such as on OpenShift, and in `values.airgap.yaml` (`consul.global.imageK8S`).
+  Upgrade a separately installed Consul with the 5.2.7 `values.consul.yaml`, and if you pull images from your own registry, mirror `hashicorp/consul-k8s-control-plane:1.8.18` and write your registry values from the 5.2.7 `values.airgap.yaml` ([Private registries and air-gapped installs][docs-private-registry]).
+
 ## 5.2.6 { #hopsworks-5-2-6 }
 
 Helm chart 5.2.6 · Released on 2026-11-23 · Changes since [5.2.5][hopsworks-5-2-5] · Python client [5.2.4](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.4), unchanged
@@ -746,3 +828,10 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.1.x to 5.2.x][docs-upg
 [docs-upgrade-migrations-wait-rondb]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-migrations-wait-rondb
 [docs-upgrade-rondb-disk-column-volume]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-rondb-disk-column-volume
 [docs-upgrade-istio-130]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-istio-130
+[docs-upgrade-changes-from-527]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-527
+[docs-upgrade-vllm-image-versions]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-vllm-image-versions
+[docs-mountable-secrets-catalog]: https://docs.hopsworks.ai/5.2/user_guides/projects/mountable_secrets/mountable_secrets/#referencing-a-bundle-from-a-catalog
+[docs-project-mapping]: https://docs.hopsworks.ai/5.2/setup_installation/admin/configure-project-mapping/
+[docs-dr-in-place]: https://docs.hopsworks.ai/5.2/setup_installation/admin/ha-dr/dr/#in-place-restore
+[docs-satellite-values]: https://docs.hopsworks.ai/5.2/setup_installation/admin/satellite_clusters/#satellite-clusters-values
+[docs-private-registry]: https://docs.hopsworks.ai/5.2/setup_installation/admin/private_registry/
