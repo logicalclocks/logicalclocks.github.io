@@ -189,6 +189,9 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", drill);
-  DESKTOP.addEventListener("change", drill);
+  // Called by overrides/main.html right after the nav.
+  window.hopsDrillNav = function () {
+    drill();
+    DESKTOP.addEventListener("change", drill);
+  };
 })();

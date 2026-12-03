@@ -8,7 +8,8 @@
 
   var KEY = "hops-nav-collapsed";
 
-  document.addEventListener("DOMContentLoaded", function () {
+  // Called by overrides/main.html right after the header.
+  window.hopsNavCollapse = function () {
     var header = document.querySelector(".md-header__inner");
     if (!header || header.querySelector(".hops-nav-toggle")) return;
 
@@ -38,5 +39,5 @@
 
     header.insertBefore(btn, header.firstChild);
     restore();
-  });
+  };
 })();

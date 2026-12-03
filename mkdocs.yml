@@ -495,13 +495,9 @@ extra_css:
 
 extra_javascript:
   - js/quickstart-fullscreen.js
-  - js/llm-copy.js
   - js/card-links.js
   - js/code-lang.js
-  - js/search-scope.js
   - js/home-steps.js
-  - js/nav-collapse.js
-  - js/drill-nav.js
   - js/external-links.js
   - js/diagram-zoom.js
   - js/diagram-edges.js
