@@ -103,6 +103,7 @@ nav:
               - Ingest Data with dltHub: user_guides/fs/feature_group/ingest_with_dlthub.md
               - Create Spine: user_guides/fs/feature_group/create_spine.md
               - Deprecate: user_guides/fs/feature_group/deprecation.md
+              - Delete: user_guides/fs/feature_group/delete.md
               - Data Types and Schema management: user_guides/fs/feature_group/data_types.md
               - Statistics: user_guides/fs/feature_group/statistics.md
               - Data Validation:
@@ -206,6 +207,7 @@ nav:
               - Run PySpark Notebook: user_guides/projects/jupyter/spark_notebook.md
               - Run Ray Notebook: user_guides/projects/jupyter/ray_notebook.md
               - Remote Filesystem Driver: user_guides/projects/jupyter/remote_filesystem_driver.md
+              - Customize Jupyter: user_guides/projects/jupyter/jupyterlab_settings.md
               - Session Capacity Warnings: user_guides/projects/jupyter/session_capacity_warnings.md
           - Terminal:
               - Browser Terminal: user_guides/compute/terminal.md
