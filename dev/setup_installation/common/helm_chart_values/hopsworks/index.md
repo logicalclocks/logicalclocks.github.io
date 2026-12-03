@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796310023` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796313813` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3150,7 +3150,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         jupyter_group: hadoop
         jupyter_hour_shutdown_options: 8,24,72
         jupyter_origin_scheme: https
-        jupyter_shell_command: '["/bin/bash", "--login", "-c", "cd -L $JUPYTER_DATA_DIR || true && exec bash"]'
+        jupyter_shell_command: '["/bin/bash", "--login", "-c", "[[ -d $HOPSFS_USER_HOME_DIR ]] && cd -L $HOPSFS_USER_HOME_DIR || cd -L $JUPYTER_SERVER_ROOT || true && exec bash"]'
         jupyter_shutdown_timer_interval: 1m
         jupyter_spark_notebook_server_memory_floor_mb: '512'
         jupyter_ws_ping_interval: 10s
@@ -4265,7 +4265,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ??? note "Default"
 
         ```yaml
-        '["/bin/bash", "--login", "-c", "cd -L $JUPYTER_DATA_DIR || true && exec bash"]'
+        '["/bin/bash", "--login", "-c", "[[ -d $HOPSFS_USER_HOME_DIR ]] && cd -L $HOPSFS_USER_HOME_DIR || cd -L $JUPYTER_SERVER_ROOT || true && exec bash"]'
         ```
 
 `hopsworks.variables.jupyter_shutdown_timer_interval` <a class="headerlink" href="#helm.hopsworks.variables.jupyter_shutdown_timer_interval" title="Permanent link">#</a> { #helm.hopsworks.variables.jupyter_shutdown_timer_interval }
