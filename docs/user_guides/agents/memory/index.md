@@ -230,7 +230,7 @@ The transcript follows the conversation's memory:
 - The deployment's message retention applies to it, counted from the oldest message the session holds: an expired session is dropped, and the conversation goes on from `ctx.history`.
   A running deployment erases expired sessions hourly; a stopped one does when it starts.
   Each save also stores when the session expires, so a deployment redeployed without memory still lets its sessions go.
-  A deleted deployment erases nothing: its folder under `Resources/agent_sessions/` stays until you remove it.
+  Deleting the deployment removes its folder under `Resources/agent_sessions/`, sessions included.
 - With memory off, every turn runs in a new session that is kept nowhere, so the agent stays stateless.
 
 Turns of one conversation answered by different replicas one after another are all kept, because each replica takes the latest transcript before its turn.
