@@ -639,10 +639,11 @@ The `<name>-documents` job reads the entries' files through the dataset API, as 
 | Markdown (`.md`, `.markdown`) | Headings, paragraphs, lists, tables and code blocks |
 | Text (`.txt`) | Paragraphs |
 
-Every other file is skipped, and a file over 64 MB, an encrypted PDF or a file its parser cannot read is that document's error.
+Every other file is skipped, and a file over 64 MB (refused before it is downloaded, or as soon as its download passes the limit), an encrypted PDF or a file its parser cannot read is that document's error.
 Each file is split along its headings, paragraphs and tables into passages of at most 1,000 characters, each within one PDF page or sheet, a table's rows with its header row repeated.
 The passages are embedded with the system's embedding model into `<name_>_passages`.
-A later run reads only a new or changed file, by its size and modification time, and a file gone from every entry loses its passages.
+A later run reads only a new or changed file, by its size and modification time, and a file whose entry's `language` or `role_addresses` changed, whose passages are then redacted and embedded again where their text changed and whose statements are extracted again.
+A file gone from every entry, or a file an entry names that was deleted, loses its passages and its statements.
 
 A PDF page with fewer than 40 characters of text that draws an image, such as a scanned page, has no text layer: it is recorded in `<name_>_document_pages` as skipped, and nothing of it is read.
 With `scan: true` on its entry, the job renders the page and the vision model transcribes it: one model call a page, about 2,600 input tokens and 10 to 14 seconds, at most 200 pages a run, the rest on the next run.
