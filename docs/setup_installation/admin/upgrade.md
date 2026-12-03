@@ -317,7 +317,7 @@ Installs with the default `auto_jvm: true` are not affected.
 
 ### Trino resource defaults { #upgrade-trino-resource-defaults }
 
-With Trino enabled and the default sizing, the coordinator and each of the two workers request 0.5 CPU and 8 GiB of memory.
+With Trino enabled and the default sizing, the coordinator requests 2 CPU and 8 GiB of memory, and each of the two workers requests 1 CPU and 8 GiB of memory.
 The coordinator is limited to 4 CPU and each worker to 2 CPU, their memory limits match their requests, and their JVM heaps are 6 GiB.
 Recheck your node and namespace headroom for these requests and limits, and for overlapping pods during a rolling upgrade.
 
