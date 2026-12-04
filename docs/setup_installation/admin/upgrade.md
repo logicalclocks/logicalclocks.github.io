@@ -287,6 +287,7 @@ If you turn the terminal on and your deployment process sets `global._hopsworks.
 The chart generates the password only when the mode is automatic; in an explicit mode it stops with an error if it cannot read the Secret, even when the render has access to the cluster.
 Create it in each release namespace that turns the terminal on, with the key `admin_debug`, and set `olk.adminDebug.createCredentialsSecret: false`.
 Use your normal secret management process to provide the password, and keep the Secret afterwards: OpenSearch keeps the password it was first given.
+With Helm, you can instead run the upgrade that turns the terminal on with `global._hopsworks.mode` set to `auto`: the chart then generates the password, and later upgrades in an explicit mode reuse it.
 An install that uses an external OpenSearch needs no such Secret.
 
 End existing admin debug sessions before upgrading.
