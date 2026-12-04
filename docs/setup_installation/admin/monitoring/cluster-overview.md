@@ -78,9 +78,11 @@ When the page reports an incomplete listing, search and counts cover only the re
 ## Check HopsFS { #cluster-overview-hopsfs }
 
 Open **HopsFS** to check whether HopsFS is in safe mode, how full the DataNode disks are, the state of each DataNode, and missing or corrupt blocks.
-**Storage** names the object store and bucket that HopsFS keeps its blocks in.
+When HopsFS keeps its blocks in an object store, **Storage** names the store and the bucket.
 On MinIO it also shows the bucket's size and MinIO's free space; for a cloud bucket, check its size in the provider's console.
-The DataNode disk figures are the DataNodes' local disks, not the bucket, split into HopsFS data, other data, and free space, because those disks also hold container images and other volumes.
+The DataNode disk figures are the DataNodes' local disks, split into HopsFS data, other data, and free space, because those disks also hold container images and other volumes.
+With an object store, they do not count the bucket.
+For a HopsFS outside Kubernetes the page names no object store, because the Helm chart does not configure that HopsFS's storage.
 The page warns when less than 20% of the DataNode disks is free.
 While HopsFS is in safe mode, writes fail, and the HopsFS service on the overview shows as degraded.
 The page also lists the projects, up to 1,000 with the largest first, with the space and items (files and directories) each project's directory and offline feature store use against their quotas.
