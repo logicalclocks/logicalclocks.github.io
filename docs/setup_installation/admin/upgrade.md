@@ -222,6 +222,24 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
+### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
+
+With server-side diff enabled, a completed `consul-server-acl-init` Job can block an upgrade that changes its image or another immutable pod-template field.
+ArgoCD 3.6.4 enables server-side diff when the Application uses `ServerSideApply=true`.
+The Application reports `ComparisonError` with `spec.template` and `field is immutable` before the upgrade hook runs.
+
+When upgrading to a chart that includes the Consul ACL-init repair hook, set this annotation on the Hopsworks ArgoCD Application before advancing its target revision:
+
+```yaml
+metadata:
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
+```
+
+Preserve any other comma-separated compare options and keep your existing sync options, including `ServerSideApply=true`.
+If the upgrade is already blocked on this error, apply the annotation and request a hard refresh of the Application.
+Once the target Job has completed and the Application is Synced and Healthy, you can restore its previous comparison setting.
+
 ### Additional upgrade prerequisites { #upgrade-additional-prerequisites }
 
 The identity running Helm or syncing ArgoCD must have permission to manage `ValidatingAdmissionPolicy` and `ValidatingAdmissionPolicyBinding` resources in the `admissionregistration.k8s.io` API group.
