@@ -95,9 +95,9 @@ For Data Center, use `--deployment data_center` and leave out `--username`.
 
 ## Credentials
 
-The token is write-only.
-Hopsworks never returns it: reading the data source back returns `credentials_set`, the deployment, the URL and the account email.
-It is stored as a private secret of the user who saved the data source, and the other members of the project cannot read it.
+Reading the data source back never returns the token: it returns `credentials_set`, the deployment, the URL and the account email.
+The token is stored as a private secret of the user who saved the data source.
+Members who may edit the project's data sources can still obtain it, as the Authorization header a sync job uses (below), so choose an account that can read only the spaces you copy.
 When you edit the data source, leave the token empty to keep the stored one.
 The stored token belongs to the deployment, URL and account email it was saved with: when you change any of these, enter the token again, for the edit and for `Test connection`.
 While the data source has sync jobs, its deployment and URL cannot change, and an edit that changes them fails with error `270384`; create a new data source for another site.
