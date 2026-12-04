@@ -12,6 +12,8 @@ Use **Collect logs** for a support archive and **Debug terminal** for an interac
 1. Choose **Collect logs** in the Overview header.
 2. Select the time window and enable **RonDB logs** if the investigation needs them and the option is available.
 3. Choose **Collect** and review the collection status.
+   While it runs, the sheet shows the collector's current step and, during pod logs and pod descriptions, how many pods it has done.
+   The progress bar is an estimate from the files the collector has written so far.
 4. Choose **Download** when the archive is ready.
    If the bundle is partial, review the reads the collector could not perform.
 
