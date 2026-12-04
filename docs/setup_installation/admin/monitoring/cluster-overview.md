@@ -27,6 +27,8 @@ Check the snapshot time and any unavailable-data notices before acting on a read
   Resource usage also depends on metrics availability.
   If the node reports allocatable ephemeral storage, check how much of it pods request.
   Each node shows how full the filesystem that holds `/var/lib/kubelet` is, and the overview warns below 20% free, ahead of the kubelet's default thresholds for removing unused images (15% free) and evicting pods.
+  For each node, Hopsworks reads the first of `/var/lib/kubelet`, `/var/lib`, `/var`, and `/` that node-exporter reports.
+  If the kubelet's data is on another mount, list the mountpoints to read, in order, in `hopsworks.adminCluster.kubeletMountpoints` in the Hopsworks Helm values, for example `/data/kubelet,/`.
 - Open **Storage** to see persistent volume claims and their measured usage where available.
 - Open **Registry** to see tags, sizes, referenced images, and possible cleanup candidates for the built-in registry.
   Identifying a candidate leaves the image in the registry.
