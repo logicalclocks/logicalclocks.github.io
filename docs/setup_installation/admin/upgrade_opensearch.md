@@ -174,13 +174,14 @@ Set `POD` to the name of the waiting pod.
 These checks use the default namespace and StatefulSet name.
 
 ```bash
-kubectl get sts -n hopsworks opensearch -o jsonpath='{.spec.template.spec.containers[?(@.name=="opensearch")].readinessProbe.exec.command}{"\n"}'
+kubectl get pod -n hopsworks "$POD" -o jsonpath='{.spec.containers[?(@.name=="opensearch")].readinessProbe.exec.command}{"\n"}'
 kubectl get pods -n hopsworks -l app=opensearch -L controller-revision-hash
 kubectl describe pod -n hopsworks "$POD"
 kubectl logs -n hopsworks "$POD" -c opensearch | grep -E 'Applying security|Security configuration applied|Not applying|Waiting:|Failed:'
 ```
 
-With the `startup.py ready` probe, a returning pod must join the elected manager, finish or hand off its security configuration, and reach yellow or green health with zero initializing or relocating shards.
+With the `startup.py ready` probe, a returning pod waits for the elected manager to see all expected members and for its security configuration to finish or be handed off.
+Cluster health must report the full member count, yellow or green status, and zero initializing or relocating shards.
 After that first check, readiness checks the local node.
 During ordered creation a lower ordinal can become provisionally ready while Kubernetes still has peers to create.
 On multi-node installations, allow the OpenSearch service account to reach the Kubernetes API and read its named StatefulSet for that decision.
