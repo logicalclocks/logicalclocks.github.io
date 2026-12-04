@@ -144,7 +144,8 @@ The other configuration types are still applied from the chart's files.
 - Give a restricted project member that reads the project's embedding indices a grant or a share; without one it gets HTTP 403 on those indices.
   Read access comes only from a grant or a share, limited to the granted features.
 - At pod start nothing is applied until every OpenSearch node has joined and runs the same version, so the last pod of a rolling upgrade, or the last to start, applies it.
-  A pod started while another is down logs a warning and skips it, and a skip is not retried before the next pod start.
+  A pod can defer the push to a later pod in an ordered start or rolling update.
+  On charts with the `startup.py ready` probe, the final pod waits for the full, uniform cluster and reports the outcome of the push.
   On the upgrade to 5.1.2 or 5.2.1 this step applies the vulnerability fix, so check after the roll that one pod applied it:
 
     ```bash
@@ -165,6 +166,84 @@ The other configuration types are still applied from the chart's files.
     Pushed one type at a time, the configuration is no longer refused by nodes on another version, so a run on a mixed cluster rewrites it under the nodes still on the old version.
 
 - A role or mapping that a later chart removes stays on a running cluster until you delete it by name, because entries are no longer replaced as a whole.
+
+### A rolling update is waiting for readiness
+
+Before each planned three-node upgrade, verify that all three members have joined, cluster health is green and the replicated data is readable and writable.
+Kubernetes can delete the first pod before a returning pod has checked shard placement.
+Pods created by the updated chart keep serving for five seconds during termination while Kubernetes updates the client Service endpoints.
+During the first upgrade, pods created by the previous chart still use their original shutdown behavior.
+Verify green health again when the rollout finishes.
+
+Check the installed probe, the pod events and the security configuration outcome.
+Set `POD` to the name of the waiting pod.
+These checks use the default namespace and StatefulSet name.
+
+```bash
+kubectl get pod -n hopsworks "$POD" -o jsonpath='{.spec.containers[?(@.name=="opensearch")].readinessProbe.exec.command}{"\n"}'
+kubectl get pods -n hopsworks -l app=opensearch -L controller-revision-hash
+kubectl describe pod -n hopsworks "$POD"
+kubectl logs -n hopsworks "$POD" -c opensearch | grep -E 'Applying security|Security configuration applied|Not applying|Waiting:|Failed:'
+```
+
+With the `startup.py ready` probe, a returning pod waits for the elected manager to see all expected members and for its security configuration to finish or be handed off.
+Cluster health must report the full member count, yellow or green status, and zero initializing or relocating shards.
+During a multi-node rolling update at yellow health, each shard configured with a write replica needs a started primary or write replica outside the next pod scheduled for replacement.
+A pod event names the next pod if replication is holding the rollout.
+An index configured with zero replicas can be unavailable while its primary restarts.
+After that first check, readiness checks the local node.
+During ordered creation a lower ordinal can become provisionally ready while Kubernetes still has peers to create.
+On multi-node installations, allow the OpenSearch service account to reach the Kubernetes API and read its named StatefulSet for that decision.
+
+A `Failed:` message holds the rollout with OpenSearch still running.
+On a single-node installation, failed readiness removes the only endpoint from the client Service.
+If the security worker exited before reporting a result, check the OpenSearch container log and pod events for the cause.
+The chart retries recognized transient push failures up to five times, with ten seconds between attempts and a ten-minute budget after cluster formation.
+A rejected configuration ends the attempt immediately.
+The `StatefulSetReplicaMismatch` alert can appear after five minutes while the pod is waiting.
+
+1. Read the failure message and correct the chart configuration or certificate identified by the failed stage.
+2. Apply the corrected chart and compare the held pod's revision label with the desired StatefulSet revision.
+
+    ```bash
+    kubectl get sts -n hopsworks opensearch -o jsonpath='{.status.updateRevision}{"\n"}'
+    kubectl get pod -n hopsworks "$POD" -o jsonpath='{.metadata.labels.controller-revision-hash}{"\n"}'
+    ```
+
+3. If the held pod still has the old revision, verify that the remaining members have quorum and that the affected project data is readable and writable before arranging replacement of that pod alone.
+   On a single-node installation, schedule a maintenance window.
+   If quorum or data availability is uncertain, contact support before replacing a pod.
+4. Check the replacement's revision, readiness and security configuration log, then confirm that the rollout completes and the test data is still available.
+
+### Shard recovery has stopped progressing
+
+`OpenSearchShardRecoveryStalled` means unassigned or initializing shards have persisted for 30 minutes.
+A yellow cluster can still serve writes, and a deliberately unassigned replica on a single-node installation can keep the alert active.
+`OpenSearchShardMetricsMissing` means the exporter is missing a shard count.
+Restore the missing telemetry before using the alert to assess recovery.
+
+1. With an authorized OpenSearch client, run the following read-only requests and save their results with timestamps.
+
+    ```text
+    GET /_cluster/health
+    GET /_cat/shards?v
+    GET /_cat/recovery?v&active_only=true
+    GET /_cluster/allocation/explain
+    ```
+
+2. Compare two recovery samples and check whether recovered bytes or files advance.
+   The allocation explanation without a request body selects one unassigned shard.
+   To inspect a primary named in a failed write, use its index and shard number in the request body.
+
+    ```text
+    GET /_cluster/allocation/explain
+    {"index": "<affected-index>", "shard": 0, "primary": true}
+    ```
+
+    Substitute the affected shard number for `0`.
+    Check a write and a read through a known disposable project index with the affected application's permissions.
+3. If a primary is reported started while its writes fail and recovery remains idle, send the evidence to support with the OpenSearch version and the affected shard IDs.
+   If support proposes canceling an affected primary allocation, first verify a recoverable copy and review the dry-run allocation explanation for that specific shard.
 
 ## Snapshot repositories on S3-compatible stores
 
