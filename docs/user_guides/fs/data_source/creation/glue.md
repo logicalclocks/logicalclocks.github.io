@@ -170,7 +170,8 @@ These clients do not support catalogs:
 - The Java client, which writes managed feature groups through the Hive metastore.
 - Python clients and job images older than Hopsworks 5.3.
 
-Spark Connect sessions are refused for a feature group with a catalog: for `ICEBERG` the catalog credentials are set through the driver JVM, which Spark Connect does not reach, and for `DELTA` the table would not be registered in the catalog.
+Under Spark Connect, an `ICEBERG` feature group with a catalog is refused, since the catalog credentials are set through the driver JVM, which Spark Connect does not reach.
+A `DELTA` feature group with a catalog can be read under Spark Connect, but writes are refused, since Spark Connect does not register the table in the catalog.
 
 !!! warning "One GCS service account per process"
     Spark and PyIceberg configure GCS access once per process, so a job or notebook can read and write catalog feature groups of one GCS data source at a time.
