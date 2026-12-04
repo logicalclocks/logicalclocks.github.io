@@ -119,6 +119,7 @@ The feature group overview in the UI shows a **DDL** card with the generated Spa
 During the creation of a feature group, it is possible to define the `data_source` parameter, this allows for management of offline data in the desired table format outside the Hopsworks cluster.
 Currently, [S3][data-source-s3], [GCS][data-source-gcs] and [AWS Glue][data-source-glue] data sources with `"DELTA"` or `"ICEBERG"` `time_travel_format` are supported.
 S3 and Glue data sources need a region for this.
+An S3 or GCS data source can also take a Glue data source as its `catalog`, which registers the table in the Glue Data Catalog while the files stay on S3 or GCS, see [Glue catalog over another data source][data-source-glue-catalog].
 
 ##### Online Table Configuration
 
