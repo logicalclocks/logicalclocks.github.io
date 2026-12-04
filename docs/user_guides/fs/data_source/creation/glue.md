@@ -193,7 +193,9 @@ For direct Spark or PyIceberg access outside the feature group APIs, the Data So
 See [`GlueConnector.catalog_options`][hsfs.storage_connector.GlueConnector.catalog_options] (Spark) and [`GlueConnector.pyiceberg_catalog_options`][hsfs.storage_connector.GlueConnector.pyiceberg_catalog_options] (PyIceberg).
 Call them on the Glue data source's `storage_connector`, `fs.get_data_source("glue").storage_connector`.
 For a catalog over another data source, pass that data source's `storage_connector` as `storage_connector`, so that the file access uses its credentials.
-The properties carry S3 credentials only.
+The PyIceberg properties carry the Glue credentials as `glue.*` properties.
+The Spark properties do not: Spark's Glue client takes its credentials from the AWS default credential chain of the driver, so set the Glue data source's keys, from [`GlueConnector.connector_options`][hsfs.storage_connector.GlueConnector.connector_options], as the `aws.accessKeyId`, `aws.secretAccessKey` and `aws.sessionToken` JVM system properties before the catalog is first used, as the feature group APIs do; the one Glue principal per Spark session warning above applies.
+Both carry S3 file credentials only.
 For GCS, call [`GcsConnector.prepare_spark`][hsfs.storage_connector.GcsConnector.prepare_spark] on the GCS data source before Spark reads the files, or point the `GOOGLE_APPLICATION_CREDENTIALS` environment variable at the service account key for PyIceberg.
 
 ## Next Steps
