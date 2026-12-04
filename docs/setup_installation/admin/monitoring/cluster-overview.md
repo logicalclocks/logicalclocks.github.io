@@ -8,8 +8,10 @@ Sign in as a Hopsworks administrator, open your user menu, and select **Cluster 
 The overview shows platform service health and items that need attention.
 Use the overview tiles or its sidebar pages to investigate the affected service or resource.
 
-While a Helm release in the Hopsworks namespace is pending for less than 2 hours, the overview shows **Upgrade in progress** and leaves the in-cluster services, workloads, pods, and events it restarts out of the status and the attention list.
+While a Helm release in the Hopsworks namespace has been pending for less than 30 minutes and a workload is rolling out a change, the overview shows **Upgrade in progress**.
+It then leaves the rolling workloads, their pods, the services they back, and the events out of the status and the attention list.
 The status follows Helm within about a minute, and only for installs that Helm manages with `--wait`, since Helm marks a release deployed before its pods restart without it.
+A node that is not ready lowers the overall status to **Degraded** at most, since the services show what it took down.
 
 Snapshot times show when Hopsworks obtained the data.
 If a refresh fails and an older snapshot is available, the page identifies it as stale.
@@ -28,7 +30,7 @@ Check the snapshot time and any unavailable-data notices before acting on a read
 - Open **Registry** to see tags, sizes, referenced images, and possible cleanup candidates for the built-in registry.
   Identifying a candidate leaves the image in the registry.
 
-The namespace selector lists the platform namespace and other namespaces available to the installation.
+The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, and the project namespaces.
 Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
 Pod logs and resource recommendations are available for platform namespaces.
 
