@@ -184,6 +184,19 @@ External providers are on by default.
 To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
 This removes their routes but keeps the registered providers, their project access and their keys.
 
+## Platform Intelligence { #llm-gateway-platform-intelligence }
+
+Platform Intelligence, the model behind metadata and ingestion schedules inferred from a data source preview, table suggestions and the factory matcher, and generated vLLM configurations and deployments, calls one model of the LLM Gateway.
+Name it in the cluster configuration variable `platform_intelligence_llm_model` as `<provider>/<model>`: a model of an [external provider][llm-gateway-external-providers], served on chat completions.
+`hopsworks.variables.platform_intelligence_llm_model` in the Helm values sets it too, on every upgrade, over a value set in the UI.
+While the variable is empty, or names a model the LLM Gateway does not serve on chat completions, Platform Intelligence is off and the UI does not offer it.
+
+Each request goes to the LLM Gateway of the project it is made in, as the member who made it, with a token that Hopsworks issues for that request and revokes after it.
+The project's rate limits, usage attribution, traces and access logs apply to it as to the member's own calls.
+A project can use Platform Intelligence only while its LLM Gateway is on and it has access to the model; otherwise the request fails with `LLM_NOT_CONFIGURED` (520012) and a message that says what to change.
+When Hopsworks cannot issue the token, the request fails with `GATEWAY_CREDENTIAL_FAILED` (520018) before the model is called, and `infer_metadata` in the Python SDK raises `PlatformIntelligenceException` with the reason `gateway_credential_failed`.
+Hopsworks keeps no provider key for Platform Intelligence: the gateway uses the key registered with the provider.
+
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
 `v1` is a reserved deployment name, whether or not the LLM Gateway is on, because the LLM Gateway takes `/v1/<project>/v1/` and `v1.<namespace>.<domain>` in every project.
