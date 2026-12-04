@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796379743` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796381911` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3104,6 +3104,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         git_gitlab_http_proxy: ''
         git_gitlab_https_proxy: ''
         git_image_version: 1.7-SNAPSHOT
+        github_device_login_client_id: 178c6fc778ccc68e1d6a
         grafana_assertion_key_file: /srv/hops/secrets/grafana-assertion/key
         grafana_version: 9.3.16
         ha_enabled: 'true'
@@ -4114,6 +4115,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.git_image_version` <a class="headerlink" href="#helm.hopsworks.variables.git_image_version" title="Permanent link">#</a> { #helm.hopsworks.variables.git_image_version }
 :   Type `string`, default `"1.7-SNAPSHOT"`.
+
+`hopsworks.variables.github_device_login_client_id` <a class="headerlink" href="#helm.hopsworks.variables.github_device_login_client_id" title="Permanent link">#</a> { #helm.hopsworks.variables.github_device_login_client_id }
+:   Type `string`, default `"178c6fc778ccc68e1d6a"`.
+    Client id of the GitHub OAuth app, with the device flow enabled, behind the "Log in with GitHub" button in Account settings > Git Providers, which saves the login as the user's github.com Git provider credential, used by jobs, apps, deployments and the terminal. The default is the GitHub CLI's app, the one `gh auth login` uses and the Factory's Login to GitHub runs, so the login works without an app of your own and GitHub's authorization page shows "GitHub CLI". Set the client id of your own OAuth app to have your name shown there and organizations approve your app. Empty hides the button and leaves the personal access token form.
 
 `hopsworks.variables.grafana_assertion_key_file` <a class="headerlink" href="#helm.hopsworks.variables.grafana_assertion_key_file" title="Permanent link">#</a> { #helm.hopsworks.variables.grafana_assertion_key_file }
 :   Type `string`, default `"/srv/hops/secrets/grafana-assertion/key"`.
