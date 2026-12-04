@@ -169,7 +169,7 @@ A client that does not support catalogs gets error `270383` for a feature group 
 - The Java client, which writes managed feature groups through the Hive metastore.
 - Python clients and job images older than Hopsworks 5.3.
 
-Spark Connect sessions are refused for an `ICEBERG` feature group with a catalog, since the catalog credentials are set through the driver JVM, which Spark Connect does not reach; a `DELTA` feature group written under Spark Connect is not registered in the catalog.
+Spark Connect sessions are refused for a feature group with a catalog: for `ICEBERG` the catalog credentials are set through the driver JVM, which Spark Connect does not reach, and for `DELTA` the table would not be registered in the catalog.
 
 !!! warning "One GCS service account per process"
     Spark and PyIceberg configure GCS access once per process, so a job or notebook can read and write catalog feature groups of one GCS data source at a time.
@@ -178,7 +178,8 @@ Spark Connect sessions are refused for an `ICEBERG` feature group with a catalog
 !!! warning "One Glue principal per Spark session"
     Spark's Glue client takes its AWS credentials from the session's JVM, so the Glue data source a Spark job used last serves every Glue catalog in that job.
     Use separate Spark jobs for catalogs with different credentials.
-    For the same reason, in Spark an S3 storage data source must have access keys or temporary credentials, since without them Spark would read the files with the catalog's credentials; such a feature group is refused there.
+    For the same reason, in Spark an S3 storage data source of an `ICEBERG` feature group must have access keys or temporary credentials, since without them Spark would read the files with the catalog's credentials; such a feature group is refused there.
+    `DELTA` feature groups register their table with the catalog's own credentials, so this does not apply to them.
 
 Engines outside Hopsworks see the tables in the Glue Data Catalog.
 Engines without a GCS file system, such as Athena and Redshift Spectrum, cannot read a table whose location is `gs://`; a Spark cluster can once Google's GCS connector is installed.
@@ -189,7 +190,10 @@ The semantic layer does not mount feature groups with a catalog.
 
 For direct Spark or PyIceberg access outside the feature group APIs, the Data Source supplies the matching catalog properties.
 See [`GlueConnector.catalog_options`][hsfs.storage_connector.GlueConnector.catalog_options] (Spark) and [`GlueConnector.pyiceberg_catalog_options`][hsfs.storage_connector.GlueConnector.pyiceberg_catalog_options] (PyIceberg).
-For a catalog over another data source, pass that data source as `storage_connector`, so that the file access uses its credentials.
+Call them on the Glue data source's `storage_connector`, `fs.get_data_source("glue").storage_connector`.
+For a catalog over another data source, pass that data source's `storage_connector` as `storage_connector`, so that the file access uses its credentials.
+The properties carry S3 credentials only.
+For GCS, call [`GcsConnector.prepare_spark`][hsfs.storage_connector.GcsConnector.prepare_spark] on the GCS data source before Spark reads the files, or point the `GOOGLE_APPLICATION_CREDENTIALS` environment variable at the service account key for PyIceberg.
 
 ## Next Steps
 
