@@ -169,15 +169,21 @@ A client that does not support catalogs gets error `270383` for a feature group 
 - The Java client, which writes managed feature groups through the Hive metastore.
 - Python clients and job images older than Hopsworks 5.3.
 
-Spark Connect sessions are not supported, since the catalog credentials are set through the driver JVM.
+Spark Connect sessions are refused for an `ICEBERG` feature group with a catalog, since the catalog credentials are set through the driver JVM, which Spark Connect does not reach; a `DELTA` feature group written under Spark Connect is not registered in the catalog.
 
 !!! warning "One GCS service account per process"
     Spark and PyIceberg configure GCS access once per process, so a job or notebook can read and write catalog feature groups of one GCS data source at a time.
     Use separate jobs for feature groups on GCS data sources with different service accounts.
 
+!!! warning "One Glue principal per Spark session"
+    Spark's Glue client takes its AWS credentials from the session's JVM, so the Glue data source a Spark job used last serves every Glue catalog in that job.
+    Use separate Spark jobs for catalogs with different credentials.
+    For the same reason, in Spark an S3 storage data source must have access keys or temporary credentials, since without them Spark would read the files with the catalog's credentials; such a feature group is refused there.
+
 Engines outside Hopsworks see the tables in the Glue Data Catalog.
 Engines without a GCS file system, such as Athena and Redshift Spectrum, cannot read a table whose location is `gs://`; a Spark cluster can once Google's GCS connector is installed.
 A Trino catalog created from the Glue data source reads S3 with the Glue credentials, so it cannot read the files of a catalog feature group on GCS, nor on S3 when the Glue credentials have no access to the bucket.
+The semantic layer does not mount feature groups with a catalog.
 
 ## Direct Spark or PyIceberg access
 
