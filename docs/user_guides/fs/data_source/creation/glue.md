@@ -164,7 +164,8 @@ Leave it empty to read the files with the Glue data source's credentials, as abo
 
 `HUDI` feature groups, external feature groups defined by a query, spine groups and training datasets cannot have a catalog, and are refused when they are created, because they would read or write the storage data source without the catalog.
 
-A client that does not support catalogs gets error `270383` for a feature group with a catalog, alone or in a list, because it would read the storage data source without the catalog and reach the wrong table:
+A client that does not support catalogs gets error `270383` for a feature group with a catalog, because it would read the storage data source without the catalog and reach the wrong table, and its list of all feature groups leaves such feature groups out.
+These clients do not support catalogs:
 
 - The Java client, which writes managed feature groups through the Hive metastore.
 - Python clients and job images older than Hopsworks 5.3.
