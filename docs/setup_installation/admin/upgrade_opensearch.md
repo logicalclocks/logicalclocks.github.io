@@ -171,6 +171,8 @@ The other configuration types are still applied from the chart's files.
 
 Before each planned three-node upgrade, verify that all three members have joined, cluster health is green and the replicated data is readable and writable.
 Kubernetes can delete the first pod before a returning pod has checked shard placement.
+Pods created by the updated chart keep serving for five seconds during termination while Kubernetes updates the client Service endpoints.
+During the first upgrade, pods created by the previous chart still use their original shutdown behavior.
 Verify green health again when the rollout finishes.
 
 Check the installed probe, the pod events and the security configuration outcome.
