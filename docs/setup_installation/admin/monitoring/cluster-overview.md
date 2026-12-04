@@ -94,6 +94,7 @@ Open **Recommendations** and select a workload to review CPU, memory, and replic
 Check the observation window, its sample coverage, and whether the pod template changed during that window.
 Use a window that covers your busiest periods and the current workload configuration.
 Savings come from requests: the advice never lowers a limit and never adds one to a container that has none.
+Trino is the exception: its sizing rules set the memory request equal to the limit and the CPU request to half the CPU limit, so for a Trino that can save, the values file lowers its limits too.
 It raises a limit when the advised request exceeds it, or when the container is often CPU throttled or was killed for running out of memory.
 When the advice changes a container's CPU request, the replica advice is sized for the advised request, so apply both together.
 
