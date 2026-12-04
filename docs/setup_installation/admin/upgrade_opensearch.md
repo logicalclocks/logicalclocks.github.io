@@ -182,6 +182,9 @@ kubectl logs -n hopsworks "$POD" -c opensearch | grep -E 'Applying security|Secu
 
 With the `startup.py ready` probe, a returning pod waits for the elected manager to see all expected members and for its security configuration to finish or be handed off.
 Cluster health must report the full member count, yellow or green status, and zero initializing or relocating shards.
+During a multi-node rolling update at yellow health, each shard configured with a write replica needs a started primary or write replica outside the next pod scheduled for replacement.
+A pod event names the next pod if replication is holding the rollout.
+An index configured with zero replicas can be unavailable while its primary restarts.
 After that first check, readiness checks the local node.
 During ordered creation a lower ordinal can become provisionally ready while Kubernetes still has peers to create.
 On multi-node installations, allow the OpenSearch service account to reach the Kubernetes API and read its named StatefulSet for that decision.
