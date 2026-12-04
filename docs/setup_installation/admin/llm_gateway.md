@@ -219,7 +219,15 @@ Calls to `default` count in that model's rate limits and usage, as if they named
 
 ??? note "REST API"
 
-    The default is the `defaultModel` field of `PUT /admin/projects/{projectId}/llm/grants`:
+    The default is set together with the project's external provider grants, with `PUT /admin/projects/{projectId}/llm/grants`.
+    The request replaces all of the project's grants, so to change only the default, read the grants with `GET` on the same path and send them back as they are:
+
+    ```json
+    {
+      "grants": [{"providerId": 3, "allModels": true}],
+      "defaultModel": {"source": "EXTERNAL", "id": "openai/gpt-5"}
+    }
+    ```
 
     | Model | `defaultModel` |
     | --- | --- |
@@ -262,7 +270,9 @@ Hopsworks clears the cluster default when the model goes away for some projects:
 
 ??? note "REST API"
 
-    `GET` and `PUT /admin/llm/default` read and set the cluster default, with the same `defaultModel` values as a project default.
+    `GET` and `PUT /admin/llm/default` read and set the cluster default, in a `defaultModel` field.
+    Its `source` is `SHARED`, `EXTERNAL` or `NONE`, as in the table above.
+    A deployment is always `SHARED`, `{"source": "SHARED", "id": "<owning project>/<deployment>"}`, because it has to be shared with all projects.
     `GET /admin/llm/default/models` lists the models you can pick.
     The `PUT` returns at once with `pending: true`, while the projects switch over in the background.
 

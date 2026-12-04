@@ -80,7 +80,9 @@ Hopsworks passes the connection details to your code as environment variables, s
 
 Python, Spark and Ray jobs, Jupyter, Python apps and deployments get these variables.
 vLLM deployments and Docker jobs don't.
-None are set while the LLM Gateway is turned off for the cluster or the project, so your code can check for `HOPSWORKS_LLM_OPENAI_BASE_URL` to see whether an LLM is available.
+None are set while the LLM Gateway is turned off for the cluster or the project.
+Their presence doesn't mean the model answers, since the project's default model may be missing or stopped.
+For a workload that uses the default, `get_workload_llm_client()` checks it for you, and `get_llm_models()["default_routable"]` tells you whether `default` answers now.
 
 !!! note "The variables can't be overridden"
 
