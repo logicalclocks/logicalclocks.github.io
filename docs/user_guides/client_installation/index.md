@@ -594,6 +594,10 @@ The stage records each catalog and each mount in `system.yaml`, under `sources.c
 A source `ontology.yaml` no longer names is removed from the ontology at the next ingest.
 While a column of a feature group is tagged as personal data, the ingest job keeps the keyword `pii` on the feature group, and it removes only a `pii` keyword it added.
 Tagging a column as personal data also deletes the sample values the ontology keeps of it, and removing the tag does not bring them back: compile reads values only from new and changed tables.
+Detection classifies a column again only when its name, its table or its description changes, or when the detection rules change with an upgrade; the next ingest then classifies those columns once, and leaves the others alone.
+A new decision can tag a column as personal data, and never removes a tag.
+A tag a member removes from a column stays removed: detection still classifies the column but no longer tags it, until a member tags it again.
+A removal made before the ontology recorded removals is not known, so the first ingest after such an upgrade can tag that column once more; removing the tag again then lasts.
 Compile fills an empty description of a feature group, and of a feature, at most 256 characters, with the one it generated, on the mounts the system found as well as on those it created; a description someone wrote in Hopsworks is never overwritten, and is what the next ingest reads.
 
 #### Documents of an ontology
