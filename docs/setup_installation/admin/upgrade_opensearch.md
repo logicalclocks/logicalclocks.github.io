@@ -169,6 +169,10 @@ The other configuration types are still applied from the chart's files.
 
 ### A rolling update is waiting for readiness
 
+Before each planned three-node upgrade, verify that all three members have joined, cluster health is green and the replicated data is readable and writable.
+Kubernetes can delete the first pod before a returning pod has checked shard placement.
+Verify green health again when the rollout finishes.
+
 Check the installed probe, the pod events and the security configuration outcome.
 Set `POD` to the name of the waiting pod.
 These checks use the default namespace and StatefulSet name.
@@ -190,6 +194,8 @@ During ordered creation a lower ordinal can become provisionally ready while Kub
 On multi-node installations, allow the OpenSearch service account to reach the Kubernetes API and read its named StatefulSet for that decision.
 
 A `Failed:` message holds the rollout with OpenSearch still running.
+On a single-node installation, failed readiness removes the only endpoint from the client Service.
+If the security worker exited before reporting a result, check the OpenSearch container log and pod events for the cause.
 The chart retries recognized transient push failures up to five times, with ten seconds between attempts and a ten-minute budget after cluster formation.
 A rejected configuration ends the attempt immediately.
 The `StatefulSetReplicaMismatch` alert can appear after five minutes while the pod is waiting.
