@@ -29,6 +29,11 @@ Check the snapshot time and any unavailable-data notices before acting on a read
   Each node shows how full the filesystem that holds `/var/lib/kubelet` is, and the overview warns below 20% free, ahead of the kubelet's default thresholds for removing unused images (15% free) and evicting pods.
   For each node, Hopsworks reads the first of `/var/lib/kubelet`, `/var/lib`, `/var`, and `/` that node-exporter reports.
   If the kubelet's data is on another mount, list the mountpoints to read, in order, in `hopsworks.adminCluster.kubeletMountpoints` in the Hopsworks Helm values, for example `/data/kubelet,/`.
+  When Hopsworks is pinned to some nodes of a shared cluster, the page lists only the nodes Hopsworks services can run on: nodes with the labels in `global._hopsworks.nodeSelector` and in the platform namespace's `openshift.io/node-selector` or `scheduler.alpha.kubernetes.io/node-selector` annotation, whose `NoSchedule` and `NoExecute` taints are tolerated by `global._hopsworks.tolerations` or the namespace's `scheduler.alpha.kubernetes.io/defaultTolerations` annotation.
+  The taints Kubernetes sets for a node's state, such as not ready or cordoned, do not move a node out, so a Hopsworks node that fails stays on the overview.
+  Turn on **Show all nodes** to list the others, each marked **Outside Hopsworks** with the label or taint that keeps Hopsworks off it.
+  Only Hopsworks nodes count in the overview's node status and attention items and in the capacity the recommendations use, and a firing alert for another node stays in the alert list.
+  A subchart's own `nodeSelector` or `tolerations` and OpenShift's cluster-wide default node selector are not taken into account.
 - Open **Storage** to see persistent volume claims and their measured usage where available.
 - Open **Registry** to see tags, sizes, referenced images, and possible cleanup candidates for the built-in registry.
   Identifying a candidate leaves the image in the registry.
