@@ -112,10 +112,78 @@ Otherwise, the path must be set explicitly on the data source, for example:
 
 An explicitly set path always takes precedence over the generated one.
 
+## Glue catalog over another data source { #data-source-glue-catalog }
+
+A Glue data source can also serve only as the catalog of a feature group whose files are on an [S3][data-source-s3] or [GCS][data-source-gcs] data source.
+This keeps the catalog in Glue while the files sit on GCS, or on S3 under other credentials than the Glue ones.
+The feature group's data source then names the S3 or GCS data source as its `storage_connector` and the Glue data source as its `catalog`:
+
+```python
+from hsfs.core.data_source import DataSource
+
+
+fs = project.get_feature_store()
+
+fg = fs.create_feature_group(
+    name="transactions",
+    version=1,
+    primary_key=["id"],
+    time_travel_format="ICEBERG",
+    data_source=DataSource(
+        storage_connector=fs.get_data_source("gcs_lake").storage_connector,
+        catalog=fs.get_data_source("glue_catalog").storage_connector,
+        database="sales",
+        path="transactions",
+    ),
+)
+fg.insert(df)
+```
+
+The Glue data source's credentials are used for the Glue Data Catalog, and the storage data source's credentials for the files.
+A user reading or writing the feature group needs access to both data sources.
+`path` is relative to the storage data source, as for an S3 or GCS feature group.
+For a table that already exists in the catalog, the catalog's location sets the path, and it must lie under the storage data source's bucket and path, since the storage credentials read the files.
+`database` and `table` name the Glue table and default to the Glue data source's database and to `<name>_<version>`.
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`FeatureStore.create_feature_group`][hsfs.feature_store.FeatureStore.create_feature_group]
+    - <code class="doc-symbol doc-symbol-class"></code> [`DataSource`][hsfs.core.data_source.DataSource]
+        - <code class="doc-symbol doc-symbol-attribute"></code> [`catalog`][hsfs.core.data_source.DataSource.catalog]
+        - <code class="doc-symbol doc-symbol-attribute"></code> [`storage_connector`][hsfs.core.data_source.DataSource.storage_connector]
+
+    <a class="hops-api-cta" href="../../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
+
+In the UI, when you create a feature group from a Glue table, pick the S3 or GCS data source in `Storage data source`.
+Leave it empty to read the files with the Glue data source's credentials, as above.
+
+| Feature group | Supported table formats |
+| --- | --- |
+| Cached and stream | `ICEBERG`, `DELTA` |
+| External | `ICEBERG`, `DELTA` and files such as `parquet` and `csv`, on an existing Glue table |
+
+`HUDI` feature groups, external feature groups defined by a query, spine groups and training datasets cannot have a catalog, and are refused when they are created, because they would read or write the storage data source without the catalog.
+
+A client that does not support catalogs gets error `270383` for a feature group with a catalog, alone or in a list, because it would read the storage data source without the catalog and reach the wrong table:
+
+- The Java client, which writes managed feature groups through the Hive metastore.
+- Python clients and job images older than Hopsworks 5.3.
+
+Spark Connect sessions are not supported, since the catalog credentials are set through the driver JVM.
+
+!!! warning "One GCS service account per process"
+    Spark and PyIceberg configure GCS access once per process, so a job or notebook can read and write catalog feature groups of one GCS data source at a time.
+    Use separate jobs for feature groups on GCS data sources with different service accounts.
+
+Engines outside Hopsworks see the tables in the Glue Data Catalog.
+Engines without a GCS file system, such as Athena and Redshift Spectrum, cannot read a table whose location is `gs://`; a Spark cluster can once Google's GCS connector is installed.
+A Trino catalog created from the Glue data source reads S3 with the Glue credentials, so it cannot read the files of a catalog feature group on GCS, nor on S3 when the Glue credentials have no access to the bucket.
+
 ## Direct Spark or PyIceberg access
 
 For direct Spark or PyIceberg access outside the feature group APIs, the Data Source supplies the matching catalog properties.
 See [`GlueConnector.catalog_options`][hsfs.storage_connector.GlueConnector.catalog_options] (Spark) and [`GlueConnector.pyiceberg_catalog_options`][hsfs.storage_connector.GlueConnector.pyiceberg_catalog_options] (PyIceberg).
+For a catalog over another data source, pass that data source as `storage_connector`, so that the file access uses its credentials.
 
 ## Next Steps
 
