@@ -25,7 +25,7 @@ An organization admin can create a service account under `Directory` > `Service 
 Every member of the project who reads the feature group reads every page the account could read, so use an account that can read only the spaces you copy.
 
 Atlassian API tokens expire after at most one year.
-When a token expires or is revoked, a sync job fails with `token expired or revoked`; edit the data source and enter a new token.
+When a token expires or is revoked, a sync job fails at its start with an error saying the token is wrong, expired or revoked; edit the data source and enter a new token.
 
 ### Confluence Data Center
 
