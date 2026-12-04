@@ -1,40 +1,18 @@
 ---
-description: Call the project's LLM from jobs, notebooks, apps and deployments through the LLM Gateway, with the project default model or a model chosen per workload.
+description: Call an LLM from jobs, notebooks, apps and deployments with no setup, through the project's LLM Gateway, and choose which model each workload uses.
 ---
 
 # LLMs in workloads { #llm-workloads }
 
-On a cluster where the [LLM Gateway][llm-gateway] is enabled, the code of a project's jobs, notebooks, apps and deployments can call an LLM without any configuration.
-Hopsworks gives it the address of the project's LLM Gateway, the model to call, and an API key.
-By default the model is the project's default model, which a cluster administrator sets, as described under [Default models][llm-gateway-default-model].
+Jobs, notebooks, apps and deployments can call an LLM with no setup.
+Hopsworks connects them to the project's [LLM Gateway][llm-gateway] and tells them which model to use.
+Unless you pick one, that is the project's default model, which a cluster administrator chooses.
 
-## Environment variables { #llm-workloads-variables }
-
-| Variable | Value |
-| --- | --- |
-| `HOPSWORKS_LLM_OPENAI_BASE_URL` | The base URL of the OpenAI-compatible API, `<inference endpoint>/v1/<project>/v1` |
-| `HOPSWORKS_LLM_ANTHROPIC_BASE_URL` | The base URL of the Anthropic Messages API, `<inference endpoint>/v1/<project>/v1/anthropic` |
-| `HOPSWORKS_LLM_MODEL` | The model to pass in each request: `default` for the project default model, or the model chosen for the workload |
-| `SERVING_API_KEY` | The API key to authenticate with |
-
-The base URLs use the cluster's internal inference endpoint, so they work from code running in the cluster.
-A model of a deployment that another project shares is called on the owning project's URL, with the deployment's name as the model.
-
-These workloads get the variables:
-
-- Python jobs, and Spark jobs on the driver and the executors.
-- Ray jobs.
-- Python apps.
-- Jupyter, including its Spark and Ray sessions.
-- Deployments, apart from vLLM ones: the predictor, and the transformer, which gets the predictor's model.
-
-Docker jobs do not get them.
-No workload gets them while the LLM Gateway is not published on the cluster or is turned off for the project, so code can check for `HOPSWORKS_LLM_OPENAI_BASE_URL` to tell whether an LLM is available.
-The variables are set after any of the workload's own, so they replace a variable of the same name, and a job run that sets one of the three `HOPSWORKS_LLM_*` names is refused with error code `130063`.
+--8<-- "user_guides/mlops/serving/llm-workloads/workload-to-model.html"
 
 ## Call the LLM { #llm-workloads-call }
 
-`get_workload_llm_client()` reads the variables and returns an OpenAI client for the LLM Gateway and the model to call:
+`get_workload_llm_client()` gives you an OpenAI client that already points at the project's LLM Gateway, and the model to call:
 
 ```python
 import hopsworks
@@ -49,69 +27,121 @@ response = llm_client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
-It needs the `openai` package, which the `python` extra of the `hopsworks` package installs.
-It raises a `ModelServingException` when the variables are not set, or when the workload follows the project default model and the project has none or cannot reach it.
+The same code runs as it is in a job, a notebook, an app or a deployment.
+It needs the `openai` package, which `hopsworks[python]` installs.
 
-Any OpenAI or Anthropic client works with the variables too, for a model that serves the API:
+### Use your own client { #llm-workloads-clients }
 
-```python
-import os
+Hopsworks passes the connection details to your code as environment variables, so any OpenAI or Anthropic client works too:
 
-import anthropic
+=== "OpenAI"
 
+    ```python
+    import os
 
-client = anthropic.Anthropic(
-    base_url=os.environ["HOPSWORKS_LLM_ANTHROPIC_BASE_URL"],
-    auth_token=os.environ["SERVING_API_KEY"],
-)
-message = client.messages.create(
-    model=os.environ["HOPSWORKS_LLM_MODEL"],
-    max_tokens=512,
-    messages=[{"role": "user", "content": "Hello"}],
-)
-```
-
-A call to `default` while the project has no default model, or while its default model cannot be reached, such as a stopped deployment, answers `404` with the error code `model_not_found` and a message that says which.
-
-## Choose the model of a workload { #llm-workloads-choose }
-
-A workload follows the project default model unless another model is chosen for it.
-In the UI, the *LLM model* field has a *Project default* checkbox, and clearing it enables the list of the models the project can call for chat:
-
-- In the Python, Spark and Ray job forms.
-- In the Python, Spark and Ray configurations of Jupyter.
-- In the app dialog.
-- When creating or editing a deployment, apart from a vLLM one.
-
-The list holds the project's vLLM deployments that the LLM Gateway serves, the deployments other projects share with it, and the models of the external providers it has access to, as `ModelServing.get_llm_models()` lists them.
-`get_llm_models()` also says whether the project has a default model, whether it comes from the cluster default, and whether it can be reached.
-
-In the Python API, a job, app or Jupyter configuration takes the choice under the `llm` key, and a deployment's predictor under `llm`:
-
-```python
-import hopsworks
+    from openai import OpenAI
 
 
-project = hopsworks.login()
-ms = project.get_model_serving()
+    client = OpenAI(
+        base_url=os.environ["HOPSWORKS_LLM_OPENAI_BASE_URL"],
+        api_key=os.environ["SERVING_API_KEY"],
+    )
+    response = client.chat.completions.create(
+        model=os.environ["HOPSWORKS_LLM_MODEL"],
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    ```
 
-jobs_api = project.get_job_api()
-config = jobs_api.get_configuration("PYTHON")
-config["appPath"] = "Resources/summarize.py"
-config["llm"] = {"source": "PROJECT", "id": "llama"}
-job = jobs_api.create_job("summarize", config)
+=== "Anthropic"
 
-deployment = ms.get_deployment("fraud_explainer")
-deployment.predictor.llm = {"source": "EXTERNAL", "id": "openai/gpt-5"}
-deployment.save()
-```
+    ```python
+    import os
 
-The `source` is `PROJECT` for a deployment of the project, with the deployment's name as `id`, `SHARED` for one another project shares, with `<owning project>/<deployment>`, and `EXTERNAL` for a model of an external provider, with `<provider>/<model>`.
-Leave `llm` out to follow the project default model.
-A deployment keeps its choice when it is saved without one, and goes back to the project default with `{"source": "DEFAULT"}`.
+    import anthropic
 
-A choice is checked when a workload is created and whenever it changes: one the project cannot call for chat is refused with error code `240105`, and so is any choice for a Docker job.
-A choice that stops being valid later, such as a model whose access is revoked, is kept, and calls to it fail until it is changed.
+
+    client = anthropic.Anthropic(
+        base_url=os.environ["HOPSWORKS_LLM_ANTHROPIC_BASE_URL"],
+        auth_token=os.environ["SERVING_API_KEY"],
+    )
+    message = client.messages.create(
+        model=os.environ["HOPSWORKS_LLM_MODEL"],
+        max_tokens=512,
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    ```
+
+| Variable | What it holds |
+| --- | --- |
+| `HOPSWORKS_LLM_OPENAI_BASE_URL` | The address of the project's LLM Gateway, for OpenAI clients |
+| `HOPSWORKS_LLM_ANTHROPIC_BASE_URL` | The same address, for Anthropic clients |
+| `HOPSWORKS_LLM_MODEL` | The model to call: `default`, or the model chosen for the workload |
+| `SERVING_API_KEY` | The API key of the workload |
+
+Python, Spark and Ray jobs, Jupyter, Python apps and deployments get these variables.
+vLLM deployments and Docker jobs don't.
+None are set while the LLM Gateway is turned off for the cluster or the project, so your code can check for `HOPSWORKS_LLM_OPENAI_BASE_URL` to see whether an LLM is available.
+
+!!! note "The variables can't be overridden"
+
+    Hopsworks sets them last, so they always point at the project's LLM Gateway, and a job run that tries to set one of the `HOPSWORKS_LLM_*` variables is refused.
+
+## Choose a model for a workload { #llm-workloads-choose }
+
+A workload uses the project's default model unless you choose another one.
+You can choose from the models the project can chat with: its own vLLM deployments, deployments other projects share with it, and models of external providers it has access to.
+
+=== "UI"
+
+    The *LLM model* field is in the job forms, the Jupyter configuration, the app dialog and the deployment forms.
+    Clear *Project default* and pick the model from the list.
+
+=== "Python"
+
+    ```python
+    import hopsworks
+
+
+    project = hopsworks.login()
+    ms = project.get_model_serving()
+
+    # The models the project can use, and its default model
+    print(ms.get_llm_models())
+
+    # A job
+    jobs_api = project.get_job_api()
+    config = jobs_api.get_configuration("PYTHON")
+    config["appPath"] = "Resources/summarize.py"
+    config["llm"] = {"source": "PROJECT", "id": "llama"}
+    jobs_api.create_job("summarize", config)
+
+    # A deployment
+    deployment = ms.get_deployment("fraud_explainer")
+    deployment.predictor.llm = {"source": "EXTERNAL", "id": "openai/gpt-5"}
+    deployment.save()
+    ```
+
+    The `source` says where the model comes from:
+
+    | `source` | `id` |
+    | --- | --- |
+    | `PROJECT` | A deployment of the project, `<deployment>` |
+    | `SHARED` | A deployment another project shares, `<project>/<deployment>` |
+    | `EXTERNAL` | A model of an external provider, `<provider>/<model>` |
+
+    Leave `llm` out to use the project's default model.
+    A deployment keeps its choice until you set `{"source": "DEFAULT"}`.
+
+Hopsworks checks the choice when you save the workload, and refuses a model the project can't use.
+If the project loses the model later, for example because its access is revoked, calls fail until you choose another model.
+
+## When the LLM is not available { #llm-workloads-troubleshooting }
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `get_workload_llm_client()` says the variables are not set | The LLM Gateway is off for the cluster or the project | Ask a Data Owner to turn it on for the project, or a cluster administrator for the cluster |
+| "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a cluster administrator to set a [default model][llm-gateway-default-model] |
+| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped, or no longer shared with the project | Ask the deployment's owner to start it, or a cluster administrator to change the default |
 
 !!! api "API reference"
 
