@@ -163,7 +163,7 @@ Each run lists every current page and blog post of the chosen spaces and compare
 A run that cannot read a whole space, because Confluence answers an error or refuses access to the space, fails and removes nothing.
 The space's rows stay until the space is readable again, or until you remove the space from the sync job, after which the next run removes them.
 
-Adding or removing a label or an attachment does not always change a page's version, so an incremental run may miss it.
+On Confluence Cloud, adding or removing a label or an attachment does not change a page's version, so incremental runs miss it until the next full copy.
 An incremental run therefore copies every page again when the last full copy is older than the sync job's full refresh period, 7 days by default, or after you change an option that changes what is copied.
 A sync job whose mode is `FULL_LOAD` copies every page on every run.
 
