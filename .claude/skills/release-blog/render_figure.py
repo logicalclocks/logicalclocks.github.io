@@ -1,0 +1,683 @@
+"""Render a diagram fragment to a PNG or an animated GIF, drawn as the docs draw it.
+
+Usage:
+    render_figure.py <fragment.html> <out.png | out.gif> [--width PX] [--ref REF]
+
+The fragment is a `<figure class="hops-diagram ...">` file, as `diagrams/` holds
+them. Headless Chrome draws it with the site's stylesheet and scripts, in the
+light theme and at device scale 2, without the docs frame, dot grid and scene
+controls, so the drawing fills the image.
+
+A PNG shows the final frame. A GIF plays the fragment's scene, its
+`data-viz-scene` timeline, holds the final frame for a moment, and plays it
+again. Chrome draws each state of the scene from a copy of the fragment whose
+scene stops after that step, with reduced motion, so `hops-viz.js` applies the
+steps at once and every state is exact. This script animates between the
+states, at 25 frames a second:
+
+- each change fades in, eased;
+- a node that a step lights up (`"state": "active"`) sends out a pulse in its
+  tone, where it is and in the tone it has once the step applies;
+- a number that a step changes in a text, such as "0 tokens" to "1,200 tokens",
+  counts up to its new value;
+- a step can send a request along edges before its change fades in:
+  `"$flow": ["<path id>", ...]` moves a glowing dot along each listed edge path
+  in turn, `"<<path id>"` moves it backwards, for a response, and the dot
+  splashes where it lands; a list of path ids in place of one, such as
+  `[["<a>", "<b>"]]`, moves a dot along each of them at once.
+
+A step that moves an element fades it from one place to the other instead of
+sliding it. Only this script draws the pulses, counts and dots; the docs player
+ignores keys that start with `$`.
+
+A GIF needs Pillow: run `uv run --no-project --with pillow python3 <this file> ...`.
+
+--width is the width of the drawing in css pixels; the default is the width of
+its viewBox, so its text renders at the docs type size.
+--ref draws it with the diagram kit (`custom.css`, `diagram-edges.js` and
+`hops-viz.js`) as it was at a git ref, such as the release commit a docs diagram
+was taken from; the default is the kit of the working tree.
+Set CHROME when the browser isn't `google-chrome`.
+"""
+
+import argparse
+import html
+import json
+import math
+import os
+import re
+import subprocess
+import tempfile
+from functools import cache
+from pathlib import Path
+
+
+REPO = Path(__file__).resolve().parents[3]
+
+SCALE = 2  # device pixels per css pixel
+MARGIN = 16  # white margin around the drawing, in css pixels
+FRAME_MS = 40  # one frame of an effect: 25 frames a second
+FIRST_MS = 800  # how long the GIF shows the figure before the first step
+FADE_MS = 480  # how long the change of a step takes
+HOLD_MS = 2500  # how long the GIF holds its final frame before it plays again
+
+FLOW_SPEED = 0.3  # how fast a request dot travels, in css pixels per ms
+FLOW_MIN_MS = 320  # the shortest time a dot takes for one edge
+DOT_RADIUS = 5  # radius of a request dot, in css pixels
+TRAIL = 8  # fading copies of the dot that trail behind it
+TRAIL_GAP = 3.5  # css pixels between them
+SPLASH_GROW = 16  # how far the ring around a landing dot grows, in css pixels
+
+PULSE_MS = 720  # how long the pulse of a node that lights up lasts
+PULSE_GROW = 12  # how far it grows beyond the node, in css pixels
+
+COUNT_STEPS = 8  # values a number passes through when it counts up
+COUNT_MS = 80  # how long each of them shows
+
+DEFAULT_COLOR = (34, 104, 255)  # the kit's data tone
+
+PALETTE_SAMPLES = 16  # frames of effects that the GIF's palette is taken from
+DOT_SHADES = 12  # palette entries kept for the request dot, faded into white
+
+# The diagram kit, as paths in the docs repo.
+KIT = {
+    "css": "docs/css/custom.css",
+    "edges": "docs/js/diagram-edges.js",
+    "viz": "docs/js/hops-viz.js",
+}
+
+SCENE = re.compile(r"(<script[^>]*data-viz-scene[^>]*>)(.*?)(</script>)", re.S)
+NUMBER = re.compile(r"\d[\d,]*")
+
+HARNESS = """<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="{css}">
+<style>
+  :root {{
+    --md-default-bg-color: #ffffff;
+    --md-default-fg-color: rgba(0, 0, 0, 0.87);
+    --md-default-fg-color--light: rgba(0, 0, 0, 0.54);
+    --md-default-fg-color--lighter: rgba(0, 0, 0, 0.32);
+  }}
+  html, body {{ margin: 0; background: #ffffff; }}
+  .md-typeset {{ padding: {margin}px; }}
+  .md-typeset .hops-diagram {{
+    width: {width}px; margin: 0; padding: 0; border: none; background: none;
+  }}
+  .md-typeset .hops-diagram svg {{ max-width: none; }}
+  .hops-viz .hops-viz-toggle,
+  .hops-viz ol.hops-viz-steps {{ display: none !important; }}
+  * {{ transition: none !important; }}
+</style></head>
+<body data-md-color-scheme="hopsworks"><div class="md-typeset">
+{fragment}
+</div>
+<script src="{edges}"></script>
+<script src="{viz}"></script>
+</body></html>
+"""
+
+# Writes into the page, for --dump-dom to print: the flow paths, sampled every
+# user unit, and the boxes and tone colours of every node that a selector of
+# the nodes that light up matches, in css pixels of the page, and the colour of
+# the request dot.
+GEOMETRY = """<script>
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    var svg = document.querySelector(".hops-diagram svg");
+    function tone(el, variable) {
+      var probe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      probe.style.fill = "var(" + variable + ")";
+      el.appendChild(probe);
+      var colour = getComputedStyle(probe).fill;
+      el.removeChild(probe);
+      return colour;
+    }
+    var out = {
+      dot: tone(svg, "--viz-tone-data"),
+      paths: {},
+      boxes: {},
+    };
+    IDS.forEach(function (id) {
+      var path = document.getElementById(id);
+      if (!path || !path.getTotalLength) return;
+      var length = path.getTotalLength();
+      var m = path.getScreenCTM();
+      var points = [];
+      for (var i = 0; i <= Math.ceil(length); i++) {
+        var p = path.getPointAtLength(Math.min(i, length));
+        points.push([p.x * m.a + p.y * m.c + m.e, p.x * m.b + p.y * m.d + m.f]);
+      }
+      out.paths[id] = points;
+    });
+    SELECTORS.forEach(function (selector) {
+      out.boxes[selector] = Array.prototype.map.call(
+        svg.querySelectorAll(selector),
+        function (el) {
+          var r = (el.querySelector("rect") || el).getBoundingClientRect();
+          return [r.x, r.y, r.width, r.height, tone(el, "--viz-tone")];
+        }
+      );
+    });
+    var pre = document.createElement("pre");
+    pre.id = "flow-geometry";
+    pre.textContent = JSON.stringify(out);
+    document.body.appendChild(pre);
+  }, 50);
+});
+</script>
+"""
+
+
+def viewbox_size(fragment: str) -> tuple[float, float]:
+    match = re.search(r'viewBox="([^"]+)"', fragment)
+    if not match:
+        raise SystemExit("the fragment has no viewBox")
+    _, _, width, height = (float(v) for v in match.group(1).split())
+    return width, height
+
+
+def read_scene(fragment: str) -> dict:
+    match = SCENE.search(fragment)
+    if not match:
+        raise SystemExit("a GIF needs a fragment with a data-viz-scene timeline")
+    return json.loads(match.group(2))
+
+
+def with_steps(fragment: str, scene: dict, count: int, texts=None) -> str:
+    """The fragment, with a scene that stops after its first `count` steps.
+
+    `texts` replaces the text of some elements in the last of those steps.
+    """
+    steps = [dict(step) for step in scene["steps"][:count]]
+    for selector, text in (texts or {}).items():
+        steps[-1][selector] = dict(steps[-1][selector], text=text)
+    cut = dict(scene, steps=steps)
+    return SCENE.sub(lambda m: m.group(1) + json.dumps(cut) + m.group(3), fragment)
+
+
+def state_holds(scene: dict) -> list[int]:
+    """How long the GIF holds the figure before the first step and after each.
+
+    The pauses are the docs player's: a missing, null or zero value means the
+    default.
+    """
+    interval = scene.get("interval") or 1000
+    waits = [step.get("$ms") or interval for step in scene["steps"]]
+    holds = [FIRST_MS]
+    for wait in waits[:-1]:
+        holds.append(max(wait - FADE_MS, 100))
+    holds.append(HOLD_MS)
+    return holds
+
+
+def lit(step: dict) -> list[str]:
+    """The selectors of the nodes that a step lights up."""
+    return [
+        selector
+        for selector, ops in step.items()
+        if not selector.startswith("$") and ops.get("state") == "active"
+    ]
+
+
+def number(text: str) -> int:
+    """The first number in a text, such as 1200 in "1,200 tokens"."""
+    return int(NUMBER.search(text).group().replace(",", ""))
+
+
+def counts_up(old: str | None, new: str) -> bool:
+    """Whether a change of text is a number that counts up or down.
+
+    It is when both texts hold a number, are the same around it, and the
+    numbers are at least 3 apart.
+    """
+    if old is None or old == new or not NUMBER.search(old):
+        return False
+    if NUMBER.sub("#", old, 1) != NUMBER.sub("#", new, 1):
+        return False
+    return abs(number(new) - number(old)) >= 3
+
+
+def counts(fragment: str, scene: dict) -> dict[int, list[dict[str, str]]]:
+    """The texts that each step passes through while its numbers count up."""
+    texts = {
+        f"#{m.group(1)}": m.group(2)
+        for m in re.finditer(r'id="([^"]+)"[^>]*>([^<]*)</text>', fragment)
+    }
+    result = {}
+    for index, step in enumerate(scene["steps"]):
+        changes = {}
+        for selector, ops in step.items():
+            if selector.startswith("$"):
+                continue
+            if "text" in ops:
+                old, new = texts.get(selector), ops["text"]
+                texts[selector] = new
+                if counts_up(old, new):
+                    a, b = (number(t) for t in (old, new))
+                    changes[selector] = (a, b, new)
+            # hops-viz.js applies a `type` after a `text`, so it is what shows.
+            if "type" in ops:
+                texts[selector] = ops["type"]
+        if not changes:
+            continue
+        frames = []
+        for k in range(1, COUNT_STEPS):
+            frame = {}
+            for selector, (a, b, new) in changes.items():
+                value = a + (b - a) * ease(k / COUNT_STEPS)
+                value = round(value, -1 if abs(b - a) >= 200 else 0)
+                shown = f"{int(value):,}" if "," in new else str(int(value))
+                frame[selector] = NUMBER.sub(shown, new, 1)
+            frames.append(frame)
+        result[index] = frames
+    return result
+
+
+def kit_uris(ref: str | None, tmp: Path) -> dict[str, str]:
+    """The URIs of the diagram kit: the working tree's, or its files at `ref`."""
+    if ref is None:
+        return {key: (REPO / path).as_uri() for key, path in KIT.items()}
+    uris = {}
+    for key, path in KIT.items():
+        copy = tmp / "kit" / Path(path).name
+        copy.parent.mkdir(exist_ok=True)
+        shown = subprocess.run(
+            ["git", "-C", str(REPO), "show", f"{ref}:{path}"],
+            check=True,
+            capture_output=True,
+        )
+        copy.write_bytes(shown.stdout)
+        uris[key] = copy.as_uri()
+    return uris
+
+
+def harness_page(fragment: str, width: int, kit: dict[str, str]) -> str:
+    return HARNESS.format(
+        **kit,
+        margin=MARGIN,
+        width=width,
+        fragment=fragment,
+    )
+
+
+def chrome(page: str, out: Path, window: str, output: list[str]) -> str:
+    """Load the page in Chrome with reduced motion, so every step applies at once."""
+    harness = out.with_suffix(".html")
+    harness.write_text(page)
+    args = [
+        os.environ.get("CHROME", "google-chrome"),
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--force-prefers-reduced-motion",
+        f"--force-device-scale-factor={SCALE}",
+        f"--user-data-dir={out.with_suffix('.profile')}",
+        "--virtual-time-budget=2000",
+        f"--window-size={window}",
+        *output,
+        harness.as_uri(),
+    ]
+    result = subprocess.run(
+        args, check=True, capture_output=True, timeout=120, text=True
+    )
+    return result.stdout
+
+
+def screenshot(page: str, out: Path, window: str) -> None:
+    chrome(page, out, window, [f"--screenshot={out.resolve()}"])
+
+
+def rgb(colour: str) -> tuple[int, int, int]:
+    """A computed CSS colour, `rgb(...)` or `rgba(...)`, blended over white paper."""
+    values = [float(v) for v in re.findall(r"[\d.]+", colour)]
+    if len(values) < 3:
+        return DEFAULT_COLOR
+    alpha = values[3] if len(values) > 3 else 1.0
+    return tuple(round(255 + (v - 255) * alpha) for v in values[:3])
+
+
+def geometry(page: str, tmp: Path, window: str, ids: list, selectors: list) -> dict:
+    """The flow paths, and the boxes of the nodes each selector lights, in device pixels."""
+    script = GEOMETRY.replace("IDS", json.dumps(ids))
+    script = script.replace("SELECTORS", json.dumps(selectors))
+    dom = chrome(
+        page.replace("</body>", script + "</body>"), tmp, window, ["--dump-dom"]
+    )
+    match = re.search(r'<pre id="flow-geometry">(.*?)</pre>', dom, re.S)
+    if not match:
+        raise SystemExit("Chrome did not report the geometry of the figure")
+    found = json.loads(html.unescape(match.group(1)))
+    missing = [i for i in ids if i not in found["paths"]]
+    if missing:
+        raise SystemExit(f"no path with the id {', '.join(missing)} for $flow")
+    return {
+        "dot": rgb(found["dot"]),
+        "paths": {
+            i: [(x * SCALE, y * SCALE) for x, y in points]
+            for i, points in found["paths"].items()
+        },
+        "boxes": {
+            s: [([v * SCALE for v in box[:4]], rgb(box[4])) for box in boxes]
+            for s, boxes in found["boxes"].items()
+        },
+    }
+
+
+def ease(t: float) -> float:
+    return t * t * (3 - 2 * t)
+
+
+def paste(frame, layer, x: float, y: float) -> None:
+    frame.paste(layer, (round(x), round(y)), layer)
+
+
+@cache
+def disc(radius: float, colour: tuple[int, int, int], alpha: int):
+    """A disc, drawn four times larger and scaled down so its edge is smooth."""
+    from PIL import Image, ImageDraw
+
+    size = math.ceil(2 * radius) + 2
+    big = Image.new("RGBA", (size * 4, size * 4), (*colour, 0))
+    c, r = size * 2, radius * 4
+    ImageDraw.Draw(big).ellipse([c - r, c - r, c + r, c + r], fill=(*colour, alpha))
+    return big.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def ring(frame, box, radius: float, colour, alpha: int, width: float) -> None:
+    """A rounded outline `radius` around a box (x, y, w, h), or a circle."""
+    from PIL import Image, ImageDraw
+
+    x, y, w, h = box
+    pad = math.ceil(width) + 2
+    size = (round(w + 2 * pad), round(h + 2 * pad))
+    big = Image.new("RGBA", (size[0] * 3, size[1] * 3), (*colour, 0))
+    ImageDraw.Draw(big).rounded_rectangle(
+        [pad * 3, pad * 3, (pad + w) * 3, (pad + h) * 3],
+        radius=radius * 3,
+        outline=(*colour, alpha),
+        width=round(width * 3),
+    )
+    paste(frame, big.resize(size, Image.Resampling.LANCZOS), x - pad, y - pad)
+
+
+def pulse(frame, box, colour, progress: float) -> None:
+    """The pulse of a node that lights up, `progress` of the way through."""
+    x, y, w, h = box
+    grow = PULSE_GROW * SCALE * ease(progress)
+    alpha = round(170 * (1 - progress) ** 1.5)
+    if alpha > 0:
+        grown = (x - grow, y - grow, w + 2 * grow, h + 2 * grow)
+        ring(frame, grown, 4 * SCALE + grow, colour, alpha, 2.5 * SCALE)
+
+
+def splash(frame, point, colour, progress: float) -> None:
+    """The ring around a request dot that lands, `progress` of the way through."""
+    r = DOT_RADIUS * SCALE + SPLASH_GROW * SCALE * ease(progress)
+    alpha = round(200 * (1 - progress) ** 1.5)
+    if alpha > 0:
+        ring(
+            frame,
+            (point[0] - r, point[1] - r, 2 * r, 2 * r),
+            r,
+            colour,
+            alpha,
+            SCALE * 2,
+        )
+
+
+def draw_dot(
+    frame, trail: list[tuple[float, float]], colour, fade: float = 1.0
+) -> None:
+    """Draw a request dot at trail[0], with fading copies along the rest."""
+    radius = DOT_RADIUS * SCALE
+    layers = [(trail[0], radius * 2.6, colour, 56)]
+    for i, point in enumerate(trail[1:], start=1):
+        share = 1 - i / (TRAIL + 1)
+        layers.append(
+            (point, radius * (0.35 + 0.6 * share), colour, round(170 * share))
+        )
+    layers += [
+        (trail[0], radius + SCALE, (255, 255, 255), 255),
+        (trail[0], radius, colour, 255),
+    ]
+    for (x, y), r, shade, alpha in layers:
+        layer = disc(round(r, 1), shade, round(alpha * fade))
+        paste(frame, layer, x - layer.width / 2, y - layer.height / 2)
+
+
+def flow_ids(step: dict) -> list[str]:
+    """The path ids of a step's flow, each group of parallel dots flattened."""
+    return [
+        name
+        for item in step.get("$flow", [])
+        for name in ([item] if isinstance(item, str) else item)
+    ]
+
+
+def walk(paths: dict, name: str):
+    """A function from a distance travelled to a point, and the path's length."""
+    points = paths[name.lstrip("<")]
+    if name.startswith("<"):
+        points = points[::-1]
+    distance = [0.0]
+    for (x0, y0), (x1, y1) in zip(points[:-1], points[1:], strict=True):
+        distance.append(distance[-1] + math.hypot(x1 - x0, y1 - y0))
+
+    def at(d: float) -> tuple[float, float]:
+        d = min(max(d, 0.0), distance[-1])
+        i = next(k for k, v in enumerate(distance) if v >= d)
+        if i == 0:
+            return points[0]
+        t = (d - distance[i - 1]) / ((distance[i] - distance[i - 1]) or 1.0)
+        (x0, y0), (x1, y1) = points[i - 1], points[i]
+        return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+
+    return at, distance[-1]
+
+
+def flow_frames(base, flows: list, paths: dict, dot) -> tuple[list, list]:
+    """The frames of the dots travelling along the flow's paths, over `base`.
+
+    Each item of the flow is a path id, or a list of path ids whose dots travel
+    at once and land together. Returns the frames and where the last dots land.
+    """
+    frames, heads = [], []
+    for item in flows:
+        walks = [
+            walk(paths, name) for name in ([item] if isinstance(item, str) else item)
+        ]
+        longest = max(length for _, length in walks)
+        duration = max(FLOW_MIN_MS, longest / SCALE / FLOW_SPEED)
+        steps = max(2, round(duration / FRAME_MS))
+        for k in range(1, steps + 1):
+            frame, heads = base.copy(), []
+            for at, length in walks:
+                travelled = ease(k / steps) * length
+                behind = min(TRAIL, int(travelled / (TRAIL_GAP * SCALE)))
+                trail = [
+                    at(travelled - g * TRAIL_GAP * SCALE) for g in range(behind + 1)
+                ]
+                draw_dot(frame, trail, dot)
+                heads.append(trail[0])
+            frames.append(frame)
+    return frames, heads
+
+
+def step_frames(before, after, rolls: list, hold: int, step: dict, shapes: dict, dot):
+    """The frames of a step, each with how long it shows.
+
+    Returns the frames of its request dots, travelling over `before`, and the
+    frames of its change, drawn over by its effects and ending on `after`, which
+    holds until the next step.
+    """
+    from PIL import Image
+
+    moving, landed = flow_frames(before, step.get("$flow", []), shapes["paths"], dot)
+    moving = [(frame, FRAME_MS) for frame in moving]
+    pulses = [box for s in lit(step) for box in shapes["boxes"].get(s, [])]
+    first = rolls[0] if rolls else after
+    if first.tobytes() == before.tobytes() and not (landed or pulses or rolls):
+        # Nothing to show: the GIF adds the time of a frame that repeats the
+        # one before it to that frame.
+        return moving, [(after, hold)]
+
+    # The change: a fade into the first value, the count, then the rest of
+    # the effects; they are drawn over it by time.
+    fades = FADE_MS // FRAME_MS
+    change = [
+        (Image.blend(before, first, ease(k / fades)), FRAME_MS)
+        for k in range(1, fades + 1)
+    ]
+    change += [(roll, COUNT_MS) for roll in rolls[1:]]
+    change += [(after, COUNT_MS)] if rolls else []
+    elapsed = sum(d for _, d in change)
+    effects = max(PULSE_MS if pulses else 0, FADE_MS if landed else 0)
+    tail = 0
+    while elapsed + tail < effects:
+        change.append((after, FRAME_MS))
+        tail += FRAME_MS
+    frames, t = [], 0
+    for image, duration in change:
+        frame = image.copy()
+        for point in landed if t < FADE_MS else []:
+            draw_dot(frame, [point], dot, fade=1 - t / FADE_MS)
+            splash(frame, point, dot, t / FADE_MS)
+        for box, colour in pulses if t < PULSE_MS else []:
+            pulse(frame, box, colour, t / PULSE_MS)
+        frames.append((frame, duration))
+        t += duration
+    # The effects end on the clean state, which holds until the next step.
+    frames.append((after, max(hold - tail, 100)))
+    return moving, frames
+
+
+def palette_of(tiles: list, dot):
+    """One palette for every frame: the colours of `tiles`, and shades of the dot.
+
+    The dot gets its own entries, because the tiles hold few of its pixels, and
+    the shared palette would otherwise draw it in the nearest colour of the figure.
+    """
+    from PIL import Image
+
+    width, height = tiles[0].size
+    sheet = Image.new("RGB", (width * len(tiles), height))
+    for i, image in enumerate(tiles):
+        sheet.paste(image, (i * width, 0))
+    size = 255 - DOT_SHADES
+    colours = sheet.quantize(colors=size, method=Image.Quantize.MEDIANCUT).getpalette()
+    shades = [
+        round(255 + (c - 255) * k / DOT_SHADES)
+        for k in range(DOT_SHADES, 0, -1)
+        for c in dot
+    ]
+    palette = Image.new("P", (1, 1))
+    palette.putpalette(colours[: 3 * size] + shades)
+    return palette
+
+
+def write_gif(
+    states: list, counted: dict, scene: dict, shapes: list, dot, out: Path
+) -> None:
+    from PIL import Image
+
+    holds = state_holds(scene)
+    images = [Image.open(path).convert("RGB") for path in states]
+
+    def each_step():
+        """The frames of each step, made one step at a time to save memory."""
+        for index, step in enumerate(scene["steps"]):
+            rolls = [Image.open(p).convert("RGB") for p in counted.get(index, [])]
+            before, after = images[index], images[index + 1]
+            hold = holds[index + 1]
+            yield step_frames(before, after, rolls, hold, step, shapes[index], dot)
+
+    # The palette comes from the states and from the middle of each step's dots
+    # and of its change, so the frames are made twice and kept only quantized.
+    samples = []
+    for moving, change in each_step():
+        for frames in (moving, change):
+            if frames and len(samples) < PALETTE_SAMPLES:
+                samples.append(frames[len(frames) // 2][0])
+    palette = palette_of(images + samples, dot)
+
+    def quantize(frame):
+        return frame.quantize(palette=palette, dither=Image.Dither.NONE)
+
+    quantized, durations = [quantize(images[0])], [holds[0]]
+    for moving, change in each_step():
+        for frame, duration in moving + change:
+            quantized.append(quantize(frame))
+            durations.append(duration)
+    quantized[0].save(
+        out,
+        save_all=True,
+        append_images=quantized[1:],
+        duration=durations,
+        loop=0,
+        optimize=True,
+    )
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("fragment")
+    ap.add_argument("out")
+    ap.add_argument("--width", type=int, default=None)
+    ap.add_argument("--ref", default=None)
+    a = ap.parse_args()
+
+    fragment = Path(a.fragment).read_text()
+    vb_width, vb_height = viewbox_size(fragment)
+    width = a.width or math.ceil(vb_width)
+    height = math.ceil(width * vb_height / vb_width)
+    window = f"{width + 2 * MARGIN},{height + 2 * MARGIN}"
+    out = Path(a.out)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        kit = kit_uris(a.ref, Path(tmp))
+        if out.suffix != ".gif":
+            state = Path(tmp) / "final.png"
+            screenshot(harness_page(fragment, width, kit), state, window)
+            out.write_bytes(state.read_bytes())
+            print(out)
+            return
+
+        scene = read_scene(fragment)
+        steps = scene["steps"]
+        states, dot = [], DEFAULT_COLOR
+        shapes = [{"paths": {}, "boxes": {}} for _ in steps]
+        for count in range(len(steps) + 1):
+            page = harness_page(with_steps(fragment, scene, count), width, kit)
+            state = Path(tmp) / f"state_{count:02d}.png"
+            screenshot(page, state, window)
+            states.append(state)
+            # The next step's dots leave from this state, and the nodes the
+            # step before lit pulse where they are in it, in the tone they have.
+            following = steps[count] if count < len(steps) else {}
+            ids = sorted({name.lstrip("<") for name in flow_ids(following)})
+            selectors = lit(steps[count - 1]) if count else []
+            if ids or selectors:
+                probe = Path(tmp) / f"geometry_{count:02d}.png"
+                found = geometry(page, probe, window, ids, selectors)
+                dot = found["dot"]
+                if ids:
+                    shapes[count]["paths"] = found["paths"]
+                if selectors:
+                    shapes[count - 1]["boxes"] = found["boxes"]
+        counted = {}
+        for index, texts in counts(fragment, scene).items():
+            counted[index] = []
+            for k, frame in enumerate(texts):
+                state = Path(tmp) / f"count_{index:02d}_{k}.png"
+                page = harness_page(
+                    with_steps(fragment, scene, index + 1, frame), width, kit
+                )
+                screenshot(page, state, window)
+                counted[index].append(state)
+        write_gif(states, counted, scene, shapes, dot, out)
+    print(out, f"{len(states)} states", f"{out.stat().st_size // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()
