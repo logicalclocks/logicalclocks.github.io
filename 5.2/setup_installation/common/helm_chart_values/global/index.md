@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
+_Generated from the Hopsworks Helm chart `5.2.8` (Hopsworks `5.2.6`)._
 
 ## General { #helm-values-global-general }
 

@@ -17,7 +17,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.7` (Hopsworks `5.2.5`)._
+_Generated from the Hopsworks Helm chart `5.2.8` (Hopsworks `5.2.6`)._
 
 ## Common values { #helm-values-common }
 
