@@ -355,6 +355,7 @@ nav:
           - Private Registries and Air Gap: setup_installation/admin/private_registry.md
           - Shared Load Balancers on AWS: setup_installation/admin/shared_load_balancers.md
           - Satellite Clusters: setup_installation/admin/satellite_clusters.md
+          - Connecting a Project to a Satellite: setup_installation/admin/satellite_projects.md
           - KEDA Autoscaling: setup_installation/admin/keda.md
           - Envoy Gateway: setup_installation/admin/envoy_gateway.md
           - LLM Gateway: setup_installation/admin/llm_gateway.md
