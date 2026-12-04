@@ -26,9 +26,12 @@ Check the snapshot time and any unavailable-data notices before acting on a read
 - Open **Nodes** to check node conditions and capacity when Hopsworks has permission to list nodes.
   Resource usage also depends on metrics availability.
   If the node reports allocatable ephemeral storage, check how much of it pods request.
+  Each node shows how full the filesystem that holds `/var/lib/kubelet` is, and the overview warns below 20% free, ahead of the kubelet's default thresholds for removing unused images (15% free) and evicting pods.
 - Open **Storage** to see persistent volume claims and their measured usage where available.
 - Open **Registry** to see tags, sizes, referenced images, and possible cleanup candidates for the built-in registry.
   Identifying a candidate leaves the image in the registry.
+
+When Kubernetes does not answer in time, **Workloads**, **Pods**, **Events**, **Storage**, and **Nodes** show the last list Hopsworks read, with the time it was read and a notice that Kubernetes is not responding.
 
 The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, and the project namespaces.
 Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
@@ -41,9 +44,13 @@ For indexed logs across services and time ranges, see [Services Logs][services-l
 
 Open **Alerts** for currently firing alerts and automated checks for known operational issues.
 Check the time and coverage of the data behind each result.
+An alert without a `namespace` label is marked, because on a cluster where several installs share Prometheus it may come from another install.
+The alert delivery check reads Alertmanager's notification counters per receiver, which the Hopsworks chart turns on with Alertmanager's `receiver-name-in-metrics` feature.
+Without it, Alertmanager counts per integration only, and the check sees a receiver's failures only when every receiver of that integration fails.
 
 Open **Changes** to correlate Kubernetes changes and Helm releases with the time an issue began.
 Open **Certificates** to inspect expiry for certificates issued by the Hopsworks certificate operator.
+An expired certificate lowers the overall status to **Degraded** at most, because the register does not record whether a service still uses the certificate.
 
 ## Interpret RonDB memory { #cluster-overview-rondb }
 
@@ -64,7 +71,10 @@ When the page reports an incomplete listing, search and counts cover only the re
 ## Check HopsFS { #cluster-overview-hopsfs }
 
 Open **HopsFS** to check whether HopsFS is in safe mode, how full the DataNode disks are, the state of each DataNode, and missing or corrupt blocks.
-**Capacity** splits the disks into HopsFS data, other data and free space, because a DataNode disk can also hold container images and other volumes, and HopsFS can grow only into the free space.
+**Storage** names the object store and bucket that HopsFS keeps its blocks in.
+On MinIO it also shows the bucket's size and MinIO's free space; for a cloud bucket, check its size in the provider's console.
+The DataNode disk figures are the DataNodes' local disks, not the bucket, split into HopsFS data, other data, and free space, because those disks also hold container images and other volumes.
+The page warns when less than 20% of the DataNode disks is free.
 While HopsFS is in safe mode, writes fail, and the HopsFS service on the overview shows as degraded.
 The page also lists the projects, up to 1,000 with the largest first, with the space and items (files and directories) each project's directory and offline feature store use against their quotas.
 The offline feature store is a Hive database outside the project directory, with a quota of its own.
@@ -72,6 +82,8 @@ HopsFS records usage only for a directory with a quota, so a directory without o
 
 To size another directory, enter its absolute path under **Path lookup**.
 The lookup reads metadata only.
+A directory with a quota is answered from its quota counters, which HopsFS updates asynchronously, so writes of the last few seconds can be missing.
+Other directories are measured by walking their tree, which the page refuses for a directory above the project directories and feature stores, such as `/`, `/Projects`, or `/apps/hive/warehouse`.
 On a very large directory tree the page stops waiting after 30 seconds while HopsFS finishes the measurement, and each Hopsworks server runs at most two lookups at a time.
 
 ## Review resource recommendations { #cluster-overview-recommendations }
@@ -81,6 +93,7 @@ Check the observation window, its sample coverage, and whether the pod template 
 Use a window that covers your busiest periods and the current workload configuration.
 Savings come from requests: the advice never lowers a limit and never adds one to a container that has none.
 It raises a limit when the advised request exceeds it, or when the container is often CPU throttled or was killed for running out of memory.
+When the advice changes a container's CPU request, the replica advice is sized for the advised request, so apply both together.
 
 1. After changing the namespace or a filter, wait for the table to finish refreshing.
    Select the workloads you intend to change and choose **Values file**.
