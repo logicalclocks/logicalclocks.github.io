@@ -188,7 +188,7 @@ fs = project.get_feature_store()
 confluence = fs.get_data_source("eng_confluence").storage_connector
 for space in confluence.get_spaces():
     print(space["key"], space["name"])
-job = confluence.sync(spaces=["ENG", "OPS"], schedule="daily")
+job = confluence.sync(spaces=["ENG", "OPS"], schedule="daily", job_name="eng_sync")
 ```
 
 `sync` creates the job, or updates the job of the same name, and starts it unless you pass `start=False`.
@@ -266,7 +266,7 @@ project = hopsworks.login()
 fs = project.get_feature_store()
 
 confluence = fs.get_data_source("eng_confluence").storage_connector
-job = confluence.list_sync_jobs()[0]
+job = confluence.get_sync_job("eng_sync")
 confluence.delete_sync_job(job.job_name)
 fs.get_feature_group(job.feature_group_name, version=1).delete()
 project.get_dataset_api().remove(job.path)
