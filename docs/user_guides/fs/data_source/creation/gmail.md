@@ -357,7 +357,11 @@ WHERE day >= '2026-10-18' AND subject ILIKE '%invoice%'
 ORDER BY internal_date DESC LIMIT 20;"
 ```
 
-The DuckDB Python package in the terminal reads the table the same way after `SET extension_directories = ['/opt/duckdb/extensions']; LOAD delta;`.
+The DuckDB Python package in the terminal reads the table the same way after `SET extension_directories = ['~/.duckdb/extensions', '/opt/duckdb/extensions']; LOAD delta;`.
+
+Other extensions you `INSTALL` are kept in `.duckdb/extensions` in your home in the project, `/hopsfs/Users/<username>`, so your other terminals and Jupyter servers in the project, and the Python jobs, Python apps and agent deployments you start there, load them without installing them again.
+That needs your project home mounted and an image that links the directory at start: a Python job with the HopsFS mount turned off, an agent deployment without the data mount, or an environment built from an image without the link keeps its extensions in its own pod, where `LOAD` finds only what that pod installed.
+`FORCE INSTALL <extension>` and `UPDATE EXTENSIONS` replace those files under the same names, which a terminal, Jupyter server, app or deployment that already loaded the extension may go on reading at their old size, so restart it before loading the extension there again.
 
 - Filter on `day` first: DuckDB then reads only those partitions. Add `hour` for a time of day.
 - Select the columns you need, and read `body_text`, the largest column, only for rows already narrowed down.
