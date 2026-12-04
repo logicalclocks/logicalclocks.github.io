@@ -183,9 +183,12 @@ In an `async def` handler the memory accessors have awaitable forms, `await ctx.
 An agent on the Claude Agent SDK keeps the conversation in its own session, which the Claude CLI writes as a transcript on the pod's disk.
 A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment id>/`, one folder per conversation, readable by the deployment's owner alone.
 It puts the latest transcript back before the turn, where the CLI looks for it, and the SDK copies it to HopsFS when the turn ends, failed turns included.
-A save that fails is logged and the turn still answers; that turn is then in managed memory only, and the next one resumes from the last transcript saved.
+A save that fails is logged and the turn still answers.
+The pod keeps the turn and saves it with the next one; a restart before then loses it from the session, though not from managed memory.
 
 ```python
+import asyncio
+
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, TextBlock, query
 
 
