@@ -188,6 +188,88 @@ External providers are on by default.
 To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
 This removes their routes but keeps the registered providers, their project access and their keys.
 
+## Default models { #llm-gateway-default-model }
+
+Jobs, notebooks, apps, deployments and platform intelligence call a project's LLM through its LLM Gateway, by default as the model `default`, as described in [LLMs in workloads][llm-workloads].
+Administrators decide which model `default` is, for one project or for every project of the cluster.
+
+### Project default model { #llm-gateway-project-default }
+
+To set it, open the admin page that edits the project, pick the model under *Default model* on the `LLM gateway` tab, and **Save**.
+The candidates are the models the project can call for chat through its LLM Gateway:
+
+- A vLLM deployment of the project that the LLM Gateway serves.
+- A vLLM deployment that another project shares with it, listed with the owning project.
+- A model of an external provider that the project has access to.
+
+A model the LLM Gateway cannot call for chat is refused with error code `240103`.
+The same setting is `defaultModel` in `PUT /admin/projects/{id}/llm/grants`: `{"source": "PROJECT", "id": "<deployment>"}`, `{"source": "SHARED", "id": "<owning project>/<deployment>"}`, `{"source": "EXTERNAL", "id": "<provider>/<model>"}`, or `{"source": "NONE"}` to clear it.
+Project members see the default on the project's LLM Gateway page, where the model lists mark it.
+
+A request that names `default` as its `model` goes to the default model, on the project's LLM Gateway URL, for the OpenAI and the Anthropic APIs alike.
+It shares the rate-limit counters of the default model under the `DEPLOYMENT` scope, and its usage is reported under the default model.
+Two answers tell a missing default from one that cannot be reached, both `404` with the error code `model_not_found`:
+
+- With no default: `No LLM is configured for this project: ask a cluster admin to set the project default model.`
+- With a default that cannot be reached, such as a stopped deployment: `The default LLM of this project is unavailable: its deployment is not running or this project can no longer reach it. Ask the deployment owner to start it, or a cluster admin to change the project default model.`
+
+A project default is cleared when the project loses its model:
+
+- Its deployment, or the provider of its external model, is deleted.
+- The model is removed from its provider, or the project's access to it is revoked.
+- A shared deployment stops being shared with the project, or its owning project is deleted.
+
+The project then follows the [cluster default][llm-gateway-cluster-default], if one is set.
+Stopping the deployment keeps the default, which answers the second `404` until the deployment runs again.
+The stop and delete dialogs of a deployment say how many projects use it as their default.
+
+### A deployment shared by another project { #llm-gateway-shared-default }
+
+When the default is a deployment that another project shares, a call to `default` is forwarded to the owning project's LLM Gateway, under the deployment's name.
+There, the caller is checked as for any call to a shared deployment, as described under [Sharing with projects][llm-gateway-sharing].
+The call passes through both projects' LLM Gateways, and both report its tokens.
+In the usage of the project that calls it, the deployment is named `<owning project>/<deployment>` and has no price.
+
+### Cluster default model { #llm-gateway-cluster-default }
+
+The cluster default is the default of every project that has none of its own, projects created later included.
+A project whose own default is cleared follows it again.
+To set it, choose *LLM Providers* under *Platform* in the cluster settings sidebar, and pick the model under *Default model*.
+A confirmation names the number of projects it reaches before it is saved.
+
+The candidates are the models every project can already call, so following the cluster default gives no project access to anything new:
+
+- A chat model of an external provider given to all projects.
+- A vLLM deployment shared with all projects that the LLM Gateway serves.
+
+Any other model is refused with error code `240103`.
+The REST API is `GET` and `PUT /admin/llm/default`, with the same `defaultModel` values as the project default, and `GET /admin/llm/default/models` lists the candidates.
+The model lists of the projects mark an inherited default, and the LLM Providers table marks the cluster default model.
+
+A change answers at once, with `pending: true`, and the backend rebuilds the `default` routes of the projects that follow it at its next pass.
+In a test with 267 projects following it, all of them followed a change within about 95 seconds.
+The cluster default is cleared when its provider is no longer given to all projects or is deleted, when its model is removed, and when its deployment is no longer shared with all projects or is deleted.
+Turning off the deployment's LLM Gateway switch, the model's chat capability or the provider's OpenAI base URL keeps it, and `default` answers the unavailable `404` until an administrator changes it.
+Turning deployment sharing off for the cluster also keeps a shared cluster default, which the projects that follow it can no longer reach.
+No cluster default is set after an upgrade, so every project keeps its own default, or none.
+
+## Platform intelligence { #llm-gateway-platform-intelligence }
+
+While the LLM Gateway is published, the platform intelligence features, such as metadata and ingestion schedule inference, source suggestions, factory matching and vLLM configuration and deployment generation, call the project's default model through the project's LLM Gateway.
+Each project's calls then count against its rate limits and appear in its usage, traces and access logs.
+The backend calls with a model serving API key that it creates per project and user, valid for 24 hours.
+
+Platform intelligence is available to a user in a project when the project's default model can be reached and the LLM Gateway admits the user.
+Otherwise the features are disabled, with the reason, and a call answers one of these error codes:
+
+| Code | HTTP status | When |
+| --- | --- | --- |
+| `520018` | 400 | The project has no default model, or cannot reach it |
+| `520019` | 503 | The backend cannot read the state of the LLM Gateway |
+| `520020` | 403 | The LLM Gateway does not admit the user, for their platform role or their role in the project |
+
+The cluster variables `platform_intelligence_llm_base_url`, `platform_intelligence_llm_api_key` and `platform_intelligence_llm_model` are used only while the LLM Gateway is not published.
+
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
 `v1` is a reserved deployment name, whether or not the LLM Gateway is on, because the LLM Gateway takes `/v1/<project>/v1/` and `v1.<namespace>.<domain>` in every project.
@@ -203,6 +285,12 @@ While one is started:
 
 Stop the deployment, or recreate it under another name, to get the LLM Gateway in that project.
 Starting it again later has the same effect again.
+
+`default` is reserved too, in any letter case, because the LLM Gateway takes the model name `default` for the [project default model][llm-gateway-project-default].
+The backend refuses to create a deployment named `default`, with error code `240071`.
+An existing one stays editable and restartable, and keeps its per-deployment path, but the LLM Gateway does not serve it.
+Unlike `v1`, it leaves the LLM Gateway of the project untouched.
+Recreate it under another name to call it through the LLM Gateway.
 
 ## Identity headers { #llm-gateway-identity }
 
@@ -235,6 +323,7 @@ Each limit has a scope:
 
 It also has a kind, `TOKENS` (the input and output tokens of a request together) or `REQUESTS`, and a unit, `MINUTE`, `HOUR` or `DAY`.
 A rule is shared by every route of a project, so a project with several routes still has one bucket per rule.
+Requests to `default` count in the `DEPLOYMENT` bucket of the project default model, together with the requests that name that model.
 
 ### Cluster defaults
 
@@ -411,6 +500,7 @@ The access logs carry the same user, model and token counts per request, for aud
 - Any member of the project can reach every one of its deployments through the LLM Gateway, unless a Data Owner turns it off for the project or for a deployment, as described under [Access to the LLM Gateway][llm-gateway-access].
 - Sharing is per deployment and has no finer grain: a deployment shared with a project is open to every member of it with an allowed role, and one shared with all projects to every user with an allowed role.
 - MCP and `InferencePool` backends are not part of it.
+- A cluster default model that can no longer be called stays set until an administrator changes it, as described under [Cluster default model][llm-gateway-cluster-default].
 - On RonDB 26.02 (26.02.11 and 26.02.13 tested), the queries behind the trace pages can stop a RonDB data node with error 2341, `DBQACC (Line: 2154) Check m_curr_acc->oprec_pool.getValidPtr(loopPtr) failed`.
   It happens when one statement reads the `messages` column and looks up parent spans by primary key, which the project trace list, the session view and the message search do, with the table in memory or on disk alike.
   That is why [tracing][llm-gateway-tracing] is off by default.
