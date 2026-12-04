@@ -152,7 +152,7 @@ For an external feature group on another Hopsworks cluster, use `create_training
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
-## Create using the UI
+## Create using the UI { #create-external-feature-group-ui }
 
 You can also create a new feature group through the UI.
 For this, navigate to the `Data Sources` section and make sure you have a data source for the desired platform, or create a [new](../data_source/index.md) one.
