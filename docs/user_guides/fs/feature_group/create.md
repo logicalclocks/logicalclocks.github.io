@@ -8,7 +8,8 @@ description: Documentation on how to create a Feature Group and the different AP
 
 In this guide you will learn how to create and register a feature group with Hopsworks.
 Feature groups are created from code with the Hopsworks APIs.
-The UI does not offer a creation flow; created feature groups appear in the project's `Catalog` section, where you can browse, edit and share them.
+The UI creates a feature group only from a table of a data source, as described in the [data source usage guide](../data_source/usage.md#creating-an-external-feature-group).
+Created feature groups appear in the project's `Catalog` section, where you can browse, edit and share them.
 
 ## Prerequisites
 
