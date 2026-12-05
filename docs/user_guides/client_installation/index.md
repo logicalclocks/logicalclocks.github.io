@@ -693,7 +693,7 @@ hops job run sales-ontology-documents --wait
 hops job run sales-ontology-documents --wait --args "--config Users/<user>/sales-ontology/ontology.yaml --scan Resources/handbooks/form.pdf"   # scan one document's pages without text
 ```
 
-Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, `embed_estimate`, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, what was extracted (`extraction`), whether it started compile (`compile`), and the seconds per step.
+Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, `embed_estimate`, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, each file or directory below an entry that the path guard refused (`skipped`), what was extracted (`extraction`), whether it started compile (`compile`), and the seconds per step.
 The job exits 1 when a file failed to be read or extracted, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 A run that finds no file changed reads, embeds and extracts nothing.
 
@@ -806,6 +806,8 @@ The system's own directory is refused, as a listing or as an entry, with its sub
 An entry read with its subdirectories that holds the system's directory is refused.
 The file picker shows only the owner's home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
 The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
+It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
+The app's counts, proposed patterns and **Documents** page leave them out too.
 
 #### The Documents page
 
@@ -1214,6 +1216,7 @@ The page names the store and its generation, offers example statements, such as 
 The rows show in a table, a node as its labels and properties and a relationship as its type and properties, with their number and how long the statement took; relate's error shows as relate gives it.
 Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes, and the page also refuses `LOAD CSV` and a call of any procedure but those that read: `db.labels`, `db.propertyKeys`, `db.relationshipTypes`, the `db.schema` procedures, the fulltext and vector index queries, `db.info`, `db.ping`, `dbms.components` and `dbms.info`.
 A statement that only mentions them in a string or a comment runs.
+A statement runs with `LIMIT` appended, which stops relate at the rows asked for; one that ends with a `LIMIT` of its own above them, or does not end with `RETURN`, such as a procedure call without `YIELD`, is refused with HTTP 400 and says how to write it.
 A statement runs for at most 10 seconds, reading its rows included, after which it is stopped with HTTP 408, and returns at most 1,000 rows, 200 by default, with each value cut at 4,096 characters and the answer at 2 MiB of JSON, column names included; the page says when it cut them.
 The app runs at most two statements at a time, at most one of them on the owner's store, and answers HTTP 429 beyond that.
 Earlier generations and the vectors store are not offered.
