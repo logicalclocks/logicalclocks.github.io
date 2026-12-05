@@ -161,7 +161,7 @@ It writes your answers into the draft, which the form shows as it changes, and n
 What you type in the form goes to Claude Code with your next message.
 Say in the chat that you want to create the system, and Claude Code checks the required answers and the page creates it, as **Create** does; **Back** and **Create** are at the top right of the page.
 The form's chat tab in the Terminal closes once the system is created.
-**From Template** lists the factories without the description: **AI System** holds **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**, **Analytics** the analytics layer factories and **Ontology and text-to-SQL**, and each has a **Blueprints** submenu of its examples, each opening its factory's form filled in.
+**From Template** lists the factories without the description: **AI System** holds **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**, **Analytics** the analytics layer factories and **Auto Ontology for Text2SQL/Search**, and each has a **Blueprints** submenu of its examples, each opening its factory's form filled in.
 **Analytics > Blueprints** also lists **Text to SQL: a small model that writes SQL from questions**, an example of the fine-tuning factory.
 The cogwheel opens **Manage factories**.
 **Existing Systems**, shown once a factory has built a system, lists the project's systems for every member: each with its factory, type, status, phases done, owner and last update, and an open folder for the ones whose code you can open, a lock for the ones you cannot, and a link for the ones in a Git repository; the box above it filters the list.
@@ -372,7 +372,7 @@ The chat stays open while it builds: it shows the rows each table loaded, with t
 
 The `ontology` factory builds an ontology over the project's feature groups and the tables of its SQL data sources, and an app that answers questions about their data through the Hopsworks [semantic layer][semantic-layer-overview].
 A data source's tables are mounted as external feature groups and read through the project's [Trino catalog][trino-catalogs] of the data source; cached, stream and external feature groups are picked directly.
-Glossaries and guides in project directories are read into passages, embedded and stored in feature groups of the system, and what they state goes into the ontology with a citation of the passage that states it ([Documents of an ontology][documents-of-an-ontology]).
+Glossaries, guides and other files of the project are indexed for search: read into passages, embedded and stored in feature groups of the system; what the glossaries and guides state goes into the ontology with a citation of the passage that states it ([Documents of an ontology][documents-of-an-ontology]).
 The chat answers from them too, citing the documents, alone or beside a query's result.
 Its jobs compile the feature groups into business terms: concepts such as Customer or Order Line, with descriptions and synonyms, mapped to tables, columns and joins.
 They also generate the system's semantic project: a semantic model per feature group, with its entities, dimensions, measures and metrics.
@@ -380,7 +380,8 @@ Members review and edit the terms in the app, and its chat answers a question wi
 A question no metric answers gets a drafted metric, which the member who asked confirms to add it to the semantic project.
 The ontology is a [relate](https://github.com/relatedb/relate) graph store, which jobs, apps, agents and terminals also read with Cypher.
 
-**From Template > Analytics > Ontology and text-to-SQL** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
+**From Template > Analytics > Auto Ontology for Text2SQL/Search** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
+The factory needs [Platform Intelligence][llm-gateway-platform-intelligence]: where an administrator has not set it up, the factory and its blueprints are greyed out with that reason, its form says so instead of opening, `hops factory run ontology` stops before asking anything, and Hopsworks refuses to register a new system of it with error code `150132`.
 From a terminal:
 
 ```bash
@@ -398,7 +399,7 @@ A project can hold several ontology systems, and each one builds:
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
 | The ontology's vectors: a relate store derived from the graph, which the chat and the search read | `checkpoint-<id>` directories in `relate/vectors/`, in the system's directory |
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
-| The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/` |
+| The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/`; or an existing dbt semantic project of the project, which the system adopts ([The semantic project of an ontology][the-semantic-project-of-an-ontology]) |
 | App tables: conversations, settings, drafted metrics, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve`, and `<name>-documents` for a system with documents |
 | Trino catalogs, one per data source, when the project has none | `<project>__<data source>` |
@@ -518,8 +519,8 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
-- **Documents**, collapsed: one **Documents entry** per directory or file, with **Directory or file**, a path in the project; **What they are**, a glossary, a guide or both, required; **Scan PDF pages without text**, off by default; **Only files matching** and **Leave out files matching**, comma-separated patterns below the directory; and **Language**, such as `sv` or `en`.
-- **Semantic project**, collapsed: **Semantic project name**, empty for `<name_>`; **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`); and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the Platform Intelligence model to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
+- **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
+- **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own dbt semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the Platform Intelligence model to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
 - **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Your own endpoints, only for models set to external**, collapsed: the endpoints, model names and keys of the external models.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
@@ -528,7 +529,7 @@ The build runs these phases, and records what each one checked and made in the s
 
 | Phase | What the build does |
 | --- | --- |
-| Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every documents entry exists, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
+| Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every file and directory of **Documents** exists and is one the documents job may read, that an existing semantic project chosen is a dbt project no other system writes, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
 | Python environment with the ontology app | Uses `python-feature-pipeline` when its image ships the ontology app at the pinned commit; otherwise clones it and installs the app into the clone, or reuses the clone another ontology system made |
 | Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway or external |
 | Ontology app | Creates and starts the app, which creates its tables |
@@ -602,19 +603,22 @@ Compile fills an empty description of a feature group, and of a feature, at most
 
 #### Documents of an ontology
 
-A system reads documents from directories and files of its project, each a `documents` entry of `ontology.yaml`, which the form's **Documents** section writes:
+A system indexes documents of its project for search, files and directories, each a `documents` entry of `ontology.yaml`, which the form's **Documents** field writes ([Choose the documents][choose-the-documents]) and the app's **Data** page adds to ([Index documents from the app][index-documents-from-the-app]):
 
 ```yaml
 language: sv                           # optional: the system's language; taken from the documents when absent
 documents:
   - path: Resources/handbooks          # a directory, read with its subdirectories, or one file
-    kinds: [glossary, guide]           # required: glossary, guide or both
+    kinds: [glossary, guide]           # required: glossary, guide, both, or other alone
     scan: false                        # read PDF pages without text with the vision model
     include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
     exclude: ["drafts/*"]              # optional
     language: sv                       # optional
   - path: Resources/handbooks/codes.xlsx
     kinds: [glossary]
+  - path: Resources/wwi_documents/notices
+    kinds: [other]                     # only indexed for search
+    recursive: false                   # the directory's own files, none of its subdirectories
 llm:
   mode: gateway
   model: openai/gpt-5.4
@@ -622,16 +626,22 @@ llm:
 ```
 
 `include` and `exclude` match a file's path below the entry's directory with the shell's patterns, where `*` also matches `/`.
+A directory is read with its subdirectories unless its entry says `recursive: false`, and then only the files directly in it.
 A file two entries cover belongs to the entry with the longer path, so a file named on its own wins over its directory.
 
-The kind says what the ontology takes from a document, and is the user's word, never guessed:
+Every file an entry covers in a format the documents job reads, listed below, is indexed for search: its text is split into passages, which are embedded and stored in the system's passages feature group, where the app's chat searches them and cites them in its answers.
+The Data owners and Data scientists of the project can search and read the passages.
+Glossaries and guides are also read for terms, processes, roles and rules; a file of kind `other` is only indexed.
+
+The kind says what the ontology takes from a document, and is your word: **Classify** only proposes one, which you keep or change:
 
 | Kind | What it is | What the ontology takes from it |
 | --- | --- | --- |
 | `glossary` | A glossary, a code list or a data dictionary | Terms with their definitions, synonyms and codes, acronyms, and from a data dictionary the descriptions of the system's tables and columns |
 | `guide` | A how-to or handbook | Processes with their steps, the roles that perform them and the systems they use, and business rules |
+| `other` | Any other text the chat should search, such as notices or policies | Nothing: its passages are searched and cited, and nothing is extracted from them |
 
-A file can be both, `kinds: [glossary, guide]`.
+A file can be both, `kinds: [glossary, guide]`; `other` stands alone, and `[other, guide]` is refused.
 
 The `<name>-documents` job reads the entries' files through the dataset API, as the member who runs it:
 
@@ -647,7 +657,8 @@ Every other file is skipped, and a file over 64 MB (refused before it is downloa
 Each file is split along its headings, paragraphs and tables into passages of at most 1,000 characters, each within one PDF page or sheet, a table's rows with its header row repeated.
 The passages are embedded with the system's embedding model into `<name_>_passages`.
 A later run reads only a new or changed file, by its size and modification time, and a file whose entry's `language` or `role_addresses` changed, whose passages are then redacted and embedded again where their text changed and whose statements are extracted again.
-A file gone from every entry, or a file an entry names that was deleted, loses its passages and its statements.
+A file gone from every entry, or a file an entry names that was deleted, loses its passages and the statements it made that nobody decided.
+A statement a member certified, rejected or edited stays, marked `source_lost`, which the review shows as "its document is gone".
 
 A PDF page with fewer than 40 characters of text that draws an image, such as a scanned page, has no text layer: it is recorded in `<name_>_document_pages` as skipped, and nothing of it is read.
 With `scan: true` on its entry, the job renders the page and the vision model transcribes it: one model call a page, about 2,600 input tokens and 10 to 14 seconds, at most 200 pages a run, the rest on the next run.
@@ -675,16 +686,40 @@ Embedding the passages is most of a first run's time, at these rates:
 The build estimates the passages from the files' sizes, a passage per 720 bytes of text and per 24 KB of PDF, and says how long the first run takes; the job reports its own estimate, from the passages it split, beside the time it took.
 For a large set of documents choose, before the build, **Embedding model** on a Python deployment, which adds instances, up to four, or a model on the LLM gateway: the first run creates `<name_>_passages` with the embedding model's dimension.
 
-The build schedules the job half an hour after ingest, by the same cadence:
+The build schedules the job half an hour after ingest, by the same cadence, also across midnight for a daily or weekly ingest (23:45 gives 00:15 the next day); a cadence the app cannot follow is a setup error it shows, and the job is then created without a schedule:
 
 ```bash
 hops job run sales-ontology-documents --wait
 hops job run sales-ontology-documents --wait --args "--config Users/<user>/sales-ontology/ontology.yaml --scan Resources/handbooks/form.pdf"   # scan one document's pages without text
 ```
 
-Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, `embed_estimate`, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, what was extracted (`extraction`), whether it started compile (`compile`), and the seconds per step.
+Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, `embed_estimate`, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, each file or directory below an entry that the path guard refused (`skipped`), what was extracted (`extraction`), whether it started compile (`compile`), and the seconds per step.
 The job exits 1 when a file failed to be read or extracted, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 A run that finds no file changed reads, embeds and extracts nothing.
+
+#### Choose the documents
+
+The form's **Documents** field picks files and directories of the project together: **Add files or directories** opens the file browser, where Ctrl-click selects several.
+Only the project's own files can be chosen, not those of a dataset shared with it.
+Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, and the form asks for it before the system is created.
+
+- **Classify** asks the administrator's Platform Intelligence model what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
+  Pressed, it classifies the items still without a kind, or every item when each has one, 50 at a time until all are done, and says which items the model could not classify.
+  It sends each file's path and size, a directory's first file names, and, while **Read the beginning of each file** is on, the default, the first 2,000 characters of a Markdown, text, Word or Excel file, before personal data is removed; a PDF is classified by its name.
+  A file you cannot read is never sent, and the form says so.
+  Clear **Read the beginning of each file** to send names only.
+- **A directory** is read with its subdirectories unless **Include subdirectories** is cleared.
+  Narrow its files in words in **Which files, in your words**, such as "only the PDFs, not drafts": **Turn into patterns** asks the model for include and exclude patterns, shows them with how many of the directory's files match and the first names it takes and leaves out, and **Use these** keeps the patterns, never the words.
+  The model sees the names of the directory's files, which can carry people's names, never their content.
+  **Edit patterns** takes the patterns one a line instead, where `*` also matches `/`, and changes those the model proposed.
+  A pattern is refused when it is empty, longer than 200 characters, holds a control character, is absolute or has a `..` part.
+- **Counts**: each item says how many files it holds, how many match and are read, and about how many passages they make, counted with your own permissions and up to 10,000 files an item; under the items, a line says how many files and about how many passages will be indexed for search.
+  A file you cannot read and a subdirectory you cannot list are counted apart and left out of everything else, and another member's home is left out.
+- **Warnings**, which never stop the form: above 200 files or 5,000 passages, how long the first run embeds them on CPU, and over how many runs their terms and processes reach the ontology; above 2,000 files or 30,000 passages, also that the passages live in the cluster's OpenSearch, whose memory bounds them, so ask an administrator first ([Limits of documents][limits-of-documents]).
+
+The build refuses an item the app and the documents job refuse ([Index documents from the app][index-documents-from-the-app]): the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, `Users` itself, and a path in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
+Another directory in the system's directory, such as one that holds its documents, can be chosen.
+From a terminal, `hops factory run ontology` asks for each item's path and kind, and for a directory whether to read its subdirectories and its patterns.
 
 #### What documents state
 
@@ -748,13 +783,55 @@ Answered from the system's documents; no semantic query ran.
 
 With `--json` the answer's `passages` are the passages as the app gives them, with `number`, `name`, `path`, `page`, `heading`, `sheet`, `cell_range`, `quote`, `origin` and `link`.
 
+#### Index documents from the app
+
+**Documents** on the app's **Data** page shows what the system indexes, to every member, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
+The filter above the tabs, **All**, **Glossary**, **Guide** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
+The URL keeps the tab, the filter and the file whose details are open, such as `/data?view=documents&tab=files&kind=glossary&file=<document id>`, and the browser remembers the last filter, which applies when the URL names none.
+
+**Entries** lists each `documents` entry of `ontology.yaml` with its path, its kinds, how many files it lists, with its subdirectories or in the directory only, and its patterns, and under it:
+
+- the files indexed from it, each with its name and path, its kind, its state, **Indexed**, **Indexed; extraction pending**, **Failed** with the error, or **Leaves at the next run**, its pages and passages, and when it was last extracted;
+- **Available for indexing**, the files the entry covers that are new or changed since the documents job read them, which its next run indexes.
+
+**In no entry**, under the entries, lists the documents that no entry covers any more, which the next documents run takes out.
+A file's name, under an entry or in **In no entry**, opens its details in **Files**, and the icon beside it opens the file in the Hopsworks file browser in a new tab.
+A line says when the documents job runs next, or that the system has none yet, and the listing of an entry stops at 10,000 files and says so.
+A Data owner also has **Add files for indexing** and **Index now** at the top of the page, on every tab, and **Remove** on an entry:
+
+- **Add files for indexing**, the same choice as the form's: a tree of the project's files and directories with checkboxes, each item's kind, **Classify**, a directory's **Include subdirectories** and **Which files**, the counts, what will be indexed for search, and the warnings.
+  **Add and read now** writes the entries into `ontology.yaml` and starts the documents job.
+  Here **Classify** sends each file's name and the first 2,000 characters of its text, a PDF's text layer included, to the system's fast LLM, before personal data is removed; clear **Read the beginning of each file** to send names only.
+- **Index now**, which starts the documents job, to read what is available now rather than at its next run.
+- **Remove** on an entry, after a confirmation: the next documents run takes out the passages of its files and the statements they made that nobody decided, unless another entry covers them, and keeps, marked `source_lost`, each statement a member certified, rejected or edited.
+
+A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
+The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
+Both run as the system's owner, the member who last started the app or the job, and only the owner's home under `Users` is open to them: a path in another member's home is refused, and `Users` itself is never an entry.
+The system's own directory is refused, as a listing or as an entry, with its subdirectories or not, and so is anything at or under its `relate`, `chats`, `analytics` and `dashboard` directories; any other directory in it, such as one that holds the system's documents, can be listed and indexed.
+An entry read with its subdirectories that holds the system's directory is refused.
+The file picker shows only the owner's home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
+The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
+It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
+The app's counts, proposed patterns and **Documents** page leave them out too.
+A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of every tab of **Data > Documents**, **In no entry** included, and of the Exploration page's **Indexed files**, and asking for its scan or changing its kinds answers HTTP 404.
+Its citations are shown nowhere, **Extracted items** included: a statement it makes with another document shows only that document and its citations, and a statement only it makes is not listed.
+
 #### The Documents page
 
-**Settings > Documents** in the app lists the system's documents, which every member can open:
+**Files**, the first tab of **Data > Documents**, shows the indexed files of the filter's kind as a tree of the project's folders, built from the files' paths:
 
-- **Documents**: each document with its kinds, its path, its pages with text, scanned, skipped and failed, its passages, its statements by state, when it was read, and whether a scan of it is asked for.
-  A Data owner or Data scientist changes what a document is read as, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
-- **Extracted items**: what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist.
+- A folder opens and closes, and shows how many indexed files it holds.
+- A breadcrumb names the folder in view, from **Project** down, and each of its parts goes back up to that folder.
+- The search box, **Search file names**, keeps the files whose name holds what you type, whatever the case, and opens the folders they are in.
+- A file that **Index now** would add is greyed and marked **Available for indexing**, and an indexed file that changed since it was read is marked **Changed**.
+
+Selecting a file opens its details beside the tree, to every member: its name and path, **Open in the file browser**, which opens it in the Hopsworks file browser in a new tab, what it is **Read as**, its **Entry**, or that it is in none, its state, its pages with text, scanned, skipped and failed, its passages, when it was extracted and with which extraction version, when it was read, whether a scan of it is asked for, its statements by state, and the error of a file that failed.
+**What it gave the ontology** groups what the file states by kind, such as **Terms**, **Processes** and **Business rules**, each group with its count and each statement with its review state and a link to where the app shows it, the **Terms** page or a view of the **Exploration** page.
+A Data owner or Data scientist changes what a document is read as, glossary, guide, both or other, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
+
+**Extracted items** lists what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist; under a kind filter, only what the documents of that kind state.
+A citation's file name, in the chat's **Citations**, in **Extracted items**, on a statement's card on the **Exploration** page and on a term's page, opens the file's details in **Files**.
 
 A term's page in **Terms** shows what documents add to it under **From documents**.
 The **Exploration** page draws what the documents state:
@@ -763,7 +840,8 @@ The **Exploration** page draws what the documents state:
 - **Taxonomy**: the terms as a hierarchy along `IS_A` and `PART_OF`, with the related terms of the one selected beside it.
 - **Processes**: each process as its steps in order, in a lane per role, with the systems each step uses and the business rules of its document.
 
-A view the documents give nothing for is not offered, and selecting a node or a link opens its card with its statements, their citations, and **Certify** and **Reject**.
+A view the documents give nothing for is not offered, except the **Taxonomy** and **Processes** views for Data owners and Data scientists ([Change the ontology in words][change-the-ontology-in-words]).
+Selecting a node or a link opens its card with its statements, their citations, and **Certify** and **Reject**.
 
 From a terminal, as a Data owner or Data scientist:
 
@@ -773,13 +851,59 @@ hops ontology documents items sales-ontology --kind Term --state extracted --doc
 hops ontology documents certify sales-ontology Term <id>             # or reject, by the kind and id items prints
 hops ontology documents scan sales-ontology wwi_returns_notice.pdf   # read its pages without text on the next documents run
 hops ontology documents kinds sales-ontology wwi_codes.xlsx glossary guide   # read it as both from the next run on; --reset gives back its entry's
+hops ontology documents kinds sales-ontology wwi_returns_notice.pdf other     # only index it for search
 ```
 
 A document is named by its id, its path in the project, or its file name when no other document has it.
 The commands show the app's refusal as it comes, such as a scan of a document with no page left to scan.
 
+#### Change the ontology in words
+
+On the right of the **Taxonomy** and **Processes** views of the **Exploration** page, Data owners and Data scientists have the **Commands** panel, about 380 pixels wide, where you change what the view shows by typing a command.
+The arrow in its header collapses it to a narrow **Commands** handle on the right edge, which opens it again, and the browser remembers whether it was open.
+Other members see neither the panel nor the handle.
+Data owners and Data scientists see both views even before the first `IS_A`, `PART_OF` or process exists: in the **Taxonomy** view a command can add the first link, and in the **Processes** view the panel answers that there is no process yet, without asking the LLM.
+
+A command can:
+
+- **Taxonomy**: add or remove an `IS_A` or `PART_OF` link between two terms, such as "Backorder is a kind of Order line" or "Pick wave is part of Order"; certify or reject a term or a link; and "certify all" or "reject all", which act on the undecided ones the view shows, the first 200 when there are more.
+- **Processes**: rename a role; change a process's name or a step's text; certify or reject a process, a step, a role or a business rule, or all of them in a process or in the view; add a step at a position, remove a step or move it; link or unlink two steps; and add, change or remove a business rule of a process, such as "rename the role Picker to Order picker", "add step 2 to Picking: Check the stock" or "certify all in Picking".
+
+The system's LLM turns a command into a preview of its changes, from the command, the view, and the names, ids and states of what the view shows, and writes nothing.
+The names in its answer are matched to the ontology's objects in code; a name that matches nothing, or several objects, is answered in the panel with the candidates.
+**Apply** writes the preview in one edit of the ontology, once; the panel then says what was done and what was skipped, and why.
+**Cancel** drops the preview without changing anything, and it cannot be applied after.
+The app keeps each preview for 15 minutes for the member who asked for it and the view it was asked in, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
+While its apply is being written, another **Apply** or a **Cancel** of the preview is refused, since the outcome shows in the thread once the write is accepted or has failed.
+An **Apply** refused while a job holds the ontology, or whose write failed, leaves the preview open, to apply again later.
+A link that would make a cycle of `IS_A` or `PART_OF` is skipped with the reason.
+A link from a step to one that does not follow it is drawn as a dashed arc.
+What a command adds or rewrites is kept as your decision when the documents job reads its document again; removing what a document stated rejects it, so that it is kept and never stated again, and removing what a member added deletes it.
+
+The panel shows your commands in the view as a thread, newest at the bottom, with **Earlier commands** above them when there are more.
+While the thread is empty, it offers example commands, and selecting one puts it in the input.
+The app keeps the thread for each member, system and view, so it is the same after a reload or in another browser, and no other member sees it.
+It keeps your newest 200 commands of a view and drops the older ones.
+Each entry records the command, the panel's answer, the summary and count of each change its preview showed, and what became of it:
+
+- **Proposed**: the preview waits for **Apply** or **Cancel**, and so does a preview whose **Apply** failed.
+- **Applying**: **Apply** is writing the preview; the entry turns **Applied**, or **Proposed** again when the write fails.
+- **Applied**: with the generation of the ontology the apply wrote, and what was done and skipped; an apply that changed nothing names no generation.
+- **Unknown**: the app stopped, or could not record the outcome, after it started writing the preview and before it knew whether the write was accepted, and the ontology's history does not hold that write.
+  Look at the **Taxonomy** or **Processes** view for the change before you ask again, since asking again for a change already written would make it twice.
+- **Cancelled**: **Cancel** dropped the preview.
+- **Refused**: the command planned no change, such as one the view cannot make or a name that matched nothing or several objects, or **Apply** refused it, with the reason.
+- **Stale**: something the preview read changed before **Apply**, which wrote nothing.
+- **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart, and nothing was changed; ask again to see what the command would do now.
+
+**Clear**, after a confirmation, deletes your thread of the view and drops its previews not yet applied.
+What the commands changed stays, and so do your thread of the other view and the threads of other members.
+
 #### Limits of documents
 
+- **Many files.** The form and the app warn above 200 files or 5,000 passages, and more strongly above 2,000 files or 30,000 passages, and never refuse.
+  A run extracts at most 200 sections of up to 6,000 characters, which a 20-page handbook fills 7 to 10 of, so 200 handbooks take about a week of daily runs to reach the ontology, while their passages are searchable after the first run; 5,000 passages take about an hour to embed on CPU.
+  Their counts stop at 10,000 files an item.
 - **OpenSearch's memory.** The passages are rows of an embedding index in the cluster's OpenSearch, which every project's indexes share: 100,000 passages of 768 dimensions take about 1 GB of disk and 290 MB of its k-NN memory.
   On OpenSearch's default memory, 4000Mi, a load of 100,000 such passages was stopped at about 34,000 as OpenSearch neared its limit, and OpenSearch keeps that memory until it restarts.
   The job cannot see how much is left: before a first run of more than about 30,000 passages, a cluster administrator gives OpenSearch more memory.
@@ -788,7 +912,7 @@ The commands show the app's refusal as it comes, such as a scan of a document wi
 - **Who reads quotes.** Data owners and Data scientists see each statement's quote and place; Observers and Feature store restricted members see the statement with its document and a link to the file, and the project's copy of the ontology holds no quote.
   The chat cites passages to whoever asks, since it searches as the member who runs the app.
 - **What a citation says.** A citation says where a statement came from, not that it is right: the check is that the quote is in the passage and that the answer cites what it was offered, not that the passage supports the statement or that a document agrees with the data.
-- **The kind is your word.** A guide read as a glossary gives no processes until its kind is changed.
+- **The kind is your word.** A guide read as a glossary gives no processes until its kind is changed, and **Classify** only proposes a kind, which you check.
 - **What is a term is a judgment.** The rules for codes, identifiers, abbreviations and definitions are decided in code; whether a word is everyday vocabulary is the LLM's judgment, and some borderline words are kept or left out differently from run to run.
   The extraction asks the LLM for repeatable answers, with temperature 0 and a fixed seed where the model accepts them, which narrows these differences without removing them.
   An everyday word that is only near a term in meaning is left out, and a code list's codes reach a term only when its heading or sheet names one.
@@ -822,18 +946,37 @@ The app mirrors the served build into the graph within about a minute, as `Metri
 Do not edit `models/generated.yml`: the next compile replaces it.
 When a generated element clashes with one of your files, the next compile leaves it out of `models/generated.yml` and says so in its log.
 
+Instead of a new project, the form's **Semantic project** can choose one of the project's own semantic projects, which the system adopts.
+It lists **New: `<name_>`** first, then the project's semantic projects with their roots, formats and modes; one that is not in the dbt format, or lives in a member's home, which the other members cannot read, is listed but cannot be chosen, with the reason.
+With the semantic layer off it offers only a new one and says that the build stops at its first check.
+Compile writes `models/generated.yml` into an adopted project, beside what members wrote there, and the app writes confirmed drafted metrics into its `models/drafted/`; neither creates the project nor writes its `dbt_project.yml`, and it keeps its root and its own **Builds served**.
+The build checks that it is a dbt project of that id whose root every member can read and the system's members can edit, and refuses one whose `models/generated.yml` another system generated, which compile checks again at each run.
+`ontology.yaml` names it with its root:
+
+```yaml
+semantic_project:
+  name: wwi_orders
+  root: Resources/semantic/wwi_orders
+  adopted: true
+```
+
+`system.yaml` records it with `created: false`, and deleting the system keeps it.
+
 #### Roles in the ontology app
 
 The Hopsworks app proxy signs the caller's name into every request, and the app reads the caller's role from the project's members, cached for 60 seconds.
 
 | Project role | In the app | `hops ontology` and the MCP tools | The ontology graph, with Cypher |
 | --- | --- | --- | --- |
-| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, **Analytics** and **Settings** | Yes | The project's copy |
-| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy |
-| Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy |
+| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **Analytics** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
+| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy, not in the app |
+| Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy, not in the app |
 | Not a member | Refused | No | No |
 
-The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out.
+The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out, and in the app's **Settings > Cypher** too, whatever the owner's project role ([Read the ontology graph][read-the-ontology-graph]).
+Only Data owners and the system's owner use **Settings > Cypher**, because relate cannot cap the memory one statement takes.
+Edits to the ontology include certifying and removing many terms at once and the **Commands** of the **Taxonomy** and **Processes** views.
+Only a Data owner adds files for indexing, starts **Index now** or removes a documents entry, since each makes the owner's documents job read files and spends the system's model and embedding budget.
 Observers and Feature store restricted members get no chat and no dashboard because both answer with the login of the member who runs the app, and no sample values because they cannot preview data sources in Hopsworks.
 Only Data owners and Data scientists can mint the proxy token, so only they can use `hops ontology` and the MCP tools; an API key needs the `JOB` scope.
 The app, and the jobs it starts, run as the member who last started or redeployed the app, and so does the SQL of every chat question and dashboard tile, whichever member asks.
@@ -852,10 +995,28 @@ Its pages:
   The search box at the top also offers **Ask the chat**, which sends what you typed to the chat, in the conversation you were last in.
 - **Terms**: the business terms with their descriptions, synonyms and columns, to review and edit, in two views: **Glossary**, the page's first view, the terms a document makes and the terms a member wrote, edited or certified, or whose addition from a document a member certified, and **Terms from data**, the other terms compile made for the tables, with what documents add to them shown on their page; each term's **Metrics and Dimensions**, what the semantic project serves over its tables; and its **Entities** ([entity resolution][entity-resolution-in-an-ontology]).
 - **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects.
-- **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]).
-- **Data**: the catalog of the feature store, its sources, the feature groups and their features.
+- **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]), and their **Commands** ([Change the ontology in words][change-the-ontology-in-words]).
+  Under the graph of the tables in its **Data** view, **Indexed files** lists the files the system indexes, grouped by the `documents` entry each belongs to, with the files no entry covers last, under **In no entry**, and its header counts them.
+  Its header also has the kind filter of **Data > Documents**, whose last choice the browser remembers for both, though the Exploration page's URL does not keep it.
+  Each file shows its name, which opens the file's details beside the list, as in **Files** ([The Documents page][the-documents-page]), an icon that opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
+  **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
+  The section is open at first, and the browser remembers whether you collapsed it.
+- **Data**: the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
-- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation** and **Agent Settings**; every member also sees **Documents** there.
+- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; the system's owner also has **Settings** with **Cypher**, whatever their project role, and other members do not see it.
+
+**Compact**, on the **Terms** page, lists one term a row: its name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
+A Data owner or Data scientist selects terms with their checkboxes, or every term loaded with the header's, and **Certify** or **Remove** changes them in one edit, at most 200 at a time:
+
+- **Certify** certifies each term's name and description; a term a document made is certified in its review too, so it stays when its document changes.
+- **Remove**, after a confirmation that counts both, rejects each term a document made, which is then no longer listed and not proposed again by its document, and keeps each term from data, since it stands for a table and compile makes it again.
+
+A message counts what changed and gives the reason for each term left as it was.
+From a terminal, with the ids `hops ontology documents items sales-ontology --kind Term` prints:
+
+```bash
+hops ontology terms certify sales-ontology <term id> <term id>   # or remove; at most 200 ids
+```
 
 **Sources** lists the sources the ontology read: each data source, or `feature_groups` for the picked feature groups, with the feature store it is filed under, its number of tables and the `ontology.yaml` entry that selected it.
 Sources are set in `ontology.yaml` and taken in by the next ingest.
@@ -1099,6 +1260,21 @@ relate --read-only -d $G --json "MATCH (t:Term) RETURN t.name AS term, t.src AS 
 
 The `hops-ontology` skill lists every property, with more queries.
 
+In the app, **Settings > Cypher** runs a Cypher statement that reads, for a Data owner and for the system's owner, whatever the owner's project role, on the stores the table above gives each: the system's owner on the generation the app serves, or on the project's copy, and a Data owner who is not the owner on the project's copy, who is refused the generation the app serves with HTTP 403.
+Every other member is refused with HTTP 403, `Missing permission: cypher:query`, and does not see the page, because relate cannot cap the memory one statement takes.
+The page names the store and its generation, offers example statements, such as the terms with their descriptions or each process's steps, and runs the statement with **Run** or Ctrl+Enter.
+The rows show in a table, a node as its labels and properties and a relationship as its type and properties, with their number and how long the statement took; relate's error shows as relate gives it.
+Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes.
+Before a statement runs, the page reads relate's plan of it, and refuses with HTTP 400 a plan that holds a `UNION` of the statement's own branches, `LOAD CSV`, or a call of any procedure but those that read: `db.labels`, `db.propertyKeys`, `db.relationshipTypes`, the `db.schema` procedures, the fulltext and vector index queries, `db.info`, `db.ping`, `dbms.components` and `dbms.info`.
+`LOAD CSV` and a call of any other procedure are also refused wherever the statement's text holds them, subqueries included.
+A statement that only mentions them in a string or a comment runs.
+A union is refused because a `LIMIT` caps only its last branch; run each branch on its own, or the union inside a `CALL` subquery.
+A statement runs only when its plan shows a `LIMIT` capping all of its rows: the `LIMIT` the page appends, which stops relate at the rows asked for, or the statement's own final `LIMIT`, when that is at most the rows asked for.
+One with a `LIMIT` of its own above them, or that does not end with `RETURN`, such as a procedure call without `YIELD`, is refused with HTTP 400 and says how to write it.
+A statement runs for at most 10 seconds, reading its rows included, after which it is stopped with HTTP 408, and returns at most 1,000 rows, 200 by default, with each value cut at 4,096 characters and the answer at 2 MiB of JSON, column names included; the page says when it cut them.
+The app runs at most two statements at a time, at most one of them on the owner's store, and answers HTTP 429 beyond that.
+Earlier generations and the vectors store are not offered.
+
 #### Ontology jobs
 
 The jobs run in the system's environment with 2 cores, 4096 MB and no GPU.
@@ -1188,7 +1364,7 @@ An environment cloned before the upgrade keeps the relate it was cloned with, so
 
 - the app, with its tables, and the jobs;
 - the documents feature groups, `<name_>_documents`, `<name_>_passages` and `<name_>_document_pages`, which `system.yaml` records under `documents.writes`;
-- the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it;
+- the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it; an adopted semantic project, recorded with `created: false`, is kept;
 - the Trino catalogs and the mounted feature groups the system created, those with `created: true`, and never those it found; with a catalog, its connection secret when it is yours, and otherwise the command names the member whose secret it is, who deletes it in their account's secrets;
 - the time spine, only when the system created it and no other semantic project remains in the project, since any of them may read it;
 - the cloned environment `ontology-<commit>`, only when no other system names it and no job, app or deployment runs in it, and never `python-feature-pipeline`;
