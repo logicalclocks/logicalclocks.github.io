@@ -173,7 +173,7 @@ Runs of one sync job do not overlap: a run that finds the previous one still run
 ### Configure a sync job in the UI
 
 Open the data source from the `Data Sources` view and click `Configure sync job` in its `Sync jobs` card.
-Pick the **Spaces** from the site's spaces, then choose whether to copy blog posts and attachments, the mode, the full refresh period and the schedule.
+Pick the **Spaces** from the site's spaces, which list team spaces before personal ones, then choose whether to copy blog posts and attachments, the mode, the full refresh period and the schedule.
 The dialog shows the feature group name and the attachments directory, which you can change only when you create the job.
 
 ### Configure a sync job with the Python SDK
@@ -275,4 +275,5 @@ project.get_dataset_api().remove(job.path)
 ## Delete the data source
 
 Deleting a Confluence data source deletes its sync jobs and their schedules.
+In the delete dialog, clear **Also delete its sync jobs** to keep them, or pass `deleteSyncJobs=false` to the REST API's delete call; a kept sync job fails at its next run, since it reads through the data source.
 The feature groups and the attachment files stay; see [Who can read the copied pages](#who-can-read-the-copied-pages).
