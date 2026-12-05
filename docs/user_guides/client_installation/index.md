@@ -629,7 +629,7 @@ llm:
 A directory is read with its subdirectories unless its entry says `recursive: false`, and then only the files directly in it.
 A file two entries cover belongs to the entry with the longer path, so a file named on its own wins over its directory.
 
-Every file an entry covers is indexed for search: its text is split into passages, which are embedded and stored in the system's passages feature group, where the app's chat searches them and cites them in its answers.
+Every file an entry covers in a format the documents job reads, listed below, is indexed for search: its text is split into passages, which are embedded and stored in the system's passages feature group, where the app's chat searches them and cites them in its answers.
 The Data owners and Data scientists of the project can search and read the passages.
 Glossaries and guides are also read for terms, processes, roles and rules; a file of kind `other` is only indexed.
 
@@ -657,7 +657,8 @@ Every other file is skipped, and a file over 64 MB (refused before it is downloa
 Each file is split along its headings, paragraphs and tables into passages of at most 1,000 characters, each within one PDF page or sheet, a table's rows with its header row repeated.
 The passages are embedded with the system's embedding model into `<name_>_passages`.
 A later run reads only a new or changed file, by its size and modification time, and a file whose entry's `language` or `role_addresses` changed, whose passages are then redacted and embedded again where their text changed and whose statements are extracted again.
-A file gone from every entry, or a file an entry names that was deleted, loses its passages and its statements.
+A file gone from every entry, or a file an entry names that was deleted, loses its passages and the statements it made that nobody decided.
+A statement a member certified, rejected or edited stays, marked `source_lost`, which the review shows as "its document is gone".
 
 A PDF page with fewer than 40 characters of text that draws an image, such as a scanned page, has no text layer: it is recorded in `<name_>_document_pages` as skipped, and nothing of it is read.
 With `scan: true` on its entry, the job renders the page and the vision model transcribes it: one model call a page, about 2,600 input tokens and 10 to 14 seconds, at most 200 pages a run, the rest on the next run.
@@ -796,7 +797,7 @@ A Data owner also has:
   **Add and read now** writes the entries into `ontology.yaml` and starts the documents job.
   Here **Classify** sends each file's name and the first 2,000 characters of its text, a PDF's text layer included, to the system's fast LLM, before personal data is removed; clear **Read the beginning of each file** to send names only.
 - **Index now**, which starts the documents job, to read what is available now rather than at its next run.
-- **Remove** on an entry, after a confirmation: the next documents run takes the passages and statements of its files out, unless another entry covers them.
+- **Remove** on an entry, after a confirmation: the next documents run takes out the passages of its files and the statements they made that nobody decided, unless another entry covers them, and keeps, marked `source_lost`, each statement a member certified, rejected or edited.
 
 A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
 The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
@@ -960,7 +961,7 @@ A Data owner or Data scientist selects terms with their checkboxes, or every ter
 - **Remove**, after a confirmation that counts both, rejects each term a document made, which is then no longer listed and not proposed again by its document, and keeps each term from data, since it stands for a table and compile makes it again.
 
 A message counts what changed and gives the reason for each term left as it was.
-From a terminal, with the ids `hops ontology documents items --kind Term` prints:
+From a terminal, with the ids `hops ontology documents items sales-ontology --kind Term` prints:
 
 ```bash
 hops ontology terms certify sales-ontology <term id> <term id>   # or remove; at most 200 ids
