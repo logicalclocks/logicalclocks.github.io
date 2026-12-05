@@ -846,7 +846,8 @@ The **Taxonomy** and **Processes** views of the **Exploration** page have a **Co
 
 The system's LLM turns a command into a preview of its changes, from the command, the view, and the names, ids and states of what the view shows, and writes nothing.
 The names in its answer are matched to the ontology's objects in code; a name that matches nothing, or several objects, is answered in the panel with the candidates.
-**Apply** writes the preview in one edit of the ontology, and **Cancel** drops it; the panel then says what was done and what was skipped, and why.
+**Apply** writes the preview in one edit of the ontology, once, and **Cancel** drops it; the panel then says what was done and what was skipped, and why.
+The app keeps each preview for 15 minutes for the member who asked for it, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
 A link that would make a cycle of `IS_A` or `PART_OF` is skipped with the reason.
 A link from a step to one that does not follow it is drawn as a dashed arc.
 What a command adds or rewrites is kept as your decision when the documents job reads its document again; removing what a document stated rejects it, so that it is kept and never stated again, and removing what a member added deletes it.
@@ -1210,8 +1211,9 @@ The `hops-ontology` skill lists every property, with more queries.
 In the app, **Settings > Cypher** runs a Cypher statement that reads, for every member, on the stores the table above gives each: the system's owner on the generation the app serves, or on the project's copy, and every other member, Data owners included, on the project's copy.
 The page names the store and its generation, offers example statements, such as the terms with their descriptions or each process's steps, and runs the statement with **Run** or Ctrl+Enter.
 The rows show in a table, a node as its labels and properties and a relationship as its type and properties, with their number and how long the statement took; relate's error shows as relate gives it.
-Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes, and the page also refuses `LOAD CSV` and the `db.create` procedures.
-A statement runs for at most 10 seconds, after which it is stopped with HTTP 408, and returns at most 1,000 rows, 200 by default, with a value cut at 4,096 characters and the rows at about 2 MB; the page says when it cut them.
+Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes, and the page also refuses `LOAD CSV` and a call of any procedure but those that read: `db.labels`, `db.propertyKeys`, `db.relationshipTypes`, the `db.schema` procedures, the fulltext and vector index queries, `db.info`, `db.ping`, `dbms.components` and `dbms.info`.
+A statement that only mentions them in a string or a comment runs.
+A statement runs for at most 10 seconds, reading its rows included, after which it is stopped with HTTP 408, and returns at most 1,000 rows, 200 by default, with each value cut at 4,096 characters and the answer at 2 MiB of JSON, column names included; the page says when it cut them.
 The app runs at most two statements at a time, at most one of them on the owner's store, and answers HTTP 429 beyond that.
 Earlier generations and the vectors store are not offered.
 
