@@ -787,10 +787,11 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 
 **Documents** on the app's **Data** page shows what the system indexes, to every member: each `documents` entry of `ontology.yaml` with its path, its kinds, how many files it lists, with its subdirectories or in the directory only, and its patterns, and under it:
 
-- the files indexed from it, each with its kind, its state, **Indexed**, **Indexed; extraction pending**, **Failed** with the error, or **Leaves at the next run**, its pages and passages, and when it was last extracted;
+- the files indexed from it, each with its name and path, its kind, its state, **Indexed**, **Indexed; extraction pending**, **Failed** with the error, or **Leaves at the next run**, its pages and passages, and when it was last extracted;
 - **Available for indexing**, the files the entry covers that are new or changed since the documents job read them, which its next run indexes.
 
 **In no entry**, under the entries, lists the documents that no entry covers any more, which the next documents run takes out.
+A file's name, under an entry or in **In no entry**, opens the file in the Hopsworks file browser in a new tab.
 A line says when the documents job runs next, or that the system has none yet, and the listing of an entry stops at 10,000 files and says so.
 A Data owner also has:
 
@@ -983,6 +984,10 @@ Its pages:
 - **Terms**: the business terms with their descriptions, synonyms and columns, to review and edit, in two views: **Glossary**, the page's first view, the terms a document makes and the terms a member wrote, edited or certified, or whose addition from a document a member certified, and **Terms from data**, the other terms compile made for the tables, with what documents add to them shown on their page; each term's **Metrics and Dimensions**, what the semantic project serves over its tables; and its **Entities** ([entity resolution][entity-resolution-in-an-ontology]).
 - **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects.
 - **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]), and their **Commands** ([Change the ontology in words][change-the-ontology-in-words]).
+  Under the graph of the tables in its **Data** view, **Indexed files** lists the files the system indexes, grouped by the `documents` entry each belongs to, with the files no entry covers last, under **In no entry**, and its header counts them.
+  Each file shows its name, which opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
+  **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
+  The section is open at first, and the browser remembers whether you collapsed it.
 - **Data**: the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
 - **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; every member also sees **Documents** there, and the system's owner also **Cypher**, whatever their project role.
