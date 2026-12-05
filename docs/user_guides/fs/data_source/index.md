@@ -138,6 +138,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/sharepoint.md)
 
+- :simple-confluence:{ .lg .middle style="color:#1868DB" } **Confluence**
+
+    ---
+
+    Copy the pages, blog posts and attachments of Confluence spaces into a Delta feature group with a scheduled sync job.
+
+    [:octicons-arrow-right-24: Configure][data-source-confluence]
+
 - :material-folder-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **HopsFS**
 
     ---
