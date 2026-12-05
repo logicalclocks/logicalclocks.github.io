@@ -717,7 +717,7 @@ Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a
   A file you cannot read and a subdirectory you cannot list are counted apart and left out of everything else, and another member's home is left out.
 - **Warnings**, which never stop the form: above 200 files or 5,000 passages, how long the first run embeds them on CPU, and over how many runs their terms and processes reach the ontology; above 2,000 files or 30,000 passages, also that the passages live in the cluster's OpenSearch, whose memory bounds them, so ask an administrator first ([Limits of documents][limits-of-documents]).
 
-The build refuses an item the app and the documents job refuse ([The Documents page][the-documents-page]): the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, `Users` itself, and a path in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
+The build refuses an item the app and the documents job refuse ([Index documents from the app][index-documents-from-the-app]): the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, `Users` itself, and a path in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
 Another directory in the system's directory, such as one that holds its documents, can be chosen.
 From a terminal, `hops factory run ontology` asks for each item's path and kind, and for a directory whether to read its subdirectories and its patterns.
 
@@ -785,15 +785,19 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 
 #### Index documents from the app
 
-**Documents** on the app's **Data** page shows what the system indexes, to every member: each `documents` entry of `ontology.yaml` with its path, its kinds, how many files it lists, with its subdirectories or in the directory only, and its patterns, and under it:
+**Documents** on the app's **Data** page shows what the system indexes, to every member, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
+The filter above the tabs, **All**, **Glossary**, **Guide** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
+The URL keeps the tab, the filter and the file whose details are open, such as `/data?view=documents&tab=files&kind=glossary&file=<document id>`, and the browser remembers the last filter, which applies when the URL names none.
+
+**Entries** lists each `documents` entry of `ontology.yaml` with its path, its kinds, how many files it lists, with its subdirectories or in the directory only, and its patterns, and under it:
 
 - the files indexed from it, each with its name and path, its kind, its state, **Indexed**, **Indexed; extraction pending**, **Failed** with the error, or **Leaves at the next run**, its pages and passages, and when it was last extracted;
 - **Available for indexing**, the files the entry covers that are new or changed since the documents job read them, which its next run indexes.
 
 **In no entry**, under the entries, lists the documents that no entry covers any more, which the next documents run takes out.
-A file's name, under an entry or in **In no entry**, opens the file in the Hopsworks file browser in a new tab.
+A file's name, under an entry or in **In no entry**, opens its details in **Files**, and the icon beside it opens the file in the Hopsworks file browser in a new tab.
 A line says when the documents job runs next, or that the system has none yet, and the listing of an entry stops at 10,000 files and says so.
-A Data owner also has:
+A Data owner also has **Add files for indexing** and **Index now** at the top of the page, on every tab, and **Remove** on an entry:
 
 - **Add files for indexing**, the same choice as the form's: a tree of the project's files and directories with checkboxes, each item's kind, **Classify**, a directory's **Include subdirectories** and **Which files**, the counts, what will be indexed for search, and the warnings.
   **Add and read now** writes the entries into `ontology.yaml` and starts the documents job.
@@ -810,16 +814,24 @@ The file picker shows only the owner's home under `Users` and leaves refused pat
 The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
 It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
 The app's counts, proposed patterns and **Documents** page leave them out too.
-A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of the **Documents** lists, **In no entry** included, and of **Settings > Documents**, and asking for its scan or changing its kinds answers HTTP 404.
+A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of every tab of **Data > Documents**, **In no entry** included, and of the Exploration page's **Indexed files**, and asking for its scan or changing its kinds answers HTTP 404.
 Its citations are shown nowhere, **Extracted items** included: a statement it makes with another document shows only that document and its citations, and a statement only it makes is not listed.
 
 #### The Documents page
 
-**Settings > Documents** in the app lists the system's documents, which every member can open:
+**Files**, the first tab of **Data > Documents**, shows the indexed files of the filter's kind as a tree of the project's folders, built from the files' paths:
 
-- **Documents**: each document with its kinds, its path, its pages with text, scanned, skipped and failed, its passages, its statements by state, when it was read, and whether a scan of it is asked for.
-  A Data owner or Data scientist changes what a document is read as, glossary, guide, both or other, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
-- **Extracted items**: what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist.
+- A folder opens and closes, and shows how many indexed files it holds.
+- A breadcrumb names the folder in view, from **Project** down, and each of its parts goes back up to that folder.
+- The search box, **Search file names**, keeps the files whose name holds what you type, whatever the case, and opens the folders they are in.
+- A file that **Index now** would add is greyed and marked **Available for indexing**, and an indexed file that changed since it was read is marked **Changed**.
+
+Selecting a file opens its details beside the tree, to every member: its name and path, **Open in the file browser**, which opens it in the Hopsworks file browser in a new tab, what it is **Read as**, its **Entry**, or that it is in none, its state, its pages with text, scanned, skipped and failed, its passages, when it was extracted and with which extraction version, when it was read, whether a scan of it is asked for, its statements by state, and the error of a file that failed.
+**What it gave the ontology** groups what the file states by kind, such as **Terms**, **Processes** and **Business rules**, each group with its count and each statement with its review state and a link to where the app shows it, the **Terms** page or a view of the **Exploration** page.
+A Data owner or Data scientist changes what a document is read as, glossary, guide, both or other, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
+
+**Extracted items** lists what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist; under a kind filter, only what the documents of that kind state.
+A citation's file name, in the chat's **Citations**, in **Extracted items**, on a statement's card on the **Exploration** page and on a term's page, opens the file's details in **Files**.
 
 A term's page in **Terms** shows what documents add to it under **From documents**.
 The **Exploration** page draws what the documents state:
@@ -985,12 +997,13 @@ Its pages:
 - **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects.
 - **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]), and their **Commands** ([Change the ontology in words][change-the-ontology-in-words]).
   Under the graph of the tables in its **Data** view, **Indexed files** lists the files the system indexes, grouped by the `documents` entry each belongs to, with the files no entry covers last, under **In no entry**, and its header counts them.
-  Each file shows its name, which opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
+  Its header also has the kind filter of **Data > Documents**, whose last choice the browser remembers for both, though the Exploration page's URL does not keep it.
+  Each file shows its name, which opens the file's details beside the list, as in **Files** ([The Documents page][the-documents-page]), an icon that opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
   **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
   The section is open at first, and the browser remembers whether you collapsed it.
 - **Data**: the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
-- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; every member also sees **Documents** there, and the system's owner also **Cypher**, whatever their project role.
+- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; the system's owner also has **Settings** with **Cypher**, whatever their project role, and other members do not see it.
 
 **Compact**, on the **Terms** page, lists one term a row: its name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
 A Data owner or Data scientist selects terms with their checkboxes, or every term loaded with the header's, and **Certify** or **Remove** changes them in one edit, at most 200 at a time:
