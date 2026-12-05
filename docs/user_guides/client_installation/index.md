@@ -161,7 +161,7 @@ It writes your answers into the draft, which the form shows as it changes, and n
 What you type in the form goes to Claude Code with your next message.
 Say in the chat that you want to create the system, and Claude Code checks the required answers and the page creates it, as **Create** does; **Back** and **Create** are at the top right of the page.
 The form's chat tab in the Terminal closes once the system is created.
-**From Template** lists the factories without the description: **AI System** holds **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**, **Analytics** the analytics layer factories and **Ontology and text-to-SQL**, and each has a **Blueprints** submenu of its examples, each opening its factory's form filled in.
+**From Template** lists the factories without the description: **AI System** holds **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**, **Analytics** the analytics layer factories and **Auto Ontology for Text2SQL/Search**, and each has a **Blueprints** submenu of its examples, each opening its factory's form filled in.
 **Analytics > Blueprints** also lists **Text to SQL: a small model that writes SQL from questions**, an example of the fine-tuning factory.
 The cogwheel opens **Manage factories**.
 **Existing Systems**, shown once a factory has built a system, lists the project's systems for every member: each with its factory, type, status, phases done, owner and last update, and an open folder for the ones whose code you can open, a lock for the ones you cannot, and a link for the ones in a Git repository; the box above it filters the list.
@@ -380,7 +380,7 @@ Members review and edit the terms in the app, and its chat answers a question wi
 A question no metric answers gets a drafted metric, which the member who asked confirms to add it to the semantic project.
 The ontology is a [relate](https://github.com/relatedb/relate) graph store, which jobs, apps, agents and terminals also read with Cypher.
 
-**From Template > Analytics > Ontology and text-to-SQL** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
+**From Template > Analytics > Auto Ontology for Text2SQL/Search** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
 From a terminal:
 
 ```bash
