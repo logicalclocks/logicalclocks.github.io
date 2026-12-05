@@ -702,17 +702,22 @@ Only the project's own files can be chosen, not those of a dataset shared with i
 Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, and the form asks for it before the system is created.
 
 - **Classify**, where Platform Intelligence is on, asks the administrator's model what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
+  Pressed, it classifies the items still without a kind, or every item when each has one, 50 at a time until all are done, and says which items the model could not classify.
   It sends each file's path and size, a directory's first file names, and, while **Read the beginning of each file** is on, the default, the first 2,000 characters of a Markdown, text, Word or Excel file, before personal data is removed; a PDF is classified by its name.
+  A file you cannot read is never sent, and the form says so.
   Clear **Read the beginning of each file** to send names only.
-  Without Platform Intelligence every item starts without a kind.
+  Without Platform Intelligence, a line where **Classify** would be says that an administrator has not set it up, and every item starts without a kind.
 - **A directory** is read with its subdirectories unless **Include subdirectories** is cleared.
   Narrow its files in words in **Which files, in your words**, such as "only the PDFs, not drafts": **Turn into patterns** asks the model for include and exclude patterns, shows them with how many of the directory's files match and the first names it takes and leaves out, and **Use these** keeps the patterns, never the words.
   The model sees the names of the directory's files, which can carry people's names, never their content.
   **Edit patterns** takes the patterns one a line instead, where `*` also matches `/`; without Platform Intelligence it is the only way.
+  A pattern is refused when it is empty, longer than 200 characters, holds a control character, is absolute or has a `..` part.
 - **Counts**: each item says how many files it holds, how many match and are read, and about how many passages they make, counted with your own permissions and up to 10,000 files an item; under the items, a line says how many files and about how many passages will be indexed for search.
+  A file you cannot read and a subdirectory you cannot list are counted apart and left out of everything else, and another member's home is left out.
 - **Warnings**, which never stop the form: above 200 files or 5,000 passages, how long the first run embeds them on CPU, and over how many runs their terms and processes reach the ontology; above 2,000 files or 30,000 passages, also that the passages live in the cluster's OpenSearch, whose memory bounds them, so ask an administrator first ([Limits of documents][limits-of-documents]).
 
-The build refuses an item in the system's own directory, a directory read with its subdirectories that holds it, and one in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
+The build refuses an item that is the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, and one in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
+Another directory in the system's directory, such as one that holds its documents, can be chosen.
 From a terminal, `hops factory run ontology` asks for each item's path and kind, and for a directory whether to read its subdirectories and its patterns.
 
 #### What documents state
@@ -794,7 +799,9 @@ A Data owner also has:
 - **Remove** on an entry, after a confirmation: the next documents run takes the passages and statements of its files out, unless another entry covers them.
 
 A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, and records it in `system.yaml`.
-The app lists and reads the files as the system's owner, so it refuses a path in another member's home, in the system's own directory, and a directory read with its subdirectories that holds the system's directory or every member's home.
+The app lists and reads the files as the system's owner, so it refuses a path in another member's home, the system's own directory, its `relate`, `chats`, `analytics` and `dashboard` directories and the paths under them, and a directory read with its subdirectories that holds the system's directory or every member's home.
+It also refuses a path not written plainly relative to the project: one that starts with `Projects/`, or has a `:`, `%`, backslash or control character, or an empty, `.` or `..` part.
+The documents job applies the same rule to each entry of `ontology.yaml`: it reports a refused entry in its run report and reads none of its files.
 
 #### The Documents page
 
