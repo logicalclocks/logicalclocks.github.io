@@ -790,6 +790,7 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 - the files indexed from it, each with its kind, its state, **Indexed**, **Indexed; extraction pending**, **Failed** with the error, or **Leaves at the next run**, its pages and passages, and when it was last extracted;
 - **Available for indexing**, the files the entry covers that are new or changed since the documents job read them, which its next run indexes.
 
+**In no entry**, under the entries, lists the documents that no entry covers any more, which the next documents run takes out.
 A line says when the documents job runs next, or that the system has none yet, and the listing of an entry stops at 10,000 files and says so.
 A Data owner also has:
 
@@ -808,6 +809,7 @@ The file picker shows only the owner's home under `Users` and leaves refused pat
 The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
 It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
 The app's counts, proposed patterns and **Documents** page leave them out too.
+A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of the **Documents** lists, **In no entry** included, and of **Settings > Documents**, and asking for its scan or changing its kinds answers HTTP 404.
 
 #### The Documents page
 
@@ -925,12 +927,13 @@ The Hopsworks app proxy signs the caller's name into every request, and the app 
 
 | Project role | In the app | `hops ontology` and the MCP tools | The ontology graph, with Cypher |
 | --- | --- | --- | --- |
-| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **Analytics** and **Settings** | Yes | The project's copy |
-| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy |
-| Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy |
+| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **Analytics** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
+| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy, not in the app |
+| Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy, not in the app |
 | Not a member | Refused | No | No |
 
-The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out, and in the app's **Settings > Cypher** too ([Read the ontology graph][read-the-ontology-graph]).
+The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out, and in the app's **Settings > Cypher** too, whatever the owner's project role ([Read the ontology graph][read-the-ontology-graph]).
+Only Data owners and the system's owner use **Settings > Cypher**, because relate cannot cap the memory one statement takes.
 Edits to the ontology include certifying and removing many terms at once and the **Commands** of the **Taxonomy** and **Processes** views.
 Only a Data owner adds files for indexing, starts **Index now** or removes a documents entry, since each makes the owner's documents job read files and spends the system's model and embedding budget.
 Observers and Feature store restricted members get no chat and no dashboard because both answer with the login of the member who runs the app, and no sample values because they cannot preview data sources in Hopsworks.
@@ -954,7 +957,7 @@ Its pages:
 - **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]), and their **Commands** ([Change the ontology in words][change-the-ontology-in-words]).
 - **Data**: the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
-- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation** and **Agent Settings**; every member also sees **Documents** and **Cypher** there.
+- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; every member also sees **Documents** there, and the system's owner also **Cypher**, whatever their project role.
 
 **Compact**, on the **Terms** page, lists one term a row: its name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
 A Data owner or Data scientist selects terms with their checkboxes, or every term loaded with the header's, and **Certify** or **Remove** changes them in one edit, at most 200 at a time:
@@ -1211,12 +1214,17 @@ relate --read-only -d $G --json "MATCH (t:Term) RETURN t.name AS term, t.src AS 
 
 The `hops-ontology` skill lists every property, with more queries.
 
-In the app, **Settings > Cypher** runs a Cypher statement that reads, for every member, on the stores the table above gives each: the system's owner on the generation the app serves, or on the project's copy, and every other member, Data owners included, on the project's copy.
+In the app, **Settings > Cypher** runs a Cypher statement that reads, for a Data owner and for the system's owner, whatever the owner's project role, on the stores the table above gives each: the system's owner on the generation the app serves, or on the project's copy, and a Data owner who is not the owner on the project's copy, who is refused the generation the app serves with HTTP 403.
+Every other member is refused with HTTP 403, `Missing permission: cypher:query`, and does not see the page, because relate cannot cap the memory one statement takes.
 The page names the store and its generation, offers example statements, such as the terms with their descriptions or each process's steps, and runs the statement with **Run** or Ctrl+Enter.
 The rows show in a table, a node as its labels and properties and a relationship as its type and properties, with their number and how long the statement took; relate's error shows as relate gives it.
-Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes, and the page also refuses `LOAD CSV` and a call of any procedure but those that read: `db.labels`, `db.propertyKeys`, `db.relationshipTypes`, the `db.schema` procedures, the fulltext and vector index queries, `db.info`, `db.ping`, `dbms.components` and `dbms.info`.
+Nothing is written: both stores are opened read-only, so relate refuses a statement that creates, merges, sets or deletes.
+Before a statement runs, the page reads relate's plan of it, and refuses with HTTP 400 a plan that holds a `UNION` of the statement's own branches, `LOAD CSV`, or a call of any procedure but those that read: `db.labels`, `db.propertyKeys`, `db.relationshipTypes`, the `db.schema` procedures, the fulltext and vector index queries, `db.info`, `db.ping`, `dbms.components` and `dbms.info`.
+`LOAD CSV` and a call of any other procedure are also refused wherever the statement's text holds them, subqueries included.
 A statement that only mentions them in a string or a comment runs.
-A statement runs with `LIMIT` appended, which stops relate at the rows asked for; one that ends with a `LIMIT` of its own above them, or does not end with `RETURN`, such as a procedure call without `YIELD`, is refused with HTTP 400 and says how to write it.
+A union is refused because a `LIMIT` caps only its last branch; run each branch on its own, or the union inside a `CALL` subquery.
+A statement runs only when its plan shows a `LIMIT` capping all of its rows: the `LIMIT` the page appends, which stops relate at the rows asked for, or the statement's own final `LIMIT`, when that is at most the rows asked for.
+One with a `LIMIT` of its own above them, or that does not end with `RETURN`, such as a procedure call without `YIELD`, is refused with HTTP 400 and says how to write it.
 A statement runs for at most 10 seconds, reading its rows included, after which it is stopped with HTTP 408, and returns at most 1,000 rows, 200 by default, with each value cut at 4,096 characters and the answer at 2 MiB of JSON, column names included; the page says when it cut them.
 The app runs at most two statements at a time, at most one of them on the owner's store, and answers HTTP 429 beyond that.
 Earlier generations and the vectors store are not offered.
