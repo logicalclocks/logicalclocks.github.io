@@ -199,7 +199,7 @@ It also takes `feature_group_name`, `attachments_path`, `include_blog_posts`, `i
 
 ```bash
 hops datasource spaces eng_confluence
-hops datasource sync eng_confluence --space ENG --space OPS --schedule daily
+hops datasource sync eng_confluence --space ENG --space OPS --schedule daily --job-name eng_sync
 hops datasource sync-jobs eng_confluence
 ```
 
