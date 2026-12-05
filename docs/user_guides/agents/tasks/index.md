@@ -22,7 +22,7 @@ Common use cases:
   recent predictions against a reference dataset
 - **Operational runbooks** - turn the wiki page you'd hand a new on-call into a
   prompt the agent runs whenever a `LONG_RUNNING` alert fires on a pipeline
-- **Ad-hoc exploration** - fire one off from the CLI with `hops job start`
+- **Ad-hoc exploration** - fire one off from the CLI with `hops job run <name>`
   whenever you'd otherwise open Jupyter for a one-shot question
 
 Because Agent Tasks use the existing Jobs subsystem, you get the same scheduling,
@@ -177,7 +177,7 @@ Most users only need to do step 1 once.
 
 ## CLI
 
-You can also create and run agent tasks via the `hops` CLI:
+Create the agent task from its JSON configuration with the Python SDK, then run it with the CLI.
 
 ```bash
 # Create from a JSON config
@@ -198,9 +198,20 @@ cat > my-agent-task.json <<EOF
 }
 EOF
 
-hops job create -f my-agent-task.json
-hops job start data-quality-check
-hops job logs data-quality-check --tail
+python - <<'PYTHON'
+import json
+from pathlib import Path
+
+import hopsworks
+
+jobs = hopsworks.login().get_job_api()
+config = jobs.get_configuration("AGENT")
+config.update(json.loads(Path("my-agent-task.json").read_text()))
+jobs.create_job(config["appName"], config)
+PYTHON
+
+hops job run data-quality-check --wait
+hops job logs data-quality-check --stdout --tail 50
 ```
 
 The `hops` CLI is available inside the agent pod too, so the agent can launch
