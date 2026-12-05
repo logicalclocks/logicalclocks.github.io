@@ -826,7 +826,8 @@ The **Exploration** page draws what the documents state:
 - **Taxonomy**: the terms as a hierarchy along `IS_A` and `PART_OF`, with the related terms of the one selected beside it.
 - **Processes**: each process as its steps in order, in a lane per role, with the systems each step uses and the business rules of its document.
 
-A view the documents give nothing for is not offered, and selecting a node or a link opens its card with its statements, their citations, and **Certify** and **Reject**.
+A view the documents give nothing for is not offered, except the **Taxonomy** and **Processes** views for Data owners and Data scientists ([Change the ontology in words][change-the-ontology-in-words]).
+Selecting a node or a link opens its card with its statements, their citations, and **Certify** and **Reject**.
 
 From a terminal, as a Data owner or Data scientist:
 
@@ -844,19 +845,41 @@ The commands show the app's refusal as it comes, such as a scan of a document wi
 
 #### Change the ontology in words
 
-The **Taxonomy** and **Processes** views of the **Exploration** page have a **Commands** panel for Data owners and Data scientists, where you change what the view shows by typing a command:
+On the right of the **Taxonomy** and **Processes** views of the **Exploration** page, Data owners and Data scientists have the **Commands** panel, about 380 pixels wide, where you change what the view shows by typing a command.
+The arrow in its header collapses it to a narrow **Commands** handle on the right edge, which opens it again, and the browser remembers whether it was open.
+Other members see neither the panel nor the handle.
+Data owners and Data scientists see both views even before the first `IS_A`, `PART_OF` or process exists: in the **Taxonomy** view a command can add the first link, and in the **Processes** view the panel answers that there is no process yet, without asking the LLM.
+
+A command can:
 
 - **Taxonomy**: add or remove an `IS_A` or `PART_OF` link between two terms, such as "Backorder is a kind of Order line" or "Pick wave is part of Order"; certify or reject a term or a link; and "certify all" or "reject all", which act on the undecided ones the view shows, the first 200 when there are more.
 - **Processes**: rename a role; change a process's name or a step's text; certify or reject a process, a step, a role or a business rule, or all of them in a process or in the view; add a step at a position, remove a step or move it; link or unlink two steps; and add, change or remove a business rule of a process, such as "rename the role Picker to Order picker", "add step 2 to Picking: Check the stock" or "certify all in Picking".
 
 The system's LLM turns a command into a preview of its changes, from the command, the view, and the names, ids and states of what the view shows, and writes nothing.
 The names in its answer are matched to the ontology's objects in code; a name that matches nothing, or several objects, is answered in the panel with the candidates.
-**Apply** writes the preview in one edit of the ontology, once, and **Cancel** drops it; the panel then says what was done and what was skipped, and why.
-The app keeps each preview for 15 minutes for the member who asked for it, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
+**Apply** writes the preview in one edit of the ontology, once; the panel then says what was done and what was skipped, and why.
+**Cancel** drops the preview without changing anything, and it cannot be applied after.
+The app keeps each preview for 15 minutes for the member who asked for it and the view it was asked in, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
+While a job holds the ontology, **Apply** is refused and the preview stays open, to apply once the job is done.
 A link that would make a cycle of `IS_A` or `PART_OF` is skipped with the reason.
 A link from a step to one that does not follow it is drawn as a dashed arc.
 What a command adds or rewrites is kept as your decision when the documents job reads its document again; removing what a document stated rejects it, so that it is kept and never stated again, and removing what a member added deletes it.
-The panel keeps its conversation for the browser session only.
+
+The panel shows your commands in the view as a thread, newest at the bottom, with **Earlier commands** above them when there are more.
+While the thread is empty, it offers example commands, and selecting one puts it in the input.
+The app keeps the thread for each member, system and view, so it is the same after a reload or in another browser, and no other member sees it.
+It keeps your newest 200 commands of a view and drops the older ones.
+Each entry records the command, the panel's answer, the summary and count of each change its preview showed, and what became of it:
+
+- **Proposed**: the preview waits for **Apply** or **Cancel**.
+- **Applied**: with the generation of the ontology the apply wrote, and what was done and skipped; an apply that changed nothing names no generation.
+- **Cancelled**: **Cancel** dropped the preview.
+- **Refused**: the command planned no change, such as one the view cannot make or a name that matched nothing or several objects, or **Apply** refused it, with the reason.
+- **Stale**: something the preview read changed before **Apply**, which wrote nothing.
+- **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart; ask again to see what the command would do now.
+
+**Clear**, after a confirmation, deletes your thread of the view and drops its previews not yet applied.
+What the commands changed stays, and so do your thread of the other view and the threads of other members.
 
 #### Limits of documents
 
