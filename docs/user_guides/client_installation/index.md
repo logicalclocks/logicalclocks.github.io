@@ -810,6 +810,7 @@ The documents job applies the same rule to every entry of `ontology.yaml`: a ref
 It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
 The app's counts, proposed patterns and **Documents** page leave them out too.
 A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of the **Documents** lists, **In no entry** included, and of **Settings > Documents**, and asking for its scan or changing its kinds answers HTTP 404.
+Its citations are shown nowhere, **Extracted items** included: a statement it makes with another document shows only that document and its citations, and a statement only it makes is not listed.
 
 #### The Documents page
 
@@ -860,7 +861,8 @@ The names in its answer are matched to the ontology's objects in code; a name th
 **Apply** writes the preview in one edit of the ontology, once; the panel then says what was done and what was skipped, and why.
 **Cancel** drops the preview without changing anything, and it cannot be applied after.
 The app keeps each preview for 15 minutes for the member who asked for it and the view it was asked in, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
-While a job holds the ontology, **Apply** is refused and the preview stays open, to apply once the job is done.
+While its apply is being written, another **Apply** or a **Cancel** of the preview is refused, since the outcome shows in the thread once the write is accepted or has failed.
+An **Apply** refused while a job holds the ontology, or whose write failed, leaves the preview open, to apply again later.
 A link that would make a cycle of `IS_A` or `PART_OF` is skipped with the reason.
 A link from a step to one that does not follow it is drawn as a dashed arc.
 What a command adds or rewrites is kept as your decision when the documents job reads its document again; removing what a document stated rejects it, so that it is kept and never stated again, and removing what a member added deletes it.
@@ -871,12 +873,15 @@ The app keeps the thread for each member, system and view, so it is the same aft
 It keeps your newest 200 commands of a view and drops the older ones.
 Each entry records the command, the panel's answer, the summary and count of each change its preview showed, and what became of it:
 
-- **Proposed**: the preview waits for **Apply** or **Cancel**.
+- **Proposed**: the preview waits for **Apply** or **Cancel**, and so does a preview whose **Apply** failed.
+- **Applying**: **Apply** is writing the preview; the entry turns **Applied**, or **Proposed** again when the write fails.
 - **Applied**: with the generation of the ontology the apply wrote, and what was done and skipped; an apply that changed nothing names no generation.
+- **Unknown**: the app stopped, or could not record the outcome, after it started writing the preview and before it knew whether the write was accepted, and the ontology's history does not hold that write.
+  Look at the **Taxonomy** or **Processes** view for the change before you ask again, since asking again for a change already written would make it twice.
 - **Cancelled**: **Cancel** dropped the preview.
 - **Refused**: the command planned no change, such as one the view cannot make or a name that matched nothing or several objects, or **Apply** refused it, with the reason.
 - **Stale**: something the preview read changed before **Apply**, which wrote nothing.
-- **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart; ask again to see what the command would do now.
+- **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart, and nothing was changed; ask again to see what the command would do now.
 
 **Clear**, after a confirmation, deletes your thread of the view and drops its previews not yet applied.
 What the commands changed stays, and so do your thread of the other view and the threads of other members.
