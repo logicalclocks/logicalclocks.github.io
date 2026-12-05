@@ -143,7 +143,7 @@ If the project loses the model later, for example because its access is revoked,
 | --- | --- | --- |
 | `get_workload_llm_client()` says the variables are not set | The LLM Gateway is off for the cluster or the project | Ask a Data Owner to turn it on for the project, or a cluster administrator for the cluster |
 | "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a cluster administrator to set a [default model][llm-gateway-default-model] |
-| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped, or no longer shared with the project | Ask the deployment's owner to start it, or a cluster administrator to change the default |
+| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped | Ask the deployment's owner to start it, or a cluster administrator to change the default |
 
 !!! api "API reference"
 

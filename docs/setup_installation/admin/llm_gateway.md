@@ -274,7 +274,7 @@ Hopsworks clears the cluster default when the model goes away for some projects:
     Its `source` is `SHARED`, `EXTERNAL` or `NONE`, as in the table above.
     A deployment is always `SHARED`, `{"source": "SHARED", "id": "<owning project>/<deployment>"}`, because it has to be shared with all projects.
     `GET /admin/llm/default/models` lists the models you can pick.
-    The `PUT` returns at once with `pending: true`, while the projects switch over in the background.
+    When the default changes, the `PUT` returns at once with `pending: true`, while the projects switch over in the background.
 
 ## Platform intelligence { #llm-gateway-platform-intelligence }
 
