@@ -381,6 +381,7 @@ A question no metric answers gets a drafted metric, which the member who asked c
 The ontology is a [relate](https://github.com/relatedb/relate) graph store, which jobs, apps, agents and terminals also read with Cypher.
 
 **From Template > Analytics > Auto Ontology for Text2SQL/Search** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
+The factory needs [Platform Intelligence][llm-gateway-platform-intelligence]: where an administrator has not set it up, the factory and its blueprints are greyed out with that reason, its form says so instead of opening, `hops factory run ontology` stops before asking anything, and Hopsworks refuses to register a new system of it with error code `150132`.
 From a terminal:
 
 ```bash
@@ -684,7 +685,7 @@ Embedding the passages is most of a first run's time, at these rates:
 The build estimates the passages from the files' sizes, a passage per 720 bytes of text and per 24 KB of PDF, and says how long the first run takes; the job reports its own estimate, from the passages it split, beside the time it took.
 For a large set of documents choose, before the build, **Embedding model** on a Python deployment, which adds instances, up to four, or a model on the LLM gateway: the first run creates `<name_>_passages` with the embedding model's dimension.
 
-The build schedules the job half an hour after ingest, by the same cadence:
+The build schedules the job half an hour after ingest, by the same cadence, also across midnight for a daily or weekly ingest (23:45 gives 00:15 the next day); a cadence the app cannot follow is a setup error it shows, and the job is then created without a schedule:
 
 ```bash
 hops job run sales-ontology-documents --wait
@@ -701,22 +702,21 @@ The form's **Documents** field picks files and directories of the project togeth
 Only the project's own files can be chosen, not those of a dataset shared with it.
 Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, and the form asks for it before the system is created.
 
-- **Classify**, where Platform Intelligence is on, asks the administrator's model what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
+- **Classify** asks the administrator's Platform Intelligence model what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
   Pressed, it classifies the items still without a kind, or every item when each has one, 50 at a time until all are done, and says which items the model could not classify.
   It sends each file's path and size, a directory's first file names, and, while **Read the beginning of each file** is on, the default, the first 2,000 characters of a Markdown, text, Word or Excel file, before personal data is removed; a PDF is classified by its name.
   A file you cannot read is never sent, and the form says so.
   Clear **Read the beginning of each file** to send names only.
-  Without Platform Intelligence, a line where **Classify** would be says that an administrator has not set it up, and every item starts without a kind.
 - **A directory** is read with its subdirectories unless **Include subdirectories** is cleared.
   Narrow its files in words in **Which files, in your words**, such as "only the PDFs, not drafts": **Turn into patterns** asks the model for include and exclude patterns, shows them with how many of the directory's files match and the first names it takes and leaves out, and **Use these** keeps the patterns, never the words.
   The model sees the names of the directory's files, which can carry people's names, never their content.
-  **Edit patterns** takes the patterns one a line instead, where `*` also matches `/`; without Platform Intelligence it is the only way.
+  **Edit patterns** takes the patterns one a line instead, where `*` also matches `/`, and changes those the model proposed.
   A pattern is refused when it is empty, longer than 200 characters, holds a control character, is absolute or has a `..` part.
 - **Counts**: each item says how many files it holds, how many match and are read, and about how many passages they make, counted with your own permissions and up to 10,000 files an item; under the items, a line says how many files and about how many passages will be indexed for search.
   A file you cannot read and a subdirectory you cannot list are counted apart and left out of everything else, and another member's home is left out.
 - **Warnings**, which never stop the form: above 200 files or 5,000 passages, how long the first run embeds them on CPU, and over how many runs their terms and processes reach the ontology; above 2,000 files or 30,000 passages, also that the passages live in the cluster's OpenSearch, whose memory bounds them, so ask an administrator first ([Limits of documents][limits-of-documents]).
 
-The build refuses an item that is the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, and one in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
+The build refuses an item the app and the documents job refuse ([The Documents page][the-documents-page]): the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, `Users` itself, and a path in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
 Another directory in the system's directory, such as one that holds its documents, can be chosen.
 From a terminal, `hops factory run ontology` asks for each item's path and kind, and for a directory whether to read its subdirectories and its patterns.
 
@@ -798,10 +798,13 @@ A Data owner also has:
 - **Index now**, which starts the documents job, to read what is available now rather than at its next run.
 - **Remove** on an entry, after a confirmation: the next documents run takes the passages and statements of its files out, unless another entry covers them.
 
-A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, and records it in `system.yaml`.
-The app lists and reads the files as the system's owner, so it refuses a path in another member's home, the system's own directory, its `relate`, `chats`, `analytics` and `dashboard` directories and the paths under them, and a directory read with its subdirectories that holds the system's directory or every member's home.
-It also refuses a path not written plainly relative to the project: one that starts with `Projects/`, or has a `:`, `%`, backslash or control character, or an empty, `.` or `..` part.
-The documents job applies the same rule to each entry of `ontology.yaml`: it reports a refused entry in its run report and reads none of its files.
+A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
+The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
+Both run as the system's owner, the member who last started the app or the job, and only the owner's home under `Users` is open to them: a path in another member's home is refused, and `Users` itself is never an entry.
+The system's own directory is refused, as a listing or as an entry, with its subdirectories or not, and so is anything at or under its `relate`, `chats`, `analytics` and `dashboard` directories; any other directory in it, such as one that holds the system's documents, can be listed and indexed.
+An entry read with its subdirectories that holds the system's directory is refused.
+The file picker shows only the owner's home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
+The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
 
 #### The Documents page
 
