@@ -191,7 +191,7 @@ This removes their routes but keeps the registered providers, their project acce
 ## Default models { #llm-gateway-default-model }
 
 Jobs, notebooks, apps and deployments call the model `default` unless someone picks a model for them, as described in [LLMs in workloads][llm-workloads].
-[Platform intelligence][llm-gateway-platform-intelligence] uses it too.
+[Platform Intelligence][llm-gateway-platform-intelligence] uses it too.
 You decide which model `default` is, for one project or for the whole cluster.
 Hopsworks looks for the project's own default first, then the cluster default:
 
@@ -276,20 +276,22 @@ Hopsworks clears the cluster default when the model goes away for some projects:
     `GET /admin/llm/default/models` lists the models you can pick.
     When the default changes, the `PUT` returns at once with `pending: true`, while the projects switch over in the background.
 
-## Platform intelligence { #llm-gateway-platform-intelligence }
+## Platform Intelligence { #llm-gateway-platform-intelligence }
 
-Platform intelligence is the set of assistants built into Hopsworks, such as metadata suggestions, ingestion schedule and source suggestions, and generating vLLM configurations and deployments.
+Platform Intelligence is the set of assistants built into Hopsworks, such as metadata suggestions, ingestion schedule and source suggestions, and generating vLLM configurations and deployments.
 While the LLM Gateway is on, they run on the project's default model, through the project's LLM Gateway, so their calls count in the project's rate limits and usage like any other.
 
 A user can use them in a project when the project has a default model that answers, and the LLM Gateway lets the user in, which depends on their platform role and their role in the project.
 Otherwise the features are turned off and say why.
 
-While the LLM Gateway is off, platform intelligence keeps using the model set in the cluster variables `platform_intelligence_llm_base_url`, `platform_intelligence_llm_api_key` and `platform_intelligence_llm_model`.
+While the LLM Gateway is off, Platform Intelligence is off too.
+Hopsworks keeps no provider key for it: the LLM Gateway uses the key registered with the provider.
 
 ??? note "Error codes"
 
     | Code | HTTP status | When |
     | --- | --- | --- |
+    | `520012` | 400 | The LLM Gateway is off |
     | `520018` | 400 | The project has no default model, or it doesn't answer |
     | `520019` | 503 | Hopsworks cannot tell whether the LLM Gateway is on |
     | `520020` | 403 | The LLM Gateway doesn't let the user in |
