@@ -807,6 +807,7 @@ A Data owner also has **Add files for indexing** and **Index now** at the top of
   Here **Classify** sends each file's name and the first 2,000 characters of its text, a PDF's text layer included, to the system's fast LLM, before personal data is removed; clear **Read the beginning of each file** to send names only.
 - **Index now**, which starts the documents job, to read what is available now rather than at its next run.
 - **Remove** on an entry, after a confirmation: the next documents run takes out the passages of its files and the statements they made that nobody decided, unless another entry covers them, and keeps, marked `source_lost`, each statement a member certified, rejected or edited.
+- **Remove** on files: in **Files**, in **Entries** and in the Exploration page's **Indexed files**, each indexed file has a checkbox, and a bar above the list counts the files chosen and offers **Remove** ([Remove documents][remove-documents]).
 
 A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
 The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
@@ -819,6 +820,29 @@ It also applies it to every file and directory an entry's listing finds below it
 The app's counts, proposed patterns and **Documents** page leave them out too.
 A document read earlier that the rule refuses now, by its path or by the entry it belongs to, such as an entry edited by hand in `ontology.yaml` to hold the system's directory, is left out of every tab of **Data > Documents**, **In no entry** included, and of the Exploration page's **Indexed files**, and asking for its scan or changing its kinds answers HTTP 404.
 Its citations are shown nowhere, **Extracted items** included: a statement it makes with another document shows only that document and its citations, and a statement only it makes is not listed.
+
+#### Remove documents
+
+A Data owner removes indexed files from the system with **Remove** in the bar of **Data > Documents** or of the Exploration page's **Indexed files**, after checking each file; the checkbox of a file that already leaves at the next run cannot be checked, and other members see neither the checkboxes nor the bar.
+Before it changes anything, **Remove** shows what would leave: how many files, their passages, and the statements that would leave the ontology, by kind, such as terms, acronyms, relationships, processes, steps, roles and business rules.
+It also shows how many certified statements stay without their source, how many statements other documents state too stay with a source fewer, and how many a member rejected or edited stay.
+These counts come from a dry run of the same removal, which changes nothing.
+While a job holds the ontology the dry run is refused, as an edit is, and **Count again** asks again.
+
+Confirming removes the files from every `documents` entry of `ontology.yaml`: an entry of the file itself goes, and an entry that selects it, such as its directory's, leaves it out with an `exclude` pattern that matches that file alone, which **Entries** shows.
+The file stays in the project.
+The documents job starts at once, unless a run is already queued or under way, and that run, or the next one, takes the removed files out:
+
+- their passages leave the passages feature group and the search;
+- a statement only the removed files made leaves the ontology;
+- a statement another document also states stays, with the removed files no longer among its sources;
+- a certified statement stays certified, marked `source_lost`, even when the removed files were its only source, since a member decided it; a description and synonyms a member certified on a term, table or column stay that node's own.
+
+Until then the files show **Leaves at the next run**, and when the run ends they leave the lists, and the counts of **Data > Documents** and of the Exploration page follow.
+A file that could not be removed stays checked, with the reason under the list.
+No later documents run reads a removed file.
+Adding it again with **Add files for indexing**, the file or a directory that holds it, takes out the patterns that left it out, and the next run reads it again.
+**Remove** sends at most 200 files a request, and more in several.
 
 #### The Documents page
 
@@ -876,6 +900,8 @@ The system's LLM turns a command into a preview of its changes, from the command
 The names in its answer are matched to the ontology's objects in code; a name that matches nothing, or several objects, is answered in the panel with the candidates.
 **Apply** writes the preview in one edit of the ontology, once; the panel then says what was done and what was skipped, and why.
 **Cancel** drops the preview without changing anything, and it cannot be applied after.
+While the LLM reads a command, **Send** turns into **Stop**, which stops it: no preview is kept, and the thread keeps the command as **Cancelled**, stopped while it was read.
+A **Stop** that comes after the preview is answered changes nothing.
 The app keeps each preview for 15 minutes for the member who asked for it and the view it was asked in, and **Apply** takes the one it keeps: a preview older than that, or from before the app restarted, has to be asked for again.
 While its apply is being written, another **Apply** or a **Cancel** of the preview is refused, since the outcome shows in the thread once the write is accepted or has failed.
 An **Apply** refused while a job holds the ontology, or whose write failed, leaves the preview open, to apply again later.
@@ -894,7 +920,7 @@ Each entry records the command, the panel's answer, the summary and count of eac
 - **Applied**: with the generation of the ontology the apply wrote, and what was done and skipped; an apply that changed nothing names no generation.
 - **Unknown**: the app stopped, or could not record the outcome, after it started writing the preview and before it knew whether the write was accepted, and the ontology's history does not hold that write.
   Look at the **Taxonomy** or **Processes** view for the change before you ask again, since asking again for a change already written would make it twice.
-- **Cancelled**: **Cancel** dropped the preview.
+- **Cancelled**: **Cancel** dropped the preview, or **Stop** stopped the command while it was read.
 - **Refused**: the command planned no change, such as one the view cannot make or a name that matched nothing or several objects, or **Apply** refused it, with the reason.
 - **Stale**: something the preview read changed before **Apply**, which wrote nothing.
 - **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart, and nothing was changed; ask again to see what the command would do now.
@@ -1003,6 +1029,7 @@ Its pages:
   Its header also has the kind filter of **Data > Documents**, whose last choice the browser remembers for both, though the Exploration page's URL does not keep it.
   Each file shows its name, which opens the file's details beside the list, as in **Files** ([The Documents page][the-documents-page]), an icon that opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
   **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
+  A Data owner checks files there to remove them ([Remove documents][remove-documents]).
   The section is open at first, and the browser remembers whether you collapsed it.
 - **Data**: two tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
@@ -1052,6 +1079,12 @@ It finds the metrics and dimensions that fit the question among those the served
 - or a statement that the semantic project has no dimension or join for the question, which says what compile or a member would have to add.
 
 A query whose names the build does not hold is repaired at most three times.
+
+While a question is answered, **Send** turns into **Stop**.
+**Stop** ends the question: the app stops its work on it, so it makes no further LLM call or query for it, and keeps nothing of it as an answer.
+The question stays in its conversation marked as stopped, a later question is not planned with it, and you can ask again at once.
+A **Stop** that comes after the answer was kept changes nothing, and the answer shows.
+Only the member who asked a question can stop it.
 
 #### The chat's conversation
 
