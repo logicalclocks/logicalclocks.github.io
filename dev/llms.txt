@@ -403,6 +403,8 @@
 - [Kueue outside the Hopsworks namespace](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/index.md))
 
 #### Monitoring
+- [Cluster overview](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/index.md))
+- [Cluster diagnostics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/index.md))
 - [Services Dashboards](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/index.md))
 - [Export metrics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/index.md))
 - [Services Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))

@@ -45917,6 +45917,9 @@ monitor and control Hopsworks.
 To access the cluster management page you should log in into Hopsworks using your administrator account.
 In the top right corner, click on your name in the top right corner of the navigation bar and choose Cluster Settings from the dropdown menu.
 
+Use the [cluster overview][hopsworks-cluster-overview] to inspect platform health, Kubernetes resources, RonDB, and resource recommendations.
+Use [cluster diagnostics][hopsworks-cluster-diagnostics] to collect a support archive or start a debug session.
+
 ================================================================================
 # Cluster Configuration
 Source: https://docs.hopsworks.ai/latest/setup_installation/admin/variables/
@@ -51788,6 +51791,8 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
+Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
 With server-side diff enabled, a completed `consul-server-acl-init` Job can block an upgrade that changes its image or another immutable pod-template field.
@@ -51826,6 +51831,85 @@ Every release must select a distinct set of project namespaces.
 Add these labels to existing and pre-created project namespaces and include them in `hopsworks.variables.project_namespace_labels` before upgrading.
 
 Project pod admission can be turned off with `global._hopsworks.projectPodSecurity.enabled: false`, which skips these prerequisites, but we recommend keeping it on.
+
+### Cluster overview permissions { #upgrade-cluster-overview-access }
+
+A custom Kubernetes role for Hopsworks needs these permissions for the [cluster overview][hopsworks-cluster-overview].
+
+- `get` and `list` on `statefulsets`, `daemonsets`, `replicasets`, and `controllerrevisions` in the `apps` API group for workload and revision information.
+- `get` and `list` on `limitranges` and `resourcequotas` in the core API group for checking a Recommendations values file against namespace limits.
+- `get` and `list` on `nodes` in the core API group for node information.
+
+The chart-generated ClusterRole includes these permissions.
+Sections that depend on permissions or metrics may have partial data.
+Check that Hopsworks can list pods across namespaces before relying on per-node pod counts.
+Check access to persistent volumes before relying on placement estimates for workloads with local volumes.
+
+### Debug terminal credentials on upgrade { #upgrade-debug-terminal-credentials }
+
+The debug terminal is off by default, and with it off this section needs no action.
+While `global._hopsworks.adminDebug.enabled` is `true`, the chart provisions a dedicated OpenSearch identity for the terminal and stores its password in the `admin-debug-credentials` Secret.
+Turning the terminal on or off, during the upgrade or later, rolls OpenSearch once to add or remove that identity.
+An install that supplies its own standard OpenSearch user Secret can leave that Secret as it is.
+
+If you turn the terminal on and your deployment process sets `global._hopsworks.mode` to `install` or `upgrade`, as Argo CD deployments do, create `admin-debug-credentials` before the first render with the terminal on.
+The chart generates the password only when the mode is automatic; in an explicit mode it stops with an error if it cannot read the Secret, even when the render has access to the cluster.
+Create it in each release namespace that turns the terminal on, with the key `admin_debug`, and set `olk.adminDebug.createCredentialsSecret: false`.
+Use your normal secret management process to provide the password, and keep the Secret afterwards: OpenSearch keeps the password it was first given.
+With Helm, you can instead run the upgrade that turns the terminal on with `global._hopsworks.mode` set to `auto`: the chart then generates the password, and later upgrades in an explicit mode reuse it.
+An install that uses an external OpenSearch needs no such Secret.
+
+End existing admin debug sessions before upgrading.
+Upgrade the chart and backend together and wait for both Hopsworks deployments to roll out before opening new sessions.
+Set `hopsworks.adminDebug.serviceAccountName` in Helm to choose the terminal's account, or leave it empty to run without a mounted Kubernetes token.
+See [Configure the debug terminal][hopsworks-configure-debug-terminal].
+
+### Hopsworks heap with `auto_jvm: false` { #upgrade-hopsworks-heap-percentage }
+
+With `auto_jvm: false`, the heap of the Hopsworks admin server is now 40% of its container memory limit and that of the instances 45%, instead of 70%, leaving room for the memory the servers use outside the heap.
+An `-Xmx` in the servers' Java options still fixes the heap.
+The servers restart with the smaller heap during the upgrade.
+To keep 70%, add these values before you run the upgrade:
+
+```yaml
+hopsworks:
+  resources:
+    admin:
+      jvm:
+        maxRamPercentage: 70
+    worker:
+      jvm:
+        maxRamPercentage: 70
+```
+
+A `MEM_MAX_RAM_PERCENTAGE` entry in `hopsworks.envs.admin` still takes precedence for the admin server.
+Installs with the default `auto_jvm: true` are not affected.
+
+### Trino resource defaults { #upgrade-trino-resource-defaults }
+
+With Trino enabled and the default sizing, the coordinator requests 2 CPU and 8 GiB of memory, and each of the two workers requests 1 CPU and 8 GiB of memory.
+The coordinator is limited to 4 CPU and each worker to 2 CPU, their memory limits match their requests, and their JVM heaps are 6 GiB.
+Recheck your node and namespace headroom for these requests and limits, and for overlapping pods during a rolling upgrade.
+
+The defaults set `query.max-memory` to `4GB` and `query.max-memory-per-node` to `2GB`, and add these limits, each with the value that overrides it:
+
+- Trino ends a query that executes for longer than 2 hours (`query.max-execution-time=2h`) or scans more than 1 TB (`query.max-scan-physical-bytes=1TB`).
+  Both are lines of `trino.trino.server.coordinatorExtraConfig`, which an override replaces as a whole, so set both in it.
+- The default resource group runs two queries concurrently, queues up to 50, and queues every new query while the running ones use more than 80% of the cluster's query memory.
+  Override it with `trino.trino.resourceGroups.resourceGroupsConfig`, a JSON document that also replaces the default as a whole.
+- Kubernetes gives a stopping worker up to 240 seconds before it kills it.
+  Override it with `trino.trino.worker.terminationGracePeriodSeconds`, and keep it below the 300 seconds of the HopsFS CSI driver the workers mount through, or a stopping worker can hang in `Terminating`.
+
+```yaml
+trino:
+  trino:
+    server:
+      coordinatorExtraConfig: |
+        query.max-execution-time=6h
+        query.max-scan-physical-bytes=5TB
+```
+
+Review any other overrides under `trino.trino` against these defaults.
 
 ### Strimzi 1.3 { #upgrade-strimzi-13 }
 
@@ -53966,6 +54050,213 @@ The chart checks the cluster before it renders:
 `hw-kueue.enforcePrerequisiteCheck=false` turns the check off, for `helm template`.
 
 ================================================================================
+# Cluster overview
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/
+
+# Cluster overview { #hopsworks-cluster-overview }
+
+Sign in as a Hopsworks administrator, open your user menu, and select **Cluster Settings** > **Overview**.
+The overview shows platform service health and items that need attention.
+Use the overview tiles or its sidebar pages to investigate the affected service or resource.
+
+While a Helm release in the Hopsworks namespace has been pending for less than 30 minutes and a workload is rolling out a change, the overview shows **Upgrade in progress**.
+It then leaves the rolling workloads, their pods, the services they back, and the events out of the status and the attention list.
+The status follows Helm within about a minute, and only for installs that Helm manages with `--wait`, since Helm marks a release deployed before its pods restart without it.
+A node that is not ready lowers the overall status to **Degraded** at most, since the services show what it took down.
+
+Snapshot times show when Hopsworks obtained the data.
+If a refresh fails and an older snapshot is available, the page identifies it as stale.
+Check the snapshot time and any unavailable-data notices before acting on a reading.
+
+## Inspect Kubernetes resources { #cluster-overview-kubernetes }
+
+- Open **Workloads** to check replica readiness, failed runs, events, and the pods controlled by a workload.
+- Open **Pods** and select a pod to inspect its container states, restart counts, resource requests and limits, and recent events.
+  On a platform pod, open **Logs** and choose a container to read or download its logs if the Hopsworks service account has access.
+- Open **Events** to inspect Kubernetes events, including warnings about scheduling, pulls, and mounts.
+- Open **Nodes** to check node conditions and capacity when Hopsworks has permission to list nodes.
+  Resource usage also depends on metrics availability.
+  If the node reports allocatable ephemeral storage, check how much of it pods request.
+  Each node shows how full the filesystem that holds `/var/lib/kubelet` is, and the overview warns below 20% free, ahead of the kubelet's default thresholds for removing unused images (15% free) and evicting pods.
+  For each node, Hopsworks reads the first of `/var/lib/kubelet`, `/var/lib`, `/var`, and `/` that node-exporter reports.
+  If the kubelet's data is on another mount, list the mountpoints to read, in order, in `hopsworks.adminCluster.kubeletMountpoints` in the Hopsworks Helm values, for example `/data/kubelet,/`.
+  When Hopsworks is pinned to some nodes of a shared cluster, the page lists only the nodes Hopsworks services can run on: nodes with the labels in `global._hopsworks.nodeSelector` and in the platform namespace's `openshift.io/node-selector` or `scheduler.alpha.kubernetes.io/node-selector` annotation, whose `NoSchedule` and `NoExecute` taints are tolerated by `global._hopsworks.tolerations` or the namespace's `scheduler.alpha.kubernetes.io/defaultTolerations` annotation.
+  The taints Kubernetes sets for a node's state, such as not ready or cordoned, do not move a node out, so a Hopsworks node that fails stays on the overview.
+  Turn on **Show all nodes** to list the others, each marked **Outside Hopsworks** with the label or taint that keeps Hopsworks off it.
+  Only Hopsworks nodes count in the overview's node status and attention items and in the capacity the recommendations use, and a firing alert for another node stays in the alert list.
+  A subchart's own `nodeSelector` or `tolerations` and OpenShift's cluster-wide default node selector are not taken into account.
+- Open **Storage** to see persistent volume claims and their measured usage where available.
+- Open **Registry** to see tags, sizes, referenced images, and possible cleanup candidates for the built-in registry.
+  Identifying a candidate leaves the image in the registry.
+
+When Kubernetes does not answer in time, **Workloads**, **Pods**, **Events**, **Storage**, and **Nodes** show the last list Hopsworks read, with the time it was read and a notice that Kubernetes is not responding.
+
+The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, and the project namespaces.
+Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
+Pod logs and resource recommendations are available for platform namespaces.
+
+For a custom Kubernetes role, check the [cluster overview upgrade permissions][upgrade-cluster-overview-access].
+For indexed logs across services and time ranges, see [Services Logs][services-logs].
+
+## Review alerts and changes { #cluster-overview-alerts }
+
+Open **Alerts** for currently firing alerts and automated checks for known operational issues.
+Check the time and coverage of the data behind each result.
+An alert without a `namespace` label is marked, because on a cluster where several installs share Prometheus it may come from another install.
+The alert delivery check reads Alertmanager's notification counters per receiver, which the Hopsworks chart turns on with Alertmanager's `receiver-name-in-metrics` feature.
+Without it, Alertmanager counts per integration only, and the check sees a receiver's failures only when every receiver of that integration fails.
+
+Open **Changes** to correlate Kubernetes changes and Helm releases with the time an issue began.
+Open **Certificates** to inspect expiry for certificates issued by the Hopsworks certificate operator.
+An expired certificate lowers the overall status to **Degraded** at most, because the register does not record whether a service still uses the certificate.
+
+## Interpret RonDB memory { #cluster-overview-rondb }
+
+Open **RonDB** to compare data-node status and DataMemory usage and to search table allocations by database and table name.
+The overview tile reports the highest DataMemory utilization among data nodes with readings.
+The RonDB page reports node status, DataMemory, and table allocation independently, so available readings remain visible if one source is unavailable.
+
+- **DataMemory used** and **DataMemory total** describe the shared DataMemory pool on each node.
+  Check individual nodes and whether all data nodes have a reading when assessing how much the cluster can grow.
+- **Allocated memory** and **Allocated disk** describe the space allocated to a table.
+  The **Free within** columns describe unused space within those allocations.
+  Use per-node DataMemory for cluster capacity planning, since tables share that pool and can request further allocations.
+  Table allocation alone cannot establish a row growth limit.
+
+The table listing is capped at the 10,000 tables with the largest memory allocations.
+When the page reports an incomplete listing, search and counts cover only the retained tables.
+
+## Check HopsFS { #cluster-overview-hopsfs }
+
+Open **HopsFS** to check whether HopsFS is in safe mode, how full the DataNode disks are, the state of each DataNode, and missing or corrupt blocks.
+When HopsFS keeps its blocks in an object store, **Storage** names the store and the bucket.
+On MinIO it also shows the bucket's size and MinIO's free space; for a cloud bucket, check its size in the provider's console.
+The DataNode disk figures are the DataNodes' local disks, split into HopsFS data, other data, and free space, because those disks also hold container images and other volumes.
+With an object store, they do not count the bucket.
+For a HopsFS outside Kubernetes the page names no object store, because the Helm chart does not configure that HopsFS's storage.
+The page warns when less than 20% of the DataNode disks is free.
+While HopsFS is in safe mode, writes fail, and the HopsFS service on the overview shows as degraded.
+The page also lists the projects, up to 1,000 with the largest first, with the space and items (files and directories) each project's directory and offline feature store use against their quotas.
+The offline feature store is a Hive database outside the project directory, with a quota of its own.
+HopsFS records usage only for a directory with a quota, so a directory without one shows **No quota set**; select **Size** in its cell to measure it.
+
+To size another directory, enter its absolute path under **Path lookup**.
+The lookup reads metadata only.
+A directory with a quota is answered from its quota counters, which HopsFS updates asynchronously, so writes of the last few seconds can be missing.
+Other directories are measured by walking their tree, which the page refuses for a directory above the project directories and feature stores, such as `/`, `/Projects`, or `/apps/hive/warehouse`.
+On a very large directory tree the page stops waiting after 30 seconds while HopsFS finishes the measurement, and each Hopsworks server runs at most two lookups at a time.
+
+## Review resource recommendations { #cluster-overview-recommendations }
+
+Open **Recommendations** and select a workload to review CPU, memory, and replica advice.
+Check the observation window, its sample coverage, and whether the pod template changed during that window.
+Use a window that covers your busiest periods and the current workload configuration.
+Savings come from requests: the advice never lowers a limit and never adds one to a container that has none.
+Trino is the exception: its sizing rules set the memory request equal to the limit and the CPU request to half the CPU limit, so for a Trino that can save, the values file lowers its limits too.
+It raises a limit when the advised request exceeds it, or when the container is often CPU throttled or was killed for running out of memory.
+When the advice changes a container's CPU request, the replica advice is sized for the advised request, so apply both together.
+
+1. After changing the namespace or a filter, wait for the table to finish refreshing.
+   Select the workloads you intend to change and choose **Values file**.
+2. Review the proposed values, the included workloads, and any fields that were skipped or require a manual change.
+   The file writes only values that change; containers already at the advice are listed as unchanged.
+3. Check the namespace and chart version in the suggested Helm command and review the file against your release values.
+4. Check requests, namespace quotas, and capacity during the rollout.
+   Stage changes that compete for headroom, especially workloads with local volumes that need to stay on a specific node.
+5. Apply the reviewed values through your normal [Hopsworks upgrade procedure][upgrade-before-every-upgrade], and check workload readiness before applying the next group.
+
+With `auto_jvm: false`, the heap of the Hopsworks admin and instance servers is a percentage of their container memory limit, set by `hopsworks.resources.admin.jvm.maxRamPercentage` and `hopsworks.resources.worker.jvm.maxRamPercentage`.
+An `-Xmx` in the servers' Java options still fixes the heap, and the advice then treats it as a fixed size.
+For these servers the values file sets the container memory and that percentage together, so both the heap and the memory outside it fit the new limit.
+A server without a memory limit is left out of the file, because a first limit would change what its heap is sized from.
+
+The recommendations and capacity checks use observed metrics and the available cluster data.
+The placement check estimates whether the requested resources fit and cannot predict the order in which Kubernetes schedules replacement pods.
+Downloading the file leaves the cluster unchanged.
+
+For a support archive or an interactive shell, see [Cluster diagnostics][hopsworks-cluster-diagnostics].
+
+================================================================================
+# Cluster diagnostics
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/
+
+# Cluster diagnostics { #hopsworks-cluster-diagnostics }
+
+Open **Cluster Settings** > **Overview** as a Hopsworks administrator.
+Use **Collect logs** for a support archive and **Debug terminal** for an interactive diagnostic session when the terminal is enabled.
+
+## Collect a support archive { #hopsworks-collect-logs }
+
+1. Choose **Collect logs** in the Overview header.
+2. Select the time window and enable **RonDB logs** if the investigation needs them and the option is available.
+3. Choose **Collect** and review the collection status.
+   While it runs, the sheet shows the collector's current step and, during pod logs and pod descriptions, how many pods it has done.
+   The progress bar is an estimate from the files the collector has written so far.
+4. Choose **Download** when the archive is ready.
+   If the bundle is partial, review the reads the collector could not perform.
+
+The cluster shares one bundle across administrators.
+Coordinate with other administrators before canceling a collection or deleting an archive.
+Download the bundle before it expires.
+The server ends a download that cannot write to the connection for 30 seconds and may end one that runs past 15 minutes, so a large bundle over a slow connection may not finish downloading.
+An operator with `kubectl` access to the install namespace can copy the archive from the collection pod instead, and compare its `sha256sum` with the SHA-256 the sheet shows:
+
+```bash
+kubectl -n <namespace> cp -c collector admin-log-bundle:/tmp/bundles/bundle.tar.gz bundle.tar.gz
+```
+
+If the collection exceeds the size limit, select a shorter time window and retry.
+The defaults are a two-hour pod lifetime, including collection and download, and a 2 GiB size limit.
+Set `hopsworks.adminDebug.sessionHours` and `hopsworks.adminDebug.bundleMaxSize` in Helm to change those limits.
+The collection pod and the debug terminal pods take their requests and limits from `hopsworks.adminDebug.resources`, with a CPU limit of 2 by default.
+
+Collection runs in a dedicated pod using the Hopsworks service account.
+For a custom role, check that the account can list and create pods, `get`, `watch` and `delete` the `admin-log-bundle` pod, read pod logs, and use the `pods/exec` subresource for archive status and download.
+The collector's permissions determine which additional Kubernetes objects it can include.
+
+Treat the archive as sensitive.
+It contains logs, resource descriptions, events and volume descriptions from the Hopsworks namespace only, and the node list with each node's usage.
+Resource descriptions show literal environment values, and logs hold whatever applications wrote, credentials included.
+Review the archive before sharing it and use your organization's secure support channel.
+
+## Configure the debug terminal { #hopsworks-configure-debug-terminal }
+
+The terminal is off by default.
+Enable it with `global._hopsworks.adminDebug.enabled` in the Hopsworks Helm values, and keep the service account name empty to run the shell without a Kubernetes service account token.
+
+```yaml
+global:
+  _hopsworks:
+    adminDebug:
+      enabled: true
+hopsworks:
+  adminDebug:
+    serviceAccountName: ""
+```
+
+Enabling the terminal adds an OpenSearch identity for it and disabling it removes that identity, and each switch rolls OpenSearch once.
+
+To provide Kubernetes access from the shell, deploy a dedicated service account in the Hopsworks release namespace and set `hopsworks.adminDebug.serviceAccountName` to its name.
+Grant that account only the permissions you intend to give everyone who uses the debug terminal.
+End existing debug sessions before changing this setting, then roll out both the Hopsworks admin and instance deployments before opening new sessions.
+
+The terminal has no database account.
+Check RonDB node capacity and table allocation on the [RonDB overview][cluster-overview-rondb].
+
+## Start and stop a debug session { #hopsworks-use-debug-terminal }
+
+1. In **Overview**, choose **Debug terminal** from the sidebar.
+2. Choose a session length and select **Start debug terminal**.
+3. Use `hw-help` in the shell to list the available diagnostic commands.
+4. Stop the session from the page when you finish.
+
+Each administrator has a separate session pod with a maximum lifetime set by `hopsworks.adminDebug.sessionHours`, two hours by default.
+The shell can reconnect while the session is still running.
+Terminal output is audited, so keep secrets out of commands and output.
+
+For deployment prerequisites, see [Debug terminal credentials on upgrade][upgrade-debug-terminal-credentials].
+
+================================================================================
 # Services Dashboards
 Source: https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/
 
@@ -54190,6 +54481,9 @@ You can access the admin page of your Hopsworks cluster by clicking on your name
 
 You can then choose _Monitoring_ under _Observability_ in the left sidebar.
 The _Monitoring_ page gives you access to several of the observability tools that are already deployed to help you manage the health of the cluster.
+
+For logs from an individual platform pod, see [Inspect Kubernetes resources][cluster-overview-kubernetes].
+For a support archive, see [Collect a support archive][hopsworks-collect-logs].
 
 <figure>
   <img src="../../../../assets/images/admin/monitoring/monitoring_tab.png" alt="monitoring page" />
