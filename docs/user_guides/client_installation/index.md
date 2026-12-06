@@ -787,7 +787,8 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 
 #### Index documents from the app
 
-**Documents** on the app's **Data** page shows what the system indexes, to every member, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
+The app's **Data** page has two tabs at its top, above the catalog's tree: **Catalog**, the databases, schemas and tables, at `/data`, and **Documents**, with the number of indexed files, at `/data?view=documents`.
+**Documents** shows what the system indexes, to every member, across the page, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
 The filter above the tabs, **All**, **Glossary**, **Guide** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
 The URL keeps the tab, the filter and the file whose details are open, such as `/data?view=documents&tab=files&kind=glossary&file=<document id>`, and the browser remembers the last filter, which applies when the URL names none.
 
@@ -996,19 +997,22 @@ Its pages:
   Members without chat open the app here.
   The search box at the top also offers **Ask the chat**, which sends what you typed to the chat, in the conversation you were last in.
 - **Terms**: the business terms with their descriptions, synonyms and columns, to review and edit, in two views: **Glossary**, the page's first view, the terms a document makes and the terms a member wrote, edited or certified, or whose addition from a document a member certified, and **Terms from data**, the other terms compile made for the tables, with what documents add to them shown on their page; each term's **Metrics and Dimensions**, what the semantic project serves over its tables; and its **Entities** ([entity resolution][entity-resolution-in-an-ontology]).
-- **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects.
+- **Analysis**: the custom analyses, among them the questions compile suggests, which a member certifies or rejects, one at a time or many at once.
 - **Exploration**: the graph of the terms and the joins between them, and with documents what they state, with the **Taxonomy** and **Processes** views ([The Documents page][the-documents-page]), and their **Commands** ([Change the ontology in words][change-the-ontology-in-words]).
   Under the graph of the tables in its **Data** view, **Indexed files** lists the files the system indexes, grouped by the `documents` entry each belongs to, with the files no entry covers last, under **In no entry**, and its header counts them.
   Its header also has the kind filter of **Data > Documents**, whose last choice the browser remembers for both, though the Exploration page's URL does not keep it.
   Each file shows its name, which opens the file's details beside the list, as in **Files** ([The Documents page][the-documents-page]), an icon that opens the file in the Hopsworks file browser in a new tab, its path, its kind, its state, its pages and passages, and when it was last extracted.
   **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
   The section is open at first, and the browser remembers whether you collapsed it.
-- **Data**: the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
+- **Data**: two tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
 - **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
 - **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; the system's owner also has **Settings** with **Cypher**, whatever their project role, and other members do not see it.
 
-**Compact**, on the **Terms** page, lists one term a row: its name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
-A Data owner or Data scientist selects terms with their checkboxes, or every term loaded with the header's, and **Certify** or **Remove** changes them in one edit, at most 200 at a time:
+The **Terms** and **Analysis** pages open on a compact list, one row an item, with a checkbox on each row for a Data owner or Data scientist, a checkbox in the header for every row loaded, and a bar that acts on the selection, at most 200 at a time.
+The **Detailed** switch, off when a page opens, shows each item as a card instead; search, scrolling for more and a link to one item work in both.
+
+On the **Terms** page a row shows the term's name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
+**Certify** or **Remove** changes the selected terms in one edit:
 
 - **Certify** certifies each term's name and description; a term a document made is certified in its review too, so it stays when its document changes.
 - **Remove**, after a confirmation that counts both, rejects each term a document made, which is then no longer listed and not proposed again by its document, and keeps each term from data, since it stands for a table and compile makes it again.
@@ -1019,6 +1023,10 @@ From a terminal, with the ids `hops ontology documents items sales-ontology --ki
 ```bash
 hops ontology terms certify sales-ontology <term id> <term id>   # or remove; at most 200 ids
 ```
+
+On the **Analysis** page a row shows the question's name, which opens its semantic query in the row, a short summary, its database and its state.
+**Certify** or **Reject**, which asks first, decides the selected questions in one write of the ontology and starts the compile job's publication to the semantic project once for them: a rejected question leaves the list and its saved query leaves the semantic project, and a certified one stays with its new state.
+A message counts the questions certified or rejected and says whether the publication started; a question that could not be decided stays selected, with the reason under it.
 
 **Sources** lists the sources the ontology read: each data source, or `feature_groups` for the picked feature groups, with the feature store it is filed under, its number of tables and the `ontology.yaml` entry that selected it.
 Sources are set in `ontology.yaml` and taken in by the next ingest.
