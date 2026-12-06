@@ -518,7 +518,7 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 
 #### The ontology form
 
-- **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions; and **UI language**, English (the default), French, Spanish, German or Italian, the language of the app's own text ([The language of the ontology app][the-language-of-the-ontology-app]). The form preselects your browser's language when it is one of the five, and English otherwise; `hops factory run` offers English.
+- **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions; and **UI language**, English (the default), French, Spanish, German or Italian, the language of the app's own text ([The language of the ontology app][the-language-of-the-ontology-app]). The form preselects the first of your browser's languages that is one of the five, with a line under the field that says so, and English otherwise; a draft or a blueprint's answer replaces it, and `hops factory run` offers English.
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
 - **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
 - **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own dbt semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the Platform Intelligence model to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
@@ -861,7 +861,7 @@ A Data owner or Data scientist changes what a document is read as, glossary, gui
 **Extracted items** lists what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist; under a kind filter, only what the documents of that kind state.
 A citation's file name, in the chat's **Citations**, in **Extracted items**, on a statement's card on the **Exploration** page and on a term's page, opens the file's details in **Files**.
 
-A term's page in **Terms** shows what documents add to it under **From documents**.
+A term's page in **Terms** shows what documents add to it under **From documents**, and for a term whose document was removed, that the term stays because a member certified or edited it ([Remove documents][remove-documents]).
 The **Exploration** page draws what the documents state:
 
 - **Semantic**: the glossary terms beside the terms from data, marked by which they are, the roles, systems, business rules and documents, and the `IS_A`, `PART_OF`, `RELATED_TO`, `ABOUT` and `SAME_AS` links, labelled; the legend filters by kind and source, and **Show citations of documents** draws each statement's link to its document.
@@ -1016,7 +1016,8 @@ The app, and the jobs it starts, run as the member who last started or redeploye
 The app's own text, its menus, labels, buttons, help and the messages it writes itself, is in the **UI language** the form chose: English, French, Spanish, German or Italian.
 The app ships it in English; for another language, the build creates the job `<name>-translate` and runs it before the app first starts, so the first page a member sees is in that language.
 The job sends the English text to the system's LLM, the **LLM, for SQL generation and compilation**, in batches, and checks each answer: it keeps every placeholder, such as a count or a name, the product names Hopsworks, RonDB, Cypher, SQL and LLM, and the plural forms the language needs.
-A text whose answer fails a check is asked once more, and then stays in English; the job's log says how many did.
+A text whose answer fails a check is asked once more, and then stays in English.
+The job's last log line says how many texts it translated, how many stayed in English, and how many requests it sent the LLM, one per batch with the second asks.
 It writes the translation to `ui/messages.<language>.json` in the system's directory, which the app reads as it starts, and shows the English of any text the file lacks.
 Dates and numbers are written as the language writes them.
 
@@ -1060,7 +1061,7 @@ Its pages:
 The **Terms** and **Analysis** pages open on a compact list, one row an item, with a checkbox on each row for a Data owner or Data scientist, a checkbox in the header for every row loaded, and a bar that acts on the selection, at most 200 at a time.
 The **Detailed** switch, off when a page opens, shows each item as a card instead; search, scrolling for more and a link to one item work in both.
 
-On the **Terms** page a row shows the term's name, its synonyms, whether it comes from a document or from data, and its certification; **Not certified** lists only the terms not certified yet.
+On the **Terms** page a row shows the term's name, its synonyms, whether it comes from a document or from data, or **Its document is gone** for a term that outlived its removed document, and its certification; **Not certified** lists only the terms not certified yet.
 **Certify** or **Remove** changes the selected terms in one edit:
 
 - **Certify** certifies each term's name and description; a term a document made is certified in its review too, so it stays when its document changes.
@@ -1128,18 +1129,22 @@ An answer's **Semantic query** names its kind, which `hops ontology ask --json` 
 
 A question that needs a count, a complete list, the steps of a process, what an item is related to, a path between two items, or the items missing something, is answered from the ontology's graph rather than the data.
 The model picks one of the app's fixed read-only graph queries and its parameters; it writes no Cypher, and every name it gives is a value, never part of a statement.
+A question for the steps of a process the graph holds is answered from the graph even when the documents describe the process, since the passages hold only some of its steps; the passages that describe it stay the answer's sources.
 
 | Query | Answers | Example |
 | ----- | ------- | ------- |
-| `count` | How many items of a type there are, in a review state (`extracted` or `certified`) or from one document | "How many processes are there?" |
+| `count` | How many items of a type there are, or of each of several types, one row per type, in a review state (`extracted` or `certified`) or from one document | "How many terms, roles and systems are there?" |
 | `list` | The items of a type by name, with the same filters and the words their names hold, a page at a time | "List the acronyms" |
 | `neighbours` | What an item is related to, 1 or 2 steps away, through every relationship or one | "What is a frog run related to?" |
-| `process` | A process's steps in order, with the roles that perform each and the systems it uses, and the business rules its documents state | "What are the steps of the returns process?" |
-| `path` | The shortest path between two items, of at most 4 steps | "How is a frog run related to a customer?" |
+| `process` | A process's steps in order, with the roles that perform each and the systems it uses, and the business rules stated in the same documents | "What are the steps of the returns process?" |
+| `path` | How two items are related: through a table two terms share, else the shortest path of at most 4 steps | "How is a customer related to a city?" |
 | `gaps` | The items of a type with no definition, no source, or whose source was lost | "Which terms have no definition?" |
 
 The types are Term, Acronym, Process, Step, Role, System, BusinessRule, Table, Column, Metric, Document, Database, Schema and Tag.
+A term reaches a table as the **Terms** page relates them: the table represents the term, or one of its columns has an attribute of the term or refers to it.
+Unless the question names one relationship, `neighbours` lists those tables among what a term is related to, and the terms it shares one with; `path` joins a term and such a table in one step, and two terms through a table they share, before it looks for any other path.
 A path, and the second step of `neighbours`, never go through a document or a tag, which join many items without relating them.
+The extraction ties a business rule only to what it is about, never to a process or a step, so the rules of a `process` answer are those its documents state, and two processes of one document show the same rules.
 A count or a list of the data's own rows, such as orders or customers, is a query of the semantic project, not a graph query.
 
 A name in the question, such as "the returns process", is taken for an item by its exact name or a synonym first, then by the words of its name, then by meaning through the ontology's vectors.
@@ -1150,11 +1155,12 @@ The statements of one question run on the generation of the ontology the chat re
 An answer shows at most 200 rows, a page of a list 50 unless the question asks for another size, and says when a list was cut; the next page is asked for in the same conversation.
 Every member who may chat may ask them, and they show what the **Terms**, **Processes** and **Data > Documents** views show: never a statement a member rejected, nor the steps of a rejected process, nor what only documents the path guard refuses state.
 
-The sentence above the rows is the app's, such as `There are 3 processes.` or `The process "Handling a return" has 4 steps:`, and no model writes it.
+The sentence above the rows is the app's, such as `There are 3 processes.`, `There are 17 Terms, 6 roles and 5 systems.` or `The process "Handling a return" has 4 steps; 3 business rules are stated in the same documents:`, and no model writes it.
 It is in English in an app of any UI language, as the chat's other answers are ([The language of the ontology app][the-language-of-the-ontology-app]).
 The rows are a table in which each item links to its page: a term to **Terms**, a process or step to the **Processes** view, a role, system or business rule to the **Exploration** page, a table or column to the catalog, a document to its details in **Data > Documents**.
 The **Semantic query** shows the graph query, its parameters, what each name was taken for and the number of rows.
 A later question can draw those rows again or ask about them, as for a query's rows, and "the next page" or "only the certified ones" changes the graph query.
+Only a count has a number to draw: asked for as a chart, in the question or later, a count is drawn with a bar per type, and the rows of the other queries are shown as a table again, with a sentence that says there is nothing to chart.
 
 #### The chat's conversation
 
