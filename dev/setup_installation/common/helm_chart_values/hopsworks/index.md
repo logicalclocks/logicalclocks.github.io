@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796551345` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796576464` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -4740,10 +4740,6 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         '{"rootCA":{},"intermediateCA":{},"kubernetesCA":{"subjectAlternativeName":{"dns":["hopsworks0.logicalclocks.com","hops-kubernetes","hops-kubernetes.default","hops-kubernetes.default.svc","hops-kubernetes.default.svc.cluster","hops-kubernetes.default.svc.cluster.local","*.hops-system.svc"],"ip":["10.244.0.1","192.168.30.101","127.0.0.1","10.96.0.10","10.96.0.1"]}}}'
         ```
 
-`hopsworks.variables.platform_intelligence_llm_model` <a class="headerlink" href="#helm.hopsworks.variables.platform_intelligence_llm_model" title="Permanent link">#</a> { #helm.hopsworks.variables.platform_intelligence_llm_model }
-:   Type `string`, default `""`.
-    The model of the LLM Gateway that Platform Intelligence calls, `<provider>/<model>`: a model of an external provider, served on chat completions. Empty, or a model the gateway does not serve, leaves Platform Intelligence off. Seeded only when set, so a value an admin sets in the UI survives upgrades while this is empty.
-
 `hopsworks.variables.preinstalled_python_lib_names` <a class="headerlink" href="#helm.hopsworks.variables.preinstalled_python_lib_names" title="Permanent link">#</a> { #helm.hopsworks.variables.preinstalled_python_lib_names }
 :   Type `string`.
 
@@ -5409,11 +5405,15 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.platform_intelligence_llm_api_key` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.variables.platform_intelligence_llm_api_key" title="Permanent link">#</a> { #helm.hopsworks.variables.platform_intelligence_llm_api_key }
 :   Type `string`, default `""`.
-    Deprecated. Ignored: Platform Intelligence calls a model of the LLM Gateway, which holds the provider's key, and the chart deletes the stored key. Remove it from your values.
+    Deprecated. Ignored: Platform Intelligence calls the project default model through the LLM Gateway, which holds the provider's key, and the chart deletes the stored key. Remove it from your values.
 
 `hopsworks.variables.platform_intelligence_llm_base_url` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.variables.platform_intelligence_llm_base_url" title="Permanent link">#</a> { #helm.hopsworks.variables.platform_intelligence_llm_base_url }
 :   Type `string`, default `""`.
-    Deprecated. Ignored: Platform Intelligence calls a model of the LLM Gateway, and the chart deletes the stored URL.
+    Deprecated. Ignored: Platform Intelligence calls the project default model through the LLM Gateway, and the chart deletes the stored URL.
+
+`hopsworks.variables.platform_intelligence_llm_model` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.variables.platform_intelligence_llm_model" title="Permanent link">#</a> { #helm.hopsworks.variables.platform_intelligence_llm_model }
+:   Type `string`, default `""`.
+    Deprecated. Ignored: Platform Intelligence calls the project default model through the LLM Gateway, and the chart deletes the stored model. Set the cluster or project default model instead.
 
 `hopsworks.variables.rmyarn_user` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.variables.rmyarn_user" title="Permanent link">#</a> { #helm.hopsworks.variables.rmyarn_user }
 :   Type `string`, default `"rmyarn"`.
