@@ -500,7 +500,6 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `openshift` | Boolean | `false` | Settings.java |
 | `payara_admin_password_value` | String | `admin_password` | KubeSettings.java |
 | `pki_ca_configuration` | String | *(empty string)* | CAConf.java |
-| `platform_intelligence_llm_model` | String | *(empty string)* | Settings.java |
 | `preinstalled_npm_lib_names` | String | `corepack, npm` | Settings.java |
 | `preinstalled_python_lib_names` | String | `pydoop, pyspark, jupyterlab, hdfscontents, pyjks, pyopenssl` | Settings.java |
 | `project_namespace_labels` | String | *(empty string)* | Settings.java |

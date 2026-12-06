@@ -190,15 +190,16 @@ This removes their routes but keeps the registered providers, their project acce
 
 ## Platform Intelligence { #llm-gateway-platform-intelligence }
 
-Platform Intelligence, the model behind metadata and ingestion schedules inferred from a data source preview, table suggestions and the factory matcher, and generated vLLM configurations and deployments, calls one model of the LLM Gateway.
-Name it in the cluster configuration variable `platform_intelligence_llm_model` as `<provider>/<model>`: a model of an [external provider][llm-gateway-external-providers], served on chat completions.
-`hopsworks.variables.platform_intelligence_llm_model` in the Helm values sets it too, on every upgrade, over a value set in the UI.
-While the variable is empty, or names a model the LLM Gateway does not serve on chat completions, Platform Intelligence is off and the UI does not offer it.
+Platform Intelligence, the model behind metadata and ingestion schedules inferred from a data source preview, table suggestions and the factory matcher, and generated vLLM configurations and deployments, calls the project's default LLM through the project's LLM Gateway.
+A cluster admin sets a project's default with the project's LLM grants, and can set a cluster default that every project without a default of its own follows.
+A project whose default cannot be called for chat has no Platform Intelligence, and a cluster that does not publish the LLM Gateway has none in any project.
+`GET /hopsworks-api/api/project/{id}/platformIntelligence` tells a member whether Platform Intelligence works in the project, with `available`, `mode`, `model` and `reason`, and the UI offers it only where it does.
+The cluster configuration variable `platform_intelligence_llm_model` has no effect any more, and the Helm chart deletes it.
 
-Each request goes to the LLM Gateway of the project it is made in, as the member who made it, with a token that Hopsworks issues for that request and revokes after it.
+Each request goes to the LLM Gateway of the project it is made in, as the member who made it, with an API key that Hopsworks issues for the member and replaces before it expires.
 The project's rate limits, usage attribution, traces and access logs apply to it as to the member's own calls.
-A project can use Platform Intelligence only while its LLM Gateway is on and it has access to the model; otherwise the request fails with `LLM_NOT_CONFIGURED` (520012) and a message that says what to change.
-When Hopsworks cannot issue the token, the request fails with `GATEWAY_CREDENTIAL_FAILED` (520018) before the model is called, and `infer_metadata` in the Python SDK raises `PlatformIntelligenceException` with the reason `gateway_credential_failed`.
+In a project without a usable default the request fails with `LLM_NOT_CONFIGURED_FOR_PROJECT` (520018) and a message that says what to change, on a cluster that does not publish the LLM Gateway with `LLM_NOT_CONFIGURED` (520012), and for a member whose role the LLM Gateway does not admit with `LLM_ACCESS_DENIED` (520020).
+When Hopsworks cannot read the LLM Gateway's state or issue the key, the request fails with `LLM_PROVIDER_UNKNOWN` (520019) before the model is called, and `infer_metadata` in the Python SDK raises `PlatformIntelligenceException` with the reason `unavailable`.
 Hopsworks keeps no provider key for Platform Intelligence: the gateway uses the key registered with the provider.
 
 ## Reserved deployment names { #llm-gateway-reserved-names }

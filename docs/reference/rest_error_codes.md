@@ -454,7 +454,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 150129 | `TEAM_ROLE_CHANGE_IN_PROGRESS` | 409 CONFLICT | The role is being changed by someone else, try again. |
 | 150130 | `ROLE_NOT_ASSIGNABLE` | 403 FORBIDDEN | Your role cannot give this role, or change this member's role: it has permissions your role does not. |
 | 150131 | `MEMBER_OWNS_SEMANTIC_PROJECTS` | 409 CONFLICT | The member owns semantic projects, which must be transferred to another data owner first. |
-| 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which is not set up on this cluster. |
+| 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which this project cannot use. |
 
 ## UserErrorCode
 
@@ -1421,10 +1421,11 @@ Do not hand-edit the tables below; regenerate them instead.
 | 520015 | `DEPLOYMENT_GENERATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Deployment generation failed. |
 | 520016 | `SOURCE_SUGGESTION_FAILED` | 500 INTERNAL_SERVER_ERROR | Source table suggestion failed. |
 | 520017 | `FACTORY_MATCH_FAILED` | 500 INTERNAL_SERVER_ERROR | Factory matching failed. |
-| 520018 | `GATEWAY_CREDENTIAL_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not authenticate to the LLM gateway. |
-| 520019 | `FILE_CLASSIFICATION_FAILED` | 500 INTERNAL_SERVER_ERROR | File classification failed. |
-| 520020 | `FILE_PATTERNS_FAILED` | 500 INTERNAL_SERVER_ERROR | Turning the request into file patterns failed. |
-| 520021 | `LLM_GATEWAY_NOT_READY` | 503 SERVICE_UNAVAILABLE | Platform Intelligence is not ready for this project yet. |
+| 520018 | `LLM_NOT_CONFIGURED_FOR_PROJECT` | 400 BAD_REQUEST | No LLM is configured for this project. |
+| 520019 | `LLM_PROVIDER_UNKNOWN` | 503 SERVICE_UNAVAILABLE | The LLM gateway state could not be read. |
+| 520020 | `LLM_ACCESS_DENIED` | 403 FORBIDDEN | The LLM gateway does not admit this user. |
+| 520021 | `FILE_CLASSIFICATION_FAILED` | 500 INTERNAL_SERVER_ERROR | File classification failed. |
+| 520022 | `FILE_PATTERNS_FAILED` | 500 INTERNAL_SERVER_ERROR | Turning the request into file patterns failed. |
 
 ## FeatureStoreMetricsErrorCode
 
