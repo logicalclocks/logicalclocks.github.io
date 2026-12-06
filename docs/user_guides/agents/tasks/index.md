@@ -177,41 +177,45 @@ Most users only need to do step 1 once.
 
 ## CLI
 
-Create the agent task from its JSON configuration with the Python SDK, then run it with the CLI.
+Open a terminal in the target Hopsworks project and run the entire example there so both the SDK and the CLI use that project.
+The shell block uses Bash and `jq`.
+Replace the values of `FG_NAME` and `FG_VERSION` in the block with an existing feature group and version you can preview.
 
 ```bash
-# Create from a JSON config
-cat > my-agent-task.json <<EOF
-{
-  "type": "agentJobConfiguration",
-  "appName": "data-quality-check",
-  "prompt": "Check all feature groups for nulls and report findings",
-  "model": "claude-sonnet-5-5",
-  "maxTurns": 25,
-  "permissionPreset": "READ_ONLY",
-  "refs": [
-    {"type": "feature_group", "name": "transactions", "version": 3}
-  ],
-  "envVars": [
-    "PYTHONUNBUFFERED=1"
-  ]
-}
-EOF
+(
+  set -euo pipefail
+  export FG_NAME=transactions FG_VERSION=3
 
-python - <<'PYTHON'
-import json
-from pathlib import Path
+  job_name="data-quality-check-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+  python3 - "$job_name" <<'PYTHON'
+import os
+import sys
 
 import hopsworks
 
+group = os.environ["FG_NAME"]
+version = int(os.environ["FG_VERSION"])
+name = sys.argv[1]
 jobs = hopsworks.login().get_job_api()
 config = jobs.get_configuration("AGENT")
-config.update(json.loads(Path("my-agent-task.json").read_text()))
-jobs.create_job(config["appName"], config)
+config.update(
+    appName=name,
+    prompt=(
+        f"Preview feature group {group} version {version} with hops fg preview. "
+        "Report nulls in the sampled rows and say how many rows you checked."
+    ),
+    permissionPreset="READ_ONLY",
+    refs=[{"type": "feature_group", "name": group, "version": version}],
+    model="claude-sonnet-5-5",
+    maxTurns=25,
+    envVars=["PYTHONUNBUFFERED=1"],
+)
+jobs.create_job(name, config)
 PYTHON
-
-hops job run data-quality-check --wait
-hops job logs data-quality-check --stdout --tail 50
+  execution=$(hops --json job run "$job_name" --wait |
+    jq -er '.id | select(type == "number" and . > 0)')
+  hops job logs "$job_name" --execution "$execution" --stdout --tail 50
+)
 ```
 
 The `hops` CLI is available inside the agent pod too, so the agent can launch
