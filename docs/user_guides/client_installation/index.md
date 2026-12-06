@@ -609,7 +609,7 @@ A system indexes documents of its project for search, files and directories, eac
 language: sv                           # optional: the system's language; taken from the documents when absent
 documents:
   - path: Resources/handbooks          # a directory, read with its subdirectories, or one file
-    kinds: [glossary, guide]           # required: glossary, guide, both, or other alone
+    kinds: [glossary, guide]           # required: glossary, guide, both, other alone, or auto alone for the app to classify
     scan: false                        # read PDF pages without text with the vision model
     include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
     exclude: ["drafts/*"]              # optional
@@ -642,6 +642,7 @@ The kind says what the ontology takes from a document, and is your word: **Class
 | `other` | Any other text the chat should search, such as notices or policies | Nothing: its passages are searched and cited, and nothing is extracted from them |
 
 A file can be both, `kinds: [glossary, guide]`; `other` stands alone, and `[other, guide]` is refused.
+An entry with `kinds: [auto]`, alone, which the build writes for an item left without a kind, is classified by the first documents run from the beginning of its files' text, before they are read; the run keeps the kinds it chose, and the owner changes a document's kinds in the app's **Data > Documents**.
 
 The `<name>-documents` job reads the entries' files through the dataset API, as the member who runs it:
 
@@ -650,6 +651,7 @@ The `<name>-documents` job reads the entries' files through the dataset API, as 
 | PDF (`.pdf`) | Each page's text layer, under the headings of its outline |
 | Word (`.docx`) | Headings, paragraphs, lists and tables; not headers, footers or text boxes |
 | Excel (`.xlsx`) | Each sheet as a table under its first non-empty row |
+| PowerPoint (`.pptx`) | Each slide's text frames and tables in order, under the slide's number and title, then its speaker notes; not charts, pictures or SmartArt |
 | Markdown (`.md`, `.markdown`) | Headings, paragraphs, lists, tables and code blocks |
 | Text (`.txt`) | Paragraphs |
 
@@ -683,7 +685,7 @@ Embedding the passages is most of a first run's time, at these rates:
 | On a Python deployment of the project, per instance | 1.5 | 11 minutes | 2 hours |
 | On the LLM gateway, or an endpoint of your own | 100 | 10 seconds | 2 minutes |
 
-The build estimates the passages from the files' sizes, a passage per 720 bytes of text and per 24 KB of PDF, and says how long the first run takes; the job reports its own estimate, from the passages it split, beside the time it took.
+The build estimates the passages from the files' sizes, a passage per 720 bytes of text, per 24 KB of PDF and per 150 KB of PowerPoint, and says how long the first run takes; the job reports its own estimate, from the passages it split, beside the time it took.
 For a large set of documents choose, before the build, **Embedding model** on a Python deployment, which adds instances, up to four, or a model on the LLM gateway: the first run creates `<name_>_passages` with the embedding model's dimension.
 
 The build schedules the job half an hour after ingest, by the same cadence, also across midnight for a daily or weekly ingest (23:45 gives 00:15 the next day); a cadence the app cannot follow is a setup error it shows, and the job is then created without a schedule:
@@ -701,11 +703,11 @@ A run that finds no file changed reads, embeds and extracts nothing.
 
 The form's **Documents** field picks files and directories of the project together: **Add files or directories** opens the file browser, where Ctrl-click selects several.
 Only the project's own files can be chosen, not those of a dataset shared with it.
-Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, and the form asks for it before the system is created.
+Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, or none: an item left without a kind says that the app classifies it from its text when the system first reads the documents, and the build writes it as an entry with `kinds: [auto]`.
 
 - **Classify** asks the administrator's Platform Intelligence model what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
   Pressed, it classifies the items still without a kind, or every item when each has one, 50 at a time until all are done, and says which items the model could not classify.
-  It sends each file's path and size, a directory's first file names, and, while **Read the beginning of each file** is on, the default, the first 2,000 characters of a Markdown, text, Word or Excel file, before personal data is removed; a PDF is classified by its name.
+  It sends each file's path and size, a directory's first file names, and, while **Read the beginning of each file** is on, the default, the first 2,000 characters of a Markdown, text, Word, Excel or PowerPoint file, before personal data is removed; a PDF is classified by its name.
   A file you cannot read is never sent, and the form says so.
   Clear **Read the beginning of each file** to send names only.
 - **A directory** is read with its subdirectories unless **Include subdirectories** is cleared.
@@ -719,7 +721,7 @@ Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a
 
 The build refuses an item the app and the documents job refuse ([Index documents from the app][index-documents-from-the-app]): the system's own directory, its `relate`, `chats`, `analytics` or `dashboard` directory or a path under them, a directory read with its subdirectories that holds the system's directory, `Users` itself, and a path in another member's home, since the documents job reads as you and every Data owner and Data scientist searches the passages.
 Another directory in the system's directory, such as one that holds its documents, can be chosen.
-From a terminal, `hops factory run ontology` asks for each item's path and kind, and for a directory whether to read its subdirectories and its patterns.
+From a terminal, `hops factory run ontology` asks for each item's path and kind, which may be left empty for the app to classify, and for a directory whether to read its subdirectories and its patterns.
 
 #### What documents state
 
