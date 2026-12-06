@@ -71,7 +71,9 @@ Apply the same window uniformly with `FeatureGroupLookback`, or use `Lookback` f
 
 ```python
 import datetime
+
 from hsfs.constructor.lookback import FeatureGroupLookback
+
 
 version, job = feature_view.create_training_data(
     start_time=datetime.date(2026, 5, 10),
@@ -89,6 +91,7 @@ Equivalent dict form (no `FeatureGroupLookback` import, but `datetime` is still 
 
 ```python
 import datetime
+
 
 version, job = feature_view.create_training_data(
     start_time=datetime.date(2026, 5, 10),
@@ -219,6 +222,79 @@ X_train, X_test, y_train, y_test = feature_view.get_train_test_split(
 
     To use primary key(s) and event time column with materialized training datasets it needs to be created with `primary_key=True` and/or `with_event_time=True`.
 
+## Reproducible training data {#reproducible-training-data}
+
+When a training dataset version is created, Hopsworks records the snapshot of every feature group it reads: the Delta version, Iceberg snapshot or Hudi instant of the feature group's latest commit.
+Every later read of that version opens those snapshots, on the engines and storage listed below.
+This covers re-reading training data created as DataFrames, the job that writes training data files, and recreating files after `purge_training_data`.
+Reading training data files that still exist reads the files themselves.
+Rows ingested after the version was created, even with event times inside its window, and rows updated or deleted since, do not change it.
+The event-time window, extra filters and splits apply as before.
+
+```python
+# created on day 9
+X, y = feature_view.training_data(
+    start_time="2026-01-01", end_time="2026-01-11"
+)
+
+# measurements for days 4 to 9 arrive late, on day 10
+
+# re-reading version 1 leaves them out
+X, y = feature_view.get_training_data(training_dataset_version=1)
+```
+
+Random splits are assigned from a seeded hash of each row's features and labels, so a re-read puts the same rows in the same split.
+Pass `seed` to choose the seed; without one, Hopsworks generates a seed and stores it with the version.
+The split is the same on every read by the same engine and DataFrame type.
+Python and Spark split differently, because pandas, Polars and Spark each hash rows in their own way; making them match needs a way of hashing rows that all three share.
+To get a version's splits back, read it with the engine and DataFrame type that created it.
+On the Python engine each split gets exactly its share of the rows.
+On the Spark engine each row's hash falls in the range of one split, so split sizes follow the proportions approximately, as with `randomSplit`.
+A re-read applies the transformation statistics stored with the version instead of fitting them again.
+
+```python
+X_train, X_test, y_train, y_test = feature_view.train_test_split(
+    test_size=0.2, seed=42
+)
+```
+
+Each training dataset lists the snapshots it read, and says when it cannot be re-created exactly:
+
+```python
+for td in feature_view.get_training_datasets():
+    print(td.version, td.reproducible, td.not_reproducible_reasons)
+    print(td.feature_group_commits)
+```
+
+A version cannot be re-created exactly when it:
+
+- was created before Hopsworks recorded feature group snapshots, or by an older client;
+- reads a Delta or Iceberg feature group whose latest commit was written before the upgrade that added snapshot recording, or by an older client, since such a commit has no table version to open; write to the feature group once with a client of this Hopsworks version before creating the version;
+- reads an external feature group, which keeps no commits;
+- was created from a `spine_df`, which is not stored.
+
+Batch inference reads the latest data, also after `init_batch_scoring(training_dataset_version=...)`.
+
+### When the history has been removed
+
+Hopsworks does not stop table maintenance from removing history that a training dataset version reads: Delta `delta_vacuum` and log cleanup, Hudi cleaning and archival, and Iceberg snapshot expiry.
+Reading such a version then fails with an error that names the snapshot:
+
+```text
+Training dataset version 1 of feature view air_quality version 1 cannot be re-created exactly. Feature group sensors version 1 no longer has the snapshot it was read at (Delta version 3, committed 2026-01-09 08:00:00 UTC). Its history was removed by vacuum, log cleanup or snapshot expiry. Create a new training dataset version to read the current data.
+```
+
+### Engines and storage
+
+The Spark engine opens the recorded snapshots of Delta, Iceberg and Hudi feature groups.
+The Python engine reads them through the Hopsworks Query Service, which opens:
+
+- Delta and Iceberg snapshots on HopsFS, S3 and GCS;
+- a Hudi feature group only at its latest commit, since after Hudi cleaning the Query Service cannot tell which files an older commit read.
+
+When the Query Service cannot open a recorded snapshot, such as an older Hudi commit or an Iceberg feature group in an AWS Glue catalog, the read fails with an error that says so, rather than returning newer data.
+Use the Spark engine to re-create those versions.
+
 ## Deletion
 
 To clean up unused training data, you can delete all training data or for a particular version.
@@ -233,7 +309,7 @@ feature_view.delete_all_training_datasets()
 ```
 
 It is also possible to keep the metadata and delete only the materialised files.
-Then you can recreate the deleted files by just specifying a version, and you get back the exact same dataset again.
+Then you can recreate the deleted files by just specifying a version, and you get back the exact same dataset again, as long as the feature group snapshots it read still exist (see [Reproducible training data](#reproducible-training-data)).
 This is useful when you are running out of storage.
 
 ```python
