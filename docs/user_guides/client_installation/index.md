@@ -401,7 +401,8 @@ A project can hold several ontology systems, and each one builds:
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
 | The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/`; or an existing dbt semantic project of the project, which the system adopts ([The semantic project of an ontology][the-semantic-project-of-an-ontology]) |
 | App tables: conversations, settings, drafted metrics, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
-| Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve`, and `<name>-documents` for a system with documents |
+| Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve`, `<name>-documents` for a system with documents, and `<name>-translate` for an app in another language than English |
+| The app's own text in its language, for an app in another language than English | `ui/messages.<language>.json`, in the system's directory |
 | Trino catalogs, one per data source, when the project has none | `<project>__<data source>` |
 | External feature groups over the data sources' tables that no feature group reads yet | named after each table |
 | The day time spine, when the project has none | the feature group `time_spine_day`, version 1 |
@@ -517,7 +518,7 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 
 #### The ontology form
 
-- **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; and **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions.
+- **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions; and **UI language**, English (the default), French, Spanish, German or Italian, the language of the app's own text ([The language of the ontology app][the-language-of-the-ontology-app]).
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
 - **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
 - **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own dbt semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the Platform Intelligence model to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
@@ -532,7 +533,7 @@ The build runs these phases, and records what each one checked and made in the s
 | Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every file and directory of **Documents** exists and is one the documents job may read, that an existing semantic project chosen is a dbt project no other system writes, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
 | Python environment with the ontology app | Uses `python-agent-pipeline` when its image ships the ontology app at the pinned commit; otherwise clones it and installs the app into the clone, or reuses the clone another ontology system made |
 | Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway or external |
-| Ontology app | Creates and starts the app, which creates its tables |
+| Ontology app | Creates the app; for a UI language other than English, creates `<name>-translate` and runs it, which translates the app's own text with the system's LLM; then starts the app, which creates its tables |
 | Jobs, catalogs, keys and mounts, and ingest | Creates the day time spine when the project has none, creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
 | Read the documents into passages | Waits for the compile run that ingest started, creates and schedules `<name>-documents`, and runs it: it reads the documents, extracts what they state, and starts compile when that changed a term or a description; checks that its run report names no failed file and no refused scan; skipped without documents |
 | Compile the ontology and its semantic project | Waits for the compile run that ingest or the documents job started, or runs one, and runs embed, then checks that `hops ontology checkpoint` names a newer generation, that every table has a term except one whose columns are all foreign keys, that the semantic project serves a valid build whose metrics the graph mirrors, and that the vectors store was built for that generation |
@@ -1010,6 +1011,27 @@ Observers and Feature store restricted members get no chat and no dashboard beca
 Only Data owners and Data scientists can mint the proxy token, so only they can use `hops ontology` and the MCP tools; an API key needs the `JOB` scope.
 The app, and the jobs it starts, run as the member who last started or redeployed the app, and so does the SQL of every chat question and dashboard tile, whichever member asks.
 
+#### The language of the ontology app
+
+The app's own text, its menus, labels, buttons, help and the messages it writes itself, is in the **UI language** the form chose: English, French, Spanish, German or Italian.
+The app ships it in English; for another language, the build creates the job `<name>-translate` and runs it before the app first starts, so the first page a member sees is in that language.
+The job sends the English text to the system's LLM, the **LLM, for SQL generation and compilation**, in batches, and checks each answer: it keeps every placeholder, such as a count or a name, the product names Hopsworks, RonDB, Cypher, SQL and LLM, and the plural forms the language needs.
+A text whose answer fails a check is asked once more, and then stays in English; the job's log says how many did.
+It writes the translation to `ui/messages.<language>.json` in the system's directory, which the app reads as it starts, and shows the English of any text the file lacks.
+Dates and numbers are written as the language writes them.
+
+Text from the app's server stays in English, such as an error a request returns, and so do the chat's answers and the data: term names, descriptions, documents and values.
+
+**Settings > Language** shows the app's language and whether its text is translated.
+To change it later:
+
+1. In `ontology.yaml`, set `ui: {language: <code>}`, with `fr`, `es`, `de` or `it`, and `translate: <name>-translate` under `jobs`; or remove both for English.
+2. Run `<name>-translate`, which only translates the text that is new or changed since its last run: `hops job run <name>-translate --wait`.
+   A system built in English has no such job: ask Claude Code in the system's directory to change the app's language, which creates it as the `hops-ontology` skill's README says.
+3. Restart the app, which reads the translation as it starts: `hops app stop <name>` and `hops app start <name>`.
+
+A system moved to a new commit of the app runs `<name>-translate` again before the app starts, so the text that commit added or changed is translated.
+
 #### Use an ontology
 
 The app is the system's **App** view on its Factory page, served at `/hopsworks-api/pythonapp/<project>/<name>/`; `hops app url <name>` prints its address, and **Start app** starts the system's deployments and then the app.
@@ -1341,6 +1363,8 @@ When a job ends it deletes the checkpoints the store no longer keeps and builds 
   It runs half an hour after ingest, and exits 1 when a file fails or the vision model is refused.
 - `<name>-resolve [--entity-type <term>] [--max-values <n>]` resolves the entities of the certified entity columns, of one term with `--entity-type`, reading at most `--max-values` distinct values per column, 50,000 by default.
   It writes the entity resolution feature groups and publishes nothing, and exits 1 when a term fails.
+- `<name>-translate`, for an app in another language than English, translates the app's own text into `ui.language` and writes it to `ui/messages.<language>.json` in the system's directory ([The language of the ontology app][the-language-of-the-ontology-app]).
+  It needs no database and does not hold the ontology, has no schedule, and exits 1 when it could translate none of the text it had to.
 
 An execution runs with the arguments it is given instead of the job's default arguments, so arguments given by hand repeat `--config`:
 
