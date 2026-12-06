@@ -394,7 +394,7 @@ A project can hold several ontology systems, and each one builds:
 
 | Part | Name |
 | --- | --- |
-| Python environment | `python-feature-pipeline` when its image ships the ontology app at the commit the build pins; otherwise `ontology-<commit>`, a clone of it with the app installed, where `<commit>` is the first 8 characters of that commit |
+| Python environment | `python-agent-pipeline` when its image ships the ontology app at the commit the build pins; otherwise `ontology-<commit>`, a clone of it with the app installed, where `<commit>` is the first 8 characters of that commit |
 | App: the HTTP API, the web UI and the chat | `<name>`, a custom app in that environment |
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
 | The ontology's vectors: a relate store derived from the graph, which the chat and the search read | `checkpoint-<id>` directories in `relate/vectors/`, in the system's directory |
@@ -447,7 +447,7 @@ The vectors store holds the text each object was embedded as, the columns' sampl
   A local embedding model returns 2048 dimensions, whatever the form's **Embedding dimension**.
   A Hugging Face token is needed only when Hugging Face asks for a login or a license acceptance.
 - **CPU, for the embedding model, the default**: the embedding model is `intfloat/multilingual-e5-base` (768 dimensions, for English and other languages such as Swedish, the default), `intfloat/multilingual-e5-small` (384 dimensions, for English-only sites or little CPU), or a sentence-transformers model already in the project's Model Registry, taken from the Model Registry and run on CPU, with no GPU and no endpoint outside the project.
-  By default the app and its jobs load it in their own processes, which needs the CPU PyTorch and sentence-transformers of the `python-feature-pipeline` image of a Hopsworks release that ships the ontology app.
+  By default the app and its jobs load it in their own processes, with the CPU PyTorch and sentence-transformers of the `python-agent-pipeline` image, which their environment is or was cloned from.
   The app loads one copy as it starts, which its chat serves every question from, and each job loads its own copy while it runs.
   On 2 cores, e5-base embeds about 5 texts per second, so the first build of a catalog of 36,000 objects takes 1.9 to 2.6 hours in the ingest job, and e5-small 24 to 44 minutes; later builds embed only what changed, and one question takes about 35 ms.
   For a large catalog, or several systems in one project, set **Embedding model** to a Python deployment instead: one deployment in a clone of `python-agent-pipeline` serves the model to every system of the project, with instances of 2 cores and 3 GB, of which e5-base takes about 1.3 GB, one always up and up to four while a first build keeps them busy.
@@ -530,7 +530,7 @@ The build runs these phases, and records what each one checked and made in the s
 | Phase | What the build does |
 | --- | --- |
 | Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every file and directory of **Documents** exists and is one the documents job may read, that an existing semantic project chosen is a dbt project no other system writes, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
-| Python environment with the ontology app | Uses `python-feature-pipeline` when its image ships the ontology app at the pinned commit; otherwise clones it and installs the app into the clone, or reuses the clone another ontology system made |
+| Python environment with the ontology app | Uses `python-agent-pipeline` when its image ships the ontology app at the pinned commit; otherwise clones it and installs the app into the clone, or reuses the clone another ontology system made |
 | Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway or external |
 | Ontology app | Creates and starts the app, which creates its tables |
 | Jobs, catalogs, keys and mounts, and ingest | Creates the day time spine when the project has none, creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
@@ -1355,7 +1355,7 @@ The project's copy is built from the new generation as the app starts, or when t
 Until then, relate 1.5.0 in a terminal or a job refuses to open the older checkpoints and copies: run `hops ontology checkpoint` again once the app serves, and never open a checkpoint writable to get past the refusal, since it would no longer match its `publication.json`.
 Move a system to an environment with relate 1.5.0 while none of its jobs runs: a job still running on relate 1.4.0 holds the lease and goes on publishing what relate 1.5.0 cannot read, and the app stops waiting for it after 30 s and does not start.
 Once the system has moved, relate 1.4.0, in a terminal started before the upgrade or an environment cloned before it, cannot open the generations it publishes.
-An upgrade of Hopsworks does not upgrade a cloned environment ([Concerning upgrades][concerning-upgrades]): a system built in an `ontology-<commit>` clone keeps running in it, and a system built after the upgrade runs in `python-feature-pipeline` when the upgraded image ships the app the release pins, or gets a new clone.
+An upgrade of Hopsworks does not upgrade a cloned environment ([Concerning upgrades][concerning-upgrades]): a system built in an `ontology-<commit>` clone keeps running in it, and a system built after the upgrade runs in `python-agent-pipeline` when the upgraded image ships the app the release pins, or gets a new clone.
 An environment cloned before the upgrade keeps the relate it was cloned with, so it cannot open the graph of a system that a newer relate writes; clone the environment again from the upgraded base environment to read it.
 
 #### Delete an ontology
@@ -1367,7 +1367,7 @@ An environment cloned before the upgrade keeps the relate it was cloned with, so
 - the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it; an adopted semantic project, recorded with `created: false`, is kept;
 - the Trino catalogs and the mounted feature groups the system created, those with `created: true`, and never those it found; with a catalog, its connection secret when it is yours, and otherwise the command names the member whose secret it is, who deletes it in their account's secrets;
 - the time spine, only when the system created it and no other semantic project remains in the project, since any of them may read it;
-- the cloned environment `ontology-<commit>`, only when no other system names it and no job, app or deployment runs in it, and never `python-feature-pipeline`;
+- the cloned environment `ontology-<commit>`, only when no other system names it and no job, app or deployment runs in it, and never a built-in environment such as `python-agent-pipeline`;
 - the entity resolution feature groups whose description says `ontology system <name>; term <term id>` with this system's name and that no other system names, so deleting `sales` keeps the groups of `sales-eu`;
 - the system's directory, with the graph store and the vectors store, and `Resources/ontology/<name>`, with the project's copy of the graph and the semantic project's files.
 
