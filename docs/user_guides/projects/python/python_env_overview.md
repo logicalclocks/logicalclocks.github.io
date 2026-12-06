@@ -58,6 +58,7 @@ The Ray environments are used in [Ray notebooks](../jupyter/ray_notebook.md) and
 ### Inference, agents and apps
 
 The `INFERENCE / AGENTS / APPS` environments can be used in a deployment using a custom predictor script, and for agents and applications.
+`python-agent-pipeline` and its clones also run a [Python job](../jobs/python_job.md), such as an agent evaluation or the jobs of an ontology system; the other environments of this column run no Python job.
 
 - `tensorflow-inference-pipeline` to load and serve TensorFlow models
 - `torch-inference-pipeline` to load and serve PyTorch models
