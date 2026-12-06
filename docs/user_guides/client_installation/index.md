@@ -1108,6 +1108,54 @@ The question stays in its conversation marked as stopped, a later question is no
 A **Stop** that comes after the answer was kept changes nothing, and the answer shows.
 Only the member who asked a question can stop it.
 
+#### Kinds of answers
+
+An answer's **Semantic query** names its kind, which `hops ontology ask --json` prints as `semantic_query.kind`:
+
+| Kind | What it answers | Query run |
+| ---- | --------------- | --------- |
+| `metric_query` | A question that a metric answers, grouped, filtered and ordered | A query of the semantic project |
+| `listing` | A question for rows or values rather than an aggregate | A query of the semantic project |
+| `draft` | A question no metric answers, with a drafted metric to confirm | None until the draft is confirmed |
+| `no_metric_fits`, `no_dimension` | A question the semantic project cannot answer, and what it lacks | None |
+| `information` | What a term means, or which metrics or tables a question can use, from what the search found | None |
+| `document` | A question the system's documents answer, with citations | None |
+| `graph` | A question about the ontology's structure ([Questions about the ontology's structure][questions-about-the-ontologys-structure]) | One of the app's fixed graph queries |
+| `redraw`, `about_result`, `no_earlier_turn` | A question about what an earlier turn showed ([The chat's conversation][the-chats-conversation]) | None |
+| `refused` | A question no reply could be written for after three repairs, and why | None |
+
+#### Questions about the ontology's structure
+
+A question that needs a count, a complete list, the steps of a process, what an item is related to, a path between two items, or the items missing something, is answered from the ontology's graph rather than the data.
+The model picks one of the app's fixed read-only graph queries and its parameters; it writes no Cypher, and every name it gives is a value, never part of a statement.
+
+| Query | Answers | Example |
+| ----- | ------- | ------- |
+| `count` | How many items of a type there are, in a review state (`extracted` or `certified`) or from one document | "How many processes are there?" |
+| `list` | The items of a type by name, with the same filters and the words their names hold, a page at a time | "List the acronyms" |
+| `neighbours` | What an item is related to, 1 or 2 steps away, through every relationship or one | "What is a frog run related to?" |
+| `process` | A process's steps in order, with the roles that perform each and the systems it uses, and the business rules its documents state | "What are the steps of the returns process?" |
+| `path` | The shortest path between two items, of at most 4 steps | "How is a frog run related to a customer?" |
+| `gaps` | The items of a type with no definition, no source, or whose source was lost | "Which terms have no definition?" |
+
+The types are Term, Acronym, Process, Step, Role, System, BusinessRule, Table, Column, Metric, Document, Database, Schema and Tag.
+A path, and the second step of `neighbours`, never go through a document or a tag, which join many items without relating them.
+A count or a list of the data's own rows, such as orders or customers, is a query of the semantic project, not a graph query.
+
+A name in the question, such as "the returns process", is taken for an item by its exact name or a synonym first, then by the words of its name, then by meaning through the ontology's vectors.
+When several items fit about as well, the answer says which one it took and names the others.
+When nothing fits, the answer says so and no query runs.
+
+The statements of one question run on the generation of the ontology the chat reads, within 10 seconds in all, as in **Settings > Cypher**; past that the question ends with an error.
+An answer shows at most 200 rows, a page of a list 50 unless the question asks for another size, and says when a list was cut; the next page is asked for in the same conversation.
+Every member who may chat may ask them, and they show what the **Terms**, **Processes** and **Data > Documents** views show: never a statement a member rejected, nor the steps of a rejected process, nor what only documents the path guard refuses state.
+
+The sentence above the rows is the app's, such as `There are 3 processes.` or `The process "Handling a return" has 4 steps:`, and no model writes it.
+It is in English in an app of any UI language, as the chat's other answers are ([The language of the ontology app][the-language-of-the-ontology-app]).
+The rows are a table in which each item links to its page: a term to **Terms**, a process or step to the **Processes** view, a role, system or business rule to the **Exploration** page, a table or column to the catalog, a document to its details in **Data > Documents**.
+The **Semantic query** shows the graph query, its parameters, what each name was taken for and the number of rows.
+A later question can draw those rows again or ask about them, as for a query's rows, and "the next page" or "only the certified ones" changes the graph query.
+
 #### The chat's conversation
 
 A question is planned with its conversation's last turns: each earlier question, its answer, its semantic query and the rows it showed, up to five turns, eight rows a turn and 8,000 characters, the oldest left out first.
