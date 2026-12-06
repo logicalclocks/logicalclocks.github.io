@@ -20,7 +20,7 @@ Use **Collect logs** for a support archive and **Debug terminal** for an interac
 The cluster shares one bundle across administrators.
 Coordinate with other administrators before canceling a collection or deleting an archive.
 Download the bundle before it expires.
-The server ends a request after 15 minutes, so a large bundle over a slow connection may not finish downloading.
+The server ends a download that cannot write to the connection for 30 seconds and may end one that runs past 15 minutes, so a large bundle over a slow connection may not finish downloading.
 An operator with `kubectl` access to the install namespace can copy the archive from the collection pod instead, and compare its `sha256sum` with the SHA-256 the sheet shows:
 
 ```bash
