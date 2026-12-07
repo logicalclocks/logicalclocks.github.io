@@ -18,7 +18,7 @@ Common use cases:
   recent predictions against a reference dataset
 - **Operational runbooks** - turn the wiki page you'd hand a new on-call into a
   prompt the agent runs whenever a `LONG_RUNNING` alert fires on a pipeline
-- **Ad-hoc exploration** - fire one off from the CLI with `hops job start`
+- **Ad-hoc exploration** - fire one off from the CLI with `hops job run <name>`
   whenever you'd otherwise open Jupyter for a one-shot question
 
 Because Agent Tasks use the existing Jobs subsystem, you get the same scheduling,
@@ -173,30 +173,45 @@ Most users only need to do step 1 once.
 
 ## CLI
 
-You can also create and run agent tasks via the `hops` CLI:
+Open a terminal in the target Hopsworks project and run the entire example there so both the SDK and the CLI use that project.
+The shell block uses Bash and `jq`.
+Replace the values of `FG_NAME` and `FG_VERSION` in the block with an existing feature group and version you can preview.
 
 ```bash
-# Create from a JSON config
-cat > my-agent-task.json <<EOF
-{
-  "type": "agentJobConfiguration",
-  "appName": "data-quality-check",
-  "prompt": "Check all feature groups for nulls and report findings",
-  "model": "claude-sonnet-5-5",
-  "maxTurns": 25,
-  "permissionPreset": "READ_ONLY",
-  "refs": [
-    {"type": "feature_group", "name": "transactions", "version": 3}
-  ],
-  "envVars": [
-    "PYTHONUNBUFFERED=1"
-  ]
-}
-EOF
+(
+  set -euo pipefail
+  export FG_NAME=transactions FG_VERSION=3
 
-hops job create -f my-agent-task.json
-hops job start data-quality-check
-hops job logs data-quality-check --tail
+  job_name="data-quality-check-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+  python3 - "$job_name" <<'PYTHON'
+import os
+import sys
+
+import hopsworks
+
+group = os.environ["FG_NAME"]
+version = int(os.environ["FG_VERSION"])
+name = sys.argv[1]
+jobs = hopsworks.login().get_job_api()
+config = jobs.get_configuration("AGENT")
+config.update(
+    appName=name,
+    prompt=(
+        f"Preview feature group {group} version {version} with hops fg preview. "
+        "Report nulls in the sampled rows and say how many rows you checked."
+    ),
+    permissionPreset="READ_ONLY",
+    refs=[{"type": "feature_group", "name": group, "version": version}],
+    model="claude-sonnet-5-5",
+    maxTurns=25,
+    envVars=["PYTHONUNBUFFERED=1"],
+)
+jobs.create_job(name, config)
+PYTHON
+  execution=$(hops --json job run "$job_name" --wait |
+    jq -er '.id | select(type == "number" and . > 0)')
+  hops job logs "$job_name" --execution "$execution" --stdout --tail 50
+)
 ```
 
 The `hops` CLI is available inside the agent pod too, so the agent can launch
