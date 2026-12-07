@@ -150,8 +150,8 @@ A GitHub repository the build creates, an example's included, is named `hops-<sl
 It opens on a box: describe the system you want, and Platform Intelligence finds the project's factories that could build it, up to five.
 They show as buttons below the box, the most likely highlighted in the middle; a box above them says why the selected factory fits and what it would build, and picking another factory explains that one.
 The green **Build** button opens the selected factory's form, at its blueprint when the description is one, filled in with what the description says, for you to check and press **Create**.
-This needs [Platform Intelligence][llm-gateway-platform-intelligence], a model of the LLM Gateway that the administrator names; without it the box is not shown, and you pick a factory from **From Template**.
-When the project cannot call that model, the box says what to change.
+This needs [Platform Intelligence][llm-gateway-platform-intelligence], which calls the project's default model through the LLM Gateway; without it the box is not shown, and you pick a factory from **From Template**.
+When the project cannot call its default model, the box says what to change.
 A factory's form has a chat beside it for settling the requirements, and it starts on its own when the form opens.
 It writes a draft `system.yaml` in `factory-drafts/<factory>` of your HopsFS home, with the form's answers, and starts Claude Code there, which says in a few lines what will be built and asks only the few questions that change it: the data, what it produces and for whom, how often and how much history, a dashboard or app, and who hears about failures; technical details are left to the build.
 It writes your answers into the draft, which the form shows as it changes, and notes what the form has no field for, which the build receives too; then it summarizes again and asks whether to create the system or change something.

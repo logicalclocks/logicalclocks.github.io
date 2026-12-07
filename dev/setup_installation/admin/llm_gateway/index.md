@@ -184,18 +184,113 @@ External providers are on by default.
 To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
 This removes their routes but keeps the registered providers, their project access and their keys.
 
+## Default models { #llm-gateway-default-model }
+
+Jobs, notebooks, apps and deployments call the model `default` unless someone picks a model for them, as described in [LLMs in workloads][llm-workloads].
+[Platform Intelligence][llm-gateway-platform-intelligence] uses it too.
+You decide which model `default` is, for one project or for the whole cluster.
+Hopsworks looks for the project's own default first, then the cluster default:
+
+--8<-- "setup_installation/admin/llm_gateway/default-model.html"
+
+### Set a project's default model { #llm-gateway-project-default }
+
+1. In the cluster settings, open *Projects* and edit the project.
+2. On the *LLM gateway* tab, pick a model under *Default model*.
+3. Click **Save**.
+
+You can pick any model the project can chat with:
+
+- One of its own vLLM deployments.
+- A deployment another project shares with it.
+- A model of an external provider the project has access to.
+
+Project members see the default on the project's LLM Gateway page.
+Calls to `default` count in that model's rate limits and usage, as if they named the model.
+
+!!! note "A deployment from another project"
+
+    When the default is a deployment another project shares, the calls go through the owning project's LLM Gateway.
+    The owning project's [sharing rules][llm-gateway-sharing] still decide who may call it, and both projects see the tokens in their usage.
+
+??? note "REST API"
+
+    The default is set together with the project's external provider grants, with `PUT /admin/projects/{projectId}/llm/grants`.
+    The request replaces all of the project's grants, so to change only the default, read the grants with `GET` on the same path and send them back as they are:
+
+    ```json
+    {
+      "grants": [{"providerId": 3, "allModels": true}],
+      "defaultModel": {"source": "EXTERNAL", "id": "openai/gpt-5"}
+    }
+    ```
+
+    | Model | `defaultModel` |
+    | --- | --- |
+    | A deployment of the project | `{"source": "PROJECT", "id": "<deployment>"}` |
+    | A deployment shared with it | `{"source": "SHARED", "id": "<owning project>/<deployment>"}` |
+    | An external model | `{"source": "EXTERNAL", "id": "<provider>/<model>"}` |
+    | No default | `{"source": "NONE"}` |
+
+    `GET /admin/projects/{projectId}/llm/models` lists the models you can pick.
+
+### When the default can't be used { #llm-gateway-default-unavailable }
+
+| What happens | What `default` does |
+| --- | --- |
+| The deployment is stopped | Answers `404` "The default LLM of this project is unavailable" until it runs again |
+| The model goes away: the deployment or the provider is deleted, the model is removed, or the project loses access or the share | The default is cleared, and the project falls back to the cluster default |
+| No project default and no cluster default | Answers `404` "No LLM is configured for this project" |
+
+Before you stop or delete a deployment, the dialog tells you how many projects use it as their default.
+
+### Set the cluster default model { #llm-gateway-cluster-default }
+
+The cluster default is the default of every project that has none of its own, including projects created later.
+
+1. In the cluster settings, open *LLM Providers* under *Platform*.
+2. Pick a model under *Default model*.
+3. Confirm. The dialog tells you how many projects follow it.
+
+Only models that every project can already use are offered: a chat model of a provider given to all projects, or a vLLM deployment shared with all projects.
+That way, the cluster default never gives a project access to something new.
+The projects switch to a new cluster default within a couple of minutes.
+Upgrading Hopsworks doesn't set one.
+
+Hopsworks clears the cluster default when the model goes away for some projects: its provider is deleted or no longer given to all projects, the model is removed, or the deployment is deleted or no longer shared with all projects.
+
+!!! warning "Some changes keep a cluster default that no longer answers"
+
+    Turning off the deployment's LLM Gateway switch, the model's chat capability, the provider's OpenAI base URL, or deployment sharing for the cluster, keeps the cluster default set.
+    `default` then answers `404` in every project that follows it, until you pick another model.
+
+??? note "REST API"
+
+    `GET` and `PUT /admin/llm/default` read and set the cluster default, in a `defaultModel` field.
+    Its `source` is `SHARED`, `EXTERNAL` or `NONE`, as in the table above.
+    A deployment is always `SHARED`, `{"source": "SHARED", "id": "<owning project>/<deployment>"}`, because it has to be shared with all projects.
+    `GET /admin/llm/default/models` lists the models you can pick.
+    When the default changes, the `PUT` returns at once with `pending: true`, while the projects switch over in the background.
+
 ## Platform Intelligence { #llm-gateway-platform-intelligence }
 
-Platform Intelligence, the model behind metadata and ingestion schedules inferred from a data source preview, table suggestions and the factory matcher, and generated vLLM configurations and deployments, calls one model of the LLM Gateway.
-Name it in the cluster configuration variable `platform_intelligence_llm_model` as `<provider>/<model>`: a model of an [external provider][llm-gateway-external-providers], served on chat completions.
-`hopsworks.variables.platform_intelligence_llm_model` in the Helm values sets it too, on every upgrade, over a value set in the UI.
-While the variable is empty, or names a model the LLM Gateway does not serve on chat completions, Platform Intelligence is off and the UI does not offer it.
+Platform Intelligence is the set of assistants built into Hopsworks, such as metadata suggestions, ingestion schedule and source suggestions, and generating vLLM configurations and deployments.
+While the LLM Gateway is on, they run on the project's default model, through the project's LLM Gateway, so their calls count in the project's rate limits and usage like any other.
 
-Each request goes to the LLM Gateway of the project it is made in, as the member who made it, with a token that Hopsworks issues for that request and revokes after it.
-The project's rate limits, usage attribution, traces and access logs apply to it as to the member's own calls.
-A project can use Platform Intelligence only while its LLM Gateway is on and it has access to the model; otherwise the request fails with `LLM_NOT_CONFIGURED` (520012) and a message that says what to change.
-When Hopsworks cannot issue the token, the request fails with `GATEWAY_CREDENTIAL_FAILED` (520018) before the model is called, and `infer_metadata` in the Python SDK raises `PlatformIntelligenceException` with the reason `gateway_credential_failed`.
-Hopsworks keeps no provider key for Platform Intelligence: the gateway uses the key registered with the provider.
+A user can use them in a project when the project has a default model that answers, and the LLM Gateway lets the user in, which depends on their platform role and their role in the project.
+Otherwise the features are turned off and say why.
+
+While the LLM Gateway is off, Platform Intelligence is off too.
+Hopsworks keeps no provider key for it: the LLM Gateway uses the key registered with the provider.
+
+??? note "Error codes"
+
+    | Code | HTTP status | When |
+    | --- | --- | --- |
+    | `520012` | 400 | The LLM Gateway is off |
+    | `520018` | 400 | The project has no default model, or it doesn't answer |
+    | `520019` | 503 | Hopsworks cannot tell whether the LLM Gateway is on |
+    | `520020` | 403 | The LLM Gateway doesn't let the user in |
 
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
@@ -212,6 +307,11 @@ While one is started:
 
 Stop the deployment, or recreate it under another name, to get the LLM Gateway in that project.
 Starting it again later has the same effect again.
+
+`default` is reserved too, in any letter case, because on the LLM Gateway `default` always means the project's [default model][llm-gateway-default-model].
+A new deployment can't be named `default`.
+An existing one keeps working on its own path, but the LLM Gateway doesn't serve it, and the rest of the project is not affected.
+Recreate it under another name to call it through the LLM Gateway.
 
 ## Identity headers { #llm-gateway-identity }
 
@@ -244,6 +344,7 @@ Each limit has a scope:
 
 It also has a kind, `TOKENS` (the input and output tokens of a request together) or `REQUESTS`, and a unit, `MINUTE`, `HOUR` or `DAY`.
 A rule is shared by every route of a project, so a project with several routes still has one bucket per rule.
+Calls to `default` share the `DEPLOYMENT` bucket of the default model.
 
 ### Cluster defaults
 
@@ -420,6 +521,7 @@ The access logs carry the same user, model and token counts per request, for aud
 - Any member of the project can reach every one of its deployments through the LLM Gateway, unless a Data Owner turns it off for the project or for a deployment, as described under [Access to the LLM Gateway][llm-gateway-access].
 - Sharing is per deployment and has no finer grain: a deployment shared with a project is open to every member of it with an allowed role, and one shared with all projects to every user with an allowed role.
 - MCP and `InferencePool` backends are not part of it.
+- Some changes keep a cluster default model that no longer answers, see [Set the cluster default model][llm-gateway-cluster-default].
 - On RonDB 26.02 (26.02.11 and 26.02.13 tested), the queries behind the trace pages can stop a RonDB data node with error 2341, `DBQACC (Line: 2154) Check m_curr_acc->oprec_pool.getValidPtr(loopPtr) failed`.
   It happens when one statement reads the `messages` column and looks up parent spans by primary key, which the project trace list, the session view and the message search do, with the table in memory or on disk alike.
   That is why [tracing][llm-gateway-tracing] is off by default.
