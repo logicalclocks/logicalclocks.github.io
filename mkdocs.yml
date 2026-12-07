@@ -316,7 +316,9 @@ nav:
               - A2A: user_guides/agents/a2a/index.md
               - Agent Memory: user_guides/agents/memory/index.md
               - Feedback: user_guides/agents/feedback/index.md
-              - Evaluation: user_guides/agents/evaluation/index.md
+              - Evaluation:
+                  - user_guides/agents/evaluation/index.md
+                  - Pictures, Recordings And Files: user_guides/agents/evaluation/multimodal.md
               - Monitoring: user_guides/agents/monitoring/index.md
               - Failure Analysis: user_guides/agents/failure_analysis/index.md
           - Coding Agents: user_guides/agents/coding_agents/index.md
