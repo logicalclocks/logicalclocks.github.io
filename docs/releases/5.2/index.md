@@ -1,5 +1,8 @@
 ---
 releases:
+  "5.2.9":
+    released: "2026-12-07"
+    python_client: "5.2.5"
   "5.2.8":
     released: "2026-12-04"
     python_client: "5.2.5"
@@ -32,6 +35,18 @@ releases:
 # Release notes { #hopsworks-5-2 }
 
 The releases of Hopsworks 5.2, newest first.
+
+## 5.2.9 { #hopsworks-5-2-9 }
+
+### What's changed
+
+- [API] Fixed OnlineFS stopping when a project with an online feature group was deleted, which since [5.2.7][hopsworks-5-2-7] could pause the writes to the online feature store of every project until Kubernetes restarted it.
+
+### Upgraded components
+
+| Component | 5.2.8 | 5.2.9 |
+| --------- | ----- | ----- |
+| OnlineFS | 2.5.4 | 2.5.5 |
 
 ## 5.2.8 { #hopsworks-5-2-8 }
 
