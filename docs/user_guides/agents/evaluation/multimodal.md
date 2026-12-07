@@ -59,6 +59,7 @@ A call that fails part-way deletes the tasks it created, and a repeated call ski
 The **Import** dialog in the UI reads a file in the browser and cannot read the paths it names, so it refuses a row with `attachments`: import those with the SDK, or attach the files on the task's page.
 
 Two tasks that ask the same question about different files are different cases: they are kept apart when a suite is copied to a new version and when two runs are compared.
+The order of the files and the media type of each are part of the case too, because a run sends the files in that order and by that type.
 
 ## How an attachment reaches the agent
 
@@ -121,7 +122,8 @@ A trial whose attachment cannot be delivered ends before the agent is called.
 | `FAILED` | `TOO_MANY_ATTACHMENTS` | The task attaches more files than the agent takes in one message |
 | `INFRA_ERROR` | `ATTACHMENT_UNREADABLE` | The run could not read the file from the project |
 
-A message that is within these limits and still over `max_request_bytes` once encoded is refused the same way.
+A message that is within these limits and cannot fit `max_request_bytes` once encoded is refused the same way.
+One that is close to it is sent, and if the agent refuses it for its size the trial is an `AGENT_ERROR`, which also counts against the agent.
 The first three count against the agent: the task asks for something the agent says it cannot take.
 The last is the harness failing, and is left out of the pass rate like any other infrastructure error.
 
@@ -196,7 +198,8 @@ evals.tasks.add_to_suite(task, suite, expectations={"returns the numbers": "East
 ```
 
 In `file_part_regex`, `^` and `$` match at each line of the file.
-The pattern is run by Python's regular expressions, so syntax only Java reads, such as `\p{L}` or `(?<name>...)`, is refused when the check is saved.
+The pattern is run by Python's regular expressions, so syntax only Java reads, such as `\p{L}`, `(?<name>...)` or a look-behind that varies in width, is refused when the check is saved; write a named group as `(?P<name>...)`.
+A pattern that is saved and still cannot be compiled by the run fails its own check, with the reason on each trial, and the rest of the run goes on.
 With `should_match=False` the check passes when no returned file matches, and so also when the reply carried no file.
 
 The two file checks read text files only: a file is text when its media type says so or its bytes decode as text.
@@ -223,7 +226,9 @@ check(
 A reply of only a picture, with no text, is judged too: to a judge that reads pictures, the picture is the answer.
 
 A judge is shown up to eight pictures, of type PNG, JPEG, GIF or WebP.
+Room is kept for the pictures the reply returned, since they are what is graded: a task that attaches eight pictures gives up places to them.
 Any other picture is named in the list as not shown, so the judge does not grade it as missing.
+A reply that is only pictures, none of which the judge can be shown, is not graded at all: the trial is an `EVALUATOR_ERROR` with the reason.
 
 The judge's model has to read images, and the judge needs an API key: a judge that runs on the Claude Code login cannot be shown pictures.
 
