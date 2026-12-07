@@ -24,7 +24,7 @@ The commands assume Hopsworks is installed in the `hopsworks` namespace.
 1. Take a backup and check that it completed, as described in [Disaster Recovery][disaster-recovery].
 2. Pass `helm upgrade --timeout` long enough for the hooks of that upgrade.
    The upgrade from 5.1.x to 5.2.x has two that can run for hours: the [OpenSearch index pass][opensearch-set-the-timeout] and the [Kafka migration][kafka4-kraft-upgrade].
-3. If you run satellite clusters, read the order in which they upgrade relative to the central cluster, for [OpenSearch][opensearch-satellite-clusters], for [Kafka][kafka4-before-you-start] from 5.1.x to 5.2.x and for [Strimzi 1.3][upgrade-strimzi-13], and leave [KEDA][keda-satellite-clusters] out of them.
+3. If you run satellite clusters, read the order in which they upgrade relative to the central cluster, for [OpenSearch][opensearch-satellite-clusters], for [Kafka][kafka4-before-you-start] from 5.1.x to 5.2.x and for Strimzi [0.45.2][upgrade-strimzi-0452] and [1.3][upgrade-strimzi-13], and leave [KEDA][keda-satellite-clusters] out of them.
 4. If this is the first upgrade of the release with Helm 4, read [Upgrading with Helm 4][upgrading-with-helm-4] first.
 
 ## 5.0.x to 5.1.x { #upgrade-50-to-51 }
@@ -1167,6 +1167,27 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+
+## Changes from 5.0.16 { #upgrade-changes-from-5016 }
+
+These changes ship in 5.0.16 and 5.1.4.
+They apply to an upgrade to 5.0.16 or later from an earlier 5.0 release, and to 5.1.4 or later from an earlier 5.1 release.
+
+### Strimzi 0.45.2 images { #upgrade-strimzi-0452 }
+
+5.0.16 and 5.1.4 deploy rebuilt Strimzi 0.45.2 images, and 5.0.16 moves Strimzi from 0.45.1 to 0.45.2 and Kafka from 3.9.1 to 3.9.2, the versions 5.1 runs.
+
+- **No step before `helm upgrade`.**
+  The Strimzi CRDs are the same in 0.45.1 and 0.45.2.
+- **Kafka restarts.**
+  The operator restarts ZooKeeper, the brokers and the entity operator onto the new images.
+  A single-broker cluster is unavailable while its broker restarts, and OnlineFS catches up afterwards.
+- **Upgrade central before its satellites.**
+  A satellite runs on central's operator, so central's upgrade also restarts the satellite's Kafka.
+  The operator of a central cluster on 5.0.15 or earlier does not run Kafka 3.9.2, which a satellite's upgrade to 5.0.16 sets.
+- **Your own image registry.**
+  Mirror the new tags under `strimzi/` before the upgrade, as [Images to mirror][private-registry-images] describes.
+  Its image list includes the broker image of every Kafka version the operator runs, the satellites' included.
 
 ## Changes from 5.2.2 { #upgrade-changes-from-522 }
 
