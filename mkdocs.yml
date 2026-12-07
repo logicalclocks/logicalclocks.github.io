@@ -298,6 +298,7 @@ nav:
                   - API Protocol: user_guides/mlops/serving/api-protocol.md
                   - Loading Strategy: user_guides/mlops/serving/loading-strategy.md
               - REST API: user_guides/mlops/serving/rest-api.md
+              - LLMs in Workloads: user_guides/mlops/serving/llm-workloads.md
               - Troubleshooting: user_guides/mlops/serving/troubleshooting.md
               - External Access: user_guides/mlops/serving/external-access.md
           - Model Monitoring:

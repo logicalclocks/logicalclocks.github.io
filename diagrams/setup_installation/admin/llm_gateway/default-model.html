@@ -1,0 +1,30 @@
+<figure class="hops-diagram hops-viz hops-viz-static">
+<svg viewBox="0 0 800 112" role="img" aria-label="Which model a call to default reaches. The project default model, when the project has one. Otherwise the cluster default model, when one is set. Otherwise no model, and the call answers 404." xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="dm-arrow" viewBox="0 0 11 11" refX="11" refY="5.5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="viz-edge-arrow" d="M0 0 L11 5.5 L0 11 z"/></marker>
+    <marker id="dm-knob" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><circle class="viz-edge-knob" cx="5" cy="5" r="3"/></marker>
+  </defs>
+
+  <!-- edges -->
+  <path class="viz-edge" d="M208 64 L304 64" marker-start="url(#dm-knob)" marker-end="url(#dm-arrow)"/>
+  <path class="viz-edge" d="M496 64 L592 64" marker-start="url(#dm-knob)" marker-end="url(#dm-arrow)"/>
+  <text class="viz-label" x="256" y="52" text-anchor="middle">if none</text>
+  <text class="viz-label" x="544" y="52" text-anchor="middle">if none</text>
+
+  <g data-tone="data">
+    <rect class="viz-node" x="16" y="38" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="112" y="60" text-anchor="middle">Project default</text>
+    <text class="viz-node-subtitle" x="112" y="78" text-anchor="middle">set per project</text>
+  </g>
+  <g data-tone="data">
+    <rect class="viz-node" x="304" y="38" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="400" y="60" text-anchor="middle">Cluster default</text>
+    <text class="viz-node-subtitle" x="400" y="78" text-anchor="middle">set for all</text>
+  </g>
+  <g data-tone="error">
+    <rect class="viz-node" x="592" y="38" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="688" y="60" text-anchor="middle">No model</text>
+    <text class="viz-node-subtitle" x="688" y="78" text-anchor="middle">404 with a reason</text>
+  </g>
+</svg>
+</figure>
