@@ -58924,6 +58924,7 @@ When you upgrade, read the breaking changes of every release between yours and t
 
 | Helm chart | Released | Python client |
 | ---------- | -------- | ------------- |
+| [5.2.8][hopsworks-5-2-8] | 2026-12-04 | [5.2.5](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.5) |
 | [5.2.7][hopsworks-5-2-7] | 2026-12-02 | [5.2.5](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.5) |
 | [5.2.6][hopsworks-5-2-6] | 2026-11-23 | [5.2.4](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.4) |
 | [5.2.5][hopsworks-5-2-5] | 2026-11-17 | [5.2.4](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.4) |
@@ -58959,6 +58960,16 @@ Source: https://docs.hopsworks.ai/latest/releases/5.2/
 # Release notes { #hopsworks-5-2 }
 
 The releases of Hopsworks 5.2, newest first.
+
+## 5.2.8 { #hopsworks-5-2-8 }
+
+Helm chart 5.2.8 · Released on 2026-12-04 · Changes since [5.2.7][hopsworks-5-2-7] · Python client [5.2.5](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.2.5), unchanged
+
+### What's changed
+
+- [API] [FRONTEND] Fixed library installs, library uninstalls and custom-command builds of Python environments failing on OpenShift since [5.2.7][hopsworks-5-2-7].
+- [API] Fixed inference requests through the path route of the model serving gateway, `/v1/<project namespace>/<deployment>/...`, failing with HTTP 404 when the path inside the deployment starts with `/v1/` and has three or more segments after it, such as `/v1/convert/file/async` of docling-serve.
+- [HELM] Fixed the error that the `strimzi-crd-upgrade` hook prints when it stops the first ArgoCD sync of an upgrade to 5.2, which said that ArgoCD's own retries may get past it: it now says that they don't, and that the sync has to be started by hand ([Under ArgoCD][docs-kafka4-argocd]).
 
 ## 5.2.7 { #hopsworks-5-2-7 }
 
