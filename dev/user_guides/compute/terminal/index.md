@@ -49,6 +49,13 @@ The session comes with tooling preinstalled:
 - Right-click opens a menu to split the terminal horizontally or vertically (tmux).
 - Selecting text with the left mouse button copies it to your clipboard.
 
+## GitHub Copilot { #terminal-github-copilot }
+
+Run `github-login` once in a project's Terminal to log the GitHub CLI in to your cluster's GitHub host, github.com or your organization's GitHub Enterprise Cloud tenant (`<tenant>.ghe.com`).
+The Terminal shows the one-time code and opens the host's device page; the login is kept in your HopsFS home, and `copilot` signs in with it when it has no login of its own.
+Inside `copilot`, `/login` signs in to Copilot alone.
+Your administrator sets the cluster's GitHub host, see [GitHub Copilot Enterprise][github-copilot].
+
 ## Session controls
 
 The panel header offers fullscreen, reconnect and collapse controls.
