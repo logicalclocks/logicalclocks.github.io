@@ -454,6 +454,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 150129 | `TEAM_ROLE_CHANGE_IN_PROGRESS` | 409 CONFLICT | The role is being changed by someone else, try again. |
 | 150130 | `ROLE_NOT_ASSIGNABLE` | 403 FORBIDDEN | Your role cannot give this role, or change this member's role: it has permissions your role does not. |
 | 150131 | `MEMBER_OWNS_SEMANTIC_PROJECTS` | 409 CONFLICT | The member owns semantic projects, which must be transferred to another data owner first. |
+| 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which this project cannot use. |
 
 ## UserErrorCode
 
@@ -1425,6 +1426,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 520018 | `LLM_NOT_CONFIGURED_FOR_PROJECT` | 400 BAD_REQUEST | No LLM is configured for this project. |
 | 520019 | `LLM_PROVIDER_UNKNOWN` | 503 SERVICE_UNAVAILABLE | The LLM gateway state could not be read. |
 | 520020 | `LLM_ACCESS_DENIED` | 403 FORBIDDEN | The LLM gateway does not admit this user. |
+| 520021 | `FILE_CLASSIFICATION_FAILED` | 500 INTERNAL_SERVER_ERROR | File classification failed. |
+| 520022 | `FILE_PATTERNS_FAILED` | 500 INTERNAL_SERVER_ERROR | Turning the request into file patterns failed. |
 
 ## FeatureStoreMetricsErrorCode
 
