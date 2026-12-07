@@ -37,7 +37,7 @@ A task can be attached to while its suite is a draft; publishing freezes the att
 In the UI, open a task in a draft suite and use **Attach a file**.
 Each attachment is listed with its modality, and a picture or a recording is previewed.
 
-To load many tasks at once, give each row an `attachments` list of local paths:
+To load many tasks at once from Python, give each row an `attachments` list of local paths:
 
 ```python
 evals.suites.import_tasks(
@@ -54,6 +54,11 @@ evals.suites.import_tasks(
     ],
 )
 ```
+
+A call that fails part-way deletes the tasks it created, and a repeated call skips the rows the suite already holds, so an import can be retried.
+The **Import** dialog in the UI reads a file in the browser and cannot read the paths it names, so it refuses a row with `attachments`: import those with the SDK, or attach the files on the task's page.
+
+Two tasks that ask the same question about different files are different cases: they are kept apart when a suite is copied to a new version and when two runs are compared.
 
 ## How an attachment reaches the agent
 
@@ -103,6 +108,7 @@ Limits that contradict one another, such as a file allowed to be larger than all
 
 A task may attach up to 50 files of up to 64 MB each.
 Those are ceilings on what a project stores, well above what an agent takes by default, so a task that fits them can still be over the limits of the agent it is run against.
+The task's page says so when a file is over the defaults, and still attaches it, since the agent it will run against may declare more.
 
 ### When an attachment cannot be sent
 
@@ -115,6 +121,7 @@ A trial whose attachment cannot be delivered ends before the agent is called.
 | `FAILED` | `TOO_MANY_ATTACHMENTS` | The task attaches more files than the agent takes in one message |
 | `INFRA_ERROR` | `ATTACHMENT_UNREADABLE` | The run could not read the file from the project |
 
+A message that is within these limits and still over `max_request_bytes` once encoded is refused the same way.
 The first three count against the agent: the task asks for something the agent says it cannot take.
 The last is the harness failing, and is left out of the pass rate like any other infrastructure error.
 
@@ -169,13 +176,17 @@ checks = [
         min_count=1,
         max_count=1,
     ),
-    # no parts at all: the reply is text only
-    check("response_part", "answers in text only", min_count=0, max_count=0),
     # the CSV holds the figure each task expects
     check("file_part_contains", "returns the numbers", media_type="text/csv"),
     # the CSV starts with the right header
     check("file_part_regex", "has the header", pattern=r"^region,revenue$"),
 ]
+```
+
+For an agent that should answer in words alone, a suite of its own asserts that the reply carried nothing:
+
+```python
+text_only = [check("response_part", "answers in text only", min_count=0, max_count=0)]
 ```
 
 `file_part_contains` reads what to look for from each task's expectation, unless the check carries its own `expected`.
@@ -185,6 +196,7 @@ evals.tasks.add_to_suite(task, suite, expectations={"returns the numbers": "East
 ```
 
 In `file_part_regex`, `^` and `$` match at each line of the file.
+The pattern is run by Python's regular expressions, so syntax only Java reads, such as `\p{L}` or `(?<name>...)`, is refused when the check is saved.
 With `should_match=False` the check passes when no returned file matches, and so also when the reply carried no file.
 
 The two file checks read text files only: a file is text when its media type says so or its bytes decode as text.
@@ -207,6 +219,8 @@ check(
     criteria={"shows what was asked": {"weight": 1}},
 )
 ```
+
+A reply of only a picture, with no text, is judged too: to a judge that reads pictures, the picture is the answer.
 
 A judge is shown up to eight pictures, of type PNG, JPEG, GIF or WebP.
 Any other picture is named in the list as not shown, so the judge does not grade it as missing.
