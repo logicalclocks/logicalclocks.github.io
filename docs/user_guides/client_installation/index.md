@@ -613,7 +613,8 @@ documents:
     kinds: [glossary, guide]           # required: glossary, guide, both, other alone, or auto alone for the app to classify
     scan: false                        # read PDF pages without text with the vision model
     include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
-    exclude: ["drafts/*"]              # optional
+    exclude: ["drafts/*", "old_returns.pdf"]   # optional
+    removed: ["old_returns.pdf"]       # written by the app's Remove: the exclude patterns it added
     language: sv                       # optional
   - path: Resources/handbooks/codes.xlsx
     kinds: [glossary]
@@ -627,6 +628,7 @@ llm:
 ```
 
 `include` and `exclude` match a file's path below the entry's directory with the shell's patterns, where `*` also matches `/`.
+`removed` lists the `exclude` patterns that removing documents in the app added ([Remove documents][remove-documents]), which adding the files again takes back; an `exclude` pattern it does not list was written by a person and stays.
 A directory is read with its subdirectories unless its entry says `recursive: false`, and then only the files directly in it.
 A file two entries cover belongs to the entry with the longer path, so a file named on its own wins over its directory.
 
@@ -661,6 +663,7 @@ Each file is split along its headings, paragraphs and tables into passages of at
 The passages are embedded with the system's embedding model into `<name_>_passages`.
 A later run reads only a new or changed file, by its size and modification time, and a file whose entry's `language` or `role_addresses` changed, whose passages are then redacted and embedded again where their text changed and whose statements are extracted again.
 A file gone from every entry, or a file an entry names that was deleted, loses its passages and the statements it made that nobody decided.
+So does every indexed file when `ontology.yaml` has no `documents` entry left, such as after the last entry was removed: the run then reads no file and takes them all out.
 A statement a member certified, rejected or edited stays, marked `source_lost`, which the review shows as "its document is gone".
 
 A PDF page with fewer than 40 characters of text that draws an image, such as a scanned page, has no text layer: it is recorded in `<name_>_document_pages` as skipped, and nothing of it is read.
@@ -699,6 +702,11 @@ hops job run sales-ontology-documents --wait --args "--config Users/<user>/sales
 Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in the system's directory: the files read, unchanged, failed and removed, the passages written and embedded, `embed_estimate`, the pages skipped, scanned and failed, a `refused` scan, each failed file with its error, each file or directory below an entry that the path guard refused (`skipped`), what was extracted (`extraction`), whether it started compile (`compile`), and the seconds per step.
 The job exits 1 when a file failed to be read or extracted, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 A run that finds no file changed reads, embeds and extracts nothing.
+
+A run reads `ontology.yaml` as it starts, and the app starts no run while one is queued or under way.
+So when a run is done, the job reads `ontology.yaml` again, and when its `documents` entries changed during the run, such as by an entry added or documents removed in the app, it runs again with them in the same execution, at most four runs in all.
+Each run writes its own report, the second one to `documents/runs/<UTC time>-<execution id>-2.json`, and only the first scans what `--scan` names.
+A change written after the last of these reads, in the last seconds of a run, is read by the next execution.
 
 #### Choose the documents
 
@@ -813,9 +821,11 @@ A Data owner also has **Add files for indexing** and **Index now** at the top of
 A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
 The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
 Both run as the system's owner, the member who last started the app or the job, and only the owner's home under `Users` is open to them: a path in another member's home is refused, and `Users` itself is never an entry.
+The app opens the owner's home to the owner alone, as Hopsworks opens a member's home only to that member.
+A Data owner who is not the system's owner is refused every member's home, the owner's included, when choosing, counting, classifying or adding files, and the listing of a directory they chose leaves out what it finds in one; the file picker shows them no `Users`.
 The system's own directory is refused, as a listing or as an entry, with its subdirectories or not, and so is anything at or under its `relate`, `chats`, `analytics` and `dashboard` directories; any other directory in it, such as one that holds the system's documents, can be listed and indexed.
 An entry read with its subdirectories that holds the system's directory is refused.
-The file picker shows only the owner's home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
+The file picker shows the owner only their own home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
 The documents job applies the same rule to every entry of `ontology.yaml`: a refused entry is a failure of the run, and none of its files is read.
 It also applies it to every file and directory an entry's listing finds below it: a refused one is not read, a refused directory is not listed, and each is named in the run report's `skipped` without failing the run.
 The app's counts, proposed patterns and **Documents** page leave them out too.
@@ -828,22 +838,27 @@ A Data owner removes indexed files from the system with **Remove** in the bar of
 Before it changes anything, **Remove** shows what would leave: how many files, their passages, and the statements that would leave the ontology, by kind, such as terms, acronyms, relationships, processes, steps, roles and business rules.
 It also shows how many certified statements stay without their source, how many statements other documents state too stay with a source fewer, and how many a member rejected or edited stay.
 These counts come from a dry run of the same removal, which changes nothing.
-While a job holds the ontology the dry run is refused, as an edit is, and **Count again** asks again.
+When the dry run fails, such as while a job holds the ontology, which refuses it as it refuses an edit, only **Count again** is offered, and nothing is removed until a count succeeds.
+**Remove** counts and removes at most 200 files at a time: with more checked, it counts the first 200 and says so, confirming removes exactly those, and the others stay checked for the next removal.
 
 Confirming removes the files from every `documents` entry of `ontology.yaml`: an entry of the file itself goes, and an entry that selects it, such as its directory's, leaves it out with an `exclude` pattern that matches that file alone, which **Entries** shows.
+The entry also lists that pattern under its `removed` key.
 The file stays in the project.
-The documents job starts at once, unless a run is already queued or under way, and that run, or the next one, takes the removed files out:
+The documents job starts at once and takes the removed files out:
 
 - their passages leave the passages feature group and the search;
 - a statement only the removed files made leaves the ontology;
 - a statement another document also states stays, with the removed files no longer among its sources;
 - a certified statement stays certified, marked `source_lost`, even when the removed files were its only source, since a member decided it; a description and synonyms a member certified on a term, table or column stay that node's own.
 
+When a run is already queued or under way, no other starts: a queued run reads the removal as it starts, and a run under way reads it when it is done and runs again with it ([Documents of an ontology][documents-of-an-ontology]), as the message after **Remove** says.
+When the job cannot be started, the message says why, and the job's next run takes the files out.
+A removal that leaves no `documents` entry, such as of the file whose own entry is the last one, takes the file out all the same.
 Until then the files show **Leaves at the next run**, and when the run ends they leave the lists, and the counts of **Data > Documents** and of the Exploration page follow.
 A file that could not be removed stays checked, with the reason under the list.
 No later documents run reads a removed file.
-Adding it again with **Add files for indexing**, the file or a directory that holds it, takes out the patterns that left it out, and the next run reads it again.
-**Remove** sends at most 200 files a request, and more in several.
+Adding it again with **Add files for indexing**, the file or a directory that holds it, takes out the patterns that its entries list under `removed` for it, and the next run reads it again.
+Only those patterns go, and only for a file that an added entry selects, by its path, its subdirectories and its patterns: an `exclude` pattern a person wrote stays.
 
 #### The Documents page
 
@@ -1428,6 +1443,12 @@ hops job run sales-ontology-ingest --wait --args "--config Users/<user>/sales-on
 ```
 
 A scheduled run starts as its job's creator, which `system.yaml` records for each job.
+
+The app starts or schedules a job by the name `ontology.yaml` records under `jobs` only when it is this system's job: it runs `jobs/<step>.py` in the system's directory, such as `jobs/compile.py`, with one `--config` that names the system's `ontology.yaml`, as the build makes each job.
+The name of a deleted job can be taken by any job of the project, and a job made by hand under a recorded name is refused with the reason, which says what it runs; the app neither starts it nor makes the documents job of it or schedules that job after it.
+Switching compilation on then answers HTTP 409 with the reason and stays on, and **Reset** answers HTTP 502 with it.
+For such a documents job, **Add and read now**, **Index now** and **Remove** answer HTTP 409 and change nothing; for such an ingest job, their message says why the documents job was not made or scheduled.
+Name the system's job under `jobs` in `ontology.yaml`, or rename or delete the other job.
 
 #### What an ontology keeps, and for how long
 
