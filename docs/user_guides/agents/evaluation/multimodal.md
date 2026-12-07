@@ -55,6 +55,7 @@ evals.suites.import_tasks(
 )
 ```
 
+A file is attached under its own name, so a row cannot attach two files of the same name from different folders: rename one.
 A call that fails part-way deletes the tasks it created, and a repeated call skips the rows the suite already holds, so an import can be retried.
 The **Import** dialog in the UI reads a file in the browser and cannot read the paths it names, so it refuses a row with `attachments`: import those with the SDK, or attach the files on the task's page.
 
@@ -148,7 +149,7 @@ chart = evals.runs.output_part(trials[0], "image-1.png")
 A part the agent did not name is named after its kind and position, such as `image-1.png`.
 
 The bytes are stored in the project, under `Resources/agent_evals/runs/<run id>/outputs`, up to 10 MB a part.
-A larger part is still listed with its type and size and still graded, but has no `path` and cannot be read back.
+A larger part, or one the run could not write, is still listed with its type and size and still graded, but has no `path` and cannot be read back.
 
 On the run's page, each trial shows what it returned under its answer: a picture is previewed, a recording can be played, and anything else can be downloaded.
 
@@ -164,6 +165,8 @@ All three select parts the same way, and every setting is optional:
 
 - `media_type` keeps the parts whose media type starts with it, such as `image/` or `text/csv`.
 - `name_pattern` is a regular expression the part's name must match.
+
+A part whose data cannot be decoded is listed on the trial and counted by no check, so a picture that is not a picture does not pass as one.
 
 `response_part` also takes `part_type` (`any`, `image`, `audio` or `file`), and `min_count` and `max_count`, which default to at least one.
 
