@@ -55,6 +55,7 @@ Editing a published suite means a new version, with `evals.suites.new_version(..
 | `no_tool_error`, `tool_retries`, `tool_latency` | How the tools behaved |
 | `tool_result_used` | That the answer actually used what a tool returned |
 | `llm_judge`, `tool_arguments_judge`, `pairwise` | A model's judgement against a rubric, or against a reference answer |
+| `response_part`, `file_part_contains`, `file_part_regex` | The pictures, recordings and files the reply carried; see [Pictures, Recordings And Files][pictures-recordings-and-files] |
 | `sql_state` | The state of the world after the agent acted |
 | `human_review` | Nothing automatic: it defers to a person |
 | `python` | Whatever the checks the project wrote decide: a file is named and every function in it declared with `@check` runs; see [Writing your own checks](#writing-your-own-checks) |
