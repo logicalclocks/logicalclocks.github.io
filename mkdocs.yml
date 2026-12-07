@@ -358,6 +358,7 @@ nav:
           - KEDA Autoscaling: setup_installation/admin/keda.md
           - Envoy Gateway: setup_installation/admin/envoy_gateway.md
           - LLM Gateway: setup_installation/admin/llm_gateway.md
+          - GitHub Copilot Enterprise: setup_installation/admin/github_copilot.md
           - Model Serving Ingress Gateway: setup_installation/admin/model_serving_gateway.md
           - Kafka Quotas: setup_installation/admin/kafka_quotas.md
           - OnlineFS Configuration: setup_installation/admin/onlinefs.md
