@@ -703,10 +703,11 @@ Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in
 The job exits 1 when a file failed to be read or extracted, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 A run that finds no file changed reads, embeds and extracts nothing.
 
-A run reads `ontology.yaml` as it starts, and the app starts no run while one is queued or under way.
-So when a run is done, the job reads `ontology.yaml` again, and when its `documents` entries changed during the run, such as by an entry added or documents removed in the app, it runs again with them in the same execution, at most four runs in all.
+A run reads `ontology.yaml` as it starts, and the app, which asks for a run each time it adds entries, removes documents or starts **Index now**, starts no run while one is open to read the entries again: queued, or under way and not yet done.
+So when a run is done, the job reads `ontology.yaml` again as HopsFS holds it then, and when a run was asked for during the run, or its `documents` entries changed, such as by an entry edited by hand, it runs again with them in the same execution, at most four runs in all; after the fourth it starts the job again.
 Each run writes its own report, the second one to `documents/runs/<UTC time>-<execution id>-2.json`, and only the first scans what `--scan` names.
-A change written after the last of these reads, in the last seconds of a run, is read by the next execution.
+A run asked for after the run's last read starts a new execution at once, even while Hopsworks still shows the last one running, so no change waits for the schedule.
+The runs asked for, and whether a run is open, are a row of the app's `configurations` table.
 
 #### Choose the documents
 
@@ -823,6 +824,9 @@ The app lists, reads and makes entries of, and the documents job reads, a projec
 Both run as the system's owner, the member who last started the app or the job, and only the owner's home under `Users` is open to them: a path in another member's home is refused, and `Users` itself is never an entry.
 The app opens the owner's home to the owner alone, as Hopsworks opens a member's home only to that member.
 A Data owner who is not the system's owner is refused every member's home, the owner's included, when choosing, counting, classifying or adding files, and the listing of a directory they chose leaves out what it finds in one; the file picker shows them no `Users`.
+They also choose only what their own HopsFS user in the project may read, as the dataset API tells the owner each file's and directory's group and mode: a file or directory whose group is its dataset's is read by the group bits of its mode, as every member of the project holds the dataset's group or its read group, and any other by its other bits; a file needs read, a directory read and execute, and each directory above it execute.
+The file picker leaves out what they may not read, the counts, the proposed patterns and **Classify** leave it out or refuse it, and a directory they add gets an `exclude` pattern for each file below it they may not read, and one with `/*` for each directory they may not list, so the documents job, which reads as the owner, does not index it for them.
+An ACL entry set with a HopsFS client, rather than by Hopsworks, is not in what the dataset API reports, and is not taken into account.
 The system's own directory is refused, as a listing or as an entry, with its subdirectories or not, and so is anything at or under its `relate`, `chats`, `analytics` and `dashboard` directories; any other directory in it, such as one that holds the system's documents, can be listed and indexed.
 An entry read with its subdirectories that holds the system's directory is refused.
 The file picker shows the owner only their own home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
@@ -840,6 +844,7 @@ It also shows how many certified statements stay without their source, how many 
 These counts come from a dry run of the same removal, which changes nothing.
 When the dry run fails, such as while a job holds the ontology, which refuses it as it refuses an edit, only **Count again** is offered, and nothing is removed until a count succeeds.
 **Remove** counts and removes at most 200 files at a time: with more checked, it counts the first 200 and says so, confirming removes exactly those, and the others stay checked for the next removal.
+A file the count refuses, such as one an entry cannot leave out, stays checked with the reason under the list, and confirming removes only the files the count said leave.
 
 Confirming removes the files from every `documents` entry of `ontology.yaml`: an entry of the file itself goes, and an entry that selects it, such as its directory's, leaves it out with an `exclude` pattern that matches that file alone, which **Entries** shows.
 The entry also lists that pattern under its `removed` key.
@@ -851,7 +856,8 @@ The documents job starts at once and takes the removed files out:
 - a statement another document also states stays, with the removed files no longer among its sources;
 - a certified statement stays certified, marked `source_lost`, even when the removed files were its only source, since a member decided it; a description and synonyms a member certified on a term, table or column stay that node's own.
 
-When a run is already queued or under way, no other starts: a queued run reads the removal as it starts, and a run under way reads it when it is done and runs again with it ([Documents of an ontology][documents-of-an-ontology]), as the message after **Remove** says.
+When a run is already queued or under way and still to read the entries, no other starts: a queued run reads the removal as it starts, and a run under way reads it when it is done and runs again with it ([Documents of an ontology][documents-of-an-ontology]), as the message after **Remove** says.
+A run that has already read them for the last time has a new run started at once.
 When the job cannot be started, the message says why, and the job's next run takes the files out.
 A removal that leaves no `documents` entry, such as of the file whose own entry is the last one, takes the file out all the same.
 Until then the files show **Leaves at the next run**, and when the run ends they leave the lists, and the counts of **Data > Documents** and of the Exploration page follow.
@@ -1033,7 +1039,8 @@ The app ships it in English; for another language, the build creates the job `<n
 The job sends the English text to the system's LLM, the **LLM, for SQL generation and compilation**, in batches, and checks each answer: it keeps every placeholder, such as a count or a name, the product names Hopsworks, RonDB, Cypher, SQL and LLM, and the plural forms the language needs.
 A text whose answer fails a check is asked once more, and then stays in English.
 The job's last log line says how many texts it translated, how many stayed in English, and how many requests it sent the LLM, one per batch with the second asks.
-It writes the translation to `ui/messages.<language>.json` in the system's directory, which the app reads as it starts, and shows the English of any text the file lacks.
+It writes the translation to `ui/messages.<language>.json` in the system's directory, which the app reads as it starts, and shows the English of any text the file lacks or whose translation fails a check of the job as it is now.
+A later run checks every saved translation again, and translates again one that fails a check, such as one written before that check existed.
 Dates and numbers are written as the language writes them.
 
 Text from the app's server stays in English, such as an error a request returns, and so do the chat's answers and the data: term names, descriptions, documents and values.
@@ -1042,7 +1049,7 @@ Text from the app's server stays in English, such as an error a request returns,
 To change it later:
 
 1. In `ontology.yaml`, set `ui: {language: <code>}`, with `fr`, `es`, `de` or `it`, and `translate: <name>-translate` under `jobs`; or remove both for English.
-2. Run `<name>-translate`, which only translates the text that is new or changed since its last run: `hops job run <name>-translate --wait`.
+2. Run `<name>-translate`, which only translates the text that is new or changed since its last run, or whose saved translation fails a check: `hops job run <name>-translate --wait`.
    A system built in English has no such job: ask Claude Code in the system's directory to change the app's language, which creates it as the `hops-ontology` skill's README says.
 3. Restart the app, which reads the translation as it starts: `hops app stop <name>` and `hops app start <name>`.
 
