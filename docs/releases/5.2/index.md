@@ -1,5 +1,8 @@
 ---
 releases:
+  "5.2.8":
+    released: "2026-12-04"
+    python_client: "5.2.5"
   "5.2.7":
     released: "2026-12-02"
     python_client: "5.2.5"
@@ -29,6 +32,14 @@ releases:
 # Release notes { #hopsworks-5-2 }
 
 The releases of Hopsworks 5.2, newest first.
+
+## 5.2.8 { #hopsworks-5-2-8 }
+
+### What's changed
+
+- [API] [FRONTEND] Fixed library installs, library uninstalls and custom-command builds of Python environments failing on OpenShift since [5.2.7][hopsworks-5-2-7].
+- [API] Fixed inference requests through the path route of the model serving gateway, `/v1/<project namespace>/<deployment>/...`, failing with HTTP 404 when the path inside the deployment starts with `/v1/` and has three or more segments after it, such as `/v1/convert/file/async` of docling-serve.
+- [HELM] Fixed the error that the `strimzi-crd-upgrade` hook prints when it stops the first ArgoCD sync of an upgrade to 5.2, which said that ArgoCD's own retries may get past it: it now says that they don't, and that the sync has to be started by hand ([Under ArgoCD][docs-kafka4-argocd]).
 
 ## 5.2.7 { #hopsworks-5-2-7 }
 
