@@ -49,6 +49,7 @@ Only then the two deletions: the log entries the checkpoint now covers, and the 
 `delta_vacuum` deletes files that versions inside the retention window no longer reference.
 A query that is already running holds no lock on those files, so the retention has to stay comfortably longer than the longest query that runs against the group.
 It is also the time travel window: a version whose files have been vacuumed cannot be read, which is why a compaction has to be followed by a checkpoint.
+That includes the versions training datasets were created from: re-creating such a training dataset version fails with an error that names the vacuumed version, see [Reproducible training data][reproducible-training-data].
 
 The effect of a short retention is not that a vacuum deletes more, but that it deletes sooner.
 A run reclaims what earlier runs orphaned rather than its own rewrite, whose files are seconds old.
