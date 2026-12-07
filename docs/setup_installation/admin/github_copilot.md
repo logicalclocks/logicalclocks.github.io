@@ -57,9 +57,9 @@ gh auth setup-git --hostname github.acme.com
 ```
 
 Both are kept in the user's Hopsworks home, so they survive a Terminal restart.
-`gh` reaches the server when a command names it with `--hostname github.acme.com`.
-To make the server `gh`'s default, a user sets `GH_HOST` to `github.acme.com` in **Account settings > Environment variables**, and `COPILOT_GH_HOST` to the host of the Copilot licences, such as `github.com`, so that Copilot keeps signing in there.
-Both apply to Terminals started after they are set.
+`gh` reaches the server when a command names it with `--hostname github.acme.com`, on any cluster.
+On a cluster whose `github_host` is `github.com`, a user can make the server `gh`'s default instead: `GH_HOST` set to `github.acme.com` in **Account settings > Environment variables**, and `COPILOT_GH_HOST` set to `github.com` so that Copilot keeps signing in there, both in Terminals started after they are set.
+On a cluster whose `github_host` is a tenant, the Terminal sets `GH_HOST` to the tenant and an account variable of that name does not replace it, so `gh` commands for the server name it with `--hostname`.
 
 ## GitHub Copilot in the factories { #github-copilot-factories }
 
