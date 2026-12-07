@@ -37,7 +37,8 @@ A task can be attached to while its suite is a draft; publishing freezes the att
 In the UI, open a task in a draft suite and use **Attach a file**.
 Each attachment is listed with its modality, and a picture or a recording is previewed.
 
-To load many tasks at once from Python, give each row an `attachments` list of local paths:
+To load many tasks at once from Python, give each row an `attachments` list of local paths.
+The paths are relative to the working directory, or to `base_dir` when you pass one, and may not leave it:
 
 ```python
 evals.suites.import_tasks(
@@ -56,7 +57,7 @@ evals.suites.import_tasks(
 ```
 
 A file is attached under its own name, so a row cannot attach two files of the same name from different folders: rename one.
-A call that fails part-way deletes the tasks it created, and a repeated call skips the rows the suite already holds, so an import can be retried.
+A call that fails part-way tries to delete the tasks it created, and logs any it could not; a repeated call skips the rows the suite already holds, so an import can be retried.
 The **Import** dialog in the UI reads a file in the browser and cannot read the paths it names, so it refuses a row with `attachments`: import those with the SDK, or attach the files on the task's page.
 
 Two tasks that ask the same question about different files are different cases: they are kept apart when a suite is copied to a new version and when two runs are compared.
@@ -75,6 +76,7 @@ What the agent declares in `input_modalities` decides the form.
 | Any other file | `file` | A file part, with its name |
 
 A picture or a recording sent to an agent that does not accept its modality is treated as a file.
+An agent that declares no `input_modalities` accepts text only, in a run as in the chat panel.
 The attachments go with the first turn of a task, also when the task has several turns.
 
 An agent declares what it accepts, and how much, when it is created:
@@ -166,7 +168,9 @@ All three select parts the same way, and every setting is optional:
 - `media_type` keeps the parts whose media type starts with it, such as `image/` or `text/csv`.
 - `name_pattern` is a regular expression the part's name must match.
 
-A part whose data cannot be decoded is listed on the trial and counted by no check, so a picture that is not a picture does not pass as one.
+A part whose data cannot be decoded, or a picture or recording with no data at all, is listed on the trial and counted by no check, so a picture that is not a picture does not pass as one.
+An empty file is still a file.
+A reply is held up to 64 parts and 64 MB; what is past that is listed with its size and neither graded on its content nor stored.
 
 `response_part` also takes `part_type` (`any`, `image`, `audio` or `file`), and `min_count` and `max_count`, which default to at least one.
 
@@ -206,7 +210,7 @@ A pattern that is saved and still cannot be compiled by the run fails its own ch
 With `should_match=False` the check passes when no returned file matches, and so also when the reply carried no file.
 
 The two file checks read text files only: a file is text when its media type says so or its bytes decode as text.
-A reply with no text file fails them, rather than being left ungraded, because the agent was asked for a file and returned none.
+A reply with no text file fails `file_part_contains`, and `file_part_regex` when the pattern must match, rather than being left ungraded: the agent was asked for a file and returned none.
 
 For anything these do not cover, a [check you write yourself][writing-your-own-checks] reads the attachments and the returned parts as `ctx.attachments` and `ctx.output_parts`.
 Each has `type`, `media_type`, `name`, `data` and, for a text file, `text`.
