@@ -1,16 +1,18 @@
 ---
-description: Point the Terminal's GitHub CLI and GitHub Copilot CLI at a GitHub Enterprise Cloud tenant with data residency, offer GitHub Copilot as the agent that builds factory systems, and the network and GitHub settings Copilot needs.
+description: Point the Terminal's GitHub CLI and GitHub Copilot CLI at a GitHub Enterprise Cloud tenant with data residency, use a GitHub Enterprise Server for code, offer GitHub Copilot as the agent that builds factory systems, and the network and GitHub settings Copilot needs.
 ---
 
 # GitHub Copilot Enterprise { #github-copilot }
 
 The Terminal ships GitHub Copilot CLI (`copilot`) and the GitHub CLI (`gh`).
 By default both work with github.com.
-A cluster whose Copilot licences are on a GitHub Enterprise Cloud tenant with data residency (`<tenant>.ghe.com`) sets that host once for every user, and can offer GitHub Copilot as the agent that builds factory systems, next to Claude Code.
+A cluster whose Copilot licences are on a GitHub Enterprise Cloud tenant with data residency (`<tenant>.ghe.com`) sets that host once for every user.
+Code on a GitHub Enterprise Server is reached with `gh` alongside, while Copilot keeps signing in where its licences are.
+Either way the cluster can offer GitHub Copilot as the agent that builds factory systems, next to Claude Code.
 
-## The cluster's GitHub host { #github-copilot-host }
+## GitHub Enterprise Cloud with data residency { #github-copilot-data-residency }
 
-Set the host in the chart's values:
+Set the tenant's host in the chart's values:
 
 ```yaml
 hopsworks:
@@ -32,7 +34,32 @@ A token stored as a GitHub AI provider has no host and is sent to the cluster's 
 
 Account settings' **Log in with GitHub** saves a github.com token, so it is hidden when `github_host` is another host; users run `github-login` in the Terminal instead.
 
-GitHub Enterprise Server is not supported: Copilot CLI runs against it only offline, on a model the server's administrator provides.
+Users log in to the tenant once, with **Login to GitHub** on a factory system's page or with `github-login` in the Terminal, which opens `https://<tenant>.ghe.com/login/device` for a one-time code.
+The login is kept in the user's Hopsworks home, so it survives a Terminal restart, and Copilot uses it.
+A Terminal started before `github_host` changed keeps the old host until it is restarted.
+
+## GitHub Enterprise Server { #github-copilot-enterprise-server }
+
+Copilot CLI uses a GitHub Enterprise Server (self-hosted, such as `github.acme.com`) only offline, with a model the server's administrator provides.
+Copilot therefore keeps signing in to github.com or the tenant its licences are on, and `github_host` stays set to that host, while the code lives on the server.
+
+In the Terminal, log `gh` in to the server with a personal access token created on it, with at least the `repo`, `read:org` and `gist` scopes:
+
+```bash
+gh auth login --hostname github.acme.com --with-token
+```
+
+The command reads the token from standard input: paste it and press Ctrl+D.
+Then have git use that login for the server's HTTPS URLs:
+
+```bash
+gh auth setup-git --hostname github.acme.com
+```
+
+Both are kept in the user's Hopsworks home, so they survive a Terminal restart.
+`gh` reaches the server when a command names it with `--hostname github.acme.com`.
+To make the server `gh`'s default, a user sets `GH_HOST` to `github.acme.com` in **Account settings > Environment variables**, and `COPILOT_GH_HOST` to the host of the Copilot licences, such as `github.com`, so that Copilot keeps signing in there.
+Both apply to Terminals started after they are set.
 
 ## GitHub Copilot in the factories { #github-copilot-factories }
 
