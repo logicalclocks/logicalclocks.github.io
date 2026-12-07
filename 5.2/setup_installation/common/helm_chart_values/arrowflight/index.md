@@ -4,7 +4,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.8` (Hopsworks `5.2.6`)._
+_Generated from the Hopsworks Helm chart `5.2.9` (Hopsworks `5.2.6`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 

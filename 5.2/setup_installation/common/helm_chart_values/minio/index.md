@@ -4,7 +4,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.2.8` (Hopsworks `5.2.6`)._
+_Generated from the Hopsworks Helm chart `5.2.9` (Hopsworks `5.2.6`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
