@@ -979,15 +979,15 @@ Disable with one upgrade with `aiGateway.enabled: false`, as described under [Tu
 
 ### Platform Intelligence uses the LLM Gateway { #upgrade-platform-intelligence }
 
-[Platform Intelligence][llm-gateway-platform-intelligence] calls each project's default LLM through the project's LLM Gateway, which holds the provider's key.
+[Platform Intelligence][llm-gateway-platform-intelligence] calls each project's default model through the project's LLM Gateway, which holds the provider's key.
 The upgrade deletes the variables `platform_intelligence_llm_api_key`, `platform_intelligence_llm_base_url` and `platform_intelligence_llm_model`, and the chart ignores the Helm values of the same names.
 Platform Intelligence stays off after the upgrade until an administrator:
 
 1. Enables the LLM Gateway, as described under [How to enable it][llm-gateway-enable].
 2. Registers the provider as an [external provider][llm-gateway-external-providers], with its key, and gives its model to the projects that use Platform Intelligence.
-3. Sets that model as the default model of each project that uses Platform Intelligence, or, for a provider given to all projects, as the cluster default model.
+3. Sets that model as the [cluster default model][llm-gateway-cluster-default], or as the [default model][llm-gateway-project-default] of each project.
 
-Remove `platform_intelligence_llm_api_key`, `platform_intelligence_llm_base_url` and `platform_intelligence_llm_model` from your values files: the chart no longer uses them, and Helm keeps the values of every release.
+Remove the three values from your values files: the chart no longer uses them, and Helm keeps the values of every release.
 
 ### vLLM image versions { #upgrade-vllm-image-versions }
 

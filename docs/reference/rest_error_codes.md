@@ -742,6 +742,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240097 | `LLM_EXTERNAL_PROVIDERS_DISABLED` | 400 BAD_REQUEST | External LLM providers are disabled on this cluster |
 | 240098 | `LLM_GATEWAY_USAGE_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | LLM gateway usage is unavailable: Prometheus did not answer |
 | 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
+| 240103 | `LLM_DEFAULT_NOT_VALID` | 400 BAD_REQUEST | The default LLM of the project is not valid |
+| 240105 | `LLM_PICK_NOT_VALID` | 400 BAD_REQUEST | The LLM chosen for the workload is not valid |
 
 ## InferenceErrorCode
 
