@@ -615,6 +615,7 @@ documents:
     include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
     exclude: ["drafts/*", "old_returns.pdf"]   # optional
     removed: ["old_returns.pdf"]       # written by the app's Remove: the exclude patterns it added
+    added_by: curator                  # written by the app for an entry a member other than the owner added
     language: sv                       # optional
   - path: Resources/handbooks/codes.xlsx
     kinds: [glossary]
@@ -703,11 +704,13 @@ Each run writes its report to `documents/runs/<UTC time>-<execution id>.json` in
 The job exits 1 when a file failed to be read or extracted, an entry could not be listed or the vision model was refused, after it has written the passages of every other file.
 A run that finds no file changed reads, embeds and extracts nothing.
 
-A run reads `ontology.yaml` as it starts, and the app, which asks for a run each time it adds entries, removes documents or starts **Index now**, starts no run while one is open to read the entries again: queued, or under way and not yet done.
-So when a run is done, the job reads `ontology.yaml` again as HopsFS holds it then, and when a run was asked for during the run, or its `documents` entries changed, such as by an entry edited by hand, it runs again with them in the same execution, at most four runs in all; after the fourth it starts the job again.
+A run reads `ontology.yaml` as it starts, and the app, which asks for a run each time it adds entries, removes documents or starts **Index now**, starts no run while one is open to read the entries again: being started by another request, queued, or under way and not yet done.
+So when a run is done, the job reads `ontology.yaml` again as HopsFS holds it then, and when a run was asked for during the run, or its `documents` entries changed, such as by an entry edited by hand, it runs again with them in the same execution, at most four runs in all; after the fourth it starts the job again, and exits 1 when it could not and no other request did.
+When `ontology.yaml` cannot be read again, three tries five seconds apart, the run stays open and the job exits 1, so that the next request, finding no execution running, starts a run that reads the change.
 Each run writes its own report, the second one to `documents/runs/<UTC time>-<execution id>-2.json`, and only the first scans what `--scan` names.
 A run asked for after the run's last read starts a new execution at once, even while Hopsworks still shows the last one running, so no change waits for the schedule.
-The runs asked for, and whether a run is open, are a row of the app's `configurations` table.
+Of two requests at once, only the one that claims the run's start submits an execution: a start that fails is given back to the next request, and a claim whose execution never appears is taken over after two minutes.
+The runs asked for, whether a run is open and who holds it, are a row of the app's `configurations` table.
 
 #### Choose the documents
 
@@ -824,9 +827,10 @@ The app lists, reads and makes entries of, and the documents job reads, a projec
 Both run as the system's owner, the member who last started the app or the job, and only the owner's home under `Users` is open to them: a path in another member's home is refused, and `Users` itself is never an entry.
 The app opens the owner's home to the owner alone, as Hopsworks opens a member's home only to that member.
 A Data owner who is not the system's owner is refused every member's home, the owner's included, when choosing, counting, classifying or adding files, and the listing of a directory they chose leaves out what it finds in one; the file picker shows them no `Users`.
-They also choose only what their own HopsFS user in the project may read, as the dataset API tells the owner each file's and directory's group and mode: a file or directory whose group is its dataset's is read by the group bits of its mode, as every member of the project holds the dataset's group or its read group, and any other by its other bits; a file needs read, a directory read and execute, and each directory above it execute.
-The file picker leaves out what they may not read, the counts, the proposed patterns and **Classify** leave it out or refuse it, and a directory they add gets an `exclude` pattern for each file below it they may not read, and one with `/*` for each directory they may not list, so the documents job, which reads as the owner, does not index it for them.
-An ACL entry set with a HopsFS client, rather than by Hopsworks, is not in what the dataset API reports, and is not taken into account.
+They also choose only what their own HopsFS user in the project may read, which the app asks Hopsworks, as HopsFS checks it for that user with their groups and the ACL entries of the path: a file needs read, a directory read and execute, and each directory above it execute.
+The file picker leaves out what they may not read, the counts, the proposed patterns and **Classify** leave it out or refuse it, and while Hopsworks cannot say what they may read, the picker, the counts and adding a path refuse it.
+An entry they add names them in `added_by`, and the documents job, which reads as the owner, reads of it at each run only what they may read then: a file put in the directory later that they may not read is not indexed, a file they may no longer read leaves the index, and while Hopsworks cannot say, the entry is not read, keeps its documents and fails the run.
+An entry the owner adds again at the same path is the owner's.
 The system's own directory is refused, as a listing or as an entry, with its subdirectories or not, and so is anything at or under its `relate`, `chats`, `analytics` and `dashboard` directories; any other directory in it, such as one that holds the system's documents, can be listed and indexed.
 An entry read with its subdirectories that holds the system's directory is refused.
 The file picker shows the owner only their own home under `Users` and leaves refused paths out of its listings, shared datasets among them, whose paths start with `Projects/`.
