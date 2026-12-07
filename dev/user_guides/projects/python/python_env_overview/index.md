@@ -58,11 +58,12 @@ The Ray environments are used in [Ray notebooks](../jupyter/ray_notebook.md) and
 ### Inference, agents and apps
 
 The `INFERENCE / AGENTS / APPS` environments can be used in a deployment using a custom predictor script, and for agents and applications.
+`python-agent-pipeline` and its clones also run a [Python job](../jobs/python_job.md), such as an agent evaluation or the jobs of an ontology system; the other environments of this column run no Python job.
 
 - `tensorflow-inference-pipeline` to load and serve TensorFlow models
 - `torch-inference-pipeline` to load and serve PyTorch models
 - `pandas-inference-pipeline` to load and serve XGBoost, Catboost and Sklearn models
-- `python-agent-pipeline` to build Python agents, bundling FastAPI, LangChain and LangGraph, Deep Agents, LlamaIndex, the OpenAI Agents SDK, the Claude Agent SDK and its predecessor the Claude Code SDK, the Tavily search client and OpenTelemetry
+- `python-agent-pipeline` to build Python agents, bundling FastAPI, LangChain and LangGraph, Deep Agents, LlamaIndex, the OpenAI Agents SDK, the Claude Agent SDK and its predecessor the Claude Code SDK, the Tavily search client, OpenTelemetry, CPU PyTorch with sentence-transformers, and `poppler-utils`, whose `pdftotext` reads a PDF's text from the shell
 - `python-app-pipeline` to build interactive applications with Streamlit
 - `minimal-inference-pipeline` to install your own custom framework, contains a minimal set of dependencies
 

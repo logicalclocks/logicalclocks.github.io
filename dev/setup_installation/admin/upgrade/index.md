@@ -985,6 +985,17 @@ Platform Intelligence stays off after the upgrade until an administrator:
 
 Remove the three values from your values files: the chart no longer uses them, and Helm keeps the values of every release.
 
+### Ontology systems in `python-feature-pipeline` { #upgrade-53-ontology-environment }
+
+The ontology app moved from the `python-feature-pipeline` image to `python-agent-pipeline`.
+An ontology system whose `system.yaml` records `env.name: python-feature-pipeline` runs its app and jobs in that environment, and they fail at their next start after the upgrade.
+A system in an `ontology-<commit>` clone keeps running, since an upgrade does not change a cloned environment.
+A Data owner of each such system's project moves it, as described under [Upgrade an ontology system][upgrade-an-ontology-system]:
+
+1. Before the upgrade, pause the schedules of the system's jobs and wait until none of them runs.
+2. After the upgrade, move the app and its jobs to `python-agent-pipeline` with the `hops-ontology` skill, which restarts the app.
+3. Resume the schedules.
+
 ### vLLM image versions { #upgrade-vllm-image-versions }
 
 Because of a security fix, new vLLM deployments default to `vllm/vllm-openai:v0.34.0`, which is the only vLLM image version the chart advertises.
