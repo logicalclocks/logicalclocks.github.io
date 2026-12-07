@@ -124,7 +124,7 @@ A page that is edited or moved keeps its row.
 | `content_type` | `page` or `blogpost` |
 | `space_key`, `space_name` | The space the page is in now |
 | `title` | The title |
-| `parent_id` | The id of the parent page, empty for a top-level page and a blog post |
+| `parent_id` | The id of the direct parent, a page or, on Cloud, a folder; empty for a top-level page and a blog post |
 | `ancestor_ids`, `ancestor_titles` | The pages and folders above it, from the top of the space down |
 | `labels` | Its labels |
 | `author_id`, `author` | The account that created it, and its display name |

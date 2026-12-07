@@ -1136,6 +1136,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270383 | `CONFLUENCE_ACCESS_ERROR` | 400 BAD_REQUEST | Confluence could not be read with the data source's URL and credentials. |
 | 270384 | `CONFLUENCE_CONNECTOR_PINNED` | 400 BAD_REQUEST | The deployment and URL of a Confluence data source cannot change while it has sync jobs. |
 | 270385 | `SOURCE_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The sync job could not be set up. |
+| 270386 | `SOURCE_SYNC_JOB_EXISTS` | 409 CONFLICT | A sync job of that name already exists. |
 
 ## AirflowErrorCode
 
