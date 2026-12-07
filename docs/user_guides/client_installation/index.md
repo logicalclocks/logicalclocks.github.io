@@ -1533,6 +1533,8 @@ A Data owner moves such a system to the environment of its pin:
 - the system's directory, with the graph store and the vectors store, and `Resources/ontology/<name>`, with the project's copy of the graph and the semantic project's files.
 
 What another system names is kept, and so are the models and the deployments the project's ontology systems share while another system names them.
+A directory that holds the system's code directory or another registered system's code stays whole, and so does one that overlaps a directory the system reads.
+While the `system.yaml` of another registered system cannot be read, the delete keeps what that system could use, such as feature groups, data sources, catalogs and the semantic project, and keeps the repository, the code directory and the registry entry; it exits with an error, and you run it again once that `system.yaml` can be read.
 A deployment's description names the system that created it, so it is deleted with that system when no other system names it, and otherwise stays until you delete it with `hops deployment delete <deployment>`.
 A model's description names the Hugging Face commit it came from and no system, so the models are kept; `hops model delete <model> --version <version>` deletes one.
 The data sources the system reads, the sales example's tables, and the vLLM configurations in `Resources/ontology-vllm` are kept.
