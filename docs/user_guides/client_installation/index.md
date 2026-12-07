@@ -1479,6 +1479,14 @@ Once the system has moved, relate 1.4.0, in a terminal started before the upgrad
 An upgrade of Hopsworks does not upgrade a cloned environment ([Concerning upgrades][concerning-upgrades]): a system built in an `ontology-<commit>` clone keeps running in it, and a system built after the upgrade runs in `python-agent-pipeline` when the upgraded image ships the app the release pins, or gets a new clone.
 An environment cloned before the upgrade keeps the relate it was cloned with, so it cannot open the graph of a system that a newer relate writes; clone the environment again from the upgraded base environment to read it.
 
+The ontology app moved from the `python-feature-pipeline` image to `python-agent-pipeline`.
+A system whose `system.yaml` records `env.name: python-feature-pipeline`, as one built before the move does, runs its app and jobs in that environment, and they fail at their next start on the upgraded image, which no longer ships the app.
+A Data owner moves such a system to the environment of its pin:
+
+1. Before the upgrade, pause the schedules of the system's jobs, `<name>-ingest`, `<name>-compile` and any other with a schedule, with each job's `pause_schedule()` in the Python API, and wait until none of the system's jobs runs: the app waits 30 s for a running job and then does not start.
+2. After the upgrade, ask Claude Code in the system's directory to move the system, as the `hops-ontology` skill's README says under "Moving a built system": it stops the app, moves the app and its jobs to `python-agent-pipeline`, or to an `ontology-<commit>` clone of it when the image does not ship the app at the system's pin, translates the app's new text when its language is not English, and starts the app.
+3. Resume the schedules with each job's `resume_schedule()`.
+
 #### Delete an ontology
 
 **Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes what the system created, as its `system.yaml` records it; it needs a Data owner, and it lists every step before it asks for confirmation:
