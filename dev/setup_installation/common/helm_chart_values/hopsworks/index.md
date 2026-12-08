@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796715164` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -2970,6 +2970,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         command_search_fs_reindex_queue_wait_as_ms: '1800000'
         command_search_fs_retry_per_clean_interval: '5'
         conda_default_repo: defaults
+        confluence_private_hosts: ''
         data_source_audit_retention_days: '7'
         data_source_sync_job_cores: '0.5'
         data_source_sync_job_memory: '1024'
@@ -3048,6 +3049,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         enable_adls_storage_connectors: 'false'
         enable_bigquery_storage_connectors: 'true'
         enable_bring_your_own_kafka: 'false'
+        enable_confluence_storage_connectors: 'true'
         enable_custom_project_roles: 'false'
         enable_elasticsearch_storage_connectors: 'true'
         enable_feature_monitoring: 'true'
@@ -3684,6 +3686,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.conda_default_repo` <a class="headerlink" href="#helm.hopsworks.variables.conda_default_repo" title="Permanent link">#</a> { #helm.hopsworks.variables.conda_default_repo }
 :   Type `string`, default `"defaults"`.
 
+`hopsworks.variables.confluence_private_hosts` <a class="headerlink" href="#helm.hopsworks.variables.confluence_private_hosts" title="Permanent link">#</a> { #helm.hopsworks.variables.confluence_private_hosts }
+:   Type `string`, default `""`.
+    Comma-separated Confluence Data Center hosts a Confluence data source may reach although they are, or resolve to, private, loopback or link-local addresses.
+
 `hopsworks.variables.data_source_audit_retention_days` <a class="headerlink" href="#helm.hopsworks.variables.data_source_audit_retention_days" title="Permanent link">#</a> { #helm.hopsworks.variables.data_source_audit_retention_days }
 :   Type `string`, default `"7"`.
     Days of audit logs kept per data source sync, cluster-wide. 0 keeps them forever.
@@ -3936,6 +3942,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.enable_bring_your_own_kafka` <a class="headerlink" href="#helm.hopsworks.variables.enable_bring_your_own_kafka" title="Permanent link">#</a> { #helm.hopsworks.variables.enable_bring_your_own_kafka }
 :   Type `string`, default `"false"`.
+
+`hopsworks.variables.enable_confluence_storage_connectors` <a class="headerlink" href="#helm.hopsworks.variables.enable_confluence_storage_connectors" title="Permanent link">#</a> { #helm.hopsworks.variables.enable_confluence_storage_connectors }
+:   Type `string`, default `"true"`.
+    Enables Confluence data sources and their sync jobs into Delta feature groups.
 
 `hopsworks.variables.enable_custom_project_roles` <a class="headerlink" href="#helm.hopsworks.variables.enable_custom_project_roles" title="Permanent link">#</a> { #helm.hopsworks.variables.enable_custom_project_roles }
 :   Type `string`, default `"false"`.
