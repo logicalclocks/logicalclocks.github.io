@@ -1,5 +1,5 @@
 ---
-description: Where an agent deployment's traces, memory and evaluation results are kept: the feature groups Hopsworks creates for them, the names it reserves, and what deleting an agent deletes and when.
+description: "Where an agent deployment's traces, memory and evaluation results are kept: the feature groups Hopsworks creates for them, the names it reserves, and what deleting an agent deletes and when."
 ---
 
 # Agent Data
@@ -116,7 +116,7 @@ It appears in the project's job list with its executions and logs, and its log n
 - Leave the job as it is.
   Hopsworks writes its configuration again each time it starts it, and does not run a job of that name whose script it did not write.
 - Do not create a job of your own named `agent_offline_cleanup`, and rename one the project already has.
-  Hopsworks will neither overwrite nor run it, so the offline rows of deleted agents stay until it is renamed or deleted.
+  Hopsworks will neither overwrite nor run it, and each night it is in the way counts as one of the five tries below.
 - A run that fails or cannot start is tried again on the following nights, five times in all.
   After that the offline rows stay until a cluster administrator has the cleanup tried again, so look at the job's log when an execution fails.
 
