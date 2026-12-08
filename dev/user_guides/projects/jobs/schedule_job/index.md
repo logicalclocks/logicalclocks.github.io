@@ -63,6 +63,16 @@ These three values are injected into the job container as **environment variable
     )
     ```
 
+Feature group reads apply the window without any code.
+In a scheduled or backfill run, `fg.read()` on a feature group with an event time, without `start_time` and `end_time`, returns only the rows whose event time is in `[HOPS_START_TIME, HOPS_END_TIME)`.
+A run that receives only one of the two variables applies only that bound.
+A job that needs the whole feature group, such as a lookup table or the full set of entities, reads it with `fg.read(all_rows=True)` rather than clearing the variables.
+Passing `start_time` or `end_time` together with `all_rows=True` raises an error, because they set the window that `all_rows=True` removes.
+
+```python
+customers = fs.get_feature_group("customers", version=1).read(all_rows=True)
+```
+
 ### Why intervals and not just "now"?
 
 A scheduled run represents a *time slice of data to process*, not the wall-clock moment the container happened to start. Decoupling the two matters:

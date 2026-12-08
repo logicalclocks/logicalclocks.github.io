@@ -237,6 +237,7 @@ print(f"Using {api_key[:4]}*** in {region}")
 ```
 
 Scheduled and backfill runs also receive `HOPS_LOGICAL_DATE`, `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval they should process.
+In such a run, `fg.read()` on a feature group with an event time returns only the rows whose event time falls in that interval, and `fg.read(all_rows=True)` ignores the interval.
 See [Scheduling][logical-time-and-data-intervals] and [Batch feature pipelines][batch-feature-pipelines].
 
 !!! warning "Reserved names"
