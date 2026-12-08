@@ -84,6 +84,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `command_search_fs_retry_backoff_max_as_ms` | Long | `300000` | Settings.java |
 | `conda_default_repo` | String | `defaults` | Settings.java |
 | `conda_env_name` | String | `hopsworks_environment` | Settings.java |
+| `confluence_private_hosts` | String | *(empty string)* | Settings.java |
 | `created_by_label_name` | String | `hw-created-by` | KubeSettings.java |
 | `created_by_label_value` | String | `hopsworks` | KubeSettings.java |
 | `cross_project_global_search_enabled` | Boolean | `true` | Settings.java |
@@ -202,6 +203,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `enable_adls_storage_connectors` | Boolean | `false` | Settings.java |
 | `enable_bigquery_storage_connectors` | Boolean | `false` | Settings.java |
 | `enable_bring_your_own_kafka` | Boolean | `false` | Settings.java |
+| `enable_confluence_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_crm_storage_connectors` | Boolean | `true` | Settings.java |
 | `enable_custom_branding` | Boolean | `false` | Settings.java |
 | `enable_custom_project_roles` | Boolean | `false` | Settings.java |

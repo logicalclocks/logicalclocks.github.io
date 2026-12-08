@@ -1134,6 +1134,10 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270378 | `ONLINEFS_OFFSET_CHANGE_INVALID` | 400 BAD_REQUEST | Invalid OnlineFS offset change. |
 | 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
 | 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
+| 270383 | `CONFLUENCE_ACCESS_ERROR` | 400 BAD_REQUEST | Confluence could not be read with the data source's URL and credentials. |
+| 270384 | `CONFLUENCE_CONNECTOR_PINNED` | 400 BAD_REQUEST | The deployment and URL of a Confluence data source cannot change while it has sync jobs. |
+| 270385 | `SOURCE_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The sync job could not be set up. |
+| 270386 | `SOURCE_SYNC_JOB_EXISTS` | 409 CONFLICT | A sync job of that name already exists. |
 
 ## AirflowErrorCode
 
