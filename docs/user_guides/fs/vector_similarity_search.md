@@ -155,7 +155,7 @@ embedding_index.add_embedding(
     m=32,                 # links per vector: higher recall, more memory, slower ingestion
     ef_construction=256,  # graph quality: slower ingestion
     ef_search=200,        # candidates per search, unless the search passes its own
-    compression_level="2x",  # 16-bit floats in memory: half the memory
+    compression_level="2x",  # vectors kept as 16-bit floats: half the vector storage
 )
 ```
 
@@ -165,7 +165,7 @@ embedding_index.add_embedding(
 | `ef_construction` | Recall stays low even with a higher `ef_search` | Slower ingestion |
 | `ef_search` | Most searches need more recall than the default of 100 | Slower searches |
 | `engine="lucene"` | Small indexes, or searches whose filter leaves few rows | Fewer compression levels, and `ef_search` only per search |
-| `compression_level="2x"` | The HNSW graph uses too much memory | None measurable: it halves the graph's memory at the same recall |
+| `compression_level="2x"` | The index uses too much memory | Halves the memory of the vectors, not of the graph's links; no recall loss on the workload measured below |
 | `mode="on_disk"` | The index does not fit in memory: vectors are compressed 32 times in memory and rescored from disk | Slightly lower recall, which a higher `ef_search` per search recovers |
 | `data_type="byte"` or `"binary"` | The model's embeddings are already quantized to integers or bits | Integer arrays only; no `mode` or `compression_level` |
 | `num_shards`, `num_replicas` | An index of its own, with `index_name`, holding tens of millions of vectors | More vector database resources |
@@ -173,6 +173,8 @@ embedding_index.add_embedding(
 As a guide, on 250,000 768-dimensional embeddings with OpenSearch 3.8, the defaults found 99.5% of the true 10 nearest neighbors.
 `mode="on_disk"` found 98% at the default `ef_search` and 99% with `ef_search=200`, with searches faster than in memory, and the vector database used 1.3 GB less memory.
 `m=32, ef_construction=256` found 99.9%, with up to 40% slower ingestion and 30 to 50% slower searches.
+`compression_level="2x"` found the same 99.5% and cut the index's k-NN memory from 769 MB to 402 MB.
+That is nearly half only because the 768-dimensional vectors take most of that memory: the links between them stay as large, so with fewer dimensions or a higher `m` the saving is smaller.
 Measure on your own embeddings before you change a default, with an exact search as the reference, as shown below.
 
 Shards and replicas cannot be set on the project's default index, which every feature group without an `index_name` shares.
@@ -183,16 +185,31 @@ Which compression levels an engine takes depends on the vector database version,
 Embeddings a model already quantized are stored as integers instead of floats, with `data_type`:
 
 ```aidl
+quantized_index = embedding.EmbeddingIndex()
+
 # int8 embeddings: integers from -128 to 127, a quarter of the memory of floats
-embedding_index.add_embedding("news_int8", 1024, data_type="byte")
+quantized_index.add_embedding("news_int8", 1024, data_type="byte")
 
 # 256-bit binary codes, packed 8 bits to each of 32 integers, compared by the number of differing bits
-embedding_index.add_embedding(
+quantized_index.add_embedding(
     "news_code",
     256,
     similarity_function_type=embedding.SimilarityFunctionType.HAMMING,
     data_type="binary",
 )
+
+news_quantized_fg = fs.get_or_create_feature_group(
+    name="news_quantized_fg",
+    embedding_index=quantized_index,
+    primary_key=["news_id"],
+    version=1,
+    online_enabled=True,
+)
+# news_id, news_int8 (1024 integers per row) and news_code (32 integers per row)
+news_quantized_fg.insert(quantized_df)
+
+news_quantized_fg.find_neighbors(query_int8, col="news_int8", k=10)
+news_quantized_fg.find_neighbors(query_code, col="news_code", k=10)
 ```
 
 The feature of a `byte` or `binary` embedding is an array of integers from -128 to 127, and so is the vector `find_neighbors` searches with.
@@ -202,7 +219,7 @@ On OpenSearch 2.19, an approximate `max_distance` or `min_score` search of a `by
 On 2.19, bound an exact search instead:
 
 ```aidl
-news_fg.find_neighbors(query_int8, col="news_int8", k=100, exact=True, max_distance=50)
+news_quantized_fg.find_neighbors(query_int8, col="news_int8", k=100, exact=True, max_distance=50)
 ```
 
 ### Tune Each Search
