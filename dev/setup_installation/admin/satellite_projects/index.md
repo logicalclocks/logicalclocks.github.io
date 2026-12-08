@@ -12,16 +12,21 @@ Because of a security fix, an administrator creates, updates and deletes `online
 
 The steps below connect the project `fraud` to the satellite `sat1` in the namespace `onlinefs-sat1`, with the topic `fraud_onlinefs` and the Kafka user `fraud` that the satellite's values declare, as in [Satellite clusters][satellite-clusters-values].
 Add the topic and the user to the satellite's values and upgrade the satellite before you start.
-Run the steps from a machine with `kubectl` access to the satellite's namespace, with the API key of an administrator that has the `PROJECT`, `FEATURESTORE` and `DATASET_CREATE` scopes:
+Run the steps from a machine with `kubectl` access to the satellite's namespace, with the API key of an administrator that has the `PROJECT`, `FEATURESTORE` and `DATASET_CREATE` scopes, created as in [How To Create An API Key][how-to-create-an-api-key]:
 
 ```bash
 HOPSWORKS=https://hopsworks.example.com/hopsworks-api/api
 AUTH="Authorization: ApiKey <api key>"
 SAT_NS=onlinefs-sat1
+KAFKA_CLUSTER=sat1
 PROJECT=fraud
+TOPIC=fraud_onlinefs
+KAFKA_USER=fraud
 ```
 
+`KAFKA_CLUSTER` is `kafka.cluster.name` in the satellite's values, and `TOPIC` and `KAFKA_USER` are the project's topic and Kafka user there.
 The responses of the requests that create a data source repeat its credentials, so the commands below discard them.
+With `-sSf`, `curl` still prints the error of a request that fails and exits with a non-zero status.
 
 ## Database and account { #satellite-projects-database }
 
@@ -60,17 +65,19 @@ It lists the project's database, `mysql`, `onlinefs` and the server's own schema
 
 ## Project { #satellite-projects-project }
 
-Create the project with the topic from the satellite's values as its online topic:
+Create the project with the topic from the satellite's values as its online topic.
+The request names no services, so the project gets the same ones as a project created in the UI:
 
 ```bash
-curl -sf -X POST "$HOPSWORKS/project" -H "$AUTH" -H "Content-Type: application/json" \
-  -d "{\"projectName\": \"$PROJECT\", \"services\": [\"FEATURESTORE\"], \"featureStoreTopic\": \"fraud_onlinefs\"}"
-PROJECT_ID=$(curl -sf "$HOPSWORKS/project/getProjectInfo/$PROJECT" -H "$AUTH" | jq .projectId)
-FS_ID=$(curl -sf "$HOPSWORKS/project/$PROJECT_ID/featurestores" -H "$AUTH" \
+curl -sSf -X POST "$HOPSWORKS/project" -H "$AUTH" -H "Content-Type: application/json" \
+  -d "{\"projectName\": \"$PROJECT\", \"featureStoreTopic\": \"$TOPIC\"}"
+PROJECT_ID=$(curl -sSf "$HOPSWORKS/project/getProjectInfo/$PROJECT" -H "$AUTH" | jq .projectId)
+FS_ID=$(curl -sSf "$HOPSWORKS/project/$PROJECT_ID/featurestores" -H "$AUTH" \
   | jq --arg name "${PROJECT}_featurestore" '.[] | select(.featurestoreName == $name) | .featurestoreId')
 ```
 
 The feature store can take a few seconds to appear after the project is created; repeat the last command until `FS_ID` is set.
+Go on only once `PROJECT_ID` and `FS_ID` are both set, because the requests below put them in their paths.
 
 ## `onlinefs_connector` { #satellite-projects-onlinefs }
 
@@ -78,7 +85,7 @@ The data source holds two connections to the project's database: the satellite's
 
 ```bash
 SAT_DB="$SAT_NS.svc.cluster.local:3306/$PROJECT?useSSL=false&allowPublicKeyRetrieval=true"
-curl -sf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
+curl -sSf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
   -H "$AUTH" -H "Content-Type: application/json" -d @- <<EOF
 {
   "name": "onlinefs_connector",
@@ -99,13 +106,13 @@ The connection strings name the satellite's Services inside the Kubernetes clust
 
 ## `kafka_connector` { #satellite-projects-kafka }
 
-Strimzi writes the certificate of the Kafka user `fraud` to the Secret `fraud` in the satellite's namespace.
+Strimzi writes the certificate of the Kafka user to a Secret of the user's name in the satellite's namespace.
 Build a truststore and a keystore from it with `keytool`, of Java 21 like the Hopsworks pods, with the user's password as the store password:
 
 ```bash
-kubectl get secret fraud -n $SAT_NS -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
-kubectl get secret fraud -n $SAT_NS -o jsonpath='{.data.user\.p12}' | base64 -d > user.p12
-STORE_PASSWORD=$(kubectl get secret fraud -n $SAT_NS -o jsonpath='{.data.user\.password}' | base64 -d)
+kubectl get secret $KAFKA_USER -n $SAT_NS -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
+kubectl get secret $KAFKA_USER -n $SAT_NS -o jsonpath='{.data.user\.p12}' | base64 -d > user.p12
+STORE_PASSWORD=$(kubectl get secret $KAFKA_USER -n $SAT_NS -o jsonpath='{.data.user\.password}' | base64 -d)
 awk '/BEGIN CERTIFICATE/{c++; out="cert"c".crt"} {print > out}' ca.crt
 for cert in cert*.crt; do
   keytool -import -trustcacerts -alias "${cert%.crt}" -file "$cert" -keystore truststore.jks \
@@ -119,14 +126,14 @@ keytool -importkeystore -srckeystore user.p12 -srcstoretype PKCS12 -srcstorepass
 Upload `truststore.jks` and `keystore.jks` to the project's `Resources` dataset, in the UI or with [`DatasetApi.upload`][hopsworks_common.core.dataset_api.DatasetApi.upload], then create the data source:
 
 ```bash
-curl -sf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
+curl -sSf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
   -H "$AUTH" -H "Content-Type: application/json" -d @- <<EOF
 {
   "name": "kafka_connector",
   "description": "Kafka of the sat1 satellite",
   "type": "featureStoreKafkaConnectorDTO",
   "storageConnectorType": "KAFKA",
-  "bootstrapServers": "sat1-kafka-bootstrap.$SAT_NS.svc.cluster.local:9092",
+  "bootstrapServers": "$KAFKA_CLUSTER-kafka-bootstrap.$SAT_NS.svc.cluster.local:9092",
   "securityProtocol": "SSL",
   "sslTruststoreLocation": "/Projects/$PROJECT/Resources/truststore.jks",
   "sslTruststorePassword": "$STORE_PASSWORD",
@@ -140,6 +147,7 @@ EOF
 
 Strimzi renews the user's certificate and password before the certificate expires.
 After a renewal, build the stores again in an empty directory, because `keytool` adds to existing stores instead of replacing them, then upload them and update the data source with the new password.
+Replacing the uploaded stores needs the `DATASET_VIEW` and `DATASET_DELETE` scopes as well; with only the scopes above, the upload fails with error `110012`, so delete the old stores in `Resources` first.
 
 ## `opensearch_connector` { #satellite-projects-opensearch }
 
@@ -148,7 +156,7 @@ It uses the satellite's OpenSearch `admin` account:
 
 ```bash
 OS_PASSWORD=$(kubectl get secret opensearch-users-secrets -n $SAT_NS -o jsonpath='{.data.admin}' | base64 -d)
-curl -sf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
+curl -sSf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS_ID/storageconnectors" \
   -H "$AUTH" -H "Content-Type: application/json" -d @- <<EOF
 {
   "name": "opensearch_connector",
