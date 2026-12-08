@@ -205,9 +205,12 @@ query_embedding = model.encode(news_description)
 # More recall for this search, at more latency
 news_fg.find_neighbors(query_embedding, k=10, ef_search=400)
 
-# Every row within a distance, or above a score, at most k of them
+# Every row within a distance, or above a score, at most k of them: an exact search finds them all
+news_fg.find_neighbors(query_embedding, k=100, exact=True, max_distance=0.3)
+news_fg.find_neighbors(query_embedding, k=100, exact=True, min_score=0.8)
+
+# Faster, on news_fg's index of uncompressed vectors: the approximate search can miss some of those rows
 news_fg.find_neighbors(query_embedding, k=100, max_distance=0.3)
-news_fg.find_neighbors(query_embedding, k=100, min_score=0.8)
 
 # Rescore 3 times k candidates of a compressed embedding feature
 news_fg.find_neighbors(query_embedding, k=10, oversample_factor=3.0)
@@ -215,18 +218,21 @@ news_fg.find_neighbors(query_embedding, k=10, oversample_factor=3.0)
 # The true nearest rows: scores every row that passes the filter
 news_fg.find_neighbors(query_embedding, k=10, exact=True, filter=news_fg.newstype == "sports")
 
-# The share of the true 10 nearest that the approximate search finds, compared by primary key
+# The share of the true nearest rows that the approximate search finds, over the same rows, by primary key
 key = [feature.name for feature in news_fg.features].index("news_id")
-approximate = {row[key] for _, row in news_fg.find_neighbors(query_embedding, k=10)}
-exact = {row[key] for _, row in news_fg.find_neighbors(query_embedding, k=10, exact=True)}
-recall = len(approximate & exact) / len(exact)
+sports = news_fg.newstype == "sports"
+exact = {row[key] for _, row in news_fg.find_neighbors(query_embedding, k=10, filter=sports, exact=True)}
+approximate = {row[key] for _, row in news_fg.find_neighbors(query_embedding, k=10, filter=sports)}
+recall = len(approximate & exact) / len(exact) if exact else None  # None: no row to find
 ```
 
 `max_distance` is the vector database's distance: the squared L2 distance for `L2`, one minus the cosine similarity for `COSINE`, and the negated dot product for `DOT_PRODUCT`.
 `rescore` and `oversample_factor` apply to the `k` nearest, so they cannot be combined with `max_distance` or `min_score`.
+The vector database runs an approximate `max_distance` or `min_score` search only on vectors compressed at most `2x`, so on an `on_disk` feature or one with a higher `compression_level`, bound an exact search instead.
 Keep rescoring on for `on_disk` features: without it, about 70% of the true nearest neighbors are found.
 The score `find_neighbors` returns is `1 / score - 1` of the vector database's score, so smaller is nearer; a row opposite to the query under `COSINE` scores `inf`.
 An exact search returns the true nearest neighbors, so comparing its results with those of the approximate search measures recall.
+It needs every shard of the index, and raises an error rather than answer from part of it.
 It is also the faster search when the filter leaves only a few thousand rows.
 Raise `ef_search` first when recall is low, and recreate the feature group with a higher `m` or `ef_construction` only if that is not enough.
 
