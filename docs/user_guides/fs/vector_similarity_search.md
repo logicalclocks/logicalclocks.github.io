@@ -163,6 +163,7 @@ embedding_index.add_embedding(
 | `engine="lucene"` | Small indexes, or searches whose filter leaves few rows | Fewer compression levels, and `ef_search` only per search |
 | `compression_level="2x"` | The HNSW graph uses too much memory | None measurable: it halves the graph's memory at the same recall |
 | `mode="on_disk"` | The index does not fit in memory: vectors are compressed 32 times in memory and rescored from disk | Slightly lower recall, which a higher `ef_search` per search recovers |
+| `data_type="byte"` or `"binary"` | The model's embeddings are already quantized to integers or bits | Integer arrays only; no `mode` or `compression_level` |
 | `num_shards`, `num_replicas` | An index of its own, with `index_name`, holding tens of millions of vectors | More vector database resources |
 
 As a guide, on 250,000 768-dimensional embeddings with OpenSearch 3.8, the defaults found 99.5% of the true 10 nearest neighbors.
@@ -172,6 +173,27 @@ Measure on your own embeddings before you change a default, with an exact search
 
 Shards and replicas cannot be set on the project's default index, which every feature group without an `index_name` shares.
 Which compression levels an engine takes depends on the vector database version, and a feature group with a combination it refuses is not created.
+
+#### Byte and Binary Embeddings
+
+Embeddings a model already quantized are stored as integers instead of floats, with `data_type`:
+
+```aidl
+# int8 embeddings: integers from -128 to 127, a quarter of the memory of floats
+embedding_index.add_embedding("news_int8", 1024, data_type="byte")
+
+# 256-bit binary codes, packed 8 bits to each of 32 integers, compared by the number of differing bits
+embedding_index.add_embedding(
+    "news_code",
+    256,
+    similarity_function_type=embedding.SimilarityFunctionType.HAMMING,
+    data_type="binary",
+)
+```
+
+The feature of a `byte` or `binary` embedding is an array of integers from -128 to 127, and so is the vector `find_neighbors` searches with.
+A `binary` embedding's `dimension` is its number of bits, a multiple of 8, so its arrays hold `dimension / 8` integers; it needs the `HAMMING` similarity function, and the score `find_neighbors` returns for it is the number of differing bits.
+Neither type takes `mode` or `compression_level`, a `byte` embedding under `COSINE` needs `engine="lucene"`, and OpenSearch runs no `max_distance` or `min_score` search on a `binary` embedding unless `exact=True`.
 
 ### Tune Each Search
 
