@@ -59335,7 +59335,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 ## Common values { #helm-values-common }
 
@@ -59368,7 +59368,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.
 | [`hive`][helm-values-hive] |  | 79 |
 | [`hopsfs`][helm-values-hopsfs] |  | 226 |
 | [`hopsfs-csi`][helm-values-hopsfs-csi] |  | 29 |
-| [`hopsworks`][helm-values-hopsworks] |  | 1099 |
+| [`hopsworks`][helm-values-hopsworks] |  | 1102 |
 | [`hw-envoy-ai-gateway`][helm-values-hw-envoy-ai-gateway] |  | 44 |
 | [`hw-envoy-gateway`][helm-values-hw-envoy-gateway] |  | 40 |
 | [`hw-keda`][helm-values-hw-keda] | [`keda` 2.21.0](https://artifacthub.io/packages/helm/kedacore/keda/2.21.0) | 24 |
@@ -59417,7 +59417,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -60669,7 +60669,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.
             mountWaitSeconds: 300
             storeRoot: /apps/trino
           image:
-            tag: 484-v1
+            tag: 484-v2
           maxCatalogsCeiling: 250
           mountRetryTimeLimit: 2m
           mountableSecrets:
@@ -60774,11 +60774,11 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.
     Where the files live in HopsFS. Preset by charts/hopsfs, passed to the sidecar as `--srcDir` and seeded to the backend as `trino_files_path`. Moving it does not move existing files.
 
 `global._hopsworks.trino.image` <a class="headerlink" href="#helm.global._hopsworks.trino.image" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image }
-:   Type `object`, default `{"tag":"484-v1"}`.
+:   Type `object`, default `{"tag":"484-v2"}`.
     The Trino image this release deploys, restated here for the backend.
 
 `global._hopsworks.trino.image.tag` <a class="headerlink" href="#helm.global._hopsworks.trino.image.tag" title="Permanent link">#</a> { #helm.global._hopsworks.trino.image.tag }
-:   Type `string`, default `"484-v1"`.
+:   Type `string`, default `"484-v2"`.
     The Trino image tag, seeded to the backend as `trino_image_tag` so it can tell when its connector-property table is stale. Duplicates trino.image.tag in charts/trino/values.yaml, which cannot be templated; charts/trino fails the render when they disagree. Bump both.
 
 `global._hopsworks.trino.maxCatalogsCeiling` <a class="headerlink" href="#helm.global._hopsworks.trino.maxCatalogsCeiling" title="Permanent link">#</a> { #helm.global._hopsworks.trino.maxCatalogsCeiling }
@@ -60875,7 +60875,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -61903,7 +61903,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62185,7 +62185,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62373,7 +62373,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62707,7 +62707,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63158,7 +63158,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63680,7 +63680,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63768,7 +63768,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           cm_rootdir: ''
           enforce_auth: true
           hopsfs_dir: /apps/hive/warehouse
-          hudi_hadoop_version: 1.2.0
+          hudi_hadoop_version: 1.2.0.3.0
           impersonation: hive,glassfish
           mapreduce_input_size: '134217728'
           repl_rootdir: ''
@@ -63876,7 +63876,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"/apps/hive/warehouse"`.
 
 `hive.metastore.config.hudi_hadoop_version` <a class="headerlink" href="#helm.hive.metastore.config.hudi_hadoop_version" title="Permanent link">#</a> { #helm.hive.metastore.config.hudi_hadoop_version }
-:   Type `string`, default `"1.2.0"`.
+:   Type `string`, default `"1.2.0.3.0"`.
 
 `hive.metastore.config.impersonation` <a class="headerlink" href="#helm.hive.metastore.config.impersonation" title="Permanent link">#</a> { #helm.hive.metastore.config.impersonation }
 :   Type `string`, default `"hive,glassfish"`.
@@ -64098,7 +64098,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -65263,7 +65263,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -65533,7 +65533,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -68602,6 +68602,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         executions_cleaner_batch_size: '50'
         executions_cleaner_interval_ms: '600000'
         executions_per_job_limit: '10000'
+        factory_coding_agent: claude
+        factory_copilot_enabled: false
         feature_monitoring_max_num_features: '32'
         featurestore_asof_spine_max_bytes: '1073741824'
         featurestore_asof_spine_max_columns: '256'
@@ -68634,6 +68636,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         git_gitlab_https_proxy: ''
         git_image_version: 1.7-SNAPSHOT
         github_device_login_client_id: 178c6fc778ccc68e1d6a
+        github_host: github.com
         grafana_assertion_key_file: /srv/hops/secrets/grafana-assertion/key
         grafana_version: 9.3.16
         ha_enabled: 'true'
@@ -68644,7 +68647,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         hdfs_log_storage_policy: CLOUD
         hdfs_user: hdfs
         hdfscontentsmanager_base_hopsfs_client: libhdfs-go
-        hive2_version: 4.1.0.2.0-v1
+        hive2_version: 4.1.0.3.0-v1
         hive_conf_path: /srv/hops/apache-hive/conf
         hive_superuser: hive
         hive_warehouse: /apps/hive/warehouse
@@ -68967,7 +68970,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         spark_remove_job_when_completed: 'true'
         spark_ui_logs_offset: '512000'
         spark_user: spark
-        spark_version: 4.1.3.1.0
+        spark_version: 4.1.3.2.0
         srvmanager_password: srvmanagerpwd
         staging_dir: /srv/hops/staging
         statistics_cleaner_batch_size: '1000'
@@ -69545,6 +69548,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.executions_per_job_limit` <a class="headerlink" href="#helm.hopsworks.variables.executions_per_job_limit" title="Permanent link">#</a> { #helm.hopsworks.variables.executions_per_job_limit }
 :   Type `string`, default `"10000"`.
 
+`hopsworks.variables.factory_coding_agent` <a class="headerlink" href="#helm.hopsworks.variables.factory_coding_agent" title="Permanent link">#</a> { #helm.hopsworks.variables.factory_coding_agent }
+:   Type `string`, default `"claude"`.
+    The agent the factory form selects first for a new system: "claude" (Claude Code) or "copilot" (GitHub Copilot CLI, offered only when factory_copilot_enabled is true).
+
+`hopsworks.variables.factory_copilot_enabled` <a class="headerlink" href="#helm.hopsworks.variables.factory_copilot_enabled" title="Permanent link">#</a> { #helm.hopsworks.variables.factory_copilot_enabled }
+:   Type `bool`, default `false`.
+    Offer GitHub Copilot CLI, next to Claude Code, as the agent that builds a factory system. A Terminal still running an image from before this chart version asks for a restart before it builds with Copilot. Turning this off later only takes the choice away from new systems: a system keeps the agent it was created with.
+
 `hopsworks.variables.feature_monitoring_max_num_features` <a class="headerlink" href="#helm.hopsworks.variables.feature_monitoring_max_num_features" title="Permanent link">#</a> { #helm.hopsworks.variables.feature_monitoring_max_num_features }
 :   Type `string`, default `"32"`.
 
@@ -69649,6 +69660,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"178c6fc778ccc68e1d6a"`.
     Client id of the GitHub OAuth app, with the device flow enabled, behind the "Log in with GitHub" button in Account settings > Git Providers, which saves the login as the user's github.com Git provider credential, used by jobs, apps, deployments and the terminal. The default is the GitHub CLI's app, the one `gh auth login` uses and the Factory's Login to GitHub runs, so the login works without an app of your own and GitHub's authorization page shows "GitHub CLI". Set the client id of your own OAuth app to have your name shown there and organizations approve your app. Empty hides the button and leaves the personal access token form.
 
+`hopsworks.variables.github_host` <a class="headerlink" href="#helm.hopsworks.variables.github_host" title="Permanent link">#</a> { #helm.hopsworks.variables.github_host }
+:   Type `string`, default `"github.com"`.
+    The GitHub host the cluster's GitHub Copilot licences and the factories' repositories are on: "github.com", or a GitHub Enterprise Cloud tenant with data residency, "<tenant>.ghe.com". Any other value is set as GH_HOST in Terminal and agent job pods, so `github-login`, `gh` and Copilot CLI log in to that host, and the UI's GitHub login follows it. An agent job running Copilot falls back to a user's GitHub Git provider token only when the token was saved for this host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal. A bare hostname of at least two labels and at most 160 characters, without "<https://>", read in lower case. GitHub Enterprise Server is not supported.
+
 `hopsworks.variables.grafana_assertion_key_file` <a class="headerlink" href="#helm.hopsworks.variables.grafana_assertion_key_file" title="Permanent link">#</a> { #helm.hopsworks.variables.grafana_assertion_key_file }
 :   Type `string`, default `"/srv/hops/secrets/grafana-assertion/key"`.
     File the backend reads the key it signs Grafana assertions with. The chart mounts the key Secret its grafana-assertion-key hook creates at this path, so there is no reason to change it.
@@ -69681,7 +69696,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"libhdfs-go"`.
 
 `hopsworks.variables.hive2_version` <a class="headerlink" href="#helm.hopsworks.variables.hive2_version" title="Permanent link">#</a> { #helm.hopsworks.variables.hive2_version }
-:   Type `string`, default `"4.1.0.2.0-v1"`.
+:   Type `string`, default `"4.1.0.3.0-v1"`.
 
 `hopsworks.variables.hive_conf_path` <a class="headerlink" href="#helm.hopsworks.variables.hive_conf_path" title="Permanent link">#</a> { #helm.hopsworks.variables.hive_conf_path }
 :   Type `string`, default `"/srv/hops/apache-hive/conf"`.
@@ -70742,7 +70757,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"spark"`.
 
 `hopsworks.variables.spark_version` <a class="headerlink" href="#helm.hopsworks.variables.spark_version" title="Permanent link">#</a> { #helm.hopsworks.variables.spark_version }
-:   Type `string`, default `"4.1.3.1.0"`.
+:   Type `string`, default `"4.1.3.2.0"`.
 
 `hopsworks.variables.srvmanager_password` <a class="headerlink" href="#helm.hopsworks.variables.srvmanager_password" title="Permanent link">#</a> { #helm.hopsworks.variables.srvmanager_password }
 :   Type `string`, default `"srvmanagerpwd"`.
@@ -71326,7 +71341,7 @@ The LLM Gateway's controller ships in the same subchart, and its values, under `
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: `global._hopsworks.envoyGateway.enabled`, [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -71766,7 +71781,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -72276,7 +72291,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -72683,7 +72698,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -73069,7 +73084,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -73571,7 +73586,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -73706,7 +73721,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -74596,7 +74611,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -76569,7 +76584,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -76824,7 +76839,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -77800,7 +77815,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -78335,7 +78350,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -78489,7 +78504,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -78748,7 +78763,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -81689,7 +81704,7 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -82075,7 +82090,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -82804,7 +82819,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           pullSecrets: []
           registry: docker.hops.works
           repository: hopsworks/spark-operator
-          tag: 2.5.1-h3
+          tag: 2.5.1-h6
         nameOverride: ''
         podSecurityContext:
           fsGroup: 185
@@ -83017,7 +83032,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           pullSecrets: []
           registry: docker.hops.works
           repository: hopsworks/spark-operator
-          tag: 2.5.1-h3
+          tag: 2.5.1-h6
         nameOverride: ''
         podSecurityContext:
           fsGroup: 185
@@ -83763,7 +83778,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -85499,7 +85514,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -85761,7 +85776,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           registry: docker.hops.works
           repository: hopsworks/trino
-          tag: 484-v1
+          tag: 484-v2
         initContainers:
           coordinator:
           - null
@@ -85798,7 +85813,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
     Repository location of the Trino image, typically `organization/imagename`
 
 `trino.trino.image.tag` <a class="headerlink" href="#helm.trino.trino.image.tag" title="Permanent link">#</a> { #helm.trino.trino.image.tag }
-:   Type `string`, default `"484-v1"`.
+:   Type `string`, default `"484-v2"`.
     Image tag for the Trino image. This value is explicitly pinned here and overrides any defaulting to `appVersion` from Chart.yaml.
 
 `trino.trino.initContainers.coordinator[2].name` <a class="headerlink" href="#helm.trino.trino.initContainers.coordinator.2.name" title="Permanent link">#</a> { #helm.trino.trino.initContainers.coordinator.2.name }
@@ -85827,7 +85842,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 

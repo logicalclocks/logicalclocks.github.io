@@ -4,7 +4,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -92,7 +92,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           cm_rootdir: ''
           enforce_auth: true
           hopsfs_dir: /apps/hive/warehouse
-          hudi_hadoop_version: 1.2.0
+          hudi_hadoop_version: 1.2.0.3.0
           impersonation: hive,glassfish
           mapreduce_input_size: '134217728'
           repl_rootdir: ''
@@ -200,7 +200,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"/apps/hive/warehouse"`.
 
 `hive.metastore.config.hudi_hadoop_version` <a class="headerlink" href="#helm.hive.metastore.config.hudi_hadoop_version" title="Permanent link">#</a> { #helm.hive.metastore.config.hudi_hadoop_version }
-:   Type `string`, default `"1.2.0"`.
+:   Type `string`, default `"1.2.0.3.0"`.
 
 `hive.metastore.config.impersonation` <a class="headerlink" href="#helm.hive.metastore.config.impersonation" title="Permanent link">#</a> { #helm.hive.metastore.config.impersonation }
 :   Type `string`, default `"hive,glassfish"`.

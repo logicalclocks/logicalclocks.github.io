@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796647874` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796691291` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3073,6 +3073,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         executions_cleaner_batch_size: '50'
         executions_cleaner_interval_ms: '600000'
         executions_per_job_limit: '10000'
+        factory_coding_agent: claude
+        factory_copilot_enabled: false
         feature_monitoring_max_num_features: '32'
         featurestore_asof_spine_max_bytes: '1073741824'
         featurestore_asof_spine_max_columns: '256'
@@ -3105,6 +3107,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         git_gitlab_https_proxy: ''
         git_image_version: 1.7-SNAPSHOT
         github_device_login_client_id: 178c6fc778ccc68e1d6a
+        github_host: github.com
         grafana_assertion_key_file: /srv/hops/secrets/grafana-assertion/key
         grafana_version: 9.3.16
         ha_enabled: 'true'
@@ -3115,7 +3118,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         hdfs_log_storage_policy: CLOUD
         hdfs_user: hdfs
         hdfscontentsmanager_base_hopsfs_client: libhdfs-go
-        hive2_version: 4.1.0.2.0-v1
+        hive2_version: 4.1.0.3.0-v1
         hive_conf_path: /srv/hops/apache-hive/conf
         hive_superuser: hive
         hive_warehouse: /apps/hive/warehouse
@@ -3438,7 +3441,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         spark_remove_job_when_completed: 'true'
         spark_ui_logs_offset: '512000'
         spark_user: spark
-        spark_version: 4.1.3.1.0
+        spark_version: 4.1.3.2.0
         srvmanager_password: srvmanagerpwd
         staging_dir: /srv/hops/staging
         statistics_cleaner_batch_size: '1000'
@@ -4016,6 +4019,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.executions_per_job_limit` <a class="headerlink" href="#helm.hopsworks.variables.executions_per_job_limit" title="Permanent link">#</a> { #helm.hopsworks.variables.executions_per_job_limit }
 :   Type `string`, default `"10000"`.
 
+`hopsworks.variables.factory_coding_agent` <a class="headerlink" href="#helm.hopsworks.variables.factory_coding_agent" title="Permanent link">#</a> { #helm.hopsworks.variables.factory_coding_agent }
+:   Type `string`, default `"claude"`.
+    The agent the factory form selects first for a new system: "claude" (Claude Code) or "copilot" (GitHub Copilot CLI, offered only when factory_copilot_enabled is true).
+
+`hopsworks.variables.factory_copilot_enabled` <a class="headerlink" href="#helm.hopsworks.variables.factory_copilot_enabled" title="Permanent link">#</a> { #helm.hopsworks.variables.factory_copilot_enabled }
+:   Type `bool`, default `false`.
+    Offer GitHub Copilot CLI, next to Claude Code, as the agent that builds a factory system. A Terminal still running an image from before this chart version asks for a restart before it builds with Copilot. Turning this off later only takes the choice away from new systems: a system keeps the agent it was created with.
+
 `hopsworks.variables.feature_monitoring_max_num_features` <a class="headerlink" href="#helm.hopsworks.variables.feature_monitoring_max_num_features" title="Permanent link">#</a> { #helm.hopsworks.variables.feature_monitoring_max_num_features }
 :   Type `string`, default `"32"`.
 
@@ -4120,6 +4131,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"178c6fc778ccc68e1d6a"`.
     Client id of the GitHub OAuth app, with the device flow enabled, behind the "Log in with GitHub" button in Account settings > Git Providers, which saves the login as the user's github.com Git provider credential, used by jobs, apps, deployments and the terminal. The default is the GitHub CLI's app, the one `gh auth login` uses and the Factory's Login to GitHub runs, so the login works without an app of your own and GitHub's authorization page shows "GitHub CLI". Set the client id of your own OAuth app to have your name shown there and organizations approve your app. Empty hides the button and leaves the personal access token form.
 
+`hopsworks.variables.github_host` <a class="headerlink" href="#helm.hopsworks.variables.github_host" title="Permanent link">#</a> { #helm.hopsworks.variables.github_host }
+:   Type `string`, default `"github.com"`.
+    The GitHub host the cluster's GitHub Copilot licences and the factories' repositories are on: "github.com", or a GitHub Enterprise Cloud tenant with data residency, "<tenant>.ghe.com". Any other value is set as GH_HOST in Terminal and agent job pods, so `github-login`, `gh` and Copilot CLI log in to that host, and the UI's GitHub login follows it. An agent job running Copilot falls back to a user's GitHub Git provider token only when the token was saved for this host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal. A bare hostname of at least two labels and at most 160 characters, without "<https://>", read in lower case. GitHub Enterprise Server is not supported.
+
 `hopsworks.variables.grafana_assertion_key_file` <a class="headerlink" href="#helm.hopsworks.variables.grafana_assertion_key_file" title="Permanent link">#</a> { #helm.hopsworks.variables.grafana_assertion_key_file }
 :   Type `string`, default `"/srv/hops/secrets/grafana-assertion/key"`.
     File the backend reads the key it signs Grafana assertions with. The chart mounts the key Secret its grafana-assertion-key hook creates at this path, so there is no reason to change it.
@@ -4152,7 +4167,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"libhdfs-go"`.
 
 `hopsworks.variables.hive2_version` <a class="headerlink" href="#helm.hopsworks.variables.hive2_version" title="Permanent link">#</a> { #helm.hopsworks.variables.hive2_version }
-:   Type `string`, default `"4.1.0.2.0-v1"`.
+:   Type `string`, default `"4.1.0.3.0-v1"`.
 
 `hopsworks.variables.hive_conf_path` <a class="headerlink" href="#helm.hopsworks.variables.hive_conf_path" title="Permanent link">#</a> { #helm.hopsworks.variables.hive_conf_path }
 :   Type `string`, default `"/srv/hops/apache-hive/conf"`.
@@ -5213,7 +5228,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"spark"`.
 
 `hopsworks.variables.spark_version` <a class="headerlink" href="#helm.hopsworks.variables.spark_version" title="Permanent link">#</a> { #helm.hopsworks.variables.spark_version }
-:   Type `string`, default `"4.1.3.1.0"`.
+:   Type `string`, default `"4.1.3.2.0"`.
 
 `hopsworks.variables.srvmanager_password` <a class="headerlink" href="#helm.hopsworks.variables.srvmanager_password" title="Permanent link">#</a> { #helm.hopsworks.variables.srvmanager_password }
 :   Type `string`, default `"srvmanagerpwd"`.
