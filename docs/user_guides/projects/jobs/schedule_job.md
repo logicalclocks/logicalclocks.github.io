@@ -89,7 +89,7 @@ That covers *Run with time window*, *Run backfill*, a backfill entered when crea
 These runs get `HOPS_START_TIME` and `HOPS_END_TIME`, but not `HOPS_LOGICAL_DATE`.
 
 A job created before this setting existed has it on.
-In the UI, untick **Pass the run's time window as environment variables** on the job's edit page and save.
+In the UI, clear **Pass the run's time window as environment variables** in the job's *Schedule* section, or in its *Backfill* section for a job with a backfill window and no schedule, and save.
 In Python:
 
 ```python
