@@ -59913,7 +59913,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 ## Common values { #helm-values-common }
 
@@ -59936,7 +59936,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
 
 | Values | Upstream charts | Keys |
 | --- | --- | --- |
-| [`global`][helm-values-global] |  | 188 |
+| [`global`][helm-values-global] |  | 190 |
 | [`airflow`][helm-values-airflow] |  | 162 |
 | [`arrowflight`][helm-values-arrowflight] |  | 46 |
 | [`certs-operator`][helm-values-certs-operator] |  | 29 |
@@ -59946,7 +59946,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
 | [`hive`][helm-values-hive] |  | 79 |
 | [`hopsfs`][helm-values-hopsfs] |  | 226 |
 | [`hopsfs-csi`][helm-values-hopsfs-csi] |  | 29 |
-| [`hopsworks`][helm-values-hopsworks] |  | 1104 |
+| [`hopsworks`][helm-values-hopsworks] |  | 1122 |
 | [`hw-envoy-ai-gateway`][helm-values-hw-envoy-ai-gateway] |  | 44 |
 | [`hw-envoy-gateway`][helm-values-hw-envoy-gateway] |  | 40 |
 | [`hw-keda`][helm-values-hw-keda] | [`keda` 2.21.0](https://artifacthub.io/packages/helm/kedacore/keda/2.21.0) | 24 |
@@ -59956,7 +59956,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
 | [`kafka`][helm-values-kafka] | [`strimzi-kafka-operator` 1.3.1](https://artifacthub.io/packages/helm/strimzi/strimzi-kafka-operator/1.3.1) | 104 |
 | [`kserve`][helm-values-kserve] |  | 297 |
 | [`minio`][helm-values-minio] |  | 42 |
-| [`olk`][helm-values-olk] | [`prometheus-elasticsearch-exporter` 5.8.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-elasticsearch-exporter/5.8.0) | 165 |
+| [`olk`][helm-values-olk] | [`prometheus-elasticsearch-exporter` 5.8.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-elasticsearch-exporter/5.8.0) | 166 |
 | [`onlinefs`][helm-values-onlinefs] |  | 99 |
 | [`prometheus`][helm-values-prometheus] | [`prometheus` 25.20.2](https://artifacthub.io/packages/helm/prometheus-community/prometheus/25.20.2), [`prometheus-adapter` 4.11.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-adapter/4.11.0) | 9 |
 | [`ray`][helm-values-ray] | [`kuberay-operator` 1.7.3](https://artifacthub.io/packages/helm/kuberay-operator/kuberay-operator/1.7.3) | 14 |
@@ -59995,7 +59995,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -60004,6 +60004,8 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
     ```yaml
     global:
       _hopsworks:
+        adminDebug:
+          enabled: false
         airflow:
           enabled: true
           keysSecretName: hopsworks-airflow-keys
@@ -60144,6 +60146,14 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
     ```
 
 <div class="hops-values" markdown>
+
+`global._hopsworks.adminDebug` <a class="headerlink" href="#helm.global._hopsworks.adminDebug" title="Permanent link">#</a> { #helm.global._hopsworks.adminDebug }
+:   Type `object`, default `{"enabled":false}`.
+    The admin debug terminal. Optional, so an upgrade that reuses the values of a release without it still renders. Its image, session length and resources are under hopsworks.adminDebug.
+
+`global._hopsworks.adminDebug.enabled` <a class="headerlink" href="#helm.global._hopsworks.adminDebug.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.adminDebug.enabled }
+:   Type `bool`, default `false`.
+    Turn on the admin debug terminal, a short-lived pod the backend starts in the install namespace so an admin with no cluster access gets a browser shell for debugging. Seeds the Hopsworks variable enable_admin_debug_terminal and renders the terminal's scripts ConfigMap; in the olk chart it adds the terminal's monitor-only OpenSearch account (admin_debug), its role and role mapping, and the admin-debug-credentials Secret with its password (olk.adminDebug.createCredentialsSecret). Off, none of these exist, so an upgraded cluster is unchanged. Switching it on or off later changes the OpenSearch security configuration, so OpenSearch rolls once; switching it off removes the account at that roll and leaves its unused role and role mapping in place. The log bundle on the cluster Overview does not depend on it. The chart adds no NetworkPolicy for the debug pod: it has the network reach of any pod in the install namespace.
 
 `global._hopsworks.airflow.enabled` <a class="headerlink" href="#helm.global._hopsworks.airflow.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.airflow.enabled }
 :   Type `bool`, default `true`.
@@ -61453,7 +61463,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -62481,7 +62491,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62763,7 +62773,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62951,7 +62961,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63285,7 +63295,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63736,7 +63746,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -64258,7 +64268,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -64676,7 +64686,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -65841,7 +65851,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -66111,7 +66121,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -66121,6 +66131,9 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
     ```yaml
     hopsworks:
+      adminCluster:
+        kubeletMountpoints: ''
+        namespaces: ''
       agent_email: agent@hops.io
       agent_password: admin
       cleanupOnUninstall:
@@ -66284,6 +66297,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           kube_serving_vllm_omni_versions: v0.34.0
           kube_serving_vllm_versions: v0.34.0
         ```
+
+`hopsworks.adminCluster.kubeletMountpoints` <a class="headerlink" href="#helm.hopsworks.adminCluster.kubeletMountpoints" title="Permanent link">#</a> { #helm.hopsworks.adminCluster.kubeletMountpoints }
+:   Type `string`, default `""`.
+    Comma-separated mountpoints that may hold the nodes' /var/lib/kubelet, in the order the overview reads them: for each node, the first one node-exporter reports is the disk it watches. Empty reads /var/lib/kubelet, /var/lib, /var, / in that order. Set it when the kubelet's data is on another mount. Passed to the Payara pods as HOPSWORKS_ADMIN_KUBELET_MOUNTPOINTS.
+
+`hopsworks.adminCluster.namespaces` <a class="headerlink" href="#helm.hopsworks.adminCluster.namespaces" title="Permanent link">#</a> { #helm.hopsworks.adminCluster.namespaces }
+:   Type `string`, default `""`.
+    Comma-separated namespaces, besides the release namespace, whose pods, workloads and logs the admin cluster pages show. Passed to the Payara pods as HOPSWORKS_ADMIN_CLUSTER_NAMESPACES.
 
 `hopsworks.agent_email` <a class="headerlink" href="#helm.hopsworks.agent_email" title="Permanent link">#</a> { #helm.hopsworks.agent_email }
 :   Type `string`, default `"agent@hops.io"`.
@@ -66520,6 +66541,66 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.volumes.worker` <a class="headerlink" href="#helm.hopsworks.volumes.worker" title="Permanent link">#</a> { #helm.hopsworks.volumes.worker }
 :   Type `list`, default `[]`.
+
+</div>
+
+## adminDebug { #helm-values-hopsworks-admindebug }
+
+??? example "Defaults as YAML"
+
+    ```yaml
+    hopsworks:
+      adminDebug:
+        bundleMaxSize: 2Gi
+        image: admin-debug
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+        serviceAccountName: ''
+        sessionHours: 2
+        tag: '0.1'
+    ```
+
+<div class="hops-values" markdown>
+
+`hopsworks.adminDebug.bundleMaxSize` <a class="headerlink" href="#helm.hopsworks.adminDebug.bundleMaxSize" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.bundleMaxSize }
+:   Type `string`, default `"2Gi"`.
+    Largest log bundle an admin collects from the cluster Overview, as a Kubernetes quantity. A collection that grows past it is stopped and reported as too large; choose a shorter time window then. Bounds the disk the bundle takes on the node and what the browser holds when downloading it. Written to admin_debug_bundle_max_size.
+
+`hopsworks.adminDebug.image` <a class="headerlink" href="#helm.hopsworks.adminDebug.image" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.image }
+:   Type `string`, default `"admin-debug"`.
+    Image name under the registry's hopsworks project, for the debug-terminal and the log bundle pods; see docker-images/admin-debug.
+
+`hopsworks.adminDebug.resources` <a class="headerlink" href="#helm.hopsworks.adminDebug.resources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.resources }
+:   Type `object`.
+    Requests and limits of the debug container and of the log bundle container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
+
+    ??? note "Default"
+
+        ```yaml
+        limits:
+          cpu: '2'
+          memory: 1Gi
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        ```
+
+`hopsworks.adminDebug.serviceAccountName` <a class="headerlink" href="#helm.hopsworks.adminDebug.serviceAccountName" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.serviceAccountName }
+:   Type `string`, default `""`.
+    Kubernetes ServiceAccount for the debug terminal in the release namespace. The empty default keeps the terminal available without a mounted Kubernetes token. To grant Kubernetes access, set this to an account in the release namespace with the permissions every debug terminal user should have. The Payara deployments enforce this value. It applies only to debug terminal pods.
+
+`hopsworks.adminDebug.sessionHours` <a class="headerlink" href="#helm.hopsworks.adminDebug.sessionHours" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.sessionHours }
+:   Type `int`, default `2`.
+    The longest a debug-terminal pod lives, from its start, and the session length an admin gets unless they choose a shorter one. A running session can be extended up to this; it is the pod's activeDeadlineSeconds. Also the lifetime of the log bundle pod, the collection plus the time left to download it. Written to admin_debug_session_hours.
+
+`hopsworks.adminDebug.tag` <a class="headerlink" href="#helm.hopsworks.adminDebug.tag" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.tag }
+:   Type `string`, default `"0.1"`.
+    Image tag. Passed, with the registry and name, to the Payara pods as HOPSWORKS_ADMIN_DEBUG_IMAGE.
 
 </div>
 
@@ -67511,6 +67592,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           annotations:
             consul.hashicorp.com/service-name: glassfish
             consul.hashicorp.com/service-tags: ca
+            prometheus.io/path: /metrics
+            prometheus.io/port: 8182
+            prometheus.io/scheme: https
+            prometheus.io/scrape: 'true'
           name: hopsworks-ca
           port: 8182
         setupJob:
@@ -67675,6 +67760,18 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.hopsworksCA.service.annotations."consul.hashicorp.com/service-tags"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.consul.hashicorp.com-service-tags" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.consul.hashicorp.com-service-tags }
 :   Type `string`, default `"ca"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/path"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-path" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-path }
+:   Type `string`, default `"/metrics"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/port"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-port" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-port }
+:   Type `int`, default `8182`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/scheme"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scheme" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scheme }
+:   Type `string`, default `"https"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/scrape"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scrape" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scrape }
+:   Type `string`, default `"true"`.
 
 `hopsworks.hopsworksCA.service.name` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.name" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.name }
 :   Type `string`, default `"hopsworks-ca"`.
@@ -68668,6 +68765,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           extraJavaToolOptions: ''
           jvm:
             garbageCollector: ''
+            maxRamPercentage: 40
             memory:
               buffer: 512
               compressedClassSpaceSize: 256
@@ -68692,6 +68790,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           extraJavaToolOptions: ''
           jvm:
             garbageCollector: ''
+            maxRamPercentage: 45
             memory:
               buffer: 3072
               compressedClassSpaceSize: 512
@@ -68724,6 +68823,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.resources.admin.jvm.garbageCollector` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.garbageCollector" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.garbageCollector }
 :   Type `string`, default `""`.
+
+`hopsworks.resources.admin.jvm.maxRamPercentage` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.maxRamPercentage" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.maxRamPercentage }
+:   Type `float`, default `40`.
+    With auto_jvm false, the heap as a percentage of the container's memory limit, passed as MEM_MAX_RAM_PERCENTAGE (the image's own default is 70); an envs.admin MEM_MAX_RAM_PERCENTAGE takes precedence. Ignored with auto_jvm true, where jvm.memory.heap sets the heap.
 
 `hopsworks.resources.admin.jvm.memory.buffer` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.memory.buffer" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.memory.buffer }
 :   Type `int`, default `512`.
@@ -68770,6 +68873,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.resources.worker.jvm.garbageCollector` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.garbageCollector" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.garbageCollector }
 :   Type `string`, default `""`.
+
+`hopsworks.resources.worker.jvm.maxRamPercentage` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.maxRamPercentage" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.maxRamPercentage }
+:   Type `float`, default `45`.
+    With auto_jvm false, the heap as a percentage of the container's memory limit, passed as MEM_MAX_RAM_PERCENTAGE (the image's own default is 70). Ignored with auto_jvm true, where jvm.memory.heap sets the heap.
 
 `hopsworks.resources.worker.jvm.memory.buffer` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.memory.buffer" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.memory.buffer }
 :   Type `int`, default `3072`.
@@ -68881,6 +68988,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           annotations:
             consul.hashicorp.com/service-name: glassfish
             consul.hashicorp.com/service-tags: admin
+            prometheus.io/path: /metrics
+            prometheus.io/port: '8182'
+            prometheus.io/scheme: https
+            prometheus.io/scrape: 'true'
           name: admin
           port: 4848
           type: ClusterIP
@@ -68912,6 +69023,18 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.service.admin.annotations."consul.hashicorp.com/service-tags"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.consul.hashicorp.com-service-tags" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.consul.hashicorp.com-service-tags }
 :   Type `string`, default `"admin"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/path"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-path" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-path }
+:   Type `string`, default `"/metrics"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/port"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-port" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-port }
+:   Type `string`, default `"8182"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/scheme"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-scheme" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-scheme }
+:   Type `string`, default `"https"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/scrape"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-scrape" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-scrape }
+:   Type `string`, default `"true"`.
 
 `hopsworks.service.admin.name` <a class="headerlink" href="#helm.hopsworks.service.admin.name" title="Permanent link">#</a> { #helm.hopsworks.service.admin.name }
 :   Type `string`, default `"admin"`.
@@ -71929,7 +72052,7 @@ The LLM Gateway's controller ships in the same subchart, and its values, under `
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: `global._hopsworks.envoyGateway.enabled`, [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -72369,7 +72492,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -72879,7 +73002,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -73286,7 +73409,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -73672,7 +73795,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -74174,7 +74297,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -74309,7 +74432,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -75199,7 +75322,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -77172,7 +77295,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -77427,7 +77550,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -77444,6 +77567,8 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
 
     ```yaml
     olk:
+      adminDebug:
+        createCredentialsSecret: true
       appName: elk
       cleanupOnUninstall:
         enabled: true
@@ -77485,6 +77610,10 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
 `olk` <a class="headerlink" href="#helm.olk" title="Permanent link">#</a> { #helm.olk }
 :   Type `object`, default `{"opensearch":{"storageClassName":null}}`.
     override olk values
+
+`olk.adminDebug.createCredentialsSecret` <a class="headerlink" href="#helm.olk.adminDebug.createCredentialsSecret" title="Permanent link">#</a> { #helm.olk.adminDebug.createCredentialsSecret }
+:   Type `bool`, default `true`.
+    Generate the admin-debug-credentials Secret holding the password of the debug terminal's monitor-only OpenSearch account. The account, and so the Secret, exists only while global._hopsworks.adminDebug.enabled is true; OpenSearch then reads it, satellites included. With global._hopsworks.mode set to install or upgrade (ArgoCD, or a Helm command that sets it) the chart cannot generate a password, so the render that turns the terminal on fails unless the Secret exists: set this false and create the Secret beforehand in each namespace this chart is installed in, with the key admin_debug, or, with Helm, run that one upgrade with mode auto. On a release Helm manages, switching this from true to false deletes the generated Secret: copy it first (without its Helm labels and annotations) and create the copy after the upgrade, or OpenSearch fails at its next restart.
 
 `olk.appName` <a class="headerlink" href="#helm.olk.appName" title="Permanent link">#</a> { #helm.olk.appName }
 :   Type `string`, default `"elk"`.
@@ -78403,7 +78532,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -78938,7 +79067,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -79092,7 +79221,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -79351,7 +79480,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -82292,7 +82421,7 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -82678,7 +82807,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -84366,7 +84495,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -85068,6 +85197,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               seccompProfile:
                 type: RuntimeDefault
             enabled: true
+            extraArgs:
+              check-single-keys: db0=celery
             image:
               digest: ''
               pullPolicy: IfNotPresent
@@ -85744,6 +85875,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               seccompProfile:
                 type: RuntimeDefault
             enabled: true
+            extraArgs:
+              check-single-keys: db0=celery
             image:
               digest: ''
               pullPolicy: IfNotPresent
@@ -86102,7 +86235,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -86430,7 +86563,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 

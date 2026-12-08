@@ -4,7 +4,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -706,6 +706,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               seccompProfile:
                 type: RuntimeDefault
             enabled: true
+            extraArgs:
+              check-single-keys: db0=celery
             image:
               digest: ''
               pullPolicy: IfNotPresent
@@ -1382,6 +1384,8 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               seccompProfile:
                 type: RuntimeDefault
             enabled: true
+            extraArgs:
+              check-single-keys: db0=celery
             image:
               digest: ''
               pullPolicy: IfNotPresent

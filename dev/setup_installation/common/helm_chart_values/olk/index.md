@@ -4,7 +4,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -21,6 +21,8 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
 
     ```yaml
     olk:
+      adminDebug:
+        createCredentialsSecret: true
       appName: elk
       cleanupOnUninstall:
         enabled: true
@@ -62,6 +64,10 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
 `olk` <a class="headerlink" href="#helm.olk" title="Permanent link">#</a> { #helm.olk }
 :   Type `object`, default `{"opensearch":{"storageClassName":null}}`.
     override olk values
+
+`olk.adminDebug.createCredentialsSecret` <a class="headerlink" href="#helm.olk.adminDebug.createCredentialsSecret" title="Permanent link">#</a> { #helm.olk.adminDebug.createCredentialsSecret }
+:   Type `bool`, default `true`.
+    Generate the admin-debug-credentials Secret holding the password of the debug terminal's monitor-only OpenSearch account. The account, and so the Secret, exists only while global._hopsworks.adminDebug.enabled is true; OpenSearch then reads it, satellites included. With global._hopsworks.mode set to install or upgrade (ArgoCD, or a Helm command that sets it) the chart cannot generate a password, so the render that turns the terminal on fails unless the Secret exists: set this false and create the Secret beforehand in each namespace this chart is installed in, with the key admin_debug, or, with Helm, run that one upgrade with mode auto. On a release Helm manages, switching this from true to false deletes the generated Secret: copy it first (without its Helm labels and annotations) and create the copy after the upgrade, or OpenSearch fails at its next restart.
 
 `olk.appName` <a class="headerlink" href="#helm.olk.appName" title="Permanent link">#</a> { #helm.olk.appName }
 :   Type `string`, default `"elk"`.

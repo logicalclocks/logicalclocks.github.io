@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -14,6 +14,9 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
     ```yaml
     hopsworks:
+      adminCluster:
+        kubeletMountpoints: ''
+        namespaces: ''
       agent_email: agent@hops.io
       agent_password: admin
       cleanupOnUninstall:
@@ -177,6 +180,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           kube_serving_vllm_omni_versions: v0.34.0
           kube_serving_vllm_versions: v0.34.0
         ```
+
+`hopsworks.adminCluster.kubeletMountpoints` <a class="headerlink" href="#helm.hopsworks.adminCluster.kubeletMountpoints" title="Permanent link">#</a> { #helm.hopsworks.adminCluster.kubeletMountpoints }
+:   Type `string`, default `""`.
+    Comma-separated mountpoints that may hold the nodes' /var/lib/kubelet, in the order the overview reads them: for each node, the first one node-exporter reports is the disk it watches. Empty reads /var/lib/kubelet, /var/lib, /var, / in that order. Set it when the kubelet's data is on another mount. Passed to the Payara pods as HOPSWORKS_ADMIN_KUBELET_MOUNTPOINTS.
+
+`hopsworks.adminCluster.namespaces` <a class="headerlink" href="#helm.hopsworks.adminCluster.namespaces" title="Permanent link">#</a> { #helm.hopsworks.adminCluster.namespaces }
+:   Type `string`, default `""`.
+    Comma-separated namespaces, besides the release namespace, whose pods, workloads and logs the admin cluster pages show. Passed to the Payara pods as HOPSWORKS_ADMIN_CLUSTER_NAMESPACES.
 
 `hopsworks.agent_email` <a class="headerlink" href="#helm.hopsworks.agent_email" title="Permanent link">#</a> { #helm.hopsworks.agent_email }
 :   Type `string`, default `"agent@hops.io"`.
@@ -413,6 +424,66 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.volumes.worker` <a class="headerlink" href="#helm.hopsworks.volumes.worker" title="Permanent link">#</a> { #helm.hopsworks.volumes.worker }
 :   Type `list`, default `[]`.
+
+</div>
+
+## adminDebug { #helm-values-hopsworks-admindebug }
+
+??? example "Defaults as YAML"
+
+    ```yaml
+    hopsworks:
+      adminDebug:
+        bundleMaxSize: 2Gi
+        image: admin-debug
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+        serviceAccountName: ''
+        sessionHours: 2
+        tag: '0.1'
+    ```
+
+<div class="hops-values" markdown>
+
+`hopsworks.adminDebug.bundleMaxSize` <a class="headerlink" href="#helm.hopsworks.adminDebug.bundleMaxSize" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.bundleMaxSize }
+:   Type `string`, default `"2Gi"`.
+    Largest log bundle an admin collects from the cluster Overview, as a Kubernetes quantity. A collection that grows past it is stopped and reported as too large; choose a shorter time window then. Bounds the disk the bundle takes on the node and what the browser holds when downloading it. Written to admin_debug_bundle_max_size.
+
+`hopsworks.adminDebug.image` <a class="headerlink" href="#helm.hopsworks.adminDebug.image" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.image }
+:   Type `string`, default `"admin-debug"`.
+    Image name under the registry's hopsworks project, for the debug-terminal and the log bundle pods; see docker-images/admin-debug.
+
+`hopsworks.adminDebug.resources` <a class="headerlink" href="#helm.hopsworks.adminDebug.resources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.resources }
+:   Type `object`.
+    Requests and limits of the debug container and of the log bundle container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
+
+    ??? note "Default"
+
+        ```yaml
+        limits:
+          cpu: '2'
+          memory: 1Gi
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        ```
+
+`hopsworks.adminDebug.serviceAccountName` <a class="headerlink" href="#helm.hopsworks.adminDebug.serviceAccountName" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.serviceAccountName }
+:   Type `string`, default `""`.
+    Kubernetes ServiceAccount for the debug terminal in the release namespace. The empty default keeps the terminal available without a mounted Kubernetes token. To grant Kubernetes access, set this to an account in the release namespace with the permissions every debug terminal user should have. The Payara deployments enforce this value. It applies only to debug terminal pods.
+
+`hopsworks.adminDebug.sessionHours` <a class="headerlink" href="#helm.hopsworks.adminDebug.sessionHours" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.sessionHours }
+:   Type `int`, default `2`.
+    The longest a debug-terminal pod lives, from its start, and the session length an admin gets unless they choose a shorter one. A running session can be extended up to this; it is the pod's activeDeadlineSeconds. Also the lifetime of the log bundle pod, the collection plus the time left to download it. Written to admin_debug_session_hours.
+
+`hopsworks.adminDebug.tag` <a class="headerlink" href="#helm.hopsworks.adminDebug.tag" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.tag }
+:   Type `string`, default `"0.1"`.
+    Image tag. Passed, with the registry and name, to the Payara pods as HOPSWORKS_ADMIN_DEBUG_IMAGE.
 
 </div>
 
@@ -1404,6 +1475,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           annotations:
             consul.hashicorp.com/service-name: glassfish
             consul.hashicorp.com/service-tags: ca
+            prometheus.io/path: /metrics
+            prometheus.io/port: 8182
+            prometheus.io/scheme: https
+            prometheus.io/scrape: 'true'
           name: hopsworks-ca
           port: 8182
         setupJob:
@@ -1568,6 +1643,18 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.hopsworksCA.service.annotations."consul.hashicorp.com/service-tags"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.consul.hashicorp.com-service-tags" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.consul.hashicorp.com-service-tags }
 :   Type `string`, default `"ca"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/path"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-path" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-path }
+:   Type `string`, default `"/metrics"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/port"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-port" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-port }
+:   Type `int`, default `8182`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/scheme"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scheme" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scheme }
+:   Type `string`, default `"https"`.
+
+`hopsworks.hopsworksCA.service.annotations."prometheus.io/scrape"` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scrape" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.annotations.prometheus.io-scrape }
+:   Type `string`, default `"true"`.
 
 `hopsworks.hopsworksCA.service.name` <a class="headerlink" href="#helm.hopsworks.hopsworksCA.service.name" title="Permanent link">#</a> { #helm.hopsworks.hopsworksCA.service.name }
 :   Type `string`, default `"hopsworks-ca"`.
@@ -2561,6 +2648,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           extraJavaToolOptions: ''
           jvm:
             garbageCollector: ''
+            maxRamPercentage: 40
             memory:
               buffer: 512
               compressedClassSpaceSize: 256
@@ -2585,6 +2673,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           extraJavaToolOptions: ''
           jvm:
             garbageCollector: ''
+            maxRamPercentage: 45
             memory:
               buffer: 3072
               compressedClassSpaceSize: 512
@@ -2617,6 +2706,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.resources.admin.jvm.garbageCollector` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.garbageCollector" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.garbageCollector }
 :   Type `string`, default `""`.
+
+`hopsworks.resources.admin.jvm.maxRamPercentage` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.maxRamPercentage" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.maxRamPercentage }
+:   Type `float`, default `40`.
+    With auto_jvm false, the heap as a percentage of the container's memory limit, passed as MEM_MAX_RAM_PERCENTAGE (the image's own default is 70); an envs.admin MEM_MAX_RAM_PERCENTAGE takes precedence. Ignored with auto_jvm true, where jvm.memory.heap sets the heap.
 
 `hopsworks.resources.admin.jvm.memory.buffer` <a class="headerlink" href="#helm.hopsworks.resources.admin.jvm.memory.buffer" title="Permanent link">#</a> { #helm.hopsworks.resources.admin.jvm.memory.buffer }
 :   Type `int`, default `512`.
@@ -2663,6 +2756,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.resources.worker.jvm.garbageCollector` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.garbageCollector" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.garbageCollector }
 :   Type `string`, default `""`.
+
+`hopsworks.resources.worker.jvm.maxRamPercentage` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.maxRamPercentage" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.maxRamPercentage }
+:   Type `float`, default `45`.
+    With auto_jvm false, the heap as a percentage of the container's memory limit, passed as MEM_MAX_RAM_PERCENTAGE (the image's own default is 70). Ignored with auto_jvm true, where jvm.memory.heap sets the heap.
 
 `hopsworks.resources.worker.jvm.memory.buffer` <a class="headerlink" href="#helm.hopsworks.resources.worker.jvm.memory.buffer" title="Permanent link">#</a> { #helm.hopsworks.resources.worker.jvm.memory.buffer }
 :   Type `int`, default `3072`.
@@ -2774,6 +2871,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           annotations:
             consul.hashicorp.com/service-name: glassfish
             consul.hashicorp.com/service-tags: admin
+            prometheus.io/path: /metrics
+            prometheus.io/port: '8182'
+            prometheus.io/scheme: https
+            prometheus.io/scrape: 'true'
           name: admin
           port: 4848
           type: ClusterIP
@@ -2805,6 +2906,18 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.service.admin.annotations."consul.hashicorp.com/service-tags"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.consul.hashicorp.com-service-tags" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.consul.hashicorp.com-service-tags }
 :   Type `string`, default `"admin"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/path"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-path" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-path }
+:   Type `string`, default `"/metrics"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/port"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-port" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-port }
+:   Type `string`, default `"8182"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/scheme"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-scheme" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-scheme }
+:   Type `string`, default `"https"`.
+
+`hopsworks.service.admin.annotations."prometheus.io/scrape"` <a class="headerlink" href="#helm.hopsworks.service.admin.annotations.prometheus.io-scrape" title="Permanent link">#</a> { #helm.hopsworks.service.admin.annotations.prometheus.io-scrape }
+:   Type `string`, default `"true"`.
 
 `hopsworks.service.admin.name` <a class="headerlink" href="#helm.hopsworks.service.admin.name" title="Permanent link">#</a> { #helm.hopsworks.service.admin.name }
 :   Type `string`, default `"admin"`.

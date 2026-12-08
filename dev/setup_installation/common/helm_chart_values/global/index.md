@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -13,6 +13,8 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
     ```yaml
     global:
       _hopsworks:
+        adminDebug:
+          enabled: false
         airflow:
           enabled: true
           keysSecretName: hopsworks-airflow-keys
@@ -153,6 +155,14 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796720991` (Hopsworks `5.
     ```
 
 <div class="hops-values" markdown>
+
+`global._hopsworks.adminDebug` <a class="headerlink" href="#helm.global._hopsworks.adminDebug" title="Permanent link">#</a> { #helm.global._hopsworks.adminDebug }
+:   Type `object`, default `{"enabled":false}`.
+    The admin debug terminal. Optional, so an upgrade that reuses the values of a release without it still renders. Its image, session length and resources are under hopsworks.adminDebug.
+
+`global._hopsworks.adminDebug.enabled` <a class="headerlink" href="#helm.global._hopsworks.adminDebug.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.adminDebug.enabled }
+:   Type `bool`, default `false`.
+    Turn on the admin debug terminal, a short-lived pod the backend starts in the install namespace so an admin with no cluster access gets a browser shell for debugging. Seeds the Hopsworks variable enable_admin_debug_terminal and renders the terminal's scripts ConfigMap; in the olk chart it adds the terminal's monitor-only OpenSearch account (admin_debug), its role and role mapping, and the admin-debug-credentials Secret with its password (olk.adminDebug.createCredentialsSecret). Off, none of these exist, so an upgraded cluster is unchanged. Switching it on or off later changes the OpenSearch security configuration, so OpenSearch rolls once; switching it off removes the account at that roll and leaves its unused role and role mapping in place. The log bundle on the cluster Overview does not depend on it. The chart adds no NetworkPolicy for the debug pod: it has the network reach of any pod in the install namespace.
 
 `global._hopsworks.airflow.enabled` <a class="headerlink" href="#helm.global._hopsworks.airflow.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.airflow.enabled }
 :   Type `bool`, default `true`.
