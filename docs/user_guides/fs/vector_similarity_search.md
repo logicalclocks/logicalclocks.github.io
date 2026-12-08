@@ -143,6 +143,10 @@ The vector database builds an HNSW graph for each embedding feature.
 The defaults suit most indexes up to a few million vectors, so change them only for a measured problem: low recall, slow searches, or an index that does not fit in memory.
 These options are fixed once the feature group is created, because the vector database builds the graph when it indexes each row.
 
+!!! note "Requires Hopsworks 5.3"
+    The index options below, including `data_type`, need a Hopsworks 5.3 backend.
+    Against an older backend, creating the feature group fails before anything is created, rather than building an index with the defaults that could not be changed afterwards.
+
 ```aidl
 embedding_index = embedding.EmbeddingIndex(index_name="news_index", num_shards=3)
 embedding_index.add_embedding(
@@ -194,6 +198,12 @@ embedding_index.add_embedding(
 The feature of a `byte` or `binary` embedding is an array of integers from -128 to 127, and so is the vector `find_neighbors` searches with.
 A `binary` embedding's `dimension` is its number of bits, a multiple of 8, so its arrays hold `dimension / 8` integers; it needs the `HAMMING` similarity function, and the score `find_neighbors` returns for it is the number of differing bits.
 Neither type takes `mode` or `compression_level`, a `byte` embedding under `COSINE` needs `engine="lucene"`, and OpenSearch runs no `max_distance` or `min_score` search on a `binary` embedding unless `exact=True`.
+On OpenSearch 2.19, an approximate `max_distance` or `min_score` search of a `byte` embedding fails with a server error; OpenSearch 3, which Hopsworks 5.3 ships, runs it.
+On 2.19, bound an exact search instead:
+
+```aidl
+news_fg.find_neighbors(query_int8, col="news_int8", k=100, exact=True, max_distance=50)
+```
 
 ### Tune Each Search
 
