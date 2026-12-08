@@ -4,7 +4,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796728206` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796743632` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -266,6 +266,7 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
             name: kafka
             tag: 1.3.1-kafka-4.3.1-h2
           jvmOptions: {}
+          livenessProbe: {}
           nodeSelector: {}
           podAntiAffinity:
             required: false
@@ -297,6 +298,7 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
             window:
               num: 11
               sizeSeconds: 1
+          readinessProbe: {}
           replicas: 1
           resources: {}
           securityContext:
@@ -490,6 +492,10 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
 :   Type `object`, default `{}`.
     jvm options
 
+`kafka.cluster.kafka.livenessProbe` <a class="headerlink" href="#helm.kafka.cluster.kafka.livenessProbe" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.livenessProbe }
+:   Type `object`, default `{}`.
+    Liveness probe timings of every Kafka node, brokers and KRaft controllers alike (`.spec.kafka.livenessProbe`; a KafkaNodePool has no probe settings of its own). Empty keeps Strimzi's defaults: `initialDelaySeconds: 15`, `timeoutSeconds: 5`, `periodSeconds: 10`, `failureThreshold: 3`. A node whose startup takes longer than those allow is killed before it starts and restarts in a loop; raise `initialDelaySeconds` (Strimzi's `Kafka` has no startup probe). Changing these rolls every Kafka pod. `successThreshold` must be 1.
+
 `kafka.cluster.kafka.nodeSelector` <a class="headerlink" href="#helm.kafka.cluster.kafka.nodeSelector" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.nodeSelector }
 :   Type `object`, default `{}`.
     node selector configuration
@@ -560,6 +566,10 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
 :   Type `int`, default `1`.
     Applies under both plugins. Duration of each quota sample window in seconds.
 
+`kafka.cluster.kafka.readinessProbe` <a class="headerlink" href="#helm.kafka.cluster.kafka.readinessProbe" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.readinessProbe }
+:   Type `object`, default `{}`.
+    Readiness probe timings of every Kafka node, brokers and KRaft controllers alike (`.spec.kafka.readinessProbe`). Empty keeps Strimzi's defaults, the same as for `livenessProbe`. Changing these rolls every Kafka pod.
+
 `kafka.cluster.kafka.replicas` <a class="headerlink" href="#helm.kafka.cluster.kafka.replicas" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.replicas }
 :   Type `int`, default `1`.
 
@@ -594,17 +604,18 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
 `kafka.cluster.kafka.services.brokers.annotations."consul.hashicorp.com/service-tags"` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.brokers.annotations.consul.hashicorp.com-service-tags" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.brokers.annotations.consul.hashicorp.com-service-tags }
 :   Type `string`, default `"broker"`.
 
-`kafka.cluster.kafka.services.pods.annotations."prometheus.io/path"` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-path" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-path }
-:   Type `string`, default `"/metrics"`.
+`kafka.cluster.kafka.services.pods.annotations` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.pods.annotations" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.pods.annotations }
+:   Type `object`.
+    Annotations on every Kafka pod, brokers and KRaft controllers alike. Keys set in a values file are added to the default Prometheus scrape annotations.
 
-`kafka.cluster.kafka.services.pods.annotations."prometheus.io/port"` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-port" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-port }
-:   Type `int`, default `9404`.
+    ??? note "Default"
 
-`kafka.cluster.kafka.services.pods.annotations."prometheus.io/scheme"` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-scheme" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-scheme }
-:   Type `string`, default `"http"`.
-
-`kafka.cluster.kafka.services.pods.annotations."prometheus.io/scrape"` <a class="headerlink" href="#helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-scrape" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.services.pods.annotations.prometheus.io-scrape }
-:   Type `string`, default `"true"`.
+        ```yaml
+        prometheus.io/path: /metrics
+        prometheus.io/port: 9404
+        prometheus.io/scheme: http
+        prometheus.io/scrape: 'true'
+        ```
 
 `kafka.cluster.kafka.storageClassName` <a class="headerlink" href="#helm.kafka.cluster.kafka.storageClassName" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.storageClassName }
 :   Type `string`, default `nil`.
@@ -622,6 +633,7 @@ Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopswor
 
 `kafka.cluster.kafka.version` <a class="headerlink" href="#helm.kafka.cluster.kafka.version" title="Permanent link">#</a> { #helm.kafka.cluster.kafka.version }
 :   Type `string`, default `"4.3.1"`.
+    Kafka version the brokers run. One line: the value is quoted into `.spec.kafka.version`, so it cannot carry other fields of the Kafka resource.
 
 `kafka.cluster.name` <a class="headerlink" href="#helm.kafka.cluster.name" title="Permanent link">#</a> { #helm.kafka.cluster.name }
 :   Type `string`, default `"kafka-cluster"`.
