@@ -77,6 +77,29 @@ Passing `start_time` or `end_time` together with `all_rows=True` raises an error
 customers = fs.get_feature_group("customers", version=1).read(all_rows=True)
 ```
 
+### Turn the window off for a job
+
+A job can turn the three variables off, so that its runs read whole feature groups again without changing its code.
+With the job's `time_window_env_vars` set to `False`, the job's scheduled runs get none of `HOPS_START_TIME`, `HOPS_END_TIME` and `HOPS_LOGICAL_DATE`.
+Neither does a run started by hand while the job's schedule is enabled or a backfill window is saved on it.
+In those runs, `fg.read()` without `start_time` and `end_time` returns the whole feature group.
+
+A window you pass with a run still reaches it, because you asked for that window.
+That covers *Run with time window*, *Run backfill*, a backfill entered when creating the job, `job.run(start_time=..., end_time=...)`, and a retry of such a run.
+These runs get `HOPS_START_TIME` and `HOPS_END_TIME`, but not `HOPS_LOGICAL_DATE`.
+
+A job created before this setting existed has it on.
+In the UI, untick **Pass the run's time window as environment variables** on the job's edit page and save.
+In Python:
+
+```python
+job = project.get_job_api().get_job("daily_features")
+job.time_window_env_vars = False
+job.save()
+```
+
+The setting applies to Python and Spark jobs, the job types that get the variables.
+
 ### Why intervals and not just "now"?
 
 A scheduled run represents a *time slice of data to process*, not the wall-clock moment the container happened to start. Decoupling the two matters:
@@ -242,7 +265,11 @@ If that offset would break the first run's computation (for example, a job that 
 
 ### Manual runs don't automatically get a data interval
 
-Airflow always fills a data interval for manually triggered DagRuns via `infer_manual_data_interval`. Hopsworks sets `HOPS_LOGICAL_DATE` / `HOPS_START_TIME` / `HOPS_END_TIME` on a manual run **only if you explicitly pass them**, via the UI's *Run with time window* dialog, the Python `job.run(start_time=..., end_time=...)` kwargs, or the JSON execution endpoint. A plain "Run" with no time window leaves the env vars unset.
+Airflow always fills a data interval for manually triggered DagRuns via `infer_manual_data_interval`.
+Hopsworks sets `HOPS_LOGICAL_DATE` / `HOPS_START_TIME` / `HOPS_END_TIME` on a manual run in two cases.
+You pass a window, via the UI's *Run with time window* dialog, the Python `job.run(start_time=..., end_time=...)` kwargs, or the JSON execution endpoint.
+Or the job's schedule is enabled or a backfill window is saved on it: a plain "Run" then gets the last completed interval or the saved window, unless the job [turned the window off](#turn-the-window-off-for-a-job).
+A plain "Run" of any other job leaves the env vars unset.
 
 This keeps the contract honest: a manual one-off either processes a specific window (opt in) or processes "whatever your code defines, independent of any window". It does mean job code shouldn't assume `HOPS_START_TIME` is always present, so check for the var and fall back as appropriate.
 
