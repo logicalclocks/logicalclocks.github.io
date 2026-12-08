@@ -7,7 +7,7 @@ It runs in a namespace of its own in the same Kubernetes cluster as the central 
 Projects on a satellite get an online feature store that is isolated from the other projects' load and can be sized and placed on its own nodes.
 
 This guide installs a satellite.
-Connecting a project to it takes a database account on the satellite, a Kafka topic and a Kafka user of the project's own on the satellite's Kafka, and two data sources in the project, which is done together with Hopsworks support.
+Connecting a project to it takes a database and a database account of the project's own in the satellite's RonDB, a Kafka topic and a Kafka user of the project's own on the satellite's Kafka, and two data sources in the project, as described in [Connecting a project to a satellite][satellite-projects].
 
 ## Central { #satellite-clusters-central }
 
@@ -171,7 +171,7 @@ olk:
 - OnlineFS reads from the satellite's own Kafka and writes to the satellite's own RonDB.
 - The example has no vector database, so feature groups with embeddings in the satellite's projects get no online data, on the satellite or on central, and similarity search on them finds nothing.
   For them, set `global._hopsworks.opensearch.enabled` and `onlinefs.deployment.vectordb.enabled` to `true`, which runs an OpenSearch in the satellite and lets OnlineFS write the embeddings to it.
-  Each project then needs a third data source, for the satellite's OpenSearch, set up with Hopsworks support like the other two.
+  Each project then needs a third data source, for the satellite's OpenSearch, as described in [Connecting a project to a satellite][satellite-projects-opensearch].
 - `rdrs.externalMetadataCluster` points the satellite's REST server at central's RonDB, which holds the feature store metadata and the API keys.
 - `createPriorityClass: false`, because central already created the cluster-wide PriorityClass.
 - The backup path prefix keeps the satellite's RonDB backups apart from central's, which use `rondb_backup` in the same bucket by default.

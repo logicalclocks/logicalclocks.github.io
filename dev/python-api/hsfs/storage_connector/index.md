@@ -20,6 +20,16 @@
       heading_level: 2
       show_root_heading: true
 
+::: hsfs.storage_connector.ConfluenceConnector
+    options:
+      heading_level: 2
+      show_root_heading: true
+
+::: hsfs.storage_connector.ConfluenceSyncJobConfig
+    options:
+      heading_level: 2
+      show_root_heading: true
+
 ::: hsfs.storage_connector.ElasticsearchConnector
     options:
       heading_level: 2
