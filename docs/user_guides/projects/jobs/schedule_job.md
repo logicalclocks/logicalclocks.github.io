@@ -24,7 +24,7 @@ Schedules can be defined using the drop-down menus in the UI or a Quartz [cron](
 
 ## Logical time and data intervals
 
-When the scheduler fires a job, it attaches a **data window** to the execution, expressed through three environment variables:
+When the scheduler fires a job that has the [time window turned on](#turn-the-window-on-for-a-job), it attaches a **data window** to the execution, expressed through three environment variables:
 
 - `HOPS_START_TIME`: start of the data window. Two modes:
   - **Last execution time** *(default, `start_time_offset_seconds = null`)*: the previous cron fire. Adapts to the schedule's cadence, so the window is always "everything since the previous run".
@@ -68,7 +68,7 @@ These three values are injected into the job container as **environment variable
     ```
 
 Feature group reads apply the window without any code.
-In a scheduled or backfill run, `fg.read()` on a feature group with an event time, without `start_time` and `end_time`, returns only the rows whose event time is in `[HOPS_START_TIME, HOPS_END_TIME)`.
+In a backfill run, or a scheduled run of a job with the time window on, `fg.read()` on a feature group with an event time, without `start_time` and `end_time`, returns only the rows whose event time is in `[HOPS_START_TIME, HOPS_END_TIME)`.
 A run that receives only one of the two variables applies only that bound.
 A job that needs the whole feature group, such as a lookup table or the full set of entities, reads it with `fg.read(all_rows=True)` rather than clearing the variables.
 Passing `start_time` or `end_time` together with `all_rows=True` raises an error, because they set the window that `all_rows=True` removes.
@@ -77,24 +77,24 @@ Passing `start_time` or `end_time` together with `all_rows=True` raises an error
 customers = fs.get_feature_group("customers", version=1).read(all_rows=True)
 ```
 
-### Turn the window off for a job
+### Turn the window on for a job
 
-A job can turn the three variables off, so that its runs read whole feature groups again without changing its code.
-With the job's `time_window_env_vars` set to `False`, the job's scheduled runs get none of `HOPS_START_TIME`, `HOPS_END_TIME` and `HOPS_LOGICAL_DATE`.
-Neither does a run started by hand while the job's schedule is enabled or a backfill window is saved on it.
-In those runs, `fg.read()` without `start_time` and `end_time` returns the whole feature group.
+The three variables are off by default, also for a job created before this setting existed.
+Turn them on for an incremental job, one whose scheduled runs each process their own interval.
+With the job's `time_window_env_vars` set to `True`, the job's scheduled runs get `HOPS_START_TIME`, `HOPS_END_TIME` and `HOPS_LOGICAL_DATE`.
+So does a run started by hand while the job's schedule is enabled or a backfill window is saved on it.
+With the setting off, those runs get none of them, and `fg.read()` without `start_time` and `end_time` returns the whole feature group.
 
 A window you pass with a run still reaches it, because you asked for that window.
 That covers *Run with time window*, *Run backfill*, a backfill entered when creating the job, `job.run(start_time=..., end_time=...)`, and a retry of such a run.
 These runs get `HOPS_START_TIME` and `HOPS_END_TIME`, but not `HOPS_LOGICAL_DATE`.
 
-A job created before this setting existed has it on.
-In the UI, clear **Pass the run's time window as environment variables** in the job's *Schedule* section, or in its *Backfill* section for a job with a backfill window and no schedule, and save.
+In the UI, tick **Pass the run's time window as environment variables** in the job's *Schedule* section, or in its *Backfill* section for a job with a backfill window and no schedule, and save.
 In Python:
 
 ```python
 job = project.get_job_api().get_job("daily_features")
-job.time_window_env_vars = False
+job.time_window_env_vars = True
 job.save()
 ```
 
@@ -268,7 +268,7 @@ If that offset would break the first run's computation (for example, a job that 
 Airflow always fills a data interval for manually triggered DagRuns via `infer_manual_data_interval`.
 Hopsworks sets `HOPS_LOGICAL_DATE` / `HOPS_START_TIME` / `HOPS_END_TIME` on a manual run in two cases.
 You pass a window, via the UI's *Run with time window* dialog, the Python `job.run(start_time=..., end_time=...)` kwargs, or the JSON execution endpoint.
-Or the job's schedule is enabled or a backfill window is saved on it: a plain "Run" then gets the last completed interval or the saved window, unless the job [turned the window off](#turn-the-window-off-for-a-job).
+Or the job's schedule is enabled or a backfill window is saved on it: a plain "Run" then gets the last completed interval or the saved window, if the job [turned the window on](#turn-the-window-on-for-a-job).
 A plain "Run" of any other job leaves the env vars unset.
 
 This keeps the contract honest: a manual one-off either processes a specific window (opt in) or processes "whatever your code defines, independent of any window". It does mean job code shouldn't assume `HOPS_START_TIME` is always present, so check for the var and fall back as appropriate.
