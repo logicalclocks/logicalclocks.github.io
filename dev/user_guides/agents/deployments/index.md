@@ -102,6 +102,8 @@ hops agent delete support_agent --yes
 
 Run `hops agent list` first to confirm that authentication and serving are reachable.
 
+Deleting an agent deletes its traces, memory, feedback and evaluation results with it, see [what deleting an agent deletes][what-deleting-an-agent-deletes].
+
 ### Framework and chat contract
 
 Every agent deployment records two settings, the **Agent framework** and the **Chat contract** of the deployment form.
@@ -698,6 +700,8 @@ The first traced deployment in a project creates four feature groups in its feat
 - `otel_span_attributes`, span attributes as key-value pairs;
 - `otel_events`, span events;
 - `otel_event_attributes`, event attributes as key-value pairs.
+
+Hopsworks keeps these apart from the project's own feature groups, and deletes an agent's traces when the agent is deleted, see [Agent Data][agent-data].
 
 `otel_tracing_storage` chooses where traces are written:
 

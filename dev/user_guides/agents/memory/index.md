@@ -346,6 +346,8 @@ That model is recorded in the feature group's description, and by default `memor
 For any other model, pass `embedder=`, a callable from text to a vector; when it carries a `model_id` that differs from the recorded one, the search is refused rather than answered with unrelated neighbours.
 An agent without semantic search has no memory feature group, and the search returns nothing; it never creates one.
 
+Deleting the agent deletes its memory and drops its embedding feature group, see [Agent Data][agent-data].
+
 ### Where the access boundary is
 
 The boundary is **the project's agents**.

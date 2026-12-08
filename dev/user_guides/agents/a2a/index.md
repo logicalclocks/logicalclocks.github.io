@@ -1,7 +1,3 @@
----
-description: How an agent deployment speaks A2A, the Agent2Agent protocol, so other agents and A2A clients can discover it and delegate work to it: the Agent Card, messages and tasks, streaming, artifacts, questions for a person, where tasks are kept, who may see them, push notifications, the signed card, the agent's own hostname, the public card, gRPC, the agent directory, and calling one from Python.
----
-
 # A2A on Hopsworks
 
 ## Introduction

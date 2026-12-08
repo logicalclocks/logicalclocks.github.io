@@ -10,4 +10,5 @@ This section serves to provide guides and examples for the common usage of agent
 - [Evaluation][evaluating-an-agent]: Suites of tasks graded by checks, the runs that execute them, and the gate a release reads.
 - [Monitoring][monitoring-live-traffic]: Grading the traffic an agent actually served, on a schedule.
 - [Failure Analysis][from-feedback-to-a-regression-suite]: Turning feedback into regression tasks, with a reviewer deciding and a model drafting.
+- [Agent Data][agent-data]: The feature groups that hold an agent's traces, memory and evaluation results, the names reserved for them, and what deleting an agent deletes.
 - [Coding Agents][coding-agents]: Coding agents such as Claude Code and Codex running on an LLM deployed in your project, from the Terminal or your own machine.
