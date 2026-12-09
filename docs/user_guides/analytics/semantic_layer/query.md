@@ -284,6 +284,7 @@ The query body takes `metrics`, `savedQuery`, `groupBy`, `where`, `filters`, `ha
 `"cache": false` in a `query` or `dimension-values` body skips the [result cache][semantic-result-cache].
 `"useExports": false` in a `query` body computes the rows from the sources even when an [export][semantic-exports-serving] holds them.
 A JSON result carries `columns`, `rows`, `rowCount`, `truncated` and `sql`.
+An Arrow result carries the SQL that ran in its schema metadata, under the key `hopsworks.semantic.sql`.
 A CSV result, with `format=csv` or `Accept: text/csv`, is a header row of the column names and a line per row, with timestamps as `yyyy-MM-dd HH:mm:ss` and an empty field for null.
 On `GET`, `metrics`, `groupBy` and `orderBy` are comma-separated or repeated, and given empty (`groupBy=`) to give a saved query none; `where` is repeated; `limit`, `offset`, `savedQuery`, `cache` and `useExports` (`true` or `false`) take one value; and `format=csv` asks for CSV.
 Any other parameter is refused with `400`, so `filters`, `having`, `timeRange` and the other fields of a body need a POST.
@@ -294,7 +295,6 @@ Every response carries the `buildId` that answered and whether it is `stale`; an
 | `X-Semantic-Max-Rows` | Arrow `query` | The row cap of an Arrow result. |
 | `X-Semantic-Truncated` | `query` | `true` when the row cap cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
 | `X-Semantic-Feature-Groups` | `query`, `sql` | The ids of the feature groups the query reads through its semantic models, comma-separated. |
-| `X-Semantic-Sql-Base64` | Arrow `query` | The SQL that ran, base64 encoded. |
 | `X-Semantic-Cache` | `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. An Arrow result carries it from Hopsworks 5.3. |
 | `X-Semantic-Served-From`, `X-Semantic-Export-Feature-Group` | `query` | The export, and its feature group, an answer was read from, see [Answer queries from an export][semantic-exports-serving]. |
 | `X-Semantic-Source-Versions` | `query` | The Delta version of each source feature group the rows were computed from, on an answer read from an export. |
