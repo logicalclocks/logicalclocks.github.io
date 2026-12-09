@@ -1044,6 +1044,11 @@ A page the policy breaks shows a `Content-Security-Policy` error in the browser 
 
 Pages are no longer served from the browser's offline cache, so a page needs the cluster to be reachable.
 
+### Deployments called through Hopsworks { #upgrade-deployments-through-hopsworks }
+
+The UI now calls model and agent deployments through Hopsworks instead of the inference gateway, so a UI on HTTPS works with a gateway on HTTP.
+An agent deployed in Knative mode with an agent hostname takes up its new hostname route at its next start or update: restart such agents after the upgrade.
+
 ### Istio 1.31 { #upgrade-istio-131 }
 
 Istio moves from 1.30 to 1.31.
