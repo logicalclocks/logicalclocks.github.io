@@ -83,7 +83,25 @@ A scheduled run represents a *time slice of data to process*, not the wall-clock
 
 ### Legacy `-start_time` argument
 
-For backwards compatibility the scheduler also appends `-start_time <logical date>` to the job arguments (or `-p start_time <logical date>` for Papermill notebooks). New code should prefer the `HOPS_*` environment variables: they're present on every job type and don't require parsing CLI args.
+The `-start_time` argument is deprecated and is not passed by default.
+Read the window from the `HOPS_*` environment variables instead.
+
+A cluster administrator can turn the argument back on for jobs that still parse it, by setting the cluster configuration variable `job_start_time_argument_enabled` to `true`.
+Set it in the Helm values (`hopsworks.variables.job_start_time_argument_enabled: true`) and run `helm upgrade`, because the chart writes the variable on every upgrade and a value changed from the UI is overwritten by the next one.
+The backend applies the new value within ten minutes.
+
+With the variable set to `true`:
+
+- A scheduled run gets `-start_time <fire time>` appended to its arguments, or `-p start_time <fire time>` for a Python notebook, which takes its parameters through Papermill.
+  The fire time is the end of the run's interval (`HOPS_END_TIME` without an offset), not its start.
+- A run started by hand on a job with an enabled schedule gets the argument with the end of the last completed interval.
+- A run started by hand on a job with a saved backfill window gets the argument with the end of that window.
+- A run started with an explicit time window does not get the argument.
+- A scheduled run of an agent job never gets the argument, because its arguments are the prompt.
+
+!!! warning "Ray jobs"
+    A Ray job does not get the `HOPS_*` environment variables, so the argument is the only way a scheduled Ray job learns its interval.
+    Set `job_start_time_argument_enabled` to `true` on a cluster that schedules Ray jobs.
 
 ## UI
 
