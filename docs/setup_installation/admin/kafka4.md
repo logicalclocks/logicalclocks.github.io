@@ -108,6 +108,17 @@ Then:
   Between a satellite's upgrade and the central cluster's, the satellite's Kafka runs 4.3.1, which the central cluster's previous operator does not run.
   Its Kafka resource reports `NotReady` with `UnsupportedKafkaVersionException` and is not reconciled, while its brokers keep serving.
   The central upgrade replaces the operator and clears this, so upgrade the central cluster soon after the last satellite.
+- **Remove the ZooKeeper probe settings from your values**, if you set them.
+  Hopsworks 5.0 and 5.1 accept `kafka.cluster.zookeeper.livenessProbe` and `kafka.cluster.zookeeper.readinessProbe` to tune the ZooKeeper probes.
+  Hopsworks 5.2 runs no ZooKeeper, so its chart no longer accepts the two keys, and an upgrade whose values still carry them stops with a validation error before it changes anything on the cluster:
+
+    ```text
+    Error: values don't meet the specifications of the schema(s) in the following chart(s):
+    kafka:
+    - at '/cluster/zookeeper': additional properties 'livenessProbe', 'readinessProbe' not allowed
+    ```
+
+    Delete both keys from the values file and run the upgrade again.
 - **Record the topics**, so you can confirm nothing was lost:
 
     ```sh
