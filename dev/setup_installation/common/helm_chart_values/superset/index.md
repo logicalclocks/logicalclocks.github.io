@@ -4,7 +4,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796816966` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -57,7 +57,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: mysqld-exporter
-            tag: 0.20.0-alpine-h3.2
+            tag: 0.20.0-alpine-h4.2
           resources:
             limits:
               cpu: 100m
@@ -81,7 +81,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: os-shell
-            tag: 12-alpine-h3.1
+            tag: 12-alpine-h4.1
       superset:
         redis:
           enabled: true
@@ -148,7 +148,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: mysqld-exporter
-            tag: 0.20.0-alpine-h3.2
+            tag: 0.20.0-alpine-h4.2
           resources:
             limits:
               cpu: 100m
@@ -172,7 +172,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
             pullPolicy: IfNotPresent
             registry: docker.hops.works/superset
             repository: os-shell
-            tag: 12-alpine-h3.1
+            tag: 12-alpine-h4.1
         ```
 
 </div>
@@ -529,7 +529,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/hopsworks/superset
-          tag: 6.1.0.2
+          tag: 6.1.0.3
         init:
           adminUser:
             email: admin@superset.com
@@ -601,7 +601,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         initImage:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/superset/dockerize
-          tag: 0.14.0-alpine-h3.2
+          tag: 0.14.0-alpine-h4.2
         initialization:
           enabled: true
           timeoutSeconds: 1800
@@ -656,7 +656,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
           image:
             registry: docker.hops.works/superset
             repository: redis
-            tag: 7.4.11-alpine-h4
+            tag: 7.4.12-alpine-h0
           master:
             configuration: |-
               maxmemory 256mb
@@ -713,7 +713,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               pullPolicy: IfNotPresent
               registry: docker.hops.works/superset
               repository: redis-exporter
-              tag: 1.90.0-alpine-h3.1
+              tag: 1.90.0-alpine-h4.1
             resources:
               limits:
                 cpu: 100m
@@ -1207,7 +1207,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         image:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/hopsworks/superset
-          tag: 6.1.0.2
+          tag: 6.1.0.3
         init:
           adminUser:
             email: admin@superset.com
@@ -1279,7 +1279,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
         initImage:
           pullPolicy: IfNotPresent
           repository: docker.hops.works/superset/dockerize
-          tag: 0.14.0-alpine-h3.2
+          tag: 0.14.0-alpine-h4.2
         initialization:
           enabled: true
           timeoutSeconds: 1800
@@ -1334,7 +1334,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
           image:
             registry: docker.hops.works/superset
             repository: redis
-            tag: 7.4.11-alpine-h4
+            tag: 7.4.12-alpine-h0
           master:
             configuration: |-
               maxmemory 256mb
@@ -1391,7 +1391,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
               pullPolicy: IfNotPresent
               registry: docker.hops.works/superset
               repository: redis-exporter
-              tag: 1.90.0-alpine-h3.1
+              tag: 1.90.0-alpine-h4.1
             resources:
               limits:
                 cpu: 100m

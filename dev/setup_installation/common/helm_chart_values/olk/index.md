@@ -4,7 +4,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796816966` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -40,7 +40,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         image:
           registry: docker.hops.works
           repository: prometheus/elasticsearch-exporter
-          tag: 1.11.0-alpine-h3.2
+          tag: 1.11.0-alpine-h4.2
         nodeSelector: {}
         resources:
           limits:
@@ -105,7 +105,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         image:
           registry: docker.hops.works
           repository: prometheus/elasticsearch-exporter
-          tag: 1.11.0-alpine-h3.2
+          tag: 1.11.0-alpine-h4.2
         nodeSelector: {}
         resources:
           limits:
@@ -168,7 +168,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         startup_timeout: 5000
         tolerations: []
         topologySpreadConstraint: {}
-        version: 3.8.0.4
+        version: 3.8.0.5
     ```
 
 <div class="hops-values" markdown>
@@ -254,7 +254,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     The default topology spread constraint. If not defined the global topology spread constraint would be used instead.
 
 `olk.dashboard.version` <a class="headerlink" href="#helm.olk.dashboard.version" title="Permanent link">#</a> { #helm.olk.dashboard.version }
-:   Type `string`, default `"3.8.0.4"`.
+:   Type `string`, default `"3.8.0.5"`.
 
 </div>
 
@@ -271,7 +271,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         extraNamespaces: []
         fullnameOverride: null
         image:
-          tag: 8.19.25
+          tag: 8.19.26
         kubernetesMetadata:
           cronjob: null
           deployment: null
@@ -355,7 +355,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     full name override
 
 `olk.filebeat.image.tag` <a class="headerlink" href="#helm.olk.filebeat.image.tag" title="Permanent link">#</a> { #helm.olk.filebeat.image.tag }
-:   Type `string`, default `"8.19.25"`.
+:   Type `string`, default `"8.19.26"`.
 
 `olk.filebeat.kubernetesMetadata.cronjob` <a class="headerlink" href="#helm.olk.filebeat.kubernetesMetadata.cronjob" title="Permanent link">#</a> { #helm.olk.filebeat.kubernetesMetadata.cronjob }
 :   Type `bool|null`, default `nil`.
@@ -744,7 +744,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
         topologySpreadConstraint: {}
         transport_port: 9300
         ttlSecondsAfterFinished: null
-        version: 3.8.0.2
+        version: 3.8.0.3
     ```
 
 <div class="hops-values" markdown>
@@ -970,7 +970,7 @@ Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._ho
     TTL in seconds for the create-repos Job. Overrides global default.
 
 `olk.opensearch.version` <a class="headerlink" href="#helm.olk.opensearch.version" title="Permanent link">#</a> { #helm.olk.opensearch.version }
-:   Type `string`, default `"3.8.0.2"`.
+:   Type `string`, default `"3.8.0.3"`.
 
 </div>
 

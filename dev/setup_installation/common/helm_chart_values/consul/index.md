@@ -4,7 +4,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796816966` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51,7 +51,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           enabled: true
           gossipEncryption:
             autoGenerate: true
-          image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h1
+          image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h2
           imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.18
           logLevel: info
           metrics:
@@ -191,7 +191,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           enabled: true
           gossipEncryption:
             autoGenerate: true
-          image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h1
+          image: docker.hops.works/hashicorp/consul:1.16.4-alpine-h2
           imageK8S: docker.hops.works/hashicorp/consul-k8s-control-plane:1.8.18
           logLevel: info
           metrics:

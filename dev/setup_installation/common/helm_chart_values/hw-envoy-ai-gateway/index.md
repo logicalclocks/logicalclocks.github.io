@@ -7,7 +7,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796816966` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -60,7 +60,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.
             image:
               registry: ''
               repository: superset/redis
-              tag: 7.4.11-alpine-h4
+              tag: 7.4.12-alpine-h0
             imagePullPolicy: IfNotPresent
             maxMemory: 128mb
             nodeSelector: {}
@@ -144,7 +144,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.
             image:
               registry: ''
               repository: superset/redis
-              tag: 7.4.11-alpine-h4
+              tag: 7.4.12-alpine-h0
             imagePullPolicy: IfNotPresent
             maxMemory: 128mb
             nodeSelector: {}
@@ -316,7 +316,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.
           image:
             registry: ''
             repository: superset/redis
-            tag: 7.4.11-alpine-h4
+            tag: 7.4.12-alpine-h0
           imagePullPolicy: IfNotPresent
           maxMemory: 128mb
           nodeSelector: {}
@@ -373,7 +373,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.
         image:
           registry: ''
           repository: superset/redis
-          tag: 7.4.11-alpine-h4
+          tag: 7.4.12-alpine-h0
         imagePullPolicy: IfNotPresent
         maxMemory: 128mb
         nodeSelector: {}
@@ -392,7 +392,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.
         ```
 
 `hw-envoy-gateway.aiGateway.rateLimit.redis.image` <a class="headerlink" href="#helm.hw-envoy-gateway.aiGateway.rateLimit.redis.image" title="Permanent link">#</a> { #helm.hw-envoy-gateway.aiGateway.rateLimit.redis.image }
-:   Type `object`, default `{"registry":"","repository":"superset/redis","tag":"7.4.11-alpine-h4"}`.
+:   Type `object`, default `{"registry":"","repository":"superset/redis","tag":"7.4.12-alpine-h0"}`.
     the Redis image, the one Superset runs (docker-images superset/redis, upstream alpine Redis) under the Hopsworks registry. The entrypoint is upstream's; only its arguments are set.
 
 `hw-envoy-gateway.aiGateway.rateLimit.redis.image.registry` <a class="headerlink" href="#helm.hw-envoy-gateway.aiGateway.rateLimit.redis.image.registry" title="Permanent link">#</a> { #helm.hw-envoy-gateway.aiGateway.rateLimit.redis.image.registry }
