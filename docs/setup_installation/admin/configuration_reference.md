@@ -327,6 +327,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `ingestion_job_memory` | Integer | `2048` | Settings.java |
 | `int_service_api_key` | String | *(empty string)* | Settings.java |
 | `job_name_validation_regex` | String | `^[a-zA-Z0-9_\\-]+$` | Settings.java |
+| `job_start_time_argument_enabled` | Boolean | `false` | Settings.java |
 | `jupyter_allow_no_limit_shutdown` | Boolean | `true` | Settings.java |
 | `jupyter_dir` | String | `/srv/hops/jupyter` | Settings.java |
 | `jupyter_group` | String | `jupyter` | Settings.java |
