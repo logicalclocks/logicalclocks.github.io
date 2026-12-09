@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796756192` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796804061` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3264,6 +3264,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         ingestion_job_memory: '2048'
         java_home: ''
         job_name_validation_regex: ^[a-zA-Z0-9_\-]+$
+        job_start_time_argument_enabled: false
         jupyter_allow_no_limit_shutdown: true
         jupyter_dir: /srv/hops/jupyter
         jupyter_group: hadoop
@@ -4386,6 +4387,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.job_name_validation_regex` <a class="headerlink" href="#helm.hopsworks.variables.job_name_validation_regex" title="Permanent link">#</a> { #helm.hopsworks.variables.job_name_validation_regex }
 :   Type `string`, default `"^[a-zA-Z0-9_\\-]+$"`.
+
+`hopsworks.variables.job_start_time_argument_enabled` <a class="headerlink" href="#helm.hopsworks.variables.job_start_time_argument_enabled" title="Permanent link">#</a> { #helm.hopsworks.variables.job_start_time_argument_enabled }
+:   Type `bool`, default `false`.
+    true appends the legacy -start_time argument (-p start_time for a Python notebook) to the arguments of scheduled runs, and of runs started by hand on a job with a schedule or a saved backfill window. Deprecated: the HOPS_START_TIME and HOPS_END_TIME environment variables carry the same window. Set true for jobs that still parse the argument, and on clusters that schedule Ray jobs, which get no environment variables.
 
 `hopsworks.variables.jupyter_allow_no_limit_shutdown` <a class="headerlink" href="#helm.hopsworks.variables.jupyter_allow_no_limit_shutdown" title="Permanent link">#</a> { #helm.hopsworks.variables.jupyter_allow_no_limit_shutdown }
 :   Type `bool`, default `true`.
