@@ -50,6 +50,20 @@ The session comes with tooling preinstalled:
 - Right-click opens a menu to split the terminal horizontally or vertically (tmux).
 - Selecting text with the left mouse button copies it to your clipboard.
 
+### Paste an image { #terminal-paste-image }
+
+A coding agent in the terminal runs in the terminal pod, so it cannot read an image from your computer's clipboard.
+Paste the image into the terminal instead, with the paste shortcut of your browser, or drop image files on it.
+The image is uploaded to `.terminal-pastes` in your user home directory, and its path is inserted at the cursor of the pane you pasted in, where `claude` and the other coding agents attach it to the prompt.
+**Paste from clipboard** in the terminal menu takes an image too.
+
+- PNG, JPEG, GIF and WebP images of up to 10 MB are accepted.
+- A paste that carries text, such as cells copied from a spreadsheet, is pasted as text.
+- What you type while a large image uploads is sent to the terminal after the image's path.
+- If the image cannot be pasted, what you typed stays at the prompt and is not submitted.
+- Pasted images are private to you, and are removed after 7 days.
+- A terminal started before this feature was installed asks you to restart it.
+
 ## GitHub Copilot { #terminal-github-copilot }
 
 Run `github-login` once in a project's Terminal to log the GitHub CLI in to your cluster's GitHub host, github.com or your organization's GitHub Enterprise Cloud tenant (`<tenant>.ghe.com`).
