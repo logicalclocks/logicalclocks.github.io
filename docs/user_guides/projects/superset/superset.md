@@ -275,6 +275,8 @@ Hover over it to see the list of projects.
 
 You do not need to be a member of a project to share a dashboard with it.
 Sharing attaches that project's role to the dashboard, so its members can open it from their own **Superset** page.
+Members of a project the dashboard is shared with see its charts and use its native filters.
+They cannot drill into the data or change a chart's query: to give them the data, share the feature group or the Trino catalog with their project.
 
 #### Making Dashboards Public
 

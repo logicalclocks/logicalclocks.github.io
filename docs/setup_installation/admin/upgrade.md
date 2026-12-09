@@ -584,6 +584,13 @@ On a cluster upgraded from a 6.0.0p4 database it ran 6 migrations in about a min
   With the semantic layer enabled, each Data owner and Data scientist of a project with Superset and a semantic project gets one Superset database connection, which reads the metrics of the project's semantic projects, see [Dashboards in Superset][semantic-superset-dashboards].
   Set `hopsworks.variables.superset_semantic_enabled: "false"` to keep that off.
 
+### Shared Superset dashboards { #upgrade-superset-shared-dashboards }
+
+From 5.3, a user who reads a dataset only through a dashboard shared with their project runs the dashboard's saved charts and its native filters, and nothing else on that dataset.
+Drill to Detail, Drill By, samples, filters on columns the dashboard does not use, and custom `WHERE` clauses answer 403 for them.
+Owners of the dataset, members of its project, admins and public dashboards are unchanged.
+To let another project query the data behind a dashboard, share the feature group or the Trino catalog with that project.
+
 ### Semantic layer { #upgrade-semantic-layer }
 
 5.3 adds the semantic layer and installs it by default on a full platform with Trino and the nginx ingress class, see [Install or leave it out][semantic-admin-enable].
