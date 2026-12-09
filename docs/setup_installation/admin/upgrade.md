@@ -1039,7 +1039,7 @@ vLLM-Omni can now be disabled per cluster, see [Disable vLLM-Omni][vllm-disable-
 Hopsworks now sets [security response headers][security-headers] itself, including a Content-Security-Policy that the UI enforces.
 An upgrade needs no action.
 The policy allows what the Hopsworks UI loads from the Hopsworks origin only.
-If the UI calls model deployments on another host or port, or another site frames the UI, add that origin to `hopsworks.payara.securityHeaders.extraSources`, as described under [Model deployments on another host or port][security-headers-inference] and [Embedding Hopsworks in another site][security-headers-embedding].
+If another site frames the UI, add that site to `hopsworks.payara.securityHeaders.extraSources`, as described under [Embedding Hopsworks in another site][security-headers-embedding].
 A page the policy breaks shows a `Content-Security-Policy` error in the browser console; set `cspMode: report-only` while [finding what it needs][security-headers-troubleshooting].
 
 Pages are no longer served from the browser's offline cache, so a page needs the cluster to be reachable.
