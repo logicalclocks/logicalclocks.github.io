@@ -5,6 +5,8 @@
 One sentence per line throughout all prose.
 Use dashes for unordered lists.
 Use proper sentences: capital letter, ending punctuation.
+Write for a human reader of a technical product: precise technical terms are welcome, and every sentence serves what the reader needs to understand or do.
+Keep it succinct: cut internals, notes meant for agents or maintainers, anything said twice, and how things used to work, except where the reader moves away from it, as in breaking changes and migration guides.
 Never write a warning or restriction without explaining why, except one a security fix needs, which says only that, as the security rule in `.claude/CLAUDE.md` says.
 
 ## Upgrade guide
@@ -12,7 +14,7 @@ Never write a warning or restriction without explaining why, except one a securi
 The reader of `docs/setup_installation/admin/upgrade.md` is an operator in the middle of an upgrade.
 
 - A section says what to do, what the operator will see, and what can fail.
-  Leave out everything the reader doesn't act on.
+  Stricter than the Writing Style rule: leave out everything the reader doesn't act on.
 - Leave out how the chart implements a change (annotations, ConfigMaps, helpers), chart versions the release pins, values nobody needs to set, and how things behaved before.
 - The "why" behind a warning is one clause, not the mechanism.
 - A behaviour change that needs no action goes in the release notes, not here.
