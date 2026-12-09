@@ -84,6 +84,7 @@ Turn them on for an incremental job, one whose scheduled runs each process their
 With the job's `time_window_env_vars` set to `True`, the job's scheduled runs get `HOPS_START_TIME`, `HOPS_END_TIME` and `HOPS_LOGICAL_DATE`.
 So does a run started by hand while the job's schedule is enabled or a backfill window is saved on it.
 With the setting off, those runs get none of them, and `fg.read()` without `start_time` and `end_time` returns the whole feature group.
+A re-run of an execution follows the setting as it is when the re-run starts.
 
 A window you pass with a run still reaches it, because you asked for that window.
 That covers *Run with time window*, *Run backfill*, a backfill entered when creating the job, `job.run(start_time=..., end_time=...)`, and a retry of such a run.
@@ -96,6 +97,12 @@ In Python:
 job = project.get_job_api().get_job("daily_features")
 job.time_window_env_vars = True
 job.save()
+```
+
+With the `hops` CLI, pass `--time-window` when scheduling or deploying the job:
+
+```bash
+hops job schedule daily_features "0 0 1 * * ?" --time-window
 ```
 
 The setting applies to Python and Spark jobs, the job types that get the variables.

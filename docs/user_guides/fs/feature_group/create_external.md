@@ -130,7 +130,7 @@ For an external feature group to be available online, during the creation of the
 
 The `insert()` method takes a DataFrame as parameter and writes it _only_ to the online feature store.
 Users can select which subset of the feature group data they want to make available on the online feature store by using the [query APIs][hsfs.constructor.query.Query].
-In a scheduled or backfill run, `read()` on an external feature group with an event time returns only the rows whose event time falls in the run's window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+In a backfill run, or a scheduled run of a job with the [time window turned on][turn-the-window-on-for-a-job], `read()` on an external feature group with an event time returns only the rows whose event time falls in the run's window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
 Pass `all_rows=True` to `read()` to ignore that window.
 
 ### Limitations

@@ -8,7 +8,7 @@ A **batch feature pipeline** is a job that processes a *time slice of data*, for
 
 Two operating modes cover the common cases:
 
-- **Incremental**: the pipeline runs on a recurring schedule. Each run sees a fresh `[HOPS_START_TIME, HOPS_END_TIME)` computed as offsets from the cron fire time. Use this for production pipelines.
+- **Incremental**: the pipeline runs on a recurring schedule with the job's [time window turned on][turn-the-window-on-for-a-job]. Each run sees a fresh `[HOPS_START_TIME, HOPS_END_TIME)` computed as offsets from the cron fire time. Use this for production pipelines.
 - **Backfill**: a one-shot run over an explicit absolute time window. Use this to populate history or re-process a specific interval after a bug fix.
 
 Both modes emit the same `HOPS_*` environment variables, so the same pipeline code handles both.
@@ -17,7 +17,7 @@ Both modes emit the same `HOPS_*` environment variables, so the same pipeline co
 
 ## Environment variables
 
-On every scheduled or backfill execution, Hopsworks injects:
+On every backfill execution, and every scheduled execution of a job with the [time window turned on][turn-the-window-on-for-a-job], Hopsworks injects:
 
 | Variable | Meaning |
 | --- | --- |
@@ -38,6 +38,7 @@ For a manual (non-scheduled) run, these variables are only set if you explicitly
 
 Create or edit a job and configure its schedule under **Advanced scheduling**. Typical settings for a batch feature pipeline:
 
+- **Pass the run's time window as environment variables**: tick it, or set `job.time_window_env_vars = True`, or the runs get no window.
 - `cron_expression`: how often to run (e.g. `0 0 * ? * * *` for hourly).
 - `start_time_offset_seconds`: default `null` gives the natural cron interval (`[previous fire, current fire)`). Set a positive integer to anchor the window earlier than the previous fire (e.g. `3600` makes each run see the window starting an hour before its predecessor); the window remains exactly one cron interval wide because `HOPS_END_TIME = HOPS_START_TIME + cron interval`.
 - `catchup`: on by default *off*. Enable it if missed runs during an outage should be replayed one-per-missed-interval.
