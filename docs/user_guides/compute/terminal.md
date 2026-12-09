@@ -60,6 +60,7 @@ The image is uploaded to `.terminal-pastes` in your user home directory, and its
 - PNG, JPEG, GIF and WebP images of up to 10 MB are accepted.
 - A paste that carries text, such as cells copied from a spreadsheet, is pasted as text.
 - What you type while a large image uploads is sent to the terminal after the image's path.
+- If the image cannot be pasted, what you typed stays at the prompt and is not submitted.
 - Pasted images are private to you, and are removed after 7 days.
 - A terminal started before this feature was installed asks you to restart it.
 
