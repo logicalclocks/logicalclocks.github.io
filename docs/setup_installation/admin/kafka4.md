@@ -4,6 +4,7 @@ Administrative reference for cluster operators upgrading a self-managed Hopswork
 
 Hopsworks 5.2 moves the bundled Kafka from Strimzi 0.45 with Kafka 3.9 to Strimzi 1.2 with Kafka 4.3.1.
 From 5.2.4 the operator is Strimzi 1.3 with the same Kafka, and an upgrade from 5.1 to 5.2.4 or later goes through the same steps.
+From 5.2.10 Kafka is 4.3.2.
 Kafka 4 has no ZooKeeper, so an existing cluster is migrated to KRaft as part of the upgrade.
 The chart performs that migration itself; this page covers what to prepare, what to expect and how to verify the result.
 
@@ -19,7 +20,7 @@ Two pre-upgrade hooks run before any new component is applied:
    On a cluster already on KRaft it exits in seconds.
 2. `strimzi-crd-upgrade` converts the Strimzi custom resources from the `v1beta2` API to `v1` and brings the CRDs up to the new operator's version.
 
-The release then replaces the operator with the Strimzi 1.x it ships and rolls the brokers to Kafka 4.3.1.
+The release then replaces the operator with the Strimzi 1.x it ships and rolls the brokers to the Kafka 4.3 version it ships.
 
 ## What to expect
 
@@ -27,8 +28,8 @@ The release then replaces the operator with the Strimzi 1.x it ships and rolls t
   The hook waits three times, each bounded by `kafka.migrationJob.timeoutSeconds` (default 1800), so the worst case is 3 x that value.
   Helm's `--timeout` applies to each hook on its own: give it at least that budget plus room for the rest of the release.
   On timeout the hook fails rather than hangs, and re-running the upgrade resumes from wherever the operator got to.
-- **Broker pods are replaced about seven times**: during the migration, when the finalised cluster drops its ZooKeeper-era settings, and when the brokers move to Kafka 4.3.1.
-  The controller pods are replaced three times after the migration creates them, the last time when they move to Kafka 4.3.1.
+- **Broker pods are replaced about seven times**: during the migration, when the finalised cluster drops its ZooKeeper-era settings, and when the brokers move to Kafka 4.3.
+  The controller pods are replaced three times after the migration creates them, the last time when they move to Kafka 4.3.
   Strimzi replaces pods rather than restarting containers, so `restartCount` stays 0 throughout; watch pod names and ages instead.
   A single-broker cluster is unavailable for the duration of each replacement, and OnlineFS catches up afterwards; clusters with a replication factor above 1 roll without interruption.
 - **ZooKeeper and the new controllers run side by side** until the migration is finalised.
@@ -234,7 +235,7 @@ Strimzi would read the migration annotation on such a cluster as already migrate
 ## Client compatibility {#kafka4-client-compatibility}
 
 Kafka 4 dropped support for old protocol versions ([KIP-896](https://cwiki.apache.org/confluence/display/KAFKA/KIP-896%3A+Remove+old+client+protocol+API+versions+in+Kafka+4.0)).
-The 4.3.1 brokers accept Java clients from 2.1 and librdkafka-based clients (Python, Go, .NET) from 1.8.2.
+The Kafka 4.3 brokers accept Java clients from 2.1 and librdkafka-based clients (Python, Go, .NET) from 1.8.2.
 The clients shipped with Hopsworks 5.2 are within those ranges; check any producer or consumer you build against the cluster yourself.
 
 The same cut applies the other way round for a [bring-your-own Kafka cluster][external-kafka-cluster]: Hopsworks 5.2 connects with kafka-clients 4.3.1, so the external brokers must run Kafka 2.1 or newer.

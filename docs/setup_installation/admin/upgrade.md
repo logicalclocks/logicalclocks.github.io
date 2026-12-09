@@ -307,7 +307,7 @@ They apply to an upgrade from 5.1.x to 5.2.4 or later, and from 5.2.0, 5.2.1, 5.
 
 ### Strimzi 1.3 { #upgrade-strimzi-13 }
 
-From 5.2.4, the chart deploys Strimzi 1.3.1 in place of 1.2.0, and Kafka stays on 4.3.1.
+From 5.2.4, the chart deploys Strimzi 1.3.1 in place of 1.2.0, and Kafka stays on 4.3.1 until [5.2.10][upgrade-kafka-432].
 An upgrade from 5.2.0, 5.2.1, 5.2.2 or 5.2.3 crosses all of the following.
 An upgrade from 5.1.x goes from Strimzi 0.45 straight to 1.3, satellites before central, as described in [Kafka 4 and KRaft][upgrade-kafka-kraft], and crosses only the last four points.
 
@@ -524,3 +524,17 @@ v0.34.0 fails at startup when any stage resolves to Model Runner V1, also throug
 For multi-stage pipelines, put stage-specific settings such as `max_model_len`, `enforce_eager`, `gpu_memory_utilization`, `kv_cache_memory_bytes`, and `tensor_parallel_size` under `stage_overrides` in the vLLM configuration file, keyed by stage ID, for example `stage_overrides: {"0": {"max_model_len": 2048}}`, see [CLI flags](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#cli-flags).
 Remove `shm_threshold_bytes` (`--shm-threshold-bytes`) from the vLLM configuration file and select a supported model for deployments using JoyAI-Image-Edit, whose first-party support was removed.
 A cluster that pulls from a mirror needs `vllm/vllm-omni:v0.34.0` mirrored before the upgrade, and keeps the versions its existing Omni deployments use, see [Images to mirror][private-registry-images].
+
+## Changes from 5.2.10 { #upgrade-changes-from-5210 }
+
+These changes ship in 5.2.10.
+They apply to an upgrade from 5.1.x to 5.2.10 or later, and from 5.2.9 or earlier to 5.2.10 or later.
+
+### Kafka 4.3.2 { #upgrade-kafka-432 }
+
+From 5.2.10, the chart moves Kafka from 4.3.1 to 4.3.2 and deploys new `strimzi/operator` and `strimzi/kafka` images.
+
+- **No step before `helm upgrade`.**
+- **The brokers and controllers are replaced once**, for the new image; an upgrade that also [moves Kafka to KRaft][upgrade-kafka-kraft] or crosses [Strimzi 1.3][upgrade-strimzi-13] does it in the replacements those describe.
+  A single-broker cluster is unavailable while its broker is replaced, a single-controller cluster has no KRaft quorum while its controller is replaced, and OnlineFS catches up afterwards.
+- **Two new tags to mirror on an airgapped cluster**: `strimzi/operator` and `strimzi/kafka`, which the [image list][private-registry-images] includes.
