@@ -82,15 +82,24 @@ customers = fs.get_feature_group("customers", version=1).read(all_rows=True)
 The three variables are off by default, also for a job created before this setting existed.
 Turn them on for an incremental job, one whose scheduled runs each process their own interval.
 With the job's `time_window_env_vars` set to `True`, the job's scheduled runs get `HOPS_START_TIME`, `HOPS_END_TIME` and `HOPS_LOGICAL_DATE`.
-So does a run started by hand while the job's schedule is enabled or a backfill window is saved on it.
+So does a run started by hand while the job's schedule is enabled, for the last completed interval.
 With the setting off, those runs get none of them, and `fg.read()` without `start_time` and `end_time` returns the whole feature group.
 A re-run of an execution follows the setting as it is when the re-run starts.
+
+!!! warning "Upgrading from 5.0, 5.1 or 5.2"
+    Before 5.3 every scheduled run of a Python or Spark job got the three variables.
+    From 5.3 a job gets them only with this setting on, and the upgrade does not turn it on for existing jobs.
+    Turn it on for each scheduled job that reads `HOPS_START_TIME`, `HOPS_END_TIME` or `HOPS_LOGICAL_DATE`, or that relies on `fg.read()` returning only the run's interval.
+    Without it such a job's `fg.read()` returns the whole feature group, and a job that requires the variables fails.
 
 A window you pass with a run still reaches it, because you asked for that window.
 That covers *Run with time window*, *Run backfill*, a backfill entered when creating the job, `job.run(start_time=..., end_time=...)`, and a retry of such a run.
 These runs get `HOPS_START_TIME` and `HOPS_END_TIME`, but not `HOPS_LOGICAL_DATE`.
 
-In the UI, tick **Pass the run's time window as environment variables** in the job's *Schedule* section, or in its *Backfill* section for a job with a backfill window and no schedule, and save.
+A backfill window saved on the job also reaches a run started by hand, whatever the setting, because you entered that window.
+Such a run gets all three variables, with `HOPS_LOGICAL_DATE` set to the start of the window.
+
+In the UI, tick **Pass the run's time window as environment variables** in the job's *Schedule* section, and save.
 In Python:
 
 ```python
@@ -118,7 +127,7 @@ A scheduled run represents a *time slice of data to process*, not the wall-clock
 ### Legacy `-start_time` argument
 
 The `-start_time` argument is deprecated and is not passed by default.
-Read the window from the `HOPS_*` environment variables instead.
+Read the window from the `HOPS_*` environment variables instead, which a scheduled run gets once the job has the [time window turned on](#turn-the-window-on-for-a-job).
 
 A cluster administrator can turn the argument back on for jobs that still parse it, by setting the cluster configuration variable `job_start_time_argument_enabled` to `true`.
 Set it in the Helm values (`hopsworks.variables.job_start_time_argument_enabled: true`) and run `helm upgrade`, because the chart writes the variable on every upgrade and a value changed from the UI is overwritten by the next one.
@@ -273,9 +282,10 @@ If that offset would break the first run's computation (for example, a job that 
 ### Manual runs don't automatically get a data interval
 
 Airflow always fills a data interval for manually triggered DagRuns via `infer_manual_data_interval`.
-Hopsworks sets `HOPS_LOGICAL_DATE` / `HOPS_START_TIME` / `HOPS_END_TIME` on a manual run in two cases.
+Hopsworks sets `HOPS_LOGICAL_DATE` / `HOPS_START_TIME` / `HOPS_END_TIME` on a manual run in three cases.
 You pass a window, via the UI's *Run with time window* dialog, the Python `job.run(start_time=..., end_time=...)` kwargs, or the JSON execution endpoint.
-Or the job's schedule is enabled or a backfill window is saved on it: a plain "Run" then gets the last completed interval or the saved window, if the job [turned the window on](#turn-the-window-on-for-a-job).
+Or a backfill window is saved on the job: a plain "Run" then gets that window.
+Or the job's schedule is enabled and the job [turned the window on](#turn-the-window-on-for-a-job): a plain "Run" then gets the last completed interval.
 A plain "Run" of any other job leaves the env vars unset.
 
 This keeps the contract honest: a manual one-off either processes a specific window (opt in) or processes "whatever your code defines, independent of any window". It does mean job code shouldn't assume `HOPS_START_TIME` is always present, so check for the var and fall back as appropriate.
