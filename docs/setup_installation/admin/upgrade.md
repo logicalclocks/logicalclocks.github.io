@@ -1048,6 +1048,16 @@ Pages are no longer served from the browser's offline cache, so a page needs the
 
 The UI now calls model and agent deployments through Hopsworks instead of the inference gateway, so a UI on HTTPS works with a gateway on HTTP.
 An agent deployed in Knative mode with an agent hostname takes up its new hostname route at its next start or update: restart such agents after the upgrade.
+Hopsworks reaches the gateway on its in-cluster HTTP listener, `kserve.knative.http.enabled`, which is on by default; with it off, **Run test**, the OpenAPI card, the A2A section and the agent chat report that the gateway is not available.
+
+A deployment can take as long as its cold start timeout, at most an hour, to send its first byte, and a stream can stay quiet for minutes, so these calls need a longer timeout than the 60 seconds an ingress usually waits.
+
+- **The chart's nginx Ingress.**
+  With `ingress.ingressClassName: nginx` the chart adds a second Ingress, `hopsworks-inference-proxy`, for the paths under `/hopsworks-api/api/project/<id>/inference/serving/<name>/proxy`, with read and send timeouts of 3660 seconds (`ingress.inferenceProxy.timeoutSeconds`).
+  It uses regular expression paths, which ingress-nginx then applies to every Ingress for the Hopsworks host: a path you added on that host in your own Ingress is read as a regular expression.
+- **Another ingress controller or a proxy in front of Hopsworks.**
+  The chart adds no Ingress for these paths.
+  Allow 3660 seconds between two reads on them, for example the load balancer's idle timeout on AWS or the route timeout on OpenShift, or a slow or quiet deployment is cut off at your controller's limit.
 
 ### Istio 1.31 { #upgrade-istio-131 }
 
