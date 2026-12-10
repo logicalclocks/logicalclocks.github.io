@@ -137,5 +137,6 @@ target/
 # Local build stub for the CI-generated Java API dir
 docs/javadoc
 
-# Working files of the /release-notes skill
+# Working files of the /release-notes and /release-blog skills
 .release-notes/
+.release-blog/
