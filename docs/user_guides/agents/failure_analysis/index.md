@@ -60,7 +60,26 @@ evals.jobs.update_review_job(
 
 `{"source": "DEFAULT"}` puts the job back on the project's default.
 The evaluation job takes the same provider as `judge_provider="hopsworks"`, with the same `llm`, and the analysis it starts follows it.
-An evaluator that names its own judge can use `provider: hopsworks` too, and may name another gateway model.
+A review job on the gateway takes no `model`, `base_url`, `api_key_env` or `headers`; a save with any of them is refused.
+
+An evaluator that names its own judge can use `provider: hopsworks` too, and pick its own model as `llm`:
+
+```python
+check(
+    "llm_judge",
+    "answers correctly",
+    provider="hopsworks",
+    llm={"source": "SHARED", "id": "platform/llama"},
+)
+```
+
+`agents.evaluators.judge_models("hopsworks")` lists the models the gateway can route for chat now, as `"<source>:<id>"` strings, which `llm` also accepts.
+A deployment shared by another project is called at its owner's endpoint, while the project's own and external models are called at the project's own endpoint.
+Without `llm`, the evaluator grades with the job's model.
+If the gateway stops routing a picked model, for example a stopped deployment or a withdrawn grant, that check is skipped with the reason; it is not graded with another model.
+
+A job on the gateway needs a `hopsworks` package in its environment that knows the `hopsworks` provider.
+With an older one, the run fails at the start and says to upgrade, so an older runner cannot grade with another provider instead.
 
 ## What a proposal contains
 
