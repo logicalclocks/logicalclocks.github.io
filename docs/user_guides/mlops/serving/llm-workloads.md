@@ -79,6 +79,10 @@ Hopsworks passes the connection details to your code as environment variables, s
 | `SERVING_API_KEY` | The API key of the workload |
 
 Python, Spark and Ray jobs, Jupyter, Python apps and deployments get these variables.
+So do agent tasks, agent evaluation jobs and failure analysis jobs.
+An evaluation or an analysis can grade with the gateway, as described in [Failure analysis](../../agents/failure_analysis/index.md).
+An agent task that runs Claude Code and has a model chosen for it runs Claude Code on that model through the gateway, with the task's own API key.
+Other coding agents keep their own login and model.
 vLLM deployments and Docker jobs don't.
 None are set while the LLM Gateway is turned off for the cluster or the project.
 Their presence doesn't mean the model answers, since the project's default model may be missing or stopped.

@@ -47,6 +47,21 @@ The same failures again start nothing, and since an analysis reads only the verd
 A judge is needed, and any OpenAI-compatible endpoint will do, including one you host yourself.
 Point it at your own model server with `provider="custom"` and a `base_url`, which needs no credential when the endpoint wants none.
 
+With `provider="hopsworks"` the judge is the project's [LLM Gateway][llm-gateway], called with the job's own API key, so no provider key, address or model name is needed.
+The model is the project's default unless `llm` picks another of the project's models, as for any [workload][llm-workloads-choose]:
+
+```python
+evals.jobs.update_review_job(
+    job.name,
+    provider="hopsworks",
+    llm={"source": "EXTERNAL", "id": "anthropic/claude-sonnet-5-5"},
+)
+```
+
+`{"source": "DEFAULT"}` puts the job back on the project's default.
+The evaluation job takes the same provider as `judge_provider="hopsworks"`, with the same `llm`, and the analysis it starts follows it.
+An evaluator that names its own judge can use `provider: hopsworks` too, and may name another gateway model.
+
 ## What a proposal contains
 
 ```python
