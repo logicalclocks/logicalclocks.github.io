@@ -151,12 +151,6 @@
 - [Notebooks](https://docs.hopsworks.ai/latest/user_guides/integrations/mlstudio_notebooks/) ([md](https://docs.hopsworks.ai/latest/user_guides/integrations/mlstudio_notebooks/index.md))
 - [Apache Spark](https://docs.hopsworks.ai/latest/user_guides/integrations/spark/) ([md](https://docs.hopsworks.ai/latest/user_guides/integrations/spark/index.md))
 - [Java](https://docs.hopsworks.ai/latest/user_guides/integrations/java/) ([md](https://docs.hopsworks.ai/latest/user_guides/integrations/java/index.md))
-
-#### Kafka
-- [Create Schema](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/index.md))
-- [Create Topic](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_topic/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_topic/index.md))
-- [Produce messages](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/produce_messages/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/produce_messages/index.md))
-- [Consume messages](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/consume_messages/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/consume_messages/index.md))
 - [Sharing](https://docs.hopsworks.ai/latest/user_guides/fs/sharing/sharing/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/sharing/sharing/index.md))
 - [Tags](https://docs.hopsworks.ai/latest/user_guides/fs/tags/tags/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/tags/tags/index.md))
 - [Mandatory Tags](https://docs.hopsworks.ai/latest/user_guides/fs/tags/mandatory_tags/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/tags/mandatory_tags/index.md))
@@ -187,6 +181,12 @@
 - [Manage Members](https://docs.hopsworks.ai/latest/user_guides/projects/project/manage_members/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/project/manage_members/index.md))
 - [Search](https://docs.hopsworks.ai/latest/user_guides/projects/search/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/search/index.md))
 - [Dataset Sharing](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/index.md))
+
+#### Kafka
+- [Create Schema](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/index.md))
+- [Create Topic](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_topic/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_topic/index.md))
+- [Produce messages](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/produce_messages/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/produce_messages/index.md))
+- [Consume messages](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/consume_messages/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/consume_messages/index.md))
 
 #### Git
 - [Configure Git Provider](https://docs.hopsworks.ai/latest/user_guides/projects/git/configure_git_provider/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/git/configure_git_provider/index.md))
@@ -328,7 +328,6 @@
 #### Model Monitoring
 - [Model Monitoring](https://docs.hopsworks.ai/latest/user_guides/mlops/model_monitoring/) ([md](https://docs.hopsworks.ai/latest/user_guides/mlops/model_monitoring/index.md))
 - [Model Monitoring Creation](https://docs.hopsworks.ai/latest/user_guides/mlops/model_monitoring/model_monitoring/) ([md](https://docs.hopsworks.ai/latest/user_guides/mlops/model_monitoring/model_monitoring/index.md))
-- [Vector Similarity Search](https://docs.hopsworks.ai/latest/user_guides/fs/vector_similarity_search/) ([md](https://docs.hopsworks.ai/latest/user_guides/fs/vector_similarity_search/index.md))
 
 #### OpenSearch
 - [Connect](https://docs.hopsworks.ai/latest/user_guides/projects/opensearch/connect/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/opensearch/connect/index.md))
@@ -357,100 +356,23 @@
 ## Administration
 - [Setup and Administration](https://docs.hopsworks.ai/latest/setup_installation/) ([md](https://docs.hopsworks.ai/latest/setup_installation/index.md))
 
-### Cloud Installation
-- [AWS - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/index.md))
-- [AWS - Private EKS Clusters](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/index.md))
-- [AWS - Kubernetes Upgrades](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/index.md))
-- [AWS - Autoscaling with Karpenter](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/index.md))
-- [Azure - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/index.md))
-- [GCP - Getting Started](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/index.md))
+### Install
 
-### On-Prem
-- [Background](https://docs.hopsworks.ai/latest/setup_installation/on_prem/contact_hopsworks/) ([md](https://docs.hopsworks.ai/latest/setup_installation/on_prem/contact_hopsworks/index.md))
-- [External Kafka cluster](https://docs.hopsworks.ai/latest/setup_installation/on_prem/external_kafka_cluster/) ([md](https://docs.hopsworks.ai/latest/setup_installation/on_prem/external_kafka_cluster/index.md))
-
-### Cluster Administration
-- [Cluster Administration](https://docs.hopsworks.ai/latest/setup_installation/admin/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/index.md))
-- [Cluster Configuration](https://docs.hopsworks.ai/latest/setup_installation/admin/variables/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/variables/index.md))
-- [Cluster Configuration Variables Reference](https://docs.hopsworks.ai/latest/setup_installation/admin/configuration_reference/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/configuration_reference/index.md))
-- [Python Build Performance](https://docs.hopsworks.ai/latest/setup_installation/admin/build_performance/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/build_performance/index.md))
-- [User Management](https://docs.hopsworks.ai/latest/setup_installation/admin/user/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/user/index.md))
-- [Project Management](https://docs.hopsworks.ai/latest/setup_installation/admin/project/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/project/index.md))
-- [Custom Project Roles](https://docs.hopsworks.ai/latest/setup_installation/admin/project_roles/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/project_roles/index.md))
-- [Banners](https://docs.hopsworks.ai/latest/setup_installation/admin/banner/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/banner/index.md))
-- [Branding](https://docs.hopsworks.ai/latest/setup_installation/admin/branding/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/branding/index.md))
-- [Configure Alerts](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/index.md))
-- [IAM Role Chaining](https://docs.hopsworks.ai/latest/setup_installation/admin/roleChaining/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/roleChaining/index.md))
-- [Private CA Trust](https://docs.hopsworks.ai/latest/setup_installation/admin/private_ca/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/private_ca/index.md))
-- [Configure Project Mapping](https://docs.hopsworks.ai/latest/setup_installation/admin/configure-project-mapping/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/configure-project-mapping/index.md))
-- [Airflow 3 operator notes](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/index.md))
-- [Search Index](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/index.md))
-- [HopsFS DataNode Drain](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/index.md))
-- [HopsFS CSI Driver](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_csi/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_csi/index.md))
-- [Dedicated Node Pools](https://docs.hopsworks.ai/latest/setup_installation/admin/node_pools/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/node_pools/index.md))
-- [Compute Allocation](https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/index.md))
+#### AWS
+- [Getting Started](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/getting_started/index.md))
+- [Private EKS Clusters](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/private_cluster/index.md))
+- [Autoscaling with Karpenter](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/karpenter/index.md))
+- [Shared Load Balancers](https://docs.hopsworks.ai/latest/setup_installation/admin/shared_load_balancers/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/shared_load_balancers/index.md))
+- [Azure](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/azure/getting_started/index.md))
+- [GCP](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/) ([md](https://docs.hopsworks.ai/latest/setup_installation/gcp/getting_started/index.md))
+- [On-Premises](https://docs.hopsworks.ai/latest/setup_installation/on_prem/contact_hopsworks/) ([md](https://docs.hopsworks.ai/latest/setup_installation/on_prem/contact_hopsworks/index.md))
 - [Private Registries and Air Gap](https://docs.hopsworks.ai/latest/setup_installation/admin/private_registry/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/private_registry/index.md))
-- [Shared Load Balancers on AWS](https://docs.hopsworks.ai/latest/setup_installation/admin/shared_load_balancers/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/shared_load_balancers/index.md))
-- [Satellite Clusters](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_clusters/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_clusters/index.md))
-- [Connecting a Project to a Satellite](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_projects/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_projects/index.md))
-- [KEDA Autoscaling](https://docs.hopsworks.ai/latest/setup_installation/admin/keda/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/keda/index.md))
-- [Envoy Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/envoy_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/envoy_gateway/index.md))
-- [LLM Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/llm_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/llm_gateway/index.md))
-- [GitHub Copilot Enterprise](https://docs.hopsworks.ai/latest/setup_installation/admin/github_copilot/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/github_copilot/index.md))
-- [Model Serving Ingress Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/model_serving_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/model_serving_gateway/index.md))
-- [Kafka Quotas](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka_quotas/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka_quotas/index.md))
-- [OnlineFS Configuration](https://docs.hopsworks.ai/latest/setup_installation/admin/onlinefs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/onlinefs/index.md))
-- [Security Response Headers](https://docs.hopsworks.ai/latest/setup_installation/admin/security_headers/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/security_headers/index.md))
-- [Uninstalling Hopsworks](https://docs.hopsworks.ai/latest/setup_installation/admin/uninstall/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/uninstall/index.md))
 
-#### Upgrades
-- [Upgrading Hopsworks](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/index.md))
-- [Upgrading with Helm 4](https://docs.hopsworks.ai/latest/setup_installation/admin/helm4/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/helm4/index.md))
-- [Upgrading OpenSearch](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade_opensearch/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade_opensearch/index.md))
-- [Kafka 4 and KRaft upgrade notes](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka4/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka4/index.md))
-- [Kueue outside the Hopsworks namespace](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/index.md))
+#### Satellite Clusters
+- [Install a Satellite](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_clusters/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_clusters/index.md))
+- [Connect a Project](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_projects/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/satellite_projects/index.md))
 
-#### Monitoring
-- [Cluster overview](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/index.md))
-- [Cluster diagnostics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/index.md))
-- [Services Dashboards](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/index.md))
-- [Export metrics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/index.md))
-- [Services Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))
-- [Service Log Labels](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/index.md))
-- [WebSocket Proxy Pool](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/index.md))
-
-#### Authentication
-- [Configure Authentication](https://docs.hopsworks.ai/latest/setup_installation/admin/auth/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/auth/index.md))
-
-##### Configure OAuth2
-- [Register an Identity Provider](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-client/index.md))
-- [Create Okta Client](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-okta-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-okta-client/index.md))
-- [Create Azure Client](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-azure-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-azure-client/index.md))
-- [Configure Project Mapping](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/configure-project-mapping/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/configure-project-mapping/index.md))
-
-##### LDAP and Kerberos
-- [Configure LDAP](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-ldap/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-ldap/index.md))
-- [Configure Kerberos](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-krb/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-krb/index.md))
-- [Configure server for LDAP and Kerberos](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-server/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-server/index.md))
-- [Configure Project Mapping](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-project-mapping/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-project-mapping/index.md))
-
-#### HA and DR
-- [Overview](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/intro/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/intro/index.md))
-- [High Availability](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/ha/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/ha/index.md))
-- [Disaster Recovery](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/dr/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/dr/index.md))
-
-#### Audit
-- [Access Audit Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/audit-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/audit-logs/index.md))
-- [Export Audit Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/export-audit-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/export-audit-logs/index.md))
-- [Service Operations](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/index.md))
-- [Query Engine (Trino)](https://docs.hopsworks.ai/latest/setup_installation/admin/trino/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/trino/index.md))
-- [Superset](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/index.md))
-- [Semantic Layer](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/index.md))
-- [GPU Scheduling with Run:ai](https://docs.hopsworks.ai/latest/setup_installation/admin/run_ai/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/run_ai/index.md))
-- [Triton Inference Server](https://docs.hopsworks.ai/latest/setup_installation/admin/triton/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/triton/index.md))
-- [vLLM Serving Runtimes](https://docs.hopsworks.ai/latest/setup_installation/admin/vllm/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/vllm/index.md))
-
-### Helm Chart Values Reference
+#### Helm Chart Values Reference
 - [Helm chart values reference](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/index.md))
 - [global](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/global/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/global/index.md))
 - [airflow](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/airflow/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/airflow/index.md))
@@ -482,6 +404,96 @@
 - [superset](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/superset/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/superset/index.md))
 - [trino](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/trino/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/trino/index.md))
 - [vpa](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/vpa/) ([md](https://docs.hopsworks.ai/latest/setup_installation/common/helm_chart_values/vpa/index.md))
+
+### Configure
+- [Configuration Variables](https://docs.hopsworks.ai/latest/setup_installation/admin/variables/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/variables/index.md))
+- [Configuration Variables Reference](https://docs.hopsworks.ai/latest/setup_installation/admin/configuration_reference/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/configuration_reference/index.md))
+
+#### Network and Security
+- [Envoy Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/envoy_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/envoy_gateway/index.md))
+- [Model Serving Ingress Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/model_serving_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/model_serving_gateway/index.md))
+- [Private CA Trust](https://docs.hopsworks.ai/latest/setup_installation/admin/private_ca/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/private_ca/index.md))
+- [Security Response Headers](https://docs.hopsworks.ai/latest/setup_installation/admin/security_headers/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/security_headers/index.md))
+
+#### Compute and Scheduling
+- [Dedicated Node Pools](https://docs.hopsworks.ai/latest/setup_installation/admin/node_pools/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/node_pools/index.md))
+- [Compute Allocation](https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/compute_allocation/index.md))
+- [Kubernetes Scheduling](https://docs.hopsworks.ai/latest/setup_installation/admin/kubernetes_scheduling/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kubernetes_scheduling/index.md))
+- [KEDA Autoscaling](https://docs.hopsworks.ai/latest/setup_installation/admin/keda/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/keda/index.md))
+- [GPU Scheduling with Run:ai](https://docs.hopsworks.ai/latest/setup_installation/admin/run_ai/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/run_ai/index.md))
+- [Python Build Performance](https://docs.hopsworks.ai/latest/setup_installation/admin/build_performance/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/build_performance/index.md))
+
+#### Storage and Streaming
+- [HopsFS CSI Driver](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_csi/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_csi/index.md))
+- [OnlineFS](https://docs.hopsworks.ai/latest/setup_installation/admin/onlinefs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/onlinefs/index.md))
+- [Kafka Quotas](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka_quotas/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka_quotas/index.md))
+- [External Kafka Cluster](https://docs.hopsworks.ai/latest/setup_installation/on_prem/external_kafka_cluster/) ([md](https://docs.hopsworks.ai/latest/setup_installation/on_prem/external_kafka_cluster/index.md))
+
+### Optional Services
+- [LLM Gateway](https://docs.hopsworks.ai/latest/setup_installation/admin/llm_gateway/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/llm_gateway/index.md))
+- [GitHub Copilot Enterprise](https://docs.hopsworks.ai/latest/setup_installation/admin/github_copilot/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/github_copilot/index.md))
+- [Triton Inference Server](https://docs.hopsworks.ai/latest/setup_installation/admin/triton/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/triton/index.md))
+- [vLLM Serving Runtimes](https://docs.hopsworks.ai/latest/setup_installation/admin/vllm/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/vllm/index.md))
+- [Query Engine (Trino)](https://docs.hopsworks.ai/latest/setup_installation/admin/trino/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/trino/index.md))
+- [Superset](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/index.md))
+- [Semantic Layer](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/index.md))
+- [Airflow 3](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/index.md))
+
+### Users and Access
+- [Users and Access](https://docs.hopsworks.ai/latest/setup_installation/admin/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/index.md))
+- [Users](https://docs.hopsworks.ai/latest/setup_installation/admin/user/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/user/index.md))
+- [Projects](https://docs.hopsworks.ai/latest/setup_installation/admin/project/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/project/index.md))
+- [Custom Project Roles](https://docs.hopsworks.ai/latest/setup_installation/admin/project_roles/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/project_roles/index.md))
+
+#### Authentication
+- [Authentication Methods](https://docs.hopsworks.ai/latest/setup_installation/admin/auth/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/auth/index.md))
+
+##### OAuth2
+- [Register an Identity Provider](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-client/index.md))
+- [Create Okta Client](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-okta-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-okta-client/index.md))
+- [Create Azure Client](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-azure-client/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/create-azure-client/index.md))
+
+##### LDAP and Kerberos
+- [Configure the Server](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-server/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-server/index.md))
+- [Configure LDAP](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-ldap/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-ldap/index.md))
+- [Configure Kerberos](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-krb/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-krb/index.md))
+- [Group to Project Mapping](https://docs.hopsworks.ai/latest/setup_installation/admin/configure-project-mapping/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/configure-project-mapping/index.md))
+- [AWS IAM Role Chaining](https://docs.hopsworks.ai/latest/setup_installation/admin/roleChaining/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/roleChaining/index.md))
+- [Banners](https://docs.hopsworks.ai/latest/setup_installation/admin/banner/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/banner/index.md))
+- [Branding](https://docs.hopsworks.ai/latest/setup_installation/admin/branding/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/branding/index.md))
+
+### Operate
+- [Cluster Overview](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-overview/index.md))
+- [Cluster Diagnostics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/cluster-diagnostics/index.md))
+
+#### Monitoring
+- [Services Dashboards](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/index.md))
+- [Export Metrics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/index.md))
+- [Services Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))
+- [Service Log Labels](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/index.md))
+- [WebSocket Proxy Pool](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/index.md))
+- [Alerts](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/index.md))
+
+#### Audit Logs
+- [Access Audit Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/audit-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/audit-logs/index.md))
+- [Export Audit Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/export-audit-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/audit/export-audit-logs/index.md))
+- [Service Operations](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/index.md))
+- [Search Index](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/index.md))
+- [HopsFS DataNode Drain](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/index.md))
+
+#### HA and DR
+- [High Availability and Disaster Recovery](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/index.md))
+- [High Availability](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/ha/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/ha/index.md))
+- [Disaster Recovery](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/dr/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/dr/index.md))
+
+### Upgrade and Uninstall
+- [Upgrading Hopsworks](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/index.md))
+- [Upgrading with Helm 4](https://docs.hopsworks.ai/latest/setup_installation/admin/helm4/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/helm4/index.md))
+- [Upgrading OpenSearch](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade_opensearch/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade_opensearch/index.md))
+- [Kafka 4 and KRaft](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka4/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kafka4/index.md))
+- [Kueue Outside the Hopsworks Namespace](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/index.md))
+- [AWS Kubernetes Upgrades](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/) ([md](https://docs.hopsworks.ai/latest/setup_installation/aws/kubernetes_upgrade/index.md))
+- [Uninstalling Hopsworks](https://docs.hopsworks.ai/latest/setup_installation/admin/uninstall/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/uninstall/index.md))
 
 ## Python API
 

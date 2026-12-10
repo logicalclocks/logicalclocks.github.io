@@ -141,7 +141,7 @@ or browse the <a href="python-api/hopsworks/">Python API</a>.
     Talk to us to size and install it.
 
     [Contact Hopsworks ↗](https://www.hopsworks.ai/contact) ·
-    [Deployment options](setup_installation/index.md)
+    [Deployment options][setup-and-administration]
 
 </div>
 <!-- markdownlint-enable MD007 MD030 -->
@@ -203,10 +203,10 @@ Independent [feature, training and inference pipelines](concepts/fti.md), connec
 :material-cog-outline:{ .hops-role-ico } Administrator
 { .hops-role-cap }
 
-- [Administration overview](setup_installation/admin/index.md)
+- [Administration overview][setup-and-administration]
 - [User management](setup_installation/admin/user.md)
 - [Alerts](setup_installation/admin/alert.md)
-- [HA and DR](setup_installation/admin/ha-dr/intro.md)
+- [HA and DR][high-availability-and-disaster-recovery]
 
 </div>
 
@@ -217,7 +217,7 @@ Independent [feature, training and inference pipelines](concepts/fti.md), connec
 - [What Hopsworks is](concepts/hopsworks.md)
 - [Feature store architecture](concepts/fs/index.md)
 - [Analytical and operational ML](concepts/mlops/prediction_services.md)
-- [Deployment options](setup_installation/index.md)
+- [Deployment options][setup-and-administration]
 
 </div>
 
@@ -228,7 +228,7 @@ Independent [feature, training and inference pipelines](concepts/fti.md), connec
 | Task | Start here |
 | --- | --- |
 | :material-rocket-launch-outline: Deploy | [AWS](setup_installation/aws/getting_started.md), [Azure](setup_installation/azure/getting_started.md), [GCP](setup_installation/gcp/getting_started.md), [on-prem](setup_installation/on_prem/contact_hopsworks.md), [Helm values][helm-chart-values-reference] |
-| :material-monitor-dashboard: Operate | [Administration](setup_installation/admin/index.md), [monitoring](setup_installation/admin/monitoring/grafana.md), [alerts](setup_installation/admin/alert.md), [HA and DR](setup_installation/admin/ha-dr/intro.md), [service operations](setup_installation/admin/operationLogs.md) |
+| :material-monitor-dashboard: Operate | [Administration][setup-and-administration], [monitoring](setup_installation/admin/monitoring/grafana.md), [alerts](setup_installation/admin/alert.md), [HA and DR][high-availability-and-disaster-recovery], [service operations](setup_installation/admin/operationLogs.md) |
 | :material-wrench-outline: Troubleshoot | [Model serving](user_guides/mlops/serving/troubleshooting.md), [Python deployments](user_guides/projects/python-deployment/troubleshooting.md), [online ingestion](user_guides/fs/feature_group/online_ingestion_observability.md), [Jupyter session capacity](user_guides/projects/jupyter/session_capacity_warnings.md) |
 | :material-arrow-up-circle-outline: Upgrade | [Hopsworks upgrades][upgrading-hopsworks], [Helm 4][upgrading-with-helm-4], [3.x to 4.0 migration](user_guides/migration/40_migration.md), [Airflow 3 upgrade](user_guides/projects/airflow/airflow3_upgrade.md), [Airflow 3 operator notes](setup_installation/admin/airflow3.md) |
 

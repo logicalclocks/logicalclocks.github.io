@@ -249,6 +249,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/kubernetes_scheduling/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/kueue_external/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -365,6 +369,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/dr/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -373,19 +381,11 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
-         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/intro/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-krb/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-ldap/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/ldap/configure-project-mapping/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
@@ -418,10 +418,6 @@
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/oauth2/configure-project-mapping/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>

@@ -1,5 +1,8 @@
 # Disaster Recovery
 
+<!-- markdownlint-disable-next-line MD042 -->
+[](){ #dr-backup }
+
 ## Backup
 
 The state of a Hopsworks cluster is split between data and metadata and distributed across multiple services. This section explains how to take consistent backups for the offline and online feature stores as well as cluster metadata.
