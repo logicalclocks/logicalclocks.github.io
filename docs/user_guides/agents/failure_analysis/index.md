@@ -84,6 +84,8 @@ Only running models are offered and routed.
 A job on the gateway needs a `hopsworks` package in its environment that knows the `hopsworks` provider.
 With an older one, the run fails at the start and says to upgrade, so an older runner cannot grade with another provider instead.
 An analysis run whose job settings cannot be read fails with the reason; it does not fall back to another provider.
+A run whose provider was changed after it was queued also fails: run the analysis again.
+Saving the job through the jobs API (`Job.save()`) is held to the same rules as the evaluation and analysis settings.
 
 ## What a proposal contains
 
