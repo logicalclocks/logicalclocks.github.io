@@ -85,6 +85,7 @@ An agent task that runs Claude Code and has a model chosen for it runs Claude Co
 The chosen model must call tools and have a context window of at least 32768 tokens, the same check as in the terminal, and Claude Code's context and output budget follows that window.
 The model takes precedence over the user's own Claude login and over the provider settings in their Claude `settings.json`, which the task does not use.
 A task whose model cannot be honoured does not start, and says why: for example when the gateway is off for the project, or the model has stopped.
+A task whose environment was built from an agent-job image older than this support is refused for the same reason, because that image would let your Claude settings choose the provider. Rebuild the environment from the current image.
 Other coding agents keep their own login and model.
 vLLM deployments and Docker jobs don't.
 None are set while the LLM Gateway is turned off for the cluster or the project.

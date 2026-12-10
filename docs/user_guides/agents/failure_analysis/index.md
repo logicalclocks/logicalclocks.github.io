@@ -78,8 +78,12 @@ A deployment shared by another project is called at its owner's endpoint, while 
 Without `llm`, the evaluator grades with the job's model.
 If the gateway stops routing a picked model, for example a stopped deployment or a withdrawn grant, that check is skipped with the reason; it is not graded with another model.
 
+The same applies to `pairwise`, `tool_arguments_judge` and `tool_result_used` checks.
+Only running models are offered and routed.
+
 A job on the gateway needs a `hopsworks` package in its environment that knows the `hopsworks` provider.
 With an older one, the run fails at the start and says to upgrade, so an older runner cannot grade with another provider instead.
+An analysis run whose job settings cannot be read fails with the reason; it does not fall back to another provider.
 
 ## What a proposal contains
 
