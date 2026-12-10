@@ -38294,6 +38294,17 @@ Then:
 - **A satellite cluster that shares the central operator** is upgraded before central.
   The CRD conversion re-stores every Kafka resource on the Kubernetes cluster, and a satellite still on ZooKeeper would lose its ZooKeeper configuration in the process.
   The conversion refuses while any other Kafka is not on KRaft, so the wrong order fails safely, but it blocks central's upgrade until the satellite is done.
+- **Remove the ZooKeeper probe settings from your values**, if you set them.
+  Hopsworks 5.0 and 5.1 accept `kafka.cluster.zookeeper.livenessProbe` and `kafka.cluster.zookeeper.readinessProbe` to tune the ZooKeeper probes.
+  Hopsworks 5.2 runs no ZooKeeper, so its chart no longer accepts the two keys, and an upgrade whose values still carry them stops with a validation error before it changes anything on the cluster:
+
+    ```text
+    Error: values don't meet the specifications of the schema(s) in the following chart(s):
+    kafka:
+    - at '/cluster/zookeeper': additional properties 'livenessProbe', 'readinessProbe' not allowed
+    ```
+
+    Delete both keys from the values file and run the upgrade again.
 - **Record the topics**, so you can confirm nothing was lost:
 
     ```sh
