@@ -22,6 +22,9 @@ The reader of `docs/setup_installation/admin/upgrade.md` is an operator in the m
 - Recovery from one release's bug is the symptom plus a fix or a pointer to support.
   A manual procedure, such as hand-written SQL or edits of `flyway_schema_history`, stays out unless every case was tested.
 - When a section passes about 15 lines, cut before adding.
+- The table at the top follows the introduction's route, one row per step: a patch upgrade to the latest patch release, then one minor release at a time.
+  A change to a step, or to the releases a step applies to, updates every row it affects.
+  A minor step's row opens with "The whole section", since all of it applies, then names only the steps whose timing or order matters and the sections outside it that apply.
 
 ## Markdown Lint Rules
 

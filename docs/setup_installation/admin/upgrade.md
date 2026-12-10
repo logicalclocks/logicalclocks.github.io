@@ -13,11 +13,23 @@ Patch releases carry fixes for the upgrade itself, and these notes are written f
 This page covers upgrades from 5.0.x and later.
 The commands assume Hopsworks is installed in the `hopsworks` namespace.
 
-| Upgrade | OpenSearch | What needs action |
-| ------- | ---------- | ----------------- |
-| [5.0.x to 5.1.x][upgrade-50-to-51] | 1.3.x to 2.19.x | Kubernetes 1.34 or later before the upgrade, a first Helm 4 upgrade, and from 5.0.13 or earlier to 5.1.2 or later [the Trino query history][upgrade-trino-query-history]. |
-| [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], and from 5.2.5 [Istio 1.30][upgrade-istio-130]. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | stays on 3.8.0 | [Additional prerequisites][upgrade-additional-prerequisites], with applications or tools that run SQL on the RonDB SQL nodes [local storage engines refused][upgrade-serving-storage-engines], [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, ICEBERG feature groups in Trino, the Filebeat registry, with your own pipelines, outputs or plugins [Logstash 9][upgrade-logstash-9], the memory of the OTLP sidecar of agent deployments, [Ray clusters][upgrade-ray-clusters], [running Jupyter servers][upgrade-53-jupyter-servers], with your own Grafana settings [Grafana sign-in][upgrade-grafana-sign-in], from 5.2.5 or later [Istio 1.31][upgrade-istio-131], [Envoy Gateway][upgrade-envoy-gateway] and [LLM Gateway][upgrade-llm-gateway] when turned on, [Knative mode deprecated][upgrade-knative-mode-deprecated], with satellites [the satellite projects][upgrade-53-satellite-projects], with an external Kafka [the topics Hopsworks creates and deletes on it][upgrade-byok-topics], [notification topics and shared feature stores][upgrade-notification-topics], [the statistics settings][upgrade-statistics-defaults], from 5.2.0 [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch security configuration, and from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522]. |
+Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
+
+| Step | Sections to read |
+| ---- | ---------------- |
+| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]. |
+| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
+| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
+| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+
+[docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
+[docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
+[docs-52-upgrade-changes-from-524]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-524
+[docs-52-upgrade-changes-from-525]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-525
+[docs-52-upgrade-changes-from-526]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-526
+[docs-52-upgrade-changes-from-527]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-527
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -872,7 +884,7 @@ With the topic ID, OnlineFS reads a topic that was deleted and created again und
   Fix the cause, as described in [If the offsets-schema step fails][upgrade-onlinefs-offsets-failures], and the next start of the pod runs it again.
 - **Records written during the rollout can be written to the online feature store twice, never skipped.**
   A new OnlineFS pod resumes a partition from the offset copied when the first new pod started, so it writes again the records the pods of the earlier release processed since.
-- **On satellite clusters**, upgraded after central as [Strimzi 1.3][upgrade-strimzi-13] requires, a project created after central's upgrade has no offsets table on a satellite that is not upgraded yet.
+- **On satellite clusters upgraded after central**, a project created after central's upgrade has no offsets table on a satellite that is not upgraded yet.
   The satellite's OnlineFS logs `Failed to save offsets` for that project and keeps writing its rows, but reads the project's online topics again from their start when it restarts, and once more at the satellite's upgrade.
 - **Rolling OnlineFS back to 5.2** after the Job dropped the project tables makes it read every online topic again from its earliest retained record, because the tables it reads are gone.
   Before the Job ran, it resumes from the project tables, at the offsets they held when the 5.3 pods started.
@@ -1047,7 +1059,7 @@ Pages are no longer served from the browser's offline cache, so a page needs the
 ### Istio 1.31 { #upgrade-istio-131 }
 
 Istio moves from 1.30 to 1.31.
-Istio upgrades in place one minor release at a time, so upgrade to 5.3 from 5.2.5 or later, the release that moves Istio to 1.30, as described in [Istio 1.30][upgrade-istio-130].
+Istio upgrades in place one minor release at a time, so upgrade to 5.3 from 5.2.6 or later, the release that moves Istio to 1.30, as described in [Istio 1.30][upgrade-istio-130].
 On a cluster still on Istio 1.29, the Istio install hook stops with an error before it changes anything; upgrade to the latest 5.2 release first.
 
 - **Time.**
@@ -1062,8 +1074,8 @@ On a cluster still on Istio 1.29, the Istio install hook stops with an error bef
   A workload you gave an Istio sidecar keeps its 1.30 proxy until it restarts, so restart it after the upgrade.
 - **Going back to 5.2.**
   A `helm rollback` does not run the Istio install hook, so Istio stays on 1.31.
-  A later `helm upgrade`, or an ArgoCD sync, with 5.2.5 or a later 5.2 chart stops in that hook before it changes anything, since 5.2 does not install Istio over 1.31.
-  Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.5 afterwards: its hook installs Istio 1.29 over 1.31, a downgrade Istio does not support.
+  A later `helm upgrade`, or an ArgoCD sync, with 5.2.6 or a later 5.2 chart stops in that hook before it changes anything, since 5.2 does not install Istio over 1.31.
+  Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.6 afterwards: its hook installs Istio 1.29 over 1.31, a downgrade Istio does not support.
   To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
   An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook then runs over Istio 1.31.
 
@@ -1277,40 +1289,11 @@ The default registry, `docker.hops.works`, has the image.
 A cluster whose `global._hopsworks.imageRegistry` is its own registry mirrors `envoyproxy/envoy:v1.38.0` there, at the path `envoyproxy/envoy`, before the upgrade, or its Python apps cannot start.
 The chart now writes `python_app_envoy_image` on every upgrade, replacing a value set by hand, so a cluster that pointed it at another image mirrors that image as above.
 
-## Changes from 5.2.5 { #upgrade-changes-from-525 }
-
-These changes ship in 5.2.5.
-They apply to an upgrade from 5.1.x to 5.2.5 or later, and from 5.2.4 or earlier to a later 5.2 release.
-
-### Istio 1.30 { #upgrade-istio-130 }
-
-Istio moves from 1.29 to 1.30.
-Istio 1.30 supports Kubernetes 1.32 to 1.36, and Istio supports the 1.30 release until about December 2026; 5.3 moves to Istio 1.31.
-
-- **Time.**
-  Each wait in the Istio install hook, the install and then istiod and each gateway rolling out, is bounded by `kserve.istio.istioctl.readinessTimeout` (15 minutes), so allow at least an hour for the hook in `helm upgrade --timeout`.
-- **Model deployments.**
-  The Istio ingress gateway and the cluster-local gateway restart once.
-  Each rolls out its new pod before it stops the old one.
-- **Your own image registry.**
-  Mirror `istio/pilot` and `istio/proxyv2` at `1.30.8` before the upgrade, as [Images to mirror][private-registry-images] describes.
-- **Sidecars you injected yourself.**
-  The chart injects no Istio sidecar.
-  A workload you gave an Istio sidecar keeps its 1.29 proxy until it restarts, so restart it after the upgrade.
-- **If the hook fails.**
-  Fix the cause and run `helm upgrade` again.
-  The hook stops with an error, and changes nothing, when istiod or the gateways run a release other than 1.29 or 1.30.
-- **Going back to an earlier 5.2 release.**
-  A `helm rollback` does not run the Istio install hook, so Istio stays on 1.30.
-  Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.5 afterwards: its hook installs Istio 1.29 over 1.30, a downgrade Istio does not support.
-  To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
-  An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook installs Istio 1.29 over 1.30.
-
 ## Changes from 5.2.6 { #upgrade-changes-from-526 }
 
 These changes ship in 5.2.6 and 5.3.0.
 They apply to an upgrade from 5.1.x to 5.2.6 or later, from an earlier 5.2 release to 5.2.6 or later, and from 5.2.5 or earlier to 5.3.
-5.1.4 and 5.0.16 carry the same changes, so they also apply to an upgrade to 5.1.4 or to 5.0.16.
+5.1.4 and 5.0.16 carry [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume], so those also apply to an upgrade to 5.1.4 or to 5.0.16.
 
 ### Schema migrations wait for the RonDB restart { #upgrade-migrations-wait-rondb }
 
@@ -1340,3 +1323,27 @@ kubectl get statefulset node-group-0 -n hopsworks \
 
 Set `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB` to that number of GiB, and keep it set in later upgrades.
 An upgrade with Helm keeps the existing size by itself.
+
+### Istio 1.30 { #upgrade-istio-130 }
+
+Istio moves from 1.29 to 1.30 on an upgrade to 5.2.6 or a later 5.2 release.
+Istio 1.30 supports Kubernetes 1.32 to 1.36, and Istio supports the 1.30 release until about December 2026; 5.3 moves to Istio 1.31.
+
+- **Time.**
+  Each wait in the Istio install hook, the install and then istiod and each gateway rolling out, is bounded by `kserve.istio.istioctl.readinessTimeout` (15 minutes), so allow at least an hour for the hook in `helm upgrade --timeout`.
+- **Model deployments.**
+  The Istio ingress gateway and the cluster-local gateway restart once.
+  Each rolls out its new pod before it stops the old one.
+- **Your own image registry.**
+  Mirror `istio/pilot` and `istio/proxyv2` at `1.30.8` before the upgrade, as [Images to mirror][private-registry-images] describes.
+- **Sidecars you injected yourself.**
+  The chart injects no Istio sidecar.
+  A workload you gave an Istio sidecar keeps its 1.29 proxy until it restarts, so restart it after the upgrade.
+- **If the hook fails.**
+  Fix the cause and run `helm upgrade` again.
+  The hook stops with an error, and changes nothing, when istiod or the gateways run a release other than 1.29 or 1.30.
+- **Going back to an earlier 5.2 release.**
+  A `helm rollback` does not run the Istio install hook, so Istio stays on 1.30.
+  Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.6 afterwards: its hook installs Istio 1.29 over 1.30, a downgrade Istio does not support.
+  To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
+  An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook installs Istio 1.29 over 1.30.

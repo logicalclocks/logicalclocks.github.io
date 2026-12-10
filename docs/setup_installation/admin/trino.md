@@ -2,7 +2,7 @@
 description: Guide on how to manage Trino as a Hopsworks administrator
 ---
 
-# Query Engine (Trino)
+# Query Engine (Trino) { #trino-admin }
 
 As a Hopsworks administrator, you can monitor and manage the Trino cluster used for query execution across all projects. The admin interface provides cluster-wide visibility into resources, performance, and worker health.
 

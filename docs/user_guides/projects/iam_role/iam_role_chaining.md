@@ -1,15 +1,15 @@
-# How To Use AWS IAM Roles on EC2 instances
+# How To Use AWS IAM Roles
 
 ## Introduction
 
-When deploying Hopsworks on EC2 instances you might need to assume different roles to access resources on AWS.
+When deploying Hopsworks on Amazon EKS you might need to assume different roles to access resources on AWS.
 These roles can be configured in AWS and mapped to a project in Hopsworks.
 
 ## Prerequisites
 
 Before you begin this guide you'll need the following:
 
-- A Hopsworks cluster running on EC2.
+- A Hopsworks cluster running on Amazon EKS.
 - [Role chaining](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html#iam-term-role-chaining) setup in AWS.
 - Configure role mappings in Hopsworks.
   For a guide on how to configure this see [AWS IAM Role Chaining](../../../setup_installation/admin/roleChaining.md).
