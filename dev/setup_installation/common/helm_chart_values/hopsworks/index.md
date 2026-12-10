@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796825255` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796905024` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3284,7 +3284,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         kafka_num_partitions: '1'
         kafka_num_replicas: '1'
         kafka_user: kafka
-        kafka_version: 4.3.1
+        kafka_version: 4.3.2
         kibana_https_enabled: 'true'
         kibana_multi_tenancy_enabled: 'true'
         kibana_version: 3.8.0
@@ -4456,7 +4456,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"kafka"`.
 
 `hopsworks.variables.kafka_version` <a class="headerlink" href="#helm.hopsworks.variables.kafka_version" title="Permanent link">#</a> { #helm.hopsworks.variables.kafka_version }
-:   Type `string`, default `"4.3.1"`.
+:   Type `string`, default `"4.3.2"`.
 
 `hopsworks.variables.kibana_https_enabled` <a class="headerlink" href="#helm.hopsworks.variables.kibana_https_enabled" title="Permanent link">#</a> { #helm.hopsworks.variables.kibana_https_enabled }
 :   Type `string`, default `"true"`.
