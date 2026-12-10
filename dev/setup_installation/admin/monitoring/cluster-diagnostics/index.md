@@ -26,7 +26,11 @@ kubectl -n <namespace> cp -c collector admin-log-bundle:/tmp/bundles/bundle.tar.
 If the collection exceeds the size limit, select a shorter time window and retry.
 The defaults are a two-hour pod lifetime, including collection and download, and a 2 GiB size limit.
 Set `hopsworks.adminDebug.sessionHours` and `hopsworks.adminDebug.bundleMaxSize` in Helm to change those limits.
-The collection pod and the debug terminal pods take their requests and limits from `hopsworks.adminDebug.resources`, with a CPU limit of 2 by default.
+The collection pod takes its requests and limits from `hopsworks.adminDebug.logBundleResources`, with a CPU limit of 2 and a memory limit of 2 GiB by default.
+If a collection fails because the collector ran out of memory, raise `admin_log_bundle_memory_limit` in Cluster Settings > Configuration and collect again.
+The new value can take up to 10 minutes to apply.
+A Helm upgrade or a restart of the `hopsworks-ca` pod resets it from `hopsworks.adminDebug.logBundleResources.limits.memory`, so set that value to keep the change.
+The debug terminal pods take theirs from `hopsworks.adminDebug.resources`, with a CPU limit of 2 by default.
 
 Collection runs in a dedicated pod using the Hopsworks service account.
 For a custom role, check that the account can list and create pods, `get`, `watch` and `delete` the `admin-log-bundle` pod, read pod logs, and use the `pods/exec` subresource for archive status and download.
