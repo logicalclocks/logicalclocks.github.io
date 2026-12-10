@@ -352,7 +352,8 @@ Review any other overrides under `trino.trino` against these defaults.
 
 ### Strimzi 1.3 { #upgrade-strimzi-13 }
 
-From the 5.2.x patch release that uses Strimzi 1.3, and in 5.3, the chart deploys Strimzi 1.3.1 in place of 1.2.0, and Kafka stays on 4.3.1.
+From the 5.2.x patch release that uses Strimzi 1.3, and in 5.3, the chart deploys Strimzi 1.3.1 in place of 1.2.0.
+Kafka stays on 4.3.1 in 5.2 and moves to [4.3.2][upgrade-kafka-432] in 5.3.
 An upgrade from a release that already uses Strimzi 1.3 crosses none of this.
 
 - **Upgrade central before its satellites**, the reverse of the order from 5.1.x to 5.2.x.
@@ -380,6 +381,15 @@ An upgrade from a release that already uses Strimzi 1.3 crosses none of this.
   To keep the earlier foreground deletion, set `kafka.strimzi-kafka-operator.featureGates: "-UseBackgroundPodDeletion"`.
 - **Under ArgoCD, the `ignoreDifferences` entry for the Kafka CRD is no longer needed.**
   Strimzi 1.3.1's Kafka CRD no longer has the empty map that the entry in [Under ArgoCD][kafka4-argocd] ignores, and the entry matches nothing on it, so it can stay.
+
+### Kafka 4.3.2 { #upgrade-kafka-432 }
+
+5.3 moves Kafka from 4.3.1 to 4.3.2 and deploys new `strimzi/operator` and `strimzi/kafka` images.
+
+- **No step before `helm upgrade`.**
+- **The brokers and controllers are replaced once**, for the new image; an upgrade that crosses [Strimzi 1.3][upgrade-strimzi-13] does it in that same replacement.
+  A single-broker cluster is unavailable while its broker is replaced, a single-controller cluster has no KRaft quorum while its controller is replaced, and OnlineFS catches up afterwards.
+- **Two new tags to mirror on an airgapped cluster**: `strimzi/operator` and `strimzi/kafka`, which the [image list][private-registry-images] includes.
 
 ### CoreDNS configuration hook { #upgrade-coredns-hook }
 
