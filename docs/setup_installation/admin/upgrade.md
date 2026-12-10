@@ -1053,7 +1053,7 @@ Hopsworks reaches the gateway on its in-cluster HTTP listener, `kserve.knative.h
 A deployment can take as long as its cold start timeout, at most an hour, to send its first byte, and a stream can stay quiet for minutes, so these calls need a longer timeout than the 60 seconds an ingress usually waits.
 
 - **The chart's nginx Ingress.**
-  With `ingress.ingressClassName: nginx` the chart adds a second Ingress, `hopsworks-inference-proxy`, for the paths under `/hopsworks-api/api/project/<id>/inference/serving/<name>/proxy`, with read and send timeouts of 3660 seconds (`ingress.inferenceProxy.timeoutSeconds`).
+  With `hopsworks.ingress.ingressClassName: nginx` the chart adds a second Ingress, `hopsworks-inference-proxy`, for the paths under `/hopsworks-api/api/project/<id>/inference/serving/<name>/proxy`, with read and send timeouts of 3660 seconds (`hopsworks.ingress.inferenceProxy.timeoutSeconds`).
   It uses regular expression paths, which ingress-nginx then applies to every Ingress for the Hopsworks host: a path you added on that host in your own Ingress is read as a regular expression.
 - **Another ingress controller or a proxy in front of Hopsworks.**
   The chart adds no Ingress for these paths.
