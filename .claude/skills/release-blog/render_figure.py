@@ -2,6 +2,7 @@
 
 Usage:
     render_figure.py <fragment.html> <out.png | out.gif> [--width PX] [--ref REF]
+                     [--frames DIR]
 
 The fragment is a `<figure class="hops-diagram ...">` file, as `diagrams/` holds
 them. Headless Chrome draws it with the site's stylesheet and scripts, in the
@@ -21,10 +22,11 @@ states, at 25 frames a second:
 - a number that a step changes in a text, such as "0 tokens" to "1,200 tokens",
   counts up to its new value;
 - a step can send a request along edges before its change fades in:
-  `"$flow": ["<path id>", ...]` moves a glowing dot along each listed edge path
-  in turn, `"<<path id>"` moves it backwards, for a response, and the dot
-  splashes where it lands; a list of path ids in place of one, such as
-  `[["<a>", "<b>"]]`, moves a dot along each of them at once.
+  `"$flow": ["to-gateway", "to-model"]` moves a glowing dot along each listed
+  edge path in turn, a leading `<`, as in `"<to-gateway"`, moves it backwards,
+  for a response, and the dot splashes where it lands; a list of path ids in
+  place of one, such as `[["to-a", "to-b"]]`, moves a dot along each of them
+  at once.
 
 A step that moves an element fades it from one place to the other instead of
 sliding it. Only this script draws the pulses, counts and dots; the docs player
@@ -34,6 +36,10 @@ A GIF needs Pillow: run `uv run --no-project --with pillow python3 <this file> .
 
 --width is the width of the drawing in css pixels; the default is the width of
 its viewBox, so its text renders at the docs type size.
+--frames DIR writes the frames to check a GIF by into DIR, as PNGs in the
+GIF's colours: `00.png` is the figure before the first step, `NN.png` the
+state after step NN, and `NN-flow-K.png` the middle of the K-th hop of the
+dots of step NN.
 --ref draws it with the diagram kit (`custom.css`, `diagram-edges.js` and
 `hops-viz.js`) as it was at a git ref, such as the release commit a docs diagram
 was taken from; the default is the kit of the working tree.
@@ -117,14 +123,38 @@ HARNESS = """<!doctype html>
 </body></html>
 """
 
+# Finds an element of the drawing by its address, the indices of the children
+# from the svg down to it. An element keeps its address from state to state: a
+# step changes attributes and texts, and a text it writes replaces only the
+# children of the element it writes into.
+ADDRESS = """
+    var svg = document.querySelector(".hops-diagram svg");
+    function address(el) {
+      var indices = [];
+      for (; el !== svg; el = el.parentElement) {
+        indices.unshift(Array.prototype.indexOf.call(el.parentElement.children, el));
+      }
+      return indices.join("/");
+    }
+    function at(where) {
+      return where.split("/").reduce(function (el, i) {
+        return el && el.children[Number(i)];
+      }, svg);
+    }
+"""
+
 # Writes into the page, for --dump-dom to print: the flow paths, sampled every
 # user unit, and the boxes and tone colours of every node that a selector of
-# the nodes that light up matches, in css pixels of the page, and the colour of
-# the request dot.
-GEOMETRY = """<script>
+# the nodes that light up matches, in css pixels of the page; the addresses of
+# the elements that each selector of the texts matches; the texts of those and
+# of the addresses asked for; and the colour of the request dot.
+PROBE = (
+    """<script>
 window.addEventListener("load", function () {
-  setTimeout(function () {
-    var svg = document.querySelector(".hops-diagram svg");
+  setTimeout(function () {"""
+    + ADDRESS
+    + """
+    var wanted = WANTED;
     function tone(el, variable) {
       var probe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       probe.style.fill = "var(" + variable + ")";
@@ -137,8 +167,10 @@ window.addEventListener("load", function () {
       dot: tone(svg, "--viz-tone-data"),
       paths: {},
       boxes: {},
+      matches: {},
+      texts: {},
     };
-    IDS.forEach(function (id) {
+    wanted.ids.forEach(function (id) {
       var path = document.getElementById(id);
       if (!path || !path.getTotalLength) return;
       var length = path.getTotalLength();
@@ -150,7 +182,7 @@ window.addEventListener("load", function () {
       }
       out.paths[id] = points;
     });
-    SELECTORS.forEach(function (selector) {
+    wanted.lit.forEach(function (selector) {
       out.boxes[selector] = Array.prototype.map.call(
         svg.querySelectorAll(selector),
         function (el) {
@@ -159,14 +191,44 @@ window.addEventListener("load", function () {
         }
       );
     });
+    wanted.texts.forEach(function (selector) {
+      out.matches[selector] = Array.prototype.map.call(
+        svg.querySelectorAll(selector),
+        function (el) {
+          var where = address(el);
+          out.texts[where] = el.textContent;
+          return where;
+        }
+      );
+    });
+    wanted.addresses.forEach(function (where) {
+      var el = at(where);
+      if (el) out.texts[where] = el.textContent;
+    });
     var pre = document.createElement("pre");
-    pre.id = "flow-geometry";
+    pre.id = "probe";
     pre.textContent = JSON.stringify(out);
     document.body.appendChild(pre);
   }, 50);
 });
 </script>
 """
+)
+
+# Replaces the texts of elements, by their address, once the scene has applied.
+RETEXT = (
+    """<script>
+window.addEventListener("load", function () {"""
+    + ADDRESS
+    + """
+  var texts = TEXTS;
+  Object.keys(texts).forEach(function (where) {
+    at(where).textContent = texts[where];
+  });
+});
+</script>
+"""
+)
 
 
 def viewbox_size(fragment: str) -> tuple[float, float]:
@@ -184,16 +246,14 @@ def read_scene(fragment: str) -> dict:
     return json.loads(match.group(2))
 
 
-def with_steps(fragment: str, scene: dict, count: int, texts=None) -> str:
-    """The fragment, with a scene that stops after its first `count` steps.
-
-    `texts` replaces the text of some elements in the last of those steps.
-    """
-    steps = [dict(step) for step in scene["steps"][:count]]
-    for selector, text in (texts or {}).items():
-        steps[-1][selector] = dict(steps[-1][selector], text=text)
-    cut = dict(scene, steps=steps)
+def with_steps(fragment: str, scene: dict, count: int) -> str:
+    """The fragment, with a scene that stops after its first `count` steps."""
+    cut = dict(scene, steps=scene["steps"][:count])
     return SCENE.sub(lambda m: m.group(1) + json.dumps(cut) + m.group(3), fragment)
+
+
+def with_script(page: str, script: str) -> str:
+    return page.replace("</body>", script + "</body>")
 
 
 def state_holds(scene: dict) -> list[int]:
@@ -225,53 +285,53 @@ def number(text: str) -> int:
     return int(NUMBER.search(text).group().replace(",", ""))
 
 
-def counts_up(old: str | None, new: str) -> bool:
+def counts_up(old: str, new: str) -> bool:
     """Whether a change of text is a number that counts up or down.
 
     It is when both texts hold a number, are the same around it, and the
     numbers are at least 3 apart.
     """
-    if old is None or old == new or not NUMBER.search(old):
+    if old == new or not NUMBER.search(old):
         return False
     if NUMBER.sub("#", old, 1) != NUMBER.sub("#", new, 1):
         return False
     return abs(number(new) - number(old)) >= 3
 
 
-def counts(fragment: str, scene: dict) -> dict[int, list[dict[str, str]]]:
-    """The texts that each step passes through while its numbers count up."""
-    texts = {
-        f"#{m.group(1)}": m.group(2)
-        for m in re.finditer(r'id="([^"]+)"[^>]*>([^<]*)</text>', fragment)
+def written(step: dict, found: dict) -> dict[str, str]:
+    """The elements a step writes a text into, by address, with their text before it.
+
+    An element that the step also types into shows the typing instead, so it
+    doesn't count.
+    """
+    ops = {s: o for s, o in step.items() if not s.startswith("$")}
+    typed = {a for s, o in ops.items() if "type" in o for a in found["matches"][s]}
+    return {
+        where: found["texts"][where]
+        for s, o in ops.items()
+        if "text" in o
+        for where in found["matches"][s]
+        if where not in typed
     }
-    result = {}
-    for index, step in enumerate(scene["steps"]):
-        changes = {}
-        for selector, ops in step.items():
-            if selector.startswith("$"):
-                continue
-            if "text" in ops:
-                old, new = texts.get(selector), ops["text"]
-                texts[selector] = new
-                if counts_up(old, new):
-                    a, b = (number(t) for t in (old, new))
-                    changes[selector] = (a, b, new)
-            # hops-viz.js applies a `type` after a `text`, so it is what shows.
-            if "type" in ops:
-                texts[selector] = ops["type"]
-        if not changes:
-            continue
-        frames = []
-        for k in range(1, COUNT_STEPS):
-            frame = {}
-            for selector, (a, b, new) in changes.items():
-                value = a + (b - a) * ease(k / COUNT_STEPS)
-                value = round(value, -1 if abs(b - a) >= 200 else 0)
-                shown = f"{int(value):,}" if "," in new else str(int(value))
-                frame[selector] = NUMBER.sub(shown, new, 1)
-            frames.append(frame)
-        result[index] = frames
-    return result
+
+
+def counts(changes: dict[str, tuple[str, str]]) -> list[dict[str, str]]:
+    """The texts that the numbers of a step pass through while they count up.
+
+    `changes` maps the address of each element whose number counts to its text
+    before and after the step.
+    """
+    frames = []
+    for k in range(1, COUNT_STEPS):
+        frame = {}
+        for where, (old, new) in changes.items():
+            a, b = number(old), number(new)
+            value = a + (b - a) * ease(k / COUNT_STEPS)
+            value = round(value, -1 if abs(b - a) >= 200 else 0)
+            shown = f"{int(value):,}" if "," in new else str(int(value))
+            frame[where] = NUMBER.sub(shown, new, 1)
+        frames.append(frame)
+    return frames
 
 
 def kit_uris(ref: str | None, tmp: Path) -> dict[str, str]:
@@ -337,18 +397,22 @@ def rgb(colour: str) -> tuple[int, int, int]:
     return tuple(round(255 + (v - 255) * alpha) for v in values[:3])
 
 
-def geometry(page: str, tmp: Path, window: str, ids: list, selectors: list) -> dict:
-    """The flow paths, and the boxes of the nodes each selector lights, in device pixels."""
-    script = GEOMETRY.replace("IDS", json.dumps(ids))
-    script = script.replace("SELECTORS", json.dumps(selectors))
-    dom = chrome(
-        page.replace("</body>", script + "</body>"), tmp, window, ["--dump-dom"]
-    )
-    match = re.search(r'<pre id="flow-geometry">(.*?)</pre>', dom, re.S)
+def probe(page: str, tmp: Path, window: str, wanted: dict) -> dict:
+    """What Chrome draws in a state of the figure.
+
+    `wanted` holds the ids of the flow paths, the selectors of the nodes that
+    light up, the selectors of the texts and the addresses of more texts.
+    Returns the paths and the boxes of the nodes in device pixels, the
+    addresses of the elements each selector of the texts matches, and the
+    texts as Chrome shows them, by address.
+    """
+    script = PROBE.replace("WANTED", json.dumps(wanted))
+    dom = chrome(with_script(page, script), tmp, window, ["--dump-dom"])
+    match = re.search(r'<pre id="probe">(.*?)</pre>', dom, re.S)
     if not match:
         raise SystemExit("Chrome did not report the geometry of the figure")
     found = json.loads(html.unescape(match.group(1)))
-    missing = [i for i in ids if i not in found["paths"]]
+    missing = [i for i in wanted["ids"] if i not in found["paths"]]
     if missing:
         raise SystemExit(f"no path with the id {', '.join(missing)} for $flow")
     return {
@@ -361,6 +425,8 @@ def geometry(page: str, tmp: Path, window: str, ids: list, selectors: list) -> d
             s: [([v * SCALE for v in box[:4]], rgb(box[4])) for box in boxes]
             for s, boxes in found["boxes"].items()
         },
+        "matches": found["matches"],
+        "texts": found["texts"],
     }
 
 
@@ -476,13 +542,14 @@ def walk(paths: dict, name: str):
     return at, distance[-1]
 
 
-def flow_frames(base, flows: list, paths: dict, dot) -> tuple[list, list]:
+def flow_frames(base, flows: list, paths: dict, dot) -> tuple[list, list, list]:
     """The frames of the dots travelling along the flow's paths, over `base`.
 
     Each item of the flow is a path id, or a list of path ids whose dots travel
-    at once and land together. Returns the frames and where the last dots land.
+    at once and land together. Returns the frames, where the last dots land,
+    and the frame in the middle of each item.
     """
-    frames, heads = [], []
+    frames, heads, middles = [], [], []
     for item in flows:
         walks = [
             walk(paths, name) for name in ([item] if isinstance(item, str) else item)
@@ -501,26 +568,29 @@ def flow_frames(base, flows: list, paths: dict, dot) -> tuple[list, list]:
                 draw_dot(frame, trail, dot)
                 heads.append(trail[0])
             frames.append(frame)
-    return frames, heads
+        middles.append(frames[-1 - steps // 2])
+    return frames, heads, middles
 
 
 def step_frames(before, after, rolls: list, hold: int, step: dict, shapes: dict, dot):
     """The frames of a step, each with how long it shows.
 
-    Returns the frames of its request dots, travelling over `before`, and the
+    Returns the frames of its request dots, travelling over `before`, the
     frames of its change, drawn over by its effects and ending on `after`, which
-    holds until the next step.
+    holds until the next step, and the frame in the middle of each hop of its
+    dots.
     """
     from PIL import Image
 
-    moving, landed = flow_frames(before, step.get("$flow", []), shapes["paths"], dot)
+    flow = step.get("$flow", [])
+    moving, landed, hops = flow_frames(before, flow, shapes["paths"], dot)
     moving = [(frame, FRAME_MS) for frame in moving]
     pulses = [box for s in lit(step) for box in shapes["boxes"].get(s, [])]
     first = rolls[0] if rolls else after
     if first.tobytes() == before.tobytes() and not (landed or pulses or rolls):
         # Nothing to show: the GIF adds the time of a frame that repeats the
         # one before it to that frame.
-        return moving, [(after, hold)]
+        return moving, [(after, hold)], hops
 
     # The change: a fade into the first value, the count, then the rest of
     # the effects; they are drawn over it by time.
@@ -549,7 +619,7 @@ def step_frames(before, after, rolls: list, hold: int, step: dict, shapes: dict,
         t += duration
     # The effects end on the clean state, which holds until the next step.
     frames.append((after, max(hold - tail, 100)))
-    return moving, frames
+    return moving, frames, hops
 
 
 def palette_of(tiles: list, dot):
@@ -577,8 +647,15 @@ def palette_of(tiles: list, dot):
 
 
 def write_gif(
-    states: list, counted: dict, scene: dict, shapes: list, dot, out: Path
+    states: list,
+    counted: dict,
+    scene: dict,
+    shapes: list,
+    dot,
+    out: Path,
+    keep: Path | None,
 ) -> None:
+    """Write the GIF, and the frames to check it by into `keep`, if given."""
     from PIL import Image
 
     holds = state_holds(scene)
@@ -595,7 +672,7 @@ def write_gif(
     # The palette comes from the states and from the middle of each step's dots
     # and of its change, so the frames are made twice and kept only quantized.
     samples = []
-    for moving, change in each_step():
+    for moving, change, _ in each_step():
         for frames in (moving, change):
             if frames and len(samples) < PALETTE_SAMPLES:
                 samples.append(frames[len(frames) // 2][0])
@@ -604,11 +681,20 @@ def write_gif(
     def quantize(frame):
         return frame.quantize(palette=palette, dither=Image.Dither.NONE)
 
+    if keep:
+        keep.mkdir(parents=True, exist_ok=True)
+        for old in keep.glob("*.png"):
+            old.unlink()
+        for count, image in enumerate(images):
+            quantize(image).save(keep / f"{count:02d}.png")
+
     quantized, durations = [quantize(images[0])], [holds[0]]
-    for moving, change in each_step():
+    for index, (moving, change, hops) in enumerate(each_step()):
         for frame, duration in moving + change:
             quantized.append(quantize(frame))
             durations.append(duration)
+        for k, hop in enumerate(hops if keep else [], start=1):
+            quantize(hop).save(keep / f"{index + 1:02d}-flow-{k}.png")
     quantized[0].save(
         out,
         save_all=True,
@@ -625,6 +711,7 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--width", type=int, default=None)
     ap.add_argument("--ref", default=None)
+    ap.add_argument("--frames", type=Path, default=None)
     a = ap.parse_args()
 
     fragment = Path(a.fragment).read_text()
@@ -647,35 +734,54 @@ def main() -> None:
         steps = scene["steps"]
         states, dot = [], DEFAULT_COLOR
         shapes = [{"paths": {}, "boxes": {}} for _ in steps]
+        numbers = [{} for _ in steps]
+        before = {}
         for count in range(len(steps) + 1):
             page = harness_page(with_steps(fragment, scene, count), width, kit)
             state = Path(tmp) / f"state_{count:02d}.png"
             screenshot(page, state, window)
             states.append(state)
-            # The next step's dots leave from this state, and the nodes the
-            # step before lit pulse where they are in it, in the tone they have.
+            # The next step's dots leave from this state, the nodes the step
+            # before lit pulse where they are in it, in the tone they have, and
+            # its texts are the ones the next step's numbers count up from and
+            # the step before's count up to.
             following = steps[count] if count < len(steps) else {}
-            ids = sorted({name.lstrip("<") for name in flow_ids(following)})
-            selectors = lit(steps[count - 1]) if count else []
-            if ids or selectors:
-                probe = Path(tmp) / f"geometry_{count:02d}.png"
-                found = geometry(page, probe, window, ids, selectors)
-                dot = found["dot"]
-                if ids:
-                    shapes[count]["paths"] = found["paths"]
-                if selectors:
-                    shapes[count - 1]["boxes"] = found["boxes"]
+            wanted = {
+                "ids": sorted({name.lstrip("<") for name in flow_ids(following)}),
+                "lit": lit(steps[count - 1]) if count else [],
+                "texts": [
+                    s
+                    for s, ops in following.items()
+                    if not s.startswith("$") and ("text" in ops or "type" in ops)
+                ],
+                "addresses": sorted(before),
+            }
+            if not any(wanted.values()):
+                continue
+            scratch = Path(tmp) / f"probe_{count:02d}.png"
+            found = probe(page, scratch, window, wanted)
+            dot = found["dot"]
+            if wanted["ids"]:
+                shapes[count]["paths"] = found["paths"]
+            if wanted["lit"]:
+                shapes[count - 1]["boxes"] = found["boxes"]
+            for where, old in before.items():
+                new = found["texts"].get(where)
+                if new is not None and counts_up(old, new):
+                    numbers[count - 1][where] = (old, new)
+            before = written(following, found)
         counted = {}
-        for index, texts in counts(fragment, scene).items():
+        for index, changes in enumerate(numbers):
+            if not changes:
+                continue
+            page = harness_page(with_steps(fragment, scene, index + 1), width, kit)
             counted[index] = []
-            for k, frame in enumerate(texts):
+            for k, texts in enumerate(counts(changes)):
                 state = Path(tmp) / f"count_{index:02d}_{k}.png"
-                page = harness_page(
-                    with_steps(fragment, scene, index + 1, frame), width, kit
-                )
-                screenshot(page, state, window)
+                retext = RETEXT.replace("TEXTS", json.dumps(texts))
+                screenshot(with_script(page, retext), state, window)
                 counted[index].append(state)
-        write_gif(states, counted, scene, shapes, dot, out)
+        write_gif(states, counted, scene, shapes, dot, out, a.frames)
     print(out, f"{len(states)} states", f"{out.stat().st_size // 1024} KB")
 
 
