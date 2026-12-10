@@ -8,10 +8,10 @@ description: How RonDB stores disk columns in the tablespace ts_1, how to watch 
 
 RonDB stores disk columns in tablespaces, in data files on the volume of each RonDB data node.
 The RonDB chart creates the tablespace `ts_1`.
-It holds the [query history of the semantic layer][semantic-admin-history-storage] and, unless the configuration variable `featurestore_online_tablespace` names another tablespace, the disk columns of online feature groups, the traces of model deployments and the spans of the [LLM Gateway][llm-gateway].
+It holds the [query history of the semantic layer][semantic-admin-history-storage] and the traces of model deployments, and, unless the configuration variable `featurestore_online_tablespace` names another tablespace, the disk columns of online feature groups and the spans of the [LLM Gateway][llm-gateway].
 
-At install, `ts_1` gets one data file, `ts_1_data_file_0.dat`.
-Its size is `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` when that is set, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default).
+At install, `ts_1` gets `ts_1_data_file_0.dat` and one more data file per entry of `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB`, which is empty by default.
+File 0 has `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` GiB when that is above 0, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default).
 RonDB cannot resize a data file in use, so `ts_1` grows by adding data files.
 
 ## Watch the free space { #rondb-disk-storage-watch }
@@ -55,6 +55,7 @@ Before the upgrade, grow every RonDB data node volume and the volume claim templ
 The data files share the volume `rondb-ndbmtd-node-group-<g>-<r>` with the other files of the data node, unless `rondb.rondb.resources.requests.storage.classes.diskColumns` gives them the volume `rondb-ndbmtd-dc-node-group-<g>-<r>`.
 The upgrade refuses before any change while a volume is too small, and its message names the volume.
 Under Argo CD, also set `rondb.rondb.resources.requests.storage.ndbmtdGiB`, or `diskColumnVolumeGiB` for a volume of their own, to the grown size, because Argo CD renders the chart without reading the running cluster.
+Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list without the volume checks and adds no data file.
 
 The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
 Then the Job `rondb-tablespace-data-files` adds the missing data files online.
@@ -64,7 +65,10 @@ Running the upgrade again with the same values completes an upgrade that failed 
 Data files added to `ts_1` by hand with `ALTER TABLESPACE ... ADD DATAFILE` must be the first entries of the list, in the order of their names and with their sizes, because the Job refuses data files the list does not name.
 A data file added by hand under another name than `ts_1_data_file_<n>.dat` blocks growth through these values: contact support for such a cluster.
 
+The chart manages only `ts_1`.
+Grow another tablespace, such as one created for `featurestore_online_tablespace`, from a MySQL server with `ALTER TABLESPACE <name> ADD DATAFILE '<file>' INITIAL_SIZE = <n>G ENGINE ndbcluster`, once the data node volumes have room for the file.
+
 ## Restore into a new cluster { #rondb-disk-storage-restore }
 
 A [restore into a new cluster][new-cluster-restore] creates `ts_1` from the values of the new cluster, not from the backup.
-Give it the same `InitialTablespaceSizeGiB`, `InitialTablespaceAdditionalDataFilesGiB` and `diskColumnGiB` as the backed-up cluster, or a `ts_1` at least as large, so that the restored disk columns fit.
+Give it the same `InitialTablespaceSizeGiB`, `InitialTablespaceAdditionalDataFilesGiB`, `InitialTablespaceExtentSizeMiB` and `diskColumnGiB` as the backed-up cluster, or a `ts_1` at least as large with an extent size no larger, so that the restored disk columns fit: every table fragment with rows on disk takes at least one extent.
