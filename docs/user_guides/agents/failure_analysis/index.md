@@ -76,16 +76,18 @@ check(
 `agents.evaluators.judge_models("hopsworks")` lists the models the gateway can route for chat now, as `"<source>:<id>"` strings, which `llm` also accepts.
 A deployment shared by another project is called at its owner's endpoint, while the project's own and external models are called at the project's own endpoint.
 Without `llm`, the evaluator grades with the job's model.
+An evaluator that names neither a provider nor a model grades with the evaluation job's judge, whichever provider that is; the evaluator editor shows it as "The job's judge".
 If the gateway stops routing a picked model, for example a stopped deployment or a withdrawn grant, that check is skipped with the reason; it is not graded with another model.
 
 The same applies to `pairwise`, `tool_arguments_judge` and `tool_result_used` checks.
-Only running models are offered and routed.
+Only running models are offered and routed, and a run is told where to call only the models its checks pick.
 
 A job on the gateway needs a `hopsworks` package in its environment that knows the `hopsworks` provider.
 With an older one, the run fails at the start and says to upgrade, so an older runner cannot grade with another provider instead.
+Each launch of a job on the gateway brings the job's launcher script in the project up to date, which is what makes that check; a job whose app path points to another script does not start.
 An analysis run whose job settings cannot be read fails with the reason; it does not fall back to another provider.
 A run whose provider was changed after it was queued also fails: run the analysis again.
-Saving the job through the jobs API (`Job.save()`) is held to the same rules as the evaluation and analysis settings.
+Saving the job through the jobs API (`Job.save()`) is held to the same rules as the evaluation and analysis settings: the gateway must be available to move a judge onto it, and an evaluation's failure analysis moves to its new judge.
 
 ## What a proposal contains
 
