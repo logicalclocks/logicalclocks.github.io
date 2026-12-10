@@ -53,9 +53,10 @@ rondb:
 
 Before the upgrade, grow every RonDB data node volume and the volume claim templates of the RonDB StatefulSets to the size these values need, as the [RonDB documentation](https://docs.rondb.com/rondb_helm/#growing-the-disk-data-tablespace) describes.
 The data files share the volume `rondb-ndbmtd-node-group-<g>-<r>` with the other files of the data node, unless `rondb.rondb.resources.requests.storage.classes.diskColumns` gives them the volume `rondb-ndbmtd-dc-node-group-<g>-<r>`.
-The upgrade refuses before any change while a volume is too small, and its message names the volume.
+With Helm, the upgrade refuses before any change while a volume is too small, and its message names the volume.
 Under Argo CD, also set `rondb.rondb.resources.requests.storage.ndbmtdGiB`, or `diskColumnVolumeGiB` for a volume of their own, to the grown size, because Argo CD renders the chart without reading the running cluster.
-Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list without the volume checks and adds no data file.
+Argo CD skips the checks before the change: a file that does not fit fails the data file Job after the sync with NDB error 1509, and an in-place restore whose list does not fit stops at its initial start, so grow the volumes first.
+Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list and adds no data file.
 
 The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
 Then the Job `rondb-tablespace-data-files` adds the missing data files online.
