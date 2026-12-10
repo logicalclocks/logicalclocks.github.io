@@ -235,7 +235,7 @@ At the cap, a predictor pod keeps at most `60 * 60 * 36` traces online, about 1.
 Hopsworks checks the tablespace and DataMemory every 5 minutes.
 A paused deployment reads `paused_reason == "DISK_NEARLY_FULL"` or `"MEMORY_NEARLY_FULL"` on `deployment.tracing`, and its page says tracing is paused.
 The pause lifts once both have at least 10 points more than the threshold free.
-Expired and deleted traces free space for later traces in the same table, not in the tablespace, so a disk pause lifts once an administrator adds a data file to the tablespace.
+Expired and deleted traces free space for later traces in the same table, not in the tablespace, so a disk pause lifts once an administrator [grows the tablespace][rondb-disk-storage-grow].
 The settings are Helm values under `hopsworks.variables`; a changed cap reaches running pods the next time their tracing is switched or they restart.
 Deleting a deployment deletes its traces.
 

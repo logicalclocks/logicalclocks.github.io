@@ -1,0 +1,70 @@
+---
+description: How RonDB stores disk columns in the tablespace ts_1, how to watch its free space, and how to grow it with more data files
+---
+
+# RonDB disk storage { #rondb-disk-storage }
+
+## Introduction
+
+RonDB stores disk columns in tablespaces, in data files on the volume of each RonDB data node.
+The RonDB chart creates the tablespace `ts_1`.
+It holds the [query history of the semantic layer][semantic-admin-history-storage] and, unless the configuration variable `featurestore_online_tablespace` names another tablespace, the disk columns of online feature groups, the traces of model deployments and the spans of the [LLM Gateway][llm-gateway].
+
+At install, `ts_1` gets one data file, `ts_1_data_file_0.dat`.
+Its size is `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` when that is set, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default).
+RonDB cannot resize a data file in use, so `ts_1` grows by adding data files.
+
+## Watch the free space { #rondb-disk-storage-watch }
+
+Under **Disk data**, the **RonDB** page of the [cluster overview][cluster-overview-rondb] shows each tablespace with its used, free and total space and a row per data file.
+Its **Alerts** page reports the known issue **RonDB tablespace below 20% free** while a tablespace has less than 20% free.
+
+Two alerts watch `ts_1`, summed over its data files:
+
+| Alert | Fires when |
+| ----- | ---------- |
+| `LowDiskDataFileExtents` | less than 20% of `ts_1` has been free for 5 minutes |
+| `OutOfDiskDataFileExtents` | less than 10% of `ts_1` has been free for 1 minute |
+
+When `ts_1` has no free extent left, inserts that need new space in it fail.
+Deleted and expired rows free space only for later rows of the same table; dropping or truncating a table returns its space to the tablespace.
+
+## Grow the tablespace { #rondb-disk-storage-grow }
+
+Set the new data files in the values of the Hopsworks chart and upgrade.
+For example, a cluster installed with the default 2 GiB grows by 8 GiB with:
+
+```yaml
+rondb:
+  rondb:
+    rondbConfig:
+      InitialTablespaceSizeGiB: 2
+      InitialTablespaceAdditionalDataFilesGiB: [8]
+    resources:
+      requests:
+        storage:
+          diskColumnGiB: 10
+```
+
+- `InitialTablespaceSizeGiB` is the size of `ts_1_data_file_0.dat` on the running cluster.
+- `InitialTablespaceAdditionalDataFilesGiB` lists one size in GiB per added data file, named `ts_1_data_file_1.dat` and up.
+  Later growth appends to the list; an upgrade that removes or changes an entry is refused, because RonDB cannot remove or resize a data file in use.
+- `diskColumnGiB` must hold `ts_1_data_file_0.dat` and every listed file, or the chart refuses to render.
+
+Before the upgrade, grow every RonDB data node volume and the volume claim templates of the RonDB StatefulSets to the size these values need, as the [RonDB documentation](https://docs.rondb.com/rondb_helm/#growing-the-disk-data-tablespace) describes.
+The data files share the volume `rondb-ndbmtd-node-group-<g>-<r>` with the other files of the data node, unless `rondb.rondb.resources.requests.storage.classes.diskColumns` gives them the volume `rondb-ndbmtd-dc-node-group-<g>-<r>`.
+The upgrade refuses before any change while a volume is too small, and its message names the volume.
+Under Argo CD, also set `rondb.rondb.resources.requests.storage.ndbmtdGiB`, or `diskColumnVolumeGiB` for a volume of their own, to the grown size, because Argo CD renders the chart without reading the running cluster.
+
+The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
+Then the Job `rondb-tablespace-data-files` adds the missing data files online.
+Give `helm upgrade` a `--timeout` that covers the restart and the file writes, since Helm waits for the Job only that long.
+Running the upgrade again with the same values completes an upgrade that failed part way.
+
+Data files added to `ts_1` by hand with `ALTER TABLESPACE ... ADD DATAFILE` must be the first entries of the list, in the order of their names and with their sizes, because the Job refuses data files the list does not name.
+A data file added by hand under another name than `ts_1_data_file_<n>.dat` blocks growth through these values: contact support for such a cluster.
+
+## Restore into a new cluster { #rondb-disk-storage-restore }
+
+A [restore into a new cluster][new-cluster-restore] creates `ts_1` from the values of the new cluster, not from the backup.
+Give it the same `InitialTablespaceSizeGiB`, `InitialTablespaceAdditionalDataFilesGiB` and `diskColumnGiB` as the backed-up cluster, or a `ts_1` at least as large, so that the restored disk columns fit.

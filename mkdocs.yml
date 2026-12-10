@@ -435,6 +435,7 @@ nav:
           - Service Operations: setup_installation/admin/operationLogs.md
           - Search Index: setup_installation/admin/search_index.md
           - HopsFS DataNode Drain: setup_installation/admin/hopsfs_datanode_drain.md
+          - RonDB Disk Storage: setup_installation/admin/rondb_disk_storage.md
           - HA and DR:
               - setup_installation/admin/ha-dr/index.md
               - High Availability: setup_installation/admin/ha-dr/ha.md
