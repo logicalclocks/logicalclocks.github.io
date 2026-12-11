@@ -68,6 +68,9 @@ hopsworks:
           - https://serving.example.com:32443
 ```
 
+`platformOrigins` (default `true`) lets the backend add the platform's own endpoints that are not on the UI's origin to `connect-src` by itself; no component adds one today.
+Set it to `false` to keep `connect-src` to the UI's own origin and the sources listed in `extraSources.connect-src`.
+
 ## Embedding Hopsworks in another site { #security-headers-embedding }
 
 The UI can only be framed by Hopsworks itself.

@@ -99,6 +99,7 @@ It must not be one label under the agent domain (`global._hopsworks.agents.hostn
     The Hopsworks UI calls a deployment through Hopsworks, which reaches the gateway inside the cluster, so **Run test**, the OpenAPI card, the A2A section and the agent chat work whatever address and protocol the gateway is given to clients, including HTTP behind a UI on HTTPS.
     Hopsworks reaches the gateway on its in-cluster HTTP listener, which is on by default (`kserve.knative.http.enabled`); with it off, these parts of the UI report that the gateway is not available.
     The address set here is the one given to clients outside Hopsworks, such as the code snippets on a deployment's page.
+    Those clients send their API key to it, so serve the gateway over HTTPS, at the gateway or in front of it, wherever they reach it over a network you do not trust.
 
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
