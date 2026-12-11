@@ -57,6 +57,7 @@ With Helm, the upgrade refuses before any change while a volume is too small, an
 Under Argo CD, keep `rondb.rondb.resources.requests.storage.ndbmtdGiB` as installed and, when the data files have a volume of their own, set `diskColumnVolumeGiB` to that volume's installed size: Argo CD takes the volume claim templates of the RonDB StatefulSets from the values, and a sync fails when they change.
 Argo CD skips the volume check before the change, so grow the volumes first: a file that does not fit fails the data file Job after the sync with NDB error 1509, on a shared volume with free space it takes space the other data node files are sized for, and an in-place restore whose list does not fit stops at its initial start.
 Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list and adds no data file.
+Sync the whole application: the data file Job is a hook, and a sync of selected resources runs no hooks, so it adds no data file.
 
 The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
 Then the Job `rondb-tablespace-data-files` adds the missing data files online.
