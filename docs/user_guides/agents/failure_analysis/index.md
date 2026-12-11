@@ -62,7 +62,9 @@ evals.jobs.update_review_job(
 The evaluation job takes the same provider as `judge_provider="hopsworks"`, with the same `llm`, and the analysis it starts follows it.
 A review job on the gateway takes no `model`, `base_url`, `api_key_env` or `headers`; a save with any of them is refused.
 
-An evaluator that names its own judge can use `provider: hopsworks` too, and pick its own model as `llm`:
+An evaluator that names its own judge can use `provider: hopsworks` too, and pick its own model as `llm`.
+The job's environment then needs a `hopsworks[agents]` that knows the provider, whatever the job's own judge is: a run with such a check is refused at start on an older one.
+For example:
 
 ```python
 check(
@@ -94,7 +96,7 @@ The analysis job is a job of its own: a save of the evaluation that changes wher
 A save that leaves the judge as it is leaves the analysis job's judge untouched, so a model picked for the analysis alone is kept; size the analysis job in its own settings.
 The analysis budget set in the evaluation settings is applied on its own, without touching the analysis job's judge.
 If the analysis job could not be moved to the evaluation's new judge, the save reports the error; save the evaluation again to finish the move.
-From their settings pages, any member with write access to jobs can change the evaluation job and the analysis job, except where the judge is called: the provider, the base URL, the key variable, the headers and the gateway model are set only by the job's creator or a Data Owner, because the job runs as its creator and with its creator's key.
+From their settings pages, any member with write access to jobs can change the evaluation job and the analysis job, except its environment and where the judge is called: the environment, the provider, the base URL, the key variable, the headers and the gateway model are set only by the job's creator or a Data Owner, because the job runs as its creator, with its creator's key and the code of that environment.
 The jobs API (`Job.save()`) saves the whole job, so there only the creator or a Data Owner can save it.
 A run started through the jobs API (`Job.run()`) grades with the gateway when the job was saved on it, whatever arguments the run was started with.
 
