@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796998549` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797008534` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -1845,6 +1845,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         host: hopsworks.ai.local
         hosts:
         - hopsworks.ai.local
+        inferenceProxy:
+          controller: ''
+          enabled: true
+          timeoutSeconds: 3660
         ingressClassName: nginx
         path: /
         pathType: Prefix
@@ -1893,6 +1897,18 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.ingress.hosts` <a class="headerlink" href="#helm.hopsworks.ingress.hosts" title="Permanent link">#</a> { #helm.hopsworks.ingress.hosts }
 :   Type `list`, default `["hopsworks.ai.local"]`.
     ingress hosts configuration
+
+`hopsworks.ingress.inferenceProxy` <a class="headerlink" href="#helm.hopsworks.ingress.inferenceProxy" title="Permanent link">#</a> { #helm.hopsworks.ingress.inferenceProxy }
+:   Type `object`, default `{"controller":"","enabled":true,"timeoutSeconds":3660}`.
+    a second Ingress for the deployments Hopsworks relays (Run test, OpenAPI, agent chat), with a timeout that outlasts the longest cold start Hopsworks waits for. Rendered for the ingress-nginx and OpenShift router controllers; any other controller needs its own timeout raised by hand
+
+`hopsworks.ingress.inferenceProxy.controller` <a class="headerlink" href="#helm.hopsworks.ingress.inferenceProxy.controller" title="Permanent link">#</a> { #helm.hopsworks.ingress.inferenceProxy.controller }
+:   Type `string`, default `""`.
+    the controller behind ingressClassName: nginx (the proxy paths alone, by regex) or openshift (the router's timeout on every path under the project API). Empty means nginx when ingressClassName is nginx, otherwise none
+
+`hopsworks.ingress.inferenceProxy.timeoutSeconds` <a class="headerlink" href="#helm.hopsworks.ingress.inferenceProxy.timeoutSeconds" title="Permanent link">#</a> { #helm.hopsworks.ingress.inferenceProxy.timeoutSeconds }
+:   Type `int`, default `3660`.
+    seconds the controller waits between two reads or writes on a relayed request: the 3600 s cold start limit plus the 60 s Hopsworks adds to it
 
 `hopsworks.ingress.ingressClassName` <a class="headerlink" href="#helm.hopsworks.ingress.ingressClassName" title="Permanent link">#</a> { #helm.hopsworks.ingress.ingressClassName }
 :   Type `string`, default `"nginx"`.
@@ -2242,7 +2258,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.payara.securityHeaders.platformOrigins` <a class="headerlink" href="#helm.hopsworks.payara.securityHeaders.platformOrigins" title="Permanent link">#</a> { #helm.hopsworks.payara.securityHeaders.platformOrigins }
 :   Type `bool`, default `true`.
-    Whether the UI may call the platform's own endpoints that are not on its origin, which today is the inference gateway: the UI calls a deployment from the browser (the chat panel of an agent deployment), and the backend adds the origin of the address it advertises to `connect-src` by itself. That origin is shared by the deployments of every project, so it lets the UI call code a project deploys as well as the platform's API. `false` keeps `connect-src` to `'self'` and `extraSources.connect-src`: the chat panel then works only for a gateway listed there, or served on the UI's own origin.
+    Whether the backend may add the platform's own endpoints that are not on the UI's origin to `connect-src` by itself. No backend component adds one today: the UI reaches deployments through the Hopsworks API on its own origin. `false` keeps `connect-src` to `'self'` and `extraSources.connect-src`.
 
 `hopsworks.payara.uniformLogFormatter` <a class="headerlink" href="#helm.hopsworks.payara.uniformLogFormatter" title="Permanent link">#</a> { #helm.hopsworks.payara.uniformLogFormatter }
 :   Type `bool`, default `false`.
