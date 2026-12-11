@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797008534` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797019904` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3162,6 +3162,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         docker_operations_buildkit_tls_locality: buildkitd
         docker_operations_buildkit_tls_secret: ''
         docker_operations_cert_name: kagent_certificate_bundle.pem
+        docker_operations_context_ca_configmap: ${env:TRUST_MANAGER_CONFIGMAP}
+        docker_operations_context_ca_key: ${env:TRUST_MANAGER_KEY}
         docker_operations_context_orphan_minutes: '120'
         docker_operations_default_service_account: default
         docker_operations_delete_jobs_add_description_if_fails: false
@@ -3978,6 +3980,14 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.docker_operations_cert_name` <a class="headerlink" href="#helm.hopsworks.variables.docker_operations_cert_name" title="Permanent link">#</a> { #helm.hopsworks.variables.docker_operations_cert_name }
 :   Type `string`, default `"kagent_certificate_bundle.pem"`.
+
+`hopsworks.variables.docker_operations_context_ca_configmap` <a class="headerlink" href="#helm.hopsworks.variables.docker_operations_context_ca_configmap" title="Permanent link">#</a> { #helm.hopsworks.variables.docker_operations_context_ca_configmap }
+:   Type `string`, default `"${env:TRUST_MANAGER_CONFIGMAP}"`.
+    ConfigMap holding a PEM CA bundle that image builds trust, besides the image's roots, when they download a build context from S3. Filled in from create_certificate.trustManager when that is enabled; empty means the image's roots only.
+
+`hopsworks.variables.docker_operations_context_ca_key` <a class="headerlink" href="#helm.hopsworks.variables.docker_operations_context_ca_key" title="Permanent link">#</a> { #helm.hopsworks.variables.docker_operations_context_ca_key }
+:   Type `string`, default `"${env:TRUST_MANAGER_KEY}"`.
+    Key of the CA bundle in docker_operations_context_ca_configmap. Filled in from create_certificate.trustManager.key.
 
 `hopsworks.variables.docker_operations_context_orphan_minutes` <a class="headerlink" href="#helm.hopsworks.variables.docker_operations_context_orphan_minutes" title="Permanent link">#</a> { #helm.hopsworks.variables.docker_operations_context_orphan_minutes }
 :   Type `string`, default `"120"`.
