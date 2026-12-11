@@ -47696,7 +47696,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 ## Common values { #helm-values-common }
 
@@ -47729,7 +47729,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.
 | [`hive`][helm-values-hive] |  | 79 |
 | [`hopsfs`][helm-values-hopsfs] |  | 226 |
 | [`hopsfs-csi`][helm-values-hopsfs-csi] |  | 29 |
-| [`hopsworks`][helm-values-hopsworks] |  | 1123 |
+| [`hopsworks`][helm-values-hopsworks] |  | 1124 |
 | [`hw-envoy-ai-gateway`][helm-values-hw-envoy-ai-gateway] |  | 44 |
 | [`hw-envoy-gateway`][helm-values-hw-envoy-gateway] |  | 40 |
 | [`hw-keda`][helm-values-hw-keda] | [`keda` 2.21.0](https://artifacthub.io/packages/helm/kedacore/keda/2.21.0) | 24 |
@@ -47743,7 +47743,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.
 | [`onlinefs`][helm-values-onlinefs] |  | 99 |
 | [`prometheus`][helm-values-prometheus] | [`prometheus` 25.20.2](https://artifacthub.io/packages/helm/prometheus-community/prometheus/25.20.2), [`prometheus-adapter` 4.11.0](https://artifacthub.io/packages/helm/prometheus-community/prometheus-adapter/4.11.0) | 9 |
 | [`ray`][helm-values-ray] | [`kuberay-operator` 1.7.3](https://artifacthub.io/packages/helm/kuberay-operator/kuberay-operator/1.7.3) | 14 |
-| [`rondb`][helm-values-rondb] | [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) | 502 |
+| [`rondb`][helm-values-rondb] | [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) | 506 |
 | [`semantic-gateway`][helm-values-semantic-gateway] |  | 58 |
 | [`spark`][helm-values-spark] | [`spark-operator` 2.5.1](https://github.com/kubeflow/spark-operator/blob/v2.5.1/charts/spark-operator-chart/README.md) | 170 |
 | [`superset`][helm-values-superset] | [`mysql` 12.3.5](https://artifacthub.io/packages/helm/bitnami/mysql/12.3.5), [`superset` 0.15.0](https://artifacthub.io/packages/helm/superset/superset/0.15.0) | 36 |
@@ -47778,7 +47778,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -49246,7 +49246,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -50274,7 +50274,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -50556,7 +50556,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -50744,7 +50744,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51078,7 +51078,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51529,7 +51529,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -52051,7 +52051,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -52469,7 +52469,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -53634,7 +53634,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -53904,7 +53904,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -54336,6 +54336,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       adminDebug:
         bundleMaxSize: 2Gi
         image: admin-debug
+        logBundleResources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 100m
+            memory: 256Mi
         resources:
           limits:
             cpu: '2'
@@ -54345,7 +54352,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             memory: 256Mi
         serviceAccountName: ''
         sessionHours: 2
-        tag: '0.1'
+        tag: '0.2'
     ```
 
 <div class="hops-values" markdown>
@@ -54358,9 +54365,24 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"admin-debug"`.
     Image name under the registry's hopsworks project, for the debug-terminal and the log bundle pods; see docker-images/admin-debug.
 
+`hopsworks.adminDebug.logBundleResources` <a class="headerlink" href="#helm.hopsworks.adminDebug.logBundleResources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.logBundleResources }
+:   Type `object`.
+    Requests and limits of the log bundle container, as Kubernetes quantities, each a string or a number. A collection that runs out of memory fails and names the memory limit; raise it then. Written to admin_log_bundle_cpu_request, admin_log_bundle_memory_request, admin_log_bundle_cpu_limit and admin_log_bundle_memory_limit.
+
+    ??? note "Default"
+
+        ```yaml
+        limits:
+          cpu: '2'
+          memory: 2Gi
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        ```
+
 `hopsworks.adminDebug.resources` <a class="headerlink" href="#helm.hopsworks.adminDebug.resources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.resources }
 :   Type `object`.
-    Requests and limits of the debug container and of the log bundle container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
+    Requests and limits of the debug container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
 
     ??? note "Default"
 
@@ -54382,7 +54404,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     The longest a debug-terminal pod lives, from its start, and the session length an admin gets unless they choose a shorter one. A running session can be extended up to this; it is the pod's activeDeadlineSeconds. Also the lifetime of the log bundle pod, the collection plus the time left to download it. Written to admin_debug_session_hours.
 
 `hopsworks.adminDebug.tag` <a class="headerlink" href="#helm.hopsworks.adminDebug.tag" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.tag }
-:   Type `string`, default `"0.1"`.
+:   Type `string`, default `"0.2"`.
     Image tag. Passed, with the registry and name, to the Payara pods as HOPSWORKS_ADMIN_DEBUG_IMAGE.
 
 </div>
@@ -59840,7 +59862,7 @@ The LLM Gateway's controller ships in the same subchart, and its values, under `
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: `global._hopsworks.envoyGateway.enabled`, [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -60280,7 +60302,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -60790,7 +60812,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -61197,7 +61219,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -61583,7 +61605,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -62085,7 +62107,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -62220,7 +62242,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -63122,7 +63144,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -65095,7 +65117,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -65350,7 +65372,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -66332,7 +66354,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -66867,7 +66889,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -67021,7 +67043,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -67280,13 +67302,13 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
 !!! info "Upstream charts"
 
-    - Values under `rondb.rondb` go to [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+    - Values under `rondb.rondb` go to [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
 
 ??? example "Defaults as YAML"
 
@@ -67498,7 +67520,7 @@ Always deployed.
         ```
 
 `rondb.rondb` <a class="headerlink" href="#helm.rondb.rondb" title="Permanent link">#</a> { #helm.rondb.rondb }
-:   Type `object`, passed to the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+:   Type `object`, passed to the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
     override rondb values
 
     ??? note "Default"
@@ -67639,7 +67661,7 @@ Always deployed.
 
 ## `rondb` chart values { #helm-values-rondb-rondb }
 
-These are the values of the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, set under `rondb.rondb`.
+These are the values of the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, set under `rondb.rondb`.
 The defaults are what Hopsworks deploys: the chart's own, with the `rondb` and `rondb.rondb` overrides above applied.
 Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
@@ -68101,7 +68123,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             name: rondb
             registry: docker.hops.works
             repository: hopsworks
-            tag: 26.02.15
+            tag: 26.02.16
           toolbox:
             name: hwutils
             registry: docker.hops.works
@@ -68163,7 +68185,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `string`, default `"hopsworks"`.
 
 `rondb.rondb.images.rondb.tag` <a class="headerlink" href="#helm.rondb.rondb.images.rondb.tag" title="Permanent link">#</a> { #helm.rondb.rondb.images.rondb.tag }
-:   Type `string`, default `"26.02.15"`.
+:   Type `string`, default `"26.02.16"`.
     The version of RonDB to use; This should always be equivalent to .Chart.AppVersion
 
 `rondb.rondb.images.toolbox` <a class="headerlink" href="#helm.rondb.rondb.images.toolbox" title="Permanent link">#</a> { #helm.rondb.rondb.images.toolbox }
@@ -69255,7 +69277,9 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             mgmds: []
             slotsPerNode: 1
           featureStore:
+            decodeThreads: null
             metadataCachePreloadThreads: null
+            nativeAvroDecoder: null
           hpa:
             additionalMetrics: []
           internal:
@@ -69264,6 +69288,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             disableTransparentHugePages: null
             maxBlobTextValueBytes: null
             maxBuffers: null
+            maxBytesPerNdbExecute: null
             maxHttpReqSize: null
             maxOperationsPerBatchRequest: null
             maxOperationsPerNdbExecute: null
@@ -69344,9 +69369,17 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `object`.
     Feature store settings of every RDRS pod, rendered as the FeatureStore section of rest_api.json only when a key is set, so RDRS images that predate a key keep starting. When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.featureStore.
 
+`rondb.rondb.rdrs.featureStore.decodeThreads` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.decodeThreads" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.decodeThreads }
+:   Type `integer|null`, default `null`, minimum `0`, maximum `256`.
+    Helper threads that decode the rows of one batch feature store or feature store scan request in parallel, to cut its latency (FeatureStore.DecodeThreads). The request thread always decodes too, so a request is never slower than decoding on its own thread. 0 decodes every request on its own thread. More than 8 adds little latency gain and costs throughput on a saturated pod. At most 256. RDRS default 8. Needs RDRS 26.02.16 or newer.
+
 `rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads }
 :   Type `integer|null`, default `null`, minimum `1`, maximum `4294967295`.
     Threads that preload the feature view metadata cache from RonDB in parallel at startup (FeatureStore.FeatureStoreMetadataCache.PreloadThreads); the startup probe passes only once preloading is done. At least 1. RDRS default 3.
+
+`rondb.rondb.rdrs.featureStore.nativeAvroDecoder` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.nativeAvroDecoder" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.nativeAvroDecoder }
+:   Type `boolean|null`, default `null`.
+    Decode the Avro values of complex features (array, map, struct) with the native C++ decoder (FeatureStore.NativeAvroDecoder). false uses only the Go decoder, as before RDRS 26.02.16: Avro map features are then not supported, and a decimal inside a complex feature is returned as the base64 of its unscaled bytes. RDRS default true. Needs RDRS 26.02.16 or newer.
 
 `rondb.rondb.rdrs.hpa` <a class="headerlink" href="#helm.rondb.rondb.rdrs.hpa" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.hpa }
 :   Type `object`.
@@ -69358,7 +69391,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.internal` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal }
 :   Type `object`.
-    Request handling, scan diagnostics and memory settings of every RDRS pod, rendered as the Internal section of rest_api.json. Each key is rendered only when set, and the section only when at least one key is set, so RDRS images that predate a key keep starting (they reject unknown keys). DisableTransparentHugePages, MaxHttpReqSize, MaxBuffers, BufferPoolSharePercent, BufferShrinkAfterS, MaxBlobTextValueBytes, MaxOperationsPerBatchRequest and MaxOperationsPerNdbExecute need RDRS 26.02.12 or newer. When a key is null, RDRS uses its own default; for maxBuffers that default (0) derives the cap from the pod's memory limit. The request and response buffer sizes are not settings: RDRS computes them from the RonDB row limits (ReqBufferSize and RespBufferSize were removed from RDRS in RONDB-1144). When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.internal.
+    Request handling, scan diagnostics and memory settings of every RDRS pod, rendered as the Internal section of rest_api.json. Each key is rendered only when set, and the section only when at least one key is set, so RDRS images that predate a key keep starting (they reject unknown keys). DisableTransparentHugePages, MaxHttpReqSize, MaxBuffers, BufferPoolSharePercent, BufferShrinkAfterS, MaxBlobTextValueBytes, MaxOperationsPerBatchRequest and MaxOperationsPerNdbExecute need RDRS 26.02.12 or newer, MaxBytesPerNdbExecute 26.02.16 or newer. When a key is null, RDRS uses its own default; for maxBuffers that default (0) derives the cap from the pod's memory limit. The request and response buffer sizes are not settings: RDRS computes them from the RonDB row limits (ReqBufferSize and RespBufferSize were removed from RDRS in RONDB-1144). When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.internal.
 
 `rondb.rondb.rdrs.internal.bufferPoolSharePercent` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.bufferPoolSharePercent" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.bufferPoolSharePercent }
 :   Type `integer|null`, default `null`, minimum `1`, maximum `90`.
@@ -69380,6 +69413,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `integer|null`, default `null`, minimum `0`, maximum `4294967295`.
     Cap on the buffers of each kind the pool may hold; a request that needs more is answered 503 "buffer pool exhausted". 0 or null: derived from the pod's memory limit and bufferPoolSharePercent. When non-zero, it must be at least 2 and at least preAllocatedBuffers (RDRS default 128); the chart fails the render otherwise, as rdrs2 would refuse to start.
 
+`rondb.rondb.rdrs.internal.maxBytesPerNdbExecute` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxBytesPerNdbExecute" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxBytesPerNdbExecute }
+:   Type `integer|null`, default `null`, minimum `65536`, maximum `67108864`.
+    Most bytes of rows a batch request has in flight to NDB at a time, next to maxOperationsPerNdbExecute: when rows are large, fewer reads are sent at once, so one batch cannot fill the data nodes' send buffers towards the pod, which every request shares. A read counts as the declared size of the columns it reads until rows like it have been read, then as their actual size plus a quarter; at least one read is always in flight. Between 65536 and 67108864. RDRS default 1048576 (1 MiB). Needs RDRS 26.02.16 or newer.
+
 `rondb.rondb.rdrs.internal.maxHttpReqSize` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxHttpReqSize" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxHttpReqSize }
 :   Type `integer|null`, default `null`, minimum `256`, maximum `4294967295`.
     Maximum HTTP body size of a REST request in bytes (Internal.MaxHttpReqSize; RDRS images before 26.02.12 call it maxReqSize); larger bodies are rejected before RDRS parses them. Every worker thread keeps a parse buffer of this size, so rest.numThreads times this value is part of the pod's memory budget. At least 256. RDRS default 1048576 (1 MiB).
@@ -69390,7 +69427,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute }
 :   Type `integer|null`, default `null`, minimum `50`, maximum `512`.
-    Operations of a batch request RDRS sends to NDB in one execute round; not a cap on the batch request (see maxOperationsPerBatchRequest). Between 50 and 512. RDRS default 128. Replaces BatchMaxSize, which RDRS 26.02.12 and newer no longer reads.
+    Most operations of a batch request RDRS has in flight to NDB at a time; not a cap on the batch request (see maxOperationsPerBatchRequest). With one transaction per operation (rest.useSingleTransaction false, the RDRS default from 26.02.16), more are sent each time half of them have completed; with one transaction per batch, it is the number of operations sent in one execute round. Between 50 and 512. RDRS default 256 (128 before RDRS 26.02.16). Replaces BatchMaxSize, which RDRS 26.02.12 and newer no longer reads.
 
 `rondb.rondb.rdrs.internal.operationIdMaxSize` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.operationIdMaxSize" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.operationIdMaxSize }
 :   Type `integer|null`, default `null`, minimum `0`, maximum `4096`.
@@ -69522,7 +69559,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.rest.useSingleTransaction` <a class="headerlink" href="#helm.rondb.rondb.rdrs.rest.useSingleTransaction" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.rest.useSingleTransaction }
 :   Type `boolean|null`, default `null`.
-    Run all operations of a batch request in one NDB transaction. RDRS default true.
+    Run all operations of a batch request in one NDB transaction. false gives every operation its own transaction, so the reads of a batch are coordinated by the data nodes that own them; that makes large batches faster. A batch that reads BLOB or TEXT columns always uses one transaction. RDRS default false from RDRS 26.02.16, true before.
 
 `rondb.rondb.rdrs.rondb` <a class="headerlink" href="#helm.rondb.rondb.rdrs.rondb" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.rondb }
 :   Type `object`.
@@ -69910,6 +69947,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
           FullRestartLogs: null
           HeartbeatIntervalDbApi: 5000
           HeartbeatIntervalDbDb: 5000
+          InitialTablespaceExtentSizeMiB: 1
           InitialTablespaceSizeGiB: -1
           LongMessageBuffer: null
           MaxDMLOperationsPerTransaction: 32768
@@ -69977,6 +70015,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 `rondb.rondb.rondbConfig.HeartbeatIntervalDbDb` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.HeartbeatIntervalDbDb" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.HeartbeatIntervalDbDb }
 :   Type `integer`, default `5000`.
     One of the primary methods of discovering failed nodes is by the use of heartbeats. This parameter states how often heartbeat signals are sent and how often to expect to receive them. Heartbeats cannot be disabled. After missing four heartbeat intervals in a row, the node is declared dead. Thus, the maximum time for discovering a failure through the heartbeat mechanism is five times the heartbeat interval.
+
+`rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB }
+:   Type `enum`, default `1`.
+    Extent size in MiB of the initial tablespace (ts_1). An extent is the unit of tablespace that a table fragment takes with its first row on disk and keeps until the table is dropped or truncated. RonDB uses this value only when it creates the tablespace: at the initial start of a new cluster, a restore into a new cluster or an in-place restore. An existing tablespace keeps its extent size. A changed value still restarts the RonDB pods once, as any change to config.ini does, which interrupts RonDB on a cluster with one data node. Earlier charts used 16 MiB; set 16 when upgrading from one to keep config.ini unchanged, so that this value restarts nothing. Only powers of two up to 64 are accepted: they divide every whole-GiB data file, and larger extents save almost no memory. Each extent has a header kept in DiskPageBufferMemory, about 32 KiB per GiB of tablespace at 1 MiB and about 17 KiB at 16 MiB, which must fit in DiskPageBufferMemory / (LDM threads + 1) minus 1 MiB on each data node, or the data node cannot create the tablespace. One of: `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 
 `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB }
 :   Type `integer`, default `-1`.
@@ -70221,7 +70263,7 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -70607,7 +70649,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -72295,7 +72337,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -74035,7 +74077,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -74363,7 +74405,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 

@@ -4,13 +4,13 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
 !!! info "Upstream charts"
 
-    - Values under `rondb.rondb` go to [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+    - Values under `rondb.rondb` go to [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
 
 ??? example "Defaults as YAML"
 
@@ -222,7 +222,7 @@ Always deployed.
         ```
 
 `rondb.rondb` <a class="headerlink" href="#helm.rondb.rondb" title="Permanent link">#</a> { #helm.rondb.rondb }
-:   Type `object`, passed to the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+:   Type `object`, passed to the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
     override rondb values
 
     ??? note "Default"
@@ -363,7 +363,7 @@ Always deployed.
 
 ## `rondb` chart values { #helm-values-rondb-rondb }
 
-These are the values of the [`rondb` 26.2.28](https://github.com/logicalclocks/rondb-helm/blob/v26.2.28/values.schema.json) chart, set under `rondb.rondb`.
+These are the values of the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, set under `rondb.rondb`.
 The defaults are what Hopsworks deploys: the chart's own, with the `rondb` and `rondb.rondb` overrides above applied.
 Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
@@ -825,7 +825,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             name: rondb
             registry: docker.hops.works
             repository: hopsworks
-            tag: 26.02.15
+            tag: 26.02.16
           toolbox:
             name: hwutils
             registry: docker.hops.works
@@ -887,7 +887,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `string`, default `"hopsworks"`.
 
 `rondb.rondb.images.rondb.tag` <a class="headerlink" href="#helm.rondb.rondb.images.rondb.tag" title="Permanent link">#</a> { #helm.rondb.rondb.images.rondb.tag }
-:   Type `string`, default `"26.02.15"`.
+:   Type `string`, default `"26.02.16"`.
     The version of RonDB to use; This should always be equivalent to .Chart.AppVersion
 
 `rondb.rondb.images.toolbox` <a class="headerlink" href="#helm.rondb.rondb.images.toolbox" title="Permanent link">#</a> { #helm.rondb.rondb.images.toolbox }
@@ -1979,7 +1979,9 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             mgmds: []
             slotsPerNode: 1
           featureStore:
+            decodeThreads: null
             metadataCachePreloadThreads: null
+            nativeAvroDecoder: null
           hpa:
             additionalMetrics: []
           internal:
@@ -1988,6 +1990,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
             disableTransparentHugePages: null
             maxBlobTextValueBytes: null
             maxBuffers: null
+            maxBytesPerNdbExecute: null
             maxHttpReqSize: null
             maxOperationsPerBatchRequest: null
             maxOperationsPerNdbExecute: null
@@ -2068,9 +2071,17 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `object`.
     Feature store settings of every RDRS pod, rendered as the FeatureStore section of rest_api.json only when a key is set, so RDRS images that predate a key keep starting. When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.featureStore.
 
+`rondb.rondb.rdrs.featureStore.decodeThreads` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.decodeThreads" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.decodeThreads }
+:   Type `integer|null`, default `null`, minimum `0`, maximum `256`.
+    Helper threads that decode the rows of one batch feature store or feature store scan request in parallel, to cut its latency (FeatureStore.DecodeThreads). The request thread always decodes too, so a request is never slower than decoding on its own thread. 0 decodes every request on its own thread. More than 8 adds little latency gain and costs throughput on a saturated pod. At most 256. RDRS default 8. Needs RDRS 26.02.16 or newer.
+
 `rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.metadataCachePreloadThreads }
 :   Type `integer|null`, default `null`, minimum `1`, maximum `4294967295`.
     Threads that preload the feature view metadata cache from RonDB in parallel at startup (FeatureStore.FeatureStoreMetadataCache.PreloadThreads); the startup probe passes only once preloading is done. At least 1. RDRS default 3.
+
+`rondb.rondb.rdrs.featureStore.nativeAvroDecoder` <a class="headerlink" href="#helm.rondb.rondb.rdrs.featureStore.nativeAvroDecoder" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.featureStore.nativeAvroDecoder }
+:   Type `boolean|null`, default `null`.
+    Decode the Avro values of complex features (array, map, struct) with the native C++ decoder (FeatureStore.NativeAvroDecoder). false uses only the Go decoder, as before RDRS 26.02.16: Avro map features are then not supported, and a decimal inside a complex feature is returned as the base64 of its unscaled bytes. RDRS default true. Needs RDRS 26.02.16 or newer.
 
 `rondb.rondb.rdrs.hpa` <a class="headerlink" href="#helm.rondb.rondb.rdrs.hpa" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.hpa }
 :   Type `object`.
@@ -2082,7 +2093,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.internal` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal }
 :   Type `object`.
-    Request handling, scan diagnostics and memory settings of every RDRS pod, rendered as the Internal section of rest_api.json. Each key is rendered only when set, and the section only when at least one key is set, so RDRS images that predate a key keep starting (they reject unknown keys). DisableTransparentHugePages, MaxHttpReqSize, MaxBuffers, BufferPoolSharePercent, BufferShrinkAfterS, MaxBlobTextValueBytes, MaxOperationsPerBatchRequest and MaxOperationsPerNdbExecute need RDRS 26.02.12 or newer. When a key is null, RDRS uses its own default; for maxBuffers that default (0) derives the cap from the pod's memory limit. The request and response buffer sizes are not settings: RDRS computes them from the RonDB row limits (ReqBufferSize and RespBufferSize were removed from RDRS in RONDB-1144). When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.internal.
+    Request handling, scan diagnostics and memory settings of every RDRS pod, rendered as the Internal section of rest_api.json. Each key is rendered only when set, and the section only when at least one key is set, so RDRS images that predate a key keep starting (they reject unknown keys). DisableTransparentHugePages, MaxHttpReqSize, MaxBuffers, BufferPoolSharePercent, BufferShrinkAfterS, MaxBlobTextValueBytes, MaxOperationsPerBatchRequest and MaxOperationsPerNdbExecute need RDRS 26.02.12 or newer, MaxBytesPerNdbExecute 26.02.16 or newer. When a key is null, RDRS uses its own default; for maxBuffers that default (0) derives the cap from the pod's memory limit. The request and response buffer sizes are not settings: RDRS computes them from the RonDB row limits (ReqBufferSize and RespBufferSize were removed from RDRS in RONDB-1144). When installed through the Hopsworks chart, the path is rondb.rondb.rdrs.internal.
 
 `rondb.rondb.rdrs.internal.bufferPoolSharePercent` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.bufferPoolSharePercent" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.bufferPoolSharePercent }
 :   Type `integer|null`, default `null`, minimum `1`, maximum `90`.
@@ -2104,6 +2115,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `integer|null`, default `null`, minimum `0`, maximum `4294967295`.
     Cap on the buffers of each kind the pool may hold; a request that needs more is answered 503 "buffer pool exhausted". 0 or null: derived from the pod's memory limit and bufferPoolSharePercent. When non-zero, it must be at least 2 and at least preAllocatedBuffers (RDRS default 128); the chart fails the render otherwise, as rdrs2 would refuse to start.
 
+`rondb.rondb.rdrs.internal.maxBytesPerNdbExecute` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxBytesPerNdbExecute" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxBytesPerNdbExecute }
+:   Type `integer|null`, default `null`, minimum `65536`, maximum `67108864`.
+    Most bytes of rows a batch request has in flight to NDB at a time, next to maxOperationsPerNdbExecute: when rows are large, fewer reads are sent at once, so one batch cannot fill the data nodes' send buffers towards the pod, which every request shares. A read counts as the declared size of the columns it reads until rows like it have been read, then as their actual size plus a quarter; at least one read is always in flight. Between 65536 and 67108864. RDRS default 1048576 (1 MiB). Needs RDRS 26.02.16 or newer.
+
 `rondb.rondb.rdrs.internal.maxHttpReqSize` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxHttpReqSize" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxHttpReqSize }
 :   Type `integer|null`, default `null`, minimum `256`, maximum `4294967295`.
     Maximum HTTP body size of a REST request in bytes (Internal.MaxHttpReqSize; RDRS images before 26.02.12 call it maxReqSize); larger bodies are rejected before RDRS parses them. Every worker thread keeps a parse buffer of this size, so rest.numThreads times this value is part of the pod's memory budget. At least 256. RDRS default 1048576 (1 MiB).
@@ -2114,7 +2129,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.maxOperationsPerNdbExecute }
 :   Type `integer|null`, default `null`, minimum `50`, maximum `512`.
-    Operations of a batch request RDRS sends to NDB in one execute round; not a cap on the batch request (see maxOperationsPerBatchRequest). Between 50 and 512. RDRS default 128. Replaces BatchMaxSize, which RDRS 26.02.12 and newer no longer reads.
+    Most operations of a batch request RDRS has in flight to NDB at a time; not a cap on the batch request (see maxOperationsPerBatchRequest). With one transaction per operation (rest.useSingleTransaction false, the RDRS default from 26.02.16), more are sent each time half of them have completed; with one transaction per batch, it is the number of operations sent in one execute round. Between 50 and 512. RDRS default 256 (128 before RDRS 26.02.16). Replaces BatchMaxSize, which RDRS 26.02.12 and newer no longer reads.
 
 `rondb.rondb.rdrs.internal.operationIdMaxSize` <a class="headerlink" href="#helm.rondb.rondb.rdrs.internal.operationIdMaxSize" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.internal.operationIdMaxSize }
 :   Type `integer|null`, default `null`, minimum `0`, maximum `4096`.
@@ -2246,7 +2261,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
 `rondb.rondb.rdrs.rest.useSingleTransaction` <a class="headerlink" href="#helm.rondb.rondb.rdrs.rest.useSingleTransaction" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.rest.useSingleTransaction }
 :   Type `boolean|null`, default `null`.
-    Run all operations of a batch request in one NDB transaction. RDRS default true.
+    Run all operations of a batch request in one NDB transaction. false gives every operation its own transaction, so the reads of a batch are coordinated by the data nodes that own them; that makes large batches faster. A batch that reads BLOB or TEXT columns always uses one transaction. RDRS default false from RDRS 26.02.16, true before.
 
 `rondb.rondb.rdrs.rondb` <a class="headerlink" href="#helm.rondb.rondb.rdrs.rondb" title="Permanent link">#</a> { #helm.rondb.rondb.rdrs.rondb }
 :   Type `object`.
@@ -2634,6 +2649,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
           FullRestartLogs: null
           HeartbeatIntervalDbApi: 5000
           HeartbeatIntervalDbDb: 5000
+          InitialTablespaceExtentSizeMiB: 1
           InitialTablespaceSizeGiB: -1
           LongMessageBuffer: null
           MaxDMLOperationsPerTransaction: 32768
@@ -2701,6 +2717,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 `rondb.rondb.rondbConfig.HeartbeatIntervalDbDb` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.HeartbeatIntervalDbDb" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.HeartbeatIntervalDbDb }
 :   Type `integer`, default `5000`.
     One of the primary methods of discovering failed nodes is by the use of heartbeats. This parameter states how often heartbeat signals are sent and how often to expect to receive them. Heartbeats cannot be disabled. After missing four heartbeat intervals in a row, the node is declared dead. Thus, the maximum time for discovering a failure through the heartbeat mechanism is five times the heartbeat interval.
+
+`rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB }
+:   Type `enum`, default `1`.
+    Extent size in MiB of the initial tablespace (ts_1). An extent is the unit of tablespace that a table fragment takes with its first row on disk and keeps until the table is dropped or truncated. RonDB uses this value only when it creates the tablespace: at the initial start of a new cluster, a restore into a new cluster or an in-place restore. An existing tablespace keeps its extent size. A changed value still restarts the RonDB pods once, as any change to config.ini does, which interrupts RonDB on a cluster with one data node. Earlier charts used 16 MiB; set 16 when upgrading from one to keep config.ini unchanged, so that this value restarts nothing. Only powers of two up to 64 are accepted: they divide every whole-GiB data file, and larger extents save almost no memory. Each extent has a header kept in DiskPageBufferMemory, about 32 KiB per GiB of tablespace at 1 MiB and about 17 KiB at 16 MiB, which must fit in DiskPageBufferMemory / (LDM threads + 1) minus 1 MiB on each data node, or the data node cannot create the tablespace. One of: `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 
 `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB }
 :   Type `integer`, default `-1`.

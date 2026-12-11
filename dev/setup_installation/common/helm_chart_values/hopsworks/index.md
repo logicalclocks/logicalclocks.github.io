@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796918774` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1796978202` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -436,6 +436,13 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       adminDebug:
         bundleMaxSize: 2Gi
         image: admin-debug
+        logBundleResources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 100m
+            memory: 256Mi
         resources:
           limits:
             cpu: '2'
@@ -445,7 +452,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
             memory: 256Mi
         serviceAccountName: ''
         sessionHours: 2
-        tag: '0.1'
+        tag: '0.2'
     ```
 
 <div class="hops-values" markdown>
@@ -458,9 +465,24 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"admin-debug"`.
     Image name under the registry's hopsworks project, for the debug-terminal and the log bundle pods; see docker-images/admin-debug.
 
+`hopsworks.adminDebug.logBundleResources` <a class="headerlink" href="#helm.hopsworks.adminDebug.logBundleResources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.logBundleResources }
+:   Type `object`.
+    Requests and limits of the log bundle container, as Kubernetes quantities, each a string or a number. A collection that runs out of memory fails and names the memory limit; raise it then. Written to admin_log_bundle_cpu_request, admin_log_bundle_memory_request, admin_log_bundle_cpu_limit and admin_log_bundle_memory_limit.
+
+    ??? note "Default"
+
+        ```yaml
+        limits:
+          cpu: '2'
+          memory: 2Gi
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        ```
+
 `hopsworks.adminDebug.resources` <a class="headerlink" href="#helm.hopsworks.adminDebug.resources" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.resources }
 :   Type `object`.
-    Requests and limits of the debug container and of the log bundle container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
+    Requests and limits of the debug container, as Kubernetes quantities, each a string or a number. Written to admin_debug_cpu_request, admin_debug_memory_request, admin_debug_cpu_limit and admin_debug_memory_limit.
 
     ??? note "Default"
 
@@ -482,7 +504,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     The longest a debug-terminal pod lives, from its start, and the session length an admin gets unless they choose a shorter one. A running session can be extended up to this; it is the pod's activeDeadlineSeconds. Also the lifetime of the log bundle pod, the collection plus the time left to download it. Written to admin_debug_session_hours.
 
 `hopsworks.adminDebug.tag` <a class="headerlink" href="#helm.hopsworks.adminDebug.tag" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.tag }
-:   Type `string`, default `"0.1"`.
+:   Type `string`, default `"0.2"`.
     Image tag. Passed, with the registry and name, to the Payara pods as HOPSWORKS_ADMIN_DEBUG_IMAGE.
 
 </div>
