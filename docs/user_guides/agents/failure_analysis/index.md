@@ -90,9 +90,10 @@ Each launch of a job on the gateway brings the job's launcher script in the proj
 An analysis run whose job settings cannot be read fails with the reason; it does not fall back to another provider.
 A run whose provider was changed after it was queued also fails: run the analysis again.
 Saving the job through the jobs API (`Job.save()`) is held to the same rules as the evaluation and analysis settings: only the job's creator or a Data Owner can save it, the gateway must be available to move a judge onto it, and an evaluation's failure analysis moves to its new judge.
-The analysis job is a job of its own: a save of the evaluation that changes its judge, from the evaluation settings or through the jobs API, is refused when you are neither the analysis job's creator nor a Data Owner.
+The analysis job is a job of its own: a save of the evaluation that changes where its judge is called, from the evaluation settings or through the jobs API, is refused when you are neither the analysis job's creator nor a Data Owner.
 A save that leaves the judge as it is leaves the analysis job untouched, so a model picked for the analysis alone is kept; size the analysis job in its own settings.
-The evaluation job and the analysis job are each configured only by their creator or a Data Owner, from their settings pages as through the jobs API.
+From their settings pages, any member with write access to jobs can change the evaluation job and the analysis job, except where the judge is called: the provider, the base URL, the key variable, the headers and the gateway model are set only by the job's creator or a Data Owner, because the job runs as its creator and with its creator's key.
+The jobs API (`Job.save()`) saves the whole job, so there only the creator or a Data Owner can save it.
 A run started through the jobs API (`Job.run()`) grades with the gateway when the job was saved on it, whatever arguments the run was started with.
 
 ## What a proposal contains
