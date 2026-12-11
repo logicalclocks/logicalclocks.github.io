@@ -151,11 +151,6 @@ nav:
             #       - Networking: user_guides/integrations/databricks/networking.md
             #       - Configure Databricks for Hopsworks: user_guides/integrations/databricks/configuration.md
             #       - API Key: user_guides/integrations/databricks/api_key.md
-          - Kafka:
-              - Create Schema: user_guides/projects/kafka/create_schema.md
-              - Create Topic: user_guides/projects/kafka/create_topic.md
-              - Produce messages: user_guides/projects/kafka/produce_messages.md
-              - Consume messages: user_guides/projects/kafka/consume_messages.md
           - Sharing: user_guides/fs/sharing/sharing.md
           - Tags: user_guides/fs/tags/tags.md
           - Mandatory Tags: user_guides/fs/tags/mandatory_tags.md
@@ -182,6 +177,11 @@ nav:
               - Manage Members: user_guides/projects/project/manage_members.md
           - Search: user_guides/projects/search.md
           - Dataset Sharing: user_guides/projects/datasets/sharing.md
+          - Kafka:
+              - Create Schema: user_guides/projects/kafka/create_schema.md
+              - Create Topic: user_guides/projects/kafka/create_topic.md
+              - Produce messages: user_guides/projects/kafka/produce_messages.md
+              - Consume messages: user_guides/projects/kafka/consume_messages.md
           - Git:
               - Configure Git Provider: user_guides/projects/git/configure_git_provider.md
               - Clone Repository: user_guides/projects/git/clone_repo.md
@@ -304,7 +304,6 @@ nav:
           - Model Monitoring:
               - user_guides/mlops/model_monitoring/index.md
               - Model Monitoring Creation: user_guides/mlops/model_monitoring/model_monitoring.md
-          - Vector Database: user_guides/fs/vector_similarity_search.md
           - OpenSearch:
               - Connect: user_guides/projects/opensearch/connect.md
               - KNN: user_guides/projects/opensearch/knn.md
@@ -327,121 +326,127 @@ nav:
       - Migration 3.X to 4.0: user_guides/migration/40_migration.md
   - Administration:
       - setup_installation/index.md
-      - Cloud Installation:
-          - AWS - Getting Started: setup_installation/aws/getting_started.md
-          - AWS - Private EKS Clusters: setup_installation/aws/private_cluster.md
-          - AWS - Kubernetes Upgrades: setup_installation/aws/kubernetes_upgrade.md
-          - AWS - Autoscaling with Karpenter: setup_installation/aws/karpenter.md
-          - Azure - Getting Started: setup_installation/azure/getting_started.md
-          - GCP - Getting Started: setup_installation/gcp/getting_started.md
-      - On-Prem:
-          - Background: setup_installation/on_prem/contact_hopsworks.md
-          - External Kafka cluster: setup_installation/on_prem/external_kafka_cluster.md
-      - Cluster Administration:
-          - setup_installation/admin/index.md
-          - Cluster Configuration: setup_installation/admin/variables.md
-          - Cluster Configuration Variables Reference: setup_installation/admin/configuration_reference.md
-          - Python Build Performance: setup_installation/admin/build_performance.md
-          - User Management: setup_installation/admin/user.md
-          - Project Management: setup_installation/admin/project.md
-          - Custom Project Roles: setup_installation/admin/project_roles.md
-          - Banners: setup_installation/admin/banner.md
-          - Branding: setup_installation/admin/branding.md
-          - Configure Alerts: setup_installation/admin/alert.md
-          - IAM Role Chaining: setup_installation/admin/roleChaining.md
-          - Private CA Trust: setup_installation/admin/private_ca.md
-          - Configure Project Mapping: setup_installation/admin/configure-project-mapping.md
-          - Airflow 3 operator notes: setup_installation/admin/airflow3.md
-          - Search Index: setup_installation/admin/search_index.md
-          - HopsFS DataNode Drain: setup_installation/admin/hopsfs_datanode_drain.md
-          - HopsFS CSI Driver: setup_installation/admin/hopsfs_csi.md
-          - Dedicated Node Pools: setup_installation/admin/node_pools.md
-          - Compute Allocation: setup_installation/admin/compute_allocation.md
+      - Install:
+          - AWS:
+              - Getting Started: setup_installation/aws/getting_started.md
+              - Private EKS Clusters: setup_installation/aws/private_cluster.md
+              - Autoscaling with Karpenter: setup_installation/aws/karpenter.md
+              - Shared Load Balancers: setup_installation/admin/shared_load_balancers.md
+          - Azure: setup_installation/azure/getting_started.md
+          - GCP: setup_installation/gcp/getting_started.md
+          - On-Premises: setup_installation/on_prem/contact_hopsworks.md
           - Private Registries and Air Gap: setup_installation/admin/private_registry.md
-          - Shared Load Balancers on AWS: setup_installation/admin/shared_load_balancers.md
-          - Satellite Clusters: setup_installation/admin/satellite_clusters.md
-          - Connecting a Project to a Satellite: setup_installation/admin/satellite_projects.md
-          - KEDA Autoscaling: setup_installation/admin/keda.md
-          - Envoy Gateway: setup_installation/admin/envoy_gateway.md
+          - Satellite Clusters:
+              - Install a Satellite: setup_installation/admin/satellite_clusters.md
+              - Connect a Project: setup_installation/admin/satellite_projects.md
+          - Helm Chart Values Reference:
+              - setup_installation/common/helm_chart_values/index.md
+              - global: setup_installation/common/helm_chart_values/global.md
+              - airflow: setup_installation/common/helm_chart_values/airflow.md
+              - arrowflight: setup_installation/common/helm_chart_values/arrowflight.md
+              - certs-operator: setup_installation/common/helm_chart_values/certs-operator.md
+              - consul: setup_installation/common/helm_chart_values/consul.md
+              - docker-registry: setup_installation/common/helm_chart_values/docker-registry.md
+              - grafana: setup_installation/common/helm_chart_values/grafana.md
+              - hive: setup_installation/common/helm_chart_values/hive.md
+              - hopsfs: setup_installation/common/helm_chart_values/hopsfs.md
+              - hopsfs-csi: setup_installation/common/helm_chart_values/hopsfs-csi.md
+              - hopsworks: setup_installation/common/helm_chart_values/hopsworks.md
+              - hw-envoy-gateway: setup_installation/common/helm_chart_values/hw-envoy-gateway.md
+              - hw-envoy-ai-gateway: setup_installation/common/helm_chart_values/hw-envoy-ai-gateway.md
+              - hw-keda: setup_installation/common/helm_chart_values/hw-keda.md
+              - hw-kueue: setup_installation/common/helm_chart_values/hw-kueue.md
+              - hw-kyverno: setup_installation/common/helm_chart_values/hw-kyverno.md
+              - judge: setup_installation/common/helm_chart_values/judge.md
+              - kafka: setup_installation/common/helm_chart_values/kafka.md
+              - kserve: setup_installation/common/helm_chart_values/kserve.md
+              - minio: setup_installation/common/helm_chart_values/minio.md
+              - olk: setup_installation/common/helm_chart_values/olk.md
+              - onlinefs: setup_installation/common/helm_chart_values/onlinefs.md
+              - prometheus: setup_installation/common/helm_chart_values/prometheus.md
+              - ray: setup_installation/common/helm_chart_values/ray.md
+              - rondb: setup_installation/common/helm_chart_values/rondb.md
+              - semantic-gateway: setup_installation/common/helm_chart_values/semantic-gateway.md
+              - spark: setup_installation/common/helm_chart_values/spark.md
+              - superset: setup_installation/common/helm_chart_values/superset.md
+              - trino: setup_installation/common/helm_chart_values/trino.md
+              - vpa: setup_installation/common/helm_chart_values/vpa.md
+      - Configure:
+          - Configuration Variables: setup_installation/admin/variables.md
+          - Configuration Variables Reference: setup_installation/admin/configuration_reference.md
+          - Network and Security:
+              - Envoy Gateway: setup_installation/admin/envoy_gateway.md
+              - Model Serving Ingress Gateway: setup_installation/admin/model_serving_gateway.md
+              - Private CA Trust: setup_installation/admin/private_ca.md
+              - Security Response Headers: setup_installation/admin/security_headers.md
+          - Compute and Scheduling:
+              - Dedicated Node Pools: setup_installation/admin/node_pools.md
+              - Compute Allocation: setup_installation/admin/compute_allocation.md
+              - Kubernetes Scheduling: setup_installation/admin/kubernetes_scheduling.md
+              - KEDA Autoscaling: setup_installation/admin/keda.md
+              - GPU Scheduling with Run:ai: setup_installation/admin/run_ai.md
+              - Python Build Performance: setup_installation/admin/build_performance.md
+          - Storage and Streaming:
+              - HopsFS CSI Driver: setup_installation/admin/hopsfs_csi.md
+              - OnlineFS: setup_installation/admin/onlinefs.md
+              - Kafka Quotas: setup_installation/admin/kafka_quotas.md
+              - External Kafka Cluster: setup_installation/on_prem/external_kafka_cluster.md
+      - Optional Services:
           - LLM Gateway: setup_installation/admin/llm_gateway.md
           - GitHub Copilot Enterprise: setup_installation/admin/github_copilot.md
-          - Model Serving Ingress Gateway: setup_installation/admin/model_serving_gateway.md
-          - Kafka Quotas: setup_installation/admin/kafka_quotas.md
-          - OnlineFS Configuration: setup_installation/admin/onlinefs.md
-          - Security Response Headers: setup_installation/admin/security_headers.md
-          - Uninstalling Hopsworks: setup_installation/admin/uninstall.md
-          - Upgrades:
-              - Upgrading Hopsworks: setup_installation/admin/upgrade.md
-              - Upgrading with Helm 4: setup_installation/admin/helm4.md
-              - Upgrading OpenSearch: setup_installation/admin/upgrade_opensearch.md
-              - Kafka 4 and KRaft upgrade notes: setup_installation/admin/kafka4.md
-              - Kueue outside the Hopsworks namespace: setup_installation/admin/kueue_external.md
-          - Monitoring:
-              - Cluster overview: setup_installation/admin/monitoring/cluster-overview.md
-              - Cluster diagnostics: setup_installation/admin/monitoring/cluster-diagnostics.md
-              - Services Dashboards: setup_installation/admin/monitoring/grafana.md
-              - Export metrics: setup_installation/admin/monitoring/export-metrics.md
-              - Services Logs: setup_installation/admin/monitoring/services-logs.md
-              - Service Log Labels: setup_installation/admin/monitoring/services-logs-labels.md
-              - WebSocket Proxy Pool: setup_installation/admin/monitoring/websocket-pool.md
-          - Authentication:
-              - Configure Authentication: setup_installation/admin/auth.md
-              - Configure OAuth2:
-                  - Register an Identity Provider: setup_installation/admin/oauth2/create-client.md
-                  - Create Okta Client: setup_installation/admin/oauth2/create-okta-client.md
-                  - Create Azure Client: setup_installation/admin/oauth2/create-azure-client.md
-                  - Configure Project Mapping: setup_installation/admin/oauth2/configure-project-mapping.md
-              - LDAP and Kerberos:
-                  - Configure LDAP: setup_installation/admin/ldap/configure-ldap.md
-                  - Configure Kerberos: setup_installation/admin/ldap/configure-krb.md
-                  - Configure server for LDAP and Kerberos: setup_installation/admin/ldap/configure-server.md
-                  - Configure Project Mapping: setup_installation/admin/ldap/configure-project-mapping.md
-          - HA and DR:
-              - Overview: setup_installation/admin/ha-dr/intro.md
-              - High Availability: setup_installation/admin/ha-dr/ha.md
-              - Disaster Recovery: setup_installation/admin/ha-dr/dr.md
-          - Audit:
-              - Access Audit Logs: setup_installation/admin/audit/audit-logs.md
-              - Export Audit Logs: setup_installation/admin/audit/export-audit-logs.md
-          - Service Operations: setup_installation/admin/operationLogs.md
+          - Triton Inference Server: setup_installation/admin/triton.md
+          - vLLM Serving Runtimes: setup_installation/admin/vllm.md
           - Query Engine (Trino): setup_installation/admin/trino.md
           - Superset: setup_installation/admin/superset.md
           - Semantic Layer: setup_installation/admin/semantic_layer.md
-          - GPU Scheduling with Run:ai: setup_installation/admin/run_ai.md
-          - Triton Inference Server: setup_installation/admin/triton.md
-          - vLLM Serving Runtimes: setup_installation/admin/vllm.md
-      - Helm Chart Values Reference:
-          - setup_installation/common/helm_chart_values/index.md
-          - global: setup_installation/common/helm_chart_values/global.md
-          - airflow: setup_installation/common/helm_chart_values/airflow.md
-          - arrowflight: setup_installation/common/helm_chart_values/arrowflight.md
-          - certs-operator: setup_installation/common/helm_chart_values/certs-operator.md
-          - consul: setup_installation/common/helm_chart_values/consul.md
-          - docker-registry: setup_installation/common/helm_chart_values/docker-registry.md
-          - grafana: setup_installation/common/helm_chart_values/grafana.md
-          - hive: setup_installation/common/helm_chart_values/hive.md
-          - hopsfs: setup_installation/common/helm_chart_values/hopsfs.md
-          - hopsfs-csi: setup_installation/common/helm_chart_values/hopsfs-csi.md
-          - hopsworks: setup_installation/common/helm_chart_values/hopsworks.md
-          - hw-envoy-gateway: setup_installation/common/helm_chart_values/hw-envoy-gateway.md
-          - hw-envoy-ai-gateway: setup_installation/common/helm_chart_values/hw-envoy-ai-gateway.md
-          - hw-keda: setup_installation/common/helm_chart_values/hw-keda.md
-          - hw-kueue: setup_installation/common/helm_chart_values/hw-kueue.md
-          - hw-kyverno: setup_installation/common/helm_chart_values/hw-kyverno.md
-          - judge: setup_installation/common/helm_chart_values/judge.md
-          - kafka: setup_installation/common/helm_chart_values/kafka.md
-          - kserve: setup_installation/common/helm_chart_values/kserve.md
-          - minio: setup_installation/common/helm_chart_values/minio.md
-          - olk: setup_installation/common/helm_chart_values/olk.md
-          - onlinefs: setup_installation/common/helm_chart_values/onlinefs.md
-          - prometheus: setup_installation/common/helm_chart_values/prometheus.md
-          - ray: setup_installation/common/helm_chart_values/ray.md
-          - rondb: setup_installation/common/helm_chart_values/rondb.md
-          - semantic-gateway: setup_installation/common/helm_chart_values/semantic-gateway.md
-          - spark: setup_installation/common/helm_chart_values/spark.md
-          - superset: setup_installation/common/helm_chart_values/superset.md
-          - trino: setup_installation/common/helm_chart_values/trino.md
-          - vpa: setup_installation/common/helm_chart_values/vpa.md
+          - Airflow 3: setup_installation/admin/airflow3.md
+      - Users and Access:
+          - setup_installation/admin/index.md
+          - Users: setup_installation/admin/user.md
+          - Projects: setup_installation/admin/project.md
+          - Custom Project Roles: setup_installation/admin/project_roles.md
+          - Authentication:
+              - Authentication Methods: setup_installation/admin/auth.md
+              - OAuth2:
+                  - Register an Identity Provider: setup_installation/admin/oauth2/create-client.md
+                  - Create Okta Client: setup_installation/admin/oauth2/create-okta-client.md
+                  - Create Azure Client: setup_installation/admin/oauth2/create-azure-client.md
+              - LDAP and Kerberos:
+                  - Configure the Server: setup_installation/admin/ldap/configure-server.md
+                  - Configure LDAP: setup_installation/admin/ldap/configure-ldap.md
+                  - Configure Kerberos: setup_installation/admin/ldap/configure-krb.md
+          - Group to Project Mapping: setup_installation/admin/configure-project-mapping.md
+          - AWS IAM Role Chaining: setup_installation/admin/roleChaining.md
+          - Banners: setup_installation/admin/banner.md
+          - Branding: setup_installation/admin/branding.md
+      - Operate:
+          - Cluster Overview: setup_installation/admin/monitoring/cluster-overview.md
+          - Cluster Diagnostics: setup_installation/admin/monitoring/cluster-diagnostics.md
+          - Monitoring:
+              - Services Dashboards: setup_installation/admin/monitoring/grafana.md
+              - Export Metrics: setup_installation/admin/monitoring/export-metrics.md
+              - Services Logs: setup_installation/admin/monitoring/services-logs.md
+              - Service Log Labels: setup_installation/admin/monitoring/services-logs-labels.md
+              - WebSocket Proxy Pool: setup_installation/admin/monitoring/websocket-pool.md
+          - Alerts: setup_installation/admin/alert.md
+          - Audit Logs:
+              - Access Audit Logs: setup_installation/admin/audit/audit-logs.md
+              - Export Audit Logs: setup_installation/admin/audit/export-audit-logs.md
+          - Service Operations: setup_installation/admin/operationLogs.md
+          - Search Index: setup_installation/admin/search_index.md
+          - HopsFS DataNode Drain: setup_installation/admin/hopsfs_datanode_drain.md
+          - HA and DR:
+              - setup_installation/admin/ha-dr/index.md
+              - High Availability: setup_installation/admin/ha-dr/ha.md
+              - Disaster Recovery: setup_installation/admin/ha-dr/dr.md
+      - Upgrade and Uninstall:
+          - Upgrading Hopsworks: setup_installation/admin/upgrade.md
+          - Upgrading with Helm 4: setup_installation/admin/helm4.md
+          - Upgrading OpenSearch: setup_installation/admin/upgrade_opensearch.md
+          - Kafka 4 and KRaft: setup_installation/admin/kafka4.md
+          - Kueue Outside the Hopsworks Namespace: setup_installation/admin/kueue_external.md
+          - AWS Kubernetes Upgrades: setup_installation/aws/kubernetes_upgrade.md
+          - Uninstalling Hopsworks: setup_installation/admin/uninstall.md
   - Python API: python-api
   - Java API: javadoc
   - Reference:
@@ -553,6 +558,9 @@ plugins:
         setup_installation/common/arrow_flight_duckdb.md: user_guides/fs/feature_view/training-data.md
         user_guides/agents/chat_contract/index.md: user_guides/agents/deployments/index.md#the-chat-contract
         user_guides/projects/wizard.md: user_guides/client_installation/index.md#build-an-ml-system
+        setup_installation/admin/oauth2/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-oauth2-group-to-project-mapping
+        setup_installation/admin/ldap/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-ldapkerberos-group-to-project-mapping
+        setup_installation/admin/ha-dr/intro.md: setup_installation/admin/ha-dr/index.md
   - hopsworks-apigen:
       modules:
         - hopsworks_common

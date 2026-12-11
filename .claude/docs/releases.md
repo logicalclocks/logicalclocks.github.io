@@ -33,6 +33,9 @@ It collects the facts with `uv run hopsworks-docs release-inputs X.Y.Z`, which p
 `release-inputs` fails with `ERROR: no checkout at <path>` before printing anything when a checkout of `hopsworks-helm`, `rondb-helm`, `hopsworks-ee`, `hopsworks-front`, `docker-images` or `hopsworks-api` is missing.
 Then it drafts the section, fact-checks every entry against the source and runs the strict build.
 
+To write a short blog post about a major or minor release from its notes, run the `/release-blog X.Y.0 ["<features to emphasize>"]` skill (`.claude/skills/release-blog/`).
+It picks three or four new features, draws an animated diagram or takes a screenshot for each, and packages the Markdown post and its visuals as a zip for marketing to review and publish.
+
 ## Page shape
 
 The release notes of a minor version, `docs/releases/X.Y/index.md`, start with `# Release notes { #hopsworks-X-Y }` and hold one section per release, newest first: `## X.Y.Z { #hopsworks-X-Y-Z }`, so link to a release with `[X.Y.Z][hopsworks-X-Y-Z]`.
