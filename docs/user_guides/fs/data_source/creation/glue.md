@@ -149,7 +149,6 @@ For a table that already exists in the catalog, the catalog's location sets the 
 
     - <code class="doc-symbol doc-symbol-method"></code> [`FeatureStore.create_feature_group`][hsfs.feature_store.FeatureStore.create_feature_group]
     - <code class="doc-symbol doc-symbol-class"></code> [`DataSource`][hsfs.core.data_source.DataSource]
-        - <code class="doc-symbol doc-symbol-attribute"></code> [`catalog`][hsfs.core.data_source.DataSource.catalog]
         - <code class="doc-symbol doc-symbol-attribute"></code> [`storage_connector`][hsfs.core.data_source.DataSource.storage_connector]
 
     <a class="hops-api-cta" href="../../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
