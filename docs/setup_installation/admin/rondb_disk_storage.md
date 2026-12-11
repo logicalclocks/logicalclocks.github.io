@@ -48,20 +48,21 @@ rondb:
 
 - `InitialTablespaceSizeGiB` is the size of `ts_1_data_file_0.dat` on the running cluster.
 - `InitialTablespaceAdditionalDataFilesGiB` lists one size in GiB per added data file, named `ts_1_data_file_1.dat` and up.
-  Later growth appends to the list; an upgrade that removes or changes an entry is refused, because RonDB cannot remove or resize a data file in use.
+  Later growth appends to the list. RonDB cannot remove or resize a data file in use, so the data file Job fails an upgrade that changes or leaves out the entry of an existing file: keep every entry.
 - `diskColumnGiB` must hold `ts_1_data_file_0.dat` and every listed file, or the chart refuses to render.
 
-Before the upgrade, grow every RonDB data node volume and the volume claim templates of the RonDB StatefulSets to the size these values need, as the [RonDB documentation](https://docs.rondb.com/rondb_helm/#growing-the-disk-data-tablespace) describes.
+Before the upgrade, grow every RonDB data node volume to the size these values need, as the [RonDB documentation](https://docs.rondb.com/rondb_helm/#growing-the-disk-data-tablespace) describes.
 The data files share the volume `rondb-ndbmtd-node-group-<g>-<r>` with the other files of the data node, unless `rondb.rondb.resources.requests.storage.classes.diskColumns` gives them the volume `rondb-ndbmtd-dc-node-group-<g>-<r>`.
 With Helm, the upgrade refuses before any change while a volume is too small, and its message names the volume.
-Under Argo CD, also set `rondb.rondb.resources.requests.storage.ndbmtdGiB`, or `diskColumnVolumeGiB` for a volume of their own, to the grown size, because Argo CD renders the chart without reading the running cluster.
-Argo CD skips the checks before the change: a file that does not fit fails the data file Job after the sync with NDB error 1509, and an in-place restore whose list does not fit stops at its initial start, so grow the volumes first.
+Under Argo CD, keep `rondb.rondb.resources.requests.storage.ndbmtdGiB` as installed and, when the data files have a volume of their own, set `diskColumnVolumeGiB` to that volume's installed size: Argo CD takes the volume claim templates of the RonDB StatefulSets from the values, and a sync fails when they change.
+Argo CD skips the volume check before the change, so grow the volumes first: a file that does not fit fails the data file Job after the sync with NDB error 1509, on a shared volume with free space it takes space the other data node files are sized for, and an in-place restore whose list does not fit stops at its initial start.
 Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list and adds no data file.
 
 The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
 Then the Job `rondb-tablespace-data-files` adds the missing data files online.
 Give `helm upgrade` a `--timeout` that covers the restart and the file writes, since Helm waits for the Job only that long.
 Running the upgrade again with the same values completes an upgrade that failed part way.
+The RonDB StatefulSets keep the volume size of the installation for data replicas added later: before adding one, recreate them with the grown size as the RonDB documentation describes.
 
 Data files added to `ts_1` by hand with `ALTER TABLESPACE ... ADD DATAFILE` must be the first entries of the list, in the order of their names and with their sizes, because the Job refuses data files the list does not name.
 A data file added by hand under another name than `ts_1_data_file_<n>.dat` blocks growth through these values: contact support for such a cluster.
