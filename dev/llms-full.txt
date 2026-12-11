@@ -75701,26 +75701,12 @@ A host makes the protocol HTTPS unless `scheme` says otherwise, so a host reache
 `inferenceGateway.host` is a DNS name or an IPv4 address, without a scheme, a port or a path.
 It must not be one label under the agent domain (`global._hopsworks.agents.hostnames.domain`), where it would be read as an agent's hostname: the chart refuses such a value.
 
-!!! warning "A gateway on HTTP behind a UI on HTTPS"
+!!! note "The UI reaches deployments through Hopsworks"
 
-    A browser does not let a page served over HTTPS call an HTTP address.
-    When Hopsworks is opened over HTTPS and the gateway is reached over HTTP, the parts of the UI that call a deployment directly cannot reach it.
-    The chat panel says so; the deployment pages and their code snippets only show the `http://` URL.
-    Serve the gateway over HTTPS, at the gateway or in front of it.
-
-!!! note "The UI is allowed to call the address it is given"
-
-    The UI calls a deployment from the browser, and its Content-Security-Policy lets a page call only the origins it lists.
-    The backend adds the origin of the address it advertises to the policy's `connect-src` by itself, within a minute of finding it, so there is nothing to configure for the inference gateway.
-    An address the backend does not advertise, such as a second gateway reached under another name, is added with `hopsworks.payara.securityHeaders.extraSources.connect-src`.
-    A page that was open before the address changed keeps the policy it was loaded with: reload it.
-
-    The gateway's origin is shared by the deployments of every project, so allowing it lets the UI call code a project deploys, not only the platform's API.
-    Set `hopsworks.payara.securityHeaders.platformOrigins: false` to keep `connect-src` to the UI's own origin and the sources you list; see [Security headers][security-headers-inference].
-
-    A browser matches a `connect-src` source against a domain name.
-    A gateway advertised at an IP address, which is the default when it has no DNS name, is allowed by Chrome; the specification does not promise it, and other browsers may refuse it.
-    Give the gateway a DNS name (`inferenceGateway.host`) where the chat panel must work in every browser.
+    The Hopsworks UI calls a deployment through Hopsworks, which reaches the gateway inside the cluster, so **Run test**, the OpenAPI card, the A2A section and the agent chat work whatever address and protocol the gateway is given to clients, including HTTP behind a UI on HTTPS.
+    Hopsworks reaches the gateway on its in-cluster HTTP listener, which is on by default (`kserve.knative.http.enabled`); with it off, these parts of the UI report that the gateway is not available.
+    The address set here is the one given to clients outside Hopsworks, such as the code snippets on a deployment's page.
+    Those clients send their API key to it, so serve the gateway over HTTPS, at the gateway or in front of it, wherever they reach it over a network you do not trust.
 
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
@@ -76110,13 +76096,8 @@ A `helm upgrade` that only changes these values needs no restart: once Kubernete
 
 ## Model deployments on another host or port { #security-headers-inference }
 
-The UI calls model and agent deployments from the browser, for example from the agent chat, at the inference gateway.
-The gateway is usually on another host or port than the Hopsworks UI, and a page may call only the origins its `connect-src` lists.
-
-The address Hopsworks advertises for the gateway needs nothing: the backend adds its origin to `connect-src` by itself, within a minute of finding it, and follows it when it changes.
-See [the address clients are given][model-serving-gateway-address] for what that address is.
-
-`extraSources.connect-src` is for an address the backend does not advertise, such as a second gateway reached under another name:
+The UI calls model and agent deployments through Hopsworks, on its own origin, so `connect-src` needs no entry for the inference gateway.
+`extraSources.connect-src` is for any other origin the UI must call from the browser:
 
 ```yaml
 hopsworks:
@@ -76127,17 +76108,8 @@ hopsworks:
           - https://serving.example.com:32443
 ```
 
-The gateway's origin is shared by the deployments of every project, so allowing it lets the UI call code a project deploys as well as the platform's API.
-To keep `connect-src` to the UI's own origin and the sources you list, turn the automatic entry off:
-
-```yaml
-hopsworks:
-  payara:
-    securityHeaders:
-      platformOrigins: false
-```
-
-The agent chat then works only for a gateway listed in `extraSources.connect-src`, or served on the UI's own origin.
+`platformOrigins` (default `true`) lets the backend add the platform's own endpoints that are not on the UI's origin to `connect-src` by itself; no component adds one today.
+Set it to `false` to keep `connect-src` to the UI's own origin and the sources listed in `extraSources.connect-src`.
 
 ## Embedding Hopsworks in another site { #security-headers-embedding }
 
@@ -85146,10 +85118,28 @@ vLLM-Omni can now be disabled per cluster, see [Disable vLLM-Omni][vllm-disable-
 Hopsworks now sets [security response headers][security-headers] itself, including a Content-Security-Policy that the UI enforces.
 An upgrade needs no action.
 The policy allows what the Hopsworks UI loads from the Hopsworks origin only.
-If the UI calls model deployments on another host or port, or another site frames the UI, add that origin to `hopsworks.payara.securityHeaders.extraSources`, as described under [Model deployments on another host or port][security-headers-inference] and [Embedding Hopsworks in another site][security-headers-embedding].
+If another site frames the UI, add that site to `hopsworks.payara.securityHeaders.extraSources`, as described under [Embedding Hopsworks in another site][security-headers-embedding].
 A page the policy breaks shows a `Content-Security-Policy` error in the browser console; set `cspMode: report-only` while [finding what it needs][security-headers-troubleshooting].
 
 Pages are no longer served from the browser's offline cache, so a page needs the cluster to be reachable.
+
+### Deployments called through Hopsworks { #upgrade-deployments-through-hopsworks }
+
+The UI now calls model and agent deployments through Hopsworks instead of the inference gateway, so a UI on HTTPS works with a gateway on HTTP.
+An agent deployed in Knative mode with an agent hostname takes up its new hostname route at its next start or update: restart such agents after the upgrade.
+Hopsworks reaches the gateway on its in-cluster HTTP listener, `kserve.knative.http.enabled`, which is on by default; with it off, **Run test**, the OpenAPI card, the A2A section and the agent chat report that the gateway is not available.
+
+A deployment can take as long as its cold start timeout, at most an hour, to send its first byte, and a stream can stay quiet for minutes, so these calls need a longer timeout than the 60 seconds an ingress usually waits.
+
+- **ingress-nginx.**
+  With `hopsworks.ingress.ingressClassName: nginx` the chart adds a second Ingress, `hopsworks-inference-proxy`, for the paths under `/hopsworks-api/api/project/<id>/inference/serving/<name>/proxy`, with read and send timeouts of 3660 seconds (`hopsworks.ingress.inferenceProxy.timeoutSeconds`).
+  An ingress-nginx class with another name gets it with `hopsworks.ingress.inferenceProxy.controller: nginx`.
+  It uses regular expression paths, which ingress-nginx then applies to every Ingress for the Hopsworks host: a path you added on that host in your own Ingress is read as a case-insensitive regular expression prefix.
+- **The OpenShift router.**
+  `values.openshift.yaml` sets `hopsworks.ingress.inferenceProxy.controller: openshift`: the chart's second Ingress gives the router's 3660 second timeout to every path under `/hopsworks-api/api/project`, since the router has no regular expression paths.
+- **Another ingress controller or a proxy in front of Hopsworks.**
+  The chart adds no Ingress for these paths.
+  Allow 3660 seconds between two reads on them, for example the load balancer's idle timeout on AWS, or a slow or quiet deployment is cut off at your controller's limit.
 
 ### Istio 1.31 { #upgrade-istio-131 }
 

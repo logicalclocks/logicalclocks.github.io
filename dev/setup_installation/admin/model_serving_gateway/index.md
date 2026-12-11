@@ -90,26 +90,12 @@ A host makes the protocol HTTPS unless `scheme` says otherwise, so a host reache
 `inferenceGateway.host` is a DNS name or an IPv4 address, without a scheme, a port or a path.
 It must not be one label under the agent domain (`global._hopsworks.agents.hostnames.domain`), where it would be read as an agent's hostname: the chart refuses such a value.
 
-!!! warning "A gateway on HTTP behind a UI on HTTPS"
+!!! note "The UI reaches deployments through Hopsworks"
 
-    A browser does not let a page served over HTTPS call an HTTP address.
-    When Hopsworks is opened over HTTPS and the gateway is reached over HTTP, the parts of the UI that call a deployment directly cannot reach it.
-    The chat panel says so; the deployment pages and their code snippets only show the `http://` URL.
-    Serve the gateway over HTTPS, at the gateway or in front of it.
-
-!!! note "The UI is allowed to call the address it is given"
-
-    The UI calls a deployment from the browser, and its Content-Security-Policy lets a page call only the origins it lists.
-    The backend adds the origin of the address it advertises to the policy's `connect-src` by itself, within a minute of finding it, so there is nothing to configure for the inference gateway.
-    An address the backend does not advertise, such as a second gateway reached under another name, is added with `hopsworks.payara.securityHeaders.extraSources.connect-src`.
-    A page that was open before the address changed keeps the policy it was loaded with: reload it.
-
-    The gateway's origin is shared by the deployments of every project, so allowing it lets the UI call code a project deploys, not only the platform's API.
-    Set `hopsworks.payara.securityHeaders.platformOrigins: false` to keep `connect-src` to the UI's own origin and the sources you list; see [Security headers][security-headers-inference].
-
-    A browser matches a `connect-src` source against a domain name.
-    A gateway advertised at an IP address, which is the default when it has no DNS name, is allowed by Chrome; the specification does not promise it, and other browsers may refuse it.
-    Give the gateway a DNS name (`inferenceGateway.host`) where the chat panel must work in every browser.
+    The Hopsworks UI calls a deployment through Hopsworks, which reaches the gateway inside the cluster, so **Run test**, the OpenAPI card, the A2A section and the agent chat work whatever address and protocol the gateway is given to clients, including HTTP behind a UI on HTTPS.
+    Hopsworks reaches the gateway on its in-cluster HTTP listener, which is on by default (`kserve.knative.http.enabled`); with it off, these parts of the UI report that the gateway is not available.
+    The address set here is the one given to clients outside Hopsworks, such as the code snippets on a deployment's page.
+    Those clients send their API key to it, so serve the gateway over HTTPS, at the gateway or in front of it, wherever they reach it over a network you do not trust.
 
 A release installed by a chart that predates the ConfigMap is answered as before: HTTPS on 443 at the host in `kube_knative_lb_domain` when it is set, else the Istio ingress gateway's HTTP port.
 
