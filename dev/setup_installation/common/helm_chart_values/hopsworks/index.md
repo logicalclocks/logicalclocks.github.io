@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797019904` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797062209` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -314,7 +314,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.opencost.enabled` <a class="headerlink" href="#helm.hopsworks.opencost.enabled" title="Permanent link">#</a> { #helm.hopsworks.opencost.enabled }
 :   Type `bool`, default `false`.
-    Enable the admin Costs page (seeds the enable_opencost variable) and mount the opencost-credentials projected volume (service account token with audience opencost, and the OpenCost CA) in the Payara pods at /var/run/secrets/opencost. Needs OpenCost installed behind kube-rbac-proxy.
+    Enable the admin Costs page (seeds the enable_opencost variable) and mount the opencost-credentials projected volume (service account token with audience opencost, and the OpenCost CA) in the Payara pods at /var/run/secrets/opencost. Needs OpenCost installed behind kube-rbac-proxy, with the OpenCost chart's `opencost.exporter.prometheusDataSource.queryResolutionSeconds` set to 60: at its default of 300, GPU jobs of a few minutes are left out of project costs or counted minutes late.
 
 `hopsworks.opensearchReindex.enabled` <a class="headerlink" href="#helm.hopsworks.opensearchReindex.enabled" title="Permanent link">#</a> { #helm.hopsworks.opensearchReindex.enabled }
 :   Type `bool`, default `true`.
