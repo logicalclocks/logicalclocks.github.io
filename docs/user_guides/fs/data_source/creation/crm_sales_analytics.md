@@ -151,7 +151,7 @@ Required fields:
 
 Required fields:
 
-- **Instance**: the instance name, such as `dev12345`, its host, or an `https://` URL.
+- **Instance**: the instance name, such as `dev12345`, its host, or `https://` and the host, without a path.
 - **Authentication**, and the fields of the chosen method.
 
 The authentication methods take these fields:
