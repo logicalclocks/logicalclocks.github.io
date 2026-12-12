@@ -220,7 +220,7 @@ Required fields:
 Required fields:
 
 - **Subdomain**: the `<subdomain>` of `<subdomain>.zendesk.com`.
-- **Authentication**: **API token**, with the **Email** of the agent the token belongs to and the **API token**, or **OAuth token**, with an OAuth access token.
+- **Authentication**: **API token**, with the **Email** of the agent to authenticate as and the **API token**, or **OAuth token**, with an OAuth access token.
 
 The `tickets` resource keeps ticket custom fields in its `custom_fields` column, so adding a field in Zendesk does not change the schema of the feature group.
 
