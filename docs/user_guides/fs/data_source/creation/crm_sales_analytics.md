@@ -166,6 +166,11 @@ The authentication methods take these fields:
 The resources list the most common tables, such as `incident`, `change_request` and `sys_user`.
 From the Python library or the `hops` CLI, any other table can be ingested by its name, such as a custom `u_` table.
 
+<figure markdown>
+  ![ServiceNow Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_servicenow.png)
+  <figcaption>ServiceNow data source form</figcaption>
+</figure>
+
 #### Shopify
 
 Required fields:
@@ -194,11 +199,21 @@ Optional fields:
 
 The resources are `channels`, `users` and `messages`; messages of all selected channels go to one feature group.
 
+<figure markdown>
+  ![Slack Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_slack.png)
+  <figcaption>Slack data source form</figcaption>
+</figure>
+
 #### Stripe
 
 Required fields:
 
 - **Secret key**: a secret key, or a restricted key with read access to the resources you ingest.
+
+<figure markdown>
+  ![Stripe Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_stripe.png)
+  <figcaption>Stripe data source form</figcaption>
+</figure>
 
 #### Zendesk
 
@@ -208,6 +223,11 @@ Required fields:
 - **Authentication**: **API token**, with the **Email** of the agent the token belongs to and the **API token**, or **OAuth token**, with an OAuth access token.
 
 The `tickets` resource keeps ticket custom fields in its `custom_fields` column, so adding a field in Zendesk does not change the schema of the feature group.
+
+<figure markdown>
+  ![Zendesk Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_zendesk.png)
+  <figcaption>Zendesk data source form</figcaption>
+</figure>
 
 ### Step 4: Save the credentials
 
