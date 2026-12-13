@@ -137,7 +137,9 @@ The Factory builds in the Terminal, so it also needs the Terminal enabled: the H
 Its `debitcard-example` generates a year of synthetic debit card authorisations, 1,000,000 by default, streams more on the same cards, and scores each card's last hour against its spending baseline with an Isolation Forest deployment and a JavaScript fraud console.
 The help desk agent answers from documents you upload to `Resources/helpdesk-docs` (PDF, text, Markdown, Word or OpenDocument), which a job cuts into passages and embeds with a sentence-transformers model downloaded into the Model Registry, and from the customer's recent events; it is a LangGraph agent deployment with a JavaScript chat app.
 For an agentic system, `hops factory run ml-agent` asks which model of the project's [LLM gateway][llm-gateway] the agent calls: the project's default model, or one of the models that serve the chat API.
-An answers file that leaves a model out picks the project's default model, as the **Factory** page does.
+The **Factory** page offers these models in one list and starts on the project's default model, the project's own or the cluster's.
+When the project has no default it starts on the first model configured for the project, and when none is configured it links to the project's LLM Gateway settings, where a Data owner configures one.
+An answers file that leaves a model out picks the same model the page starts on.
 The agent deployment is created with that model and calls the gateway with its own credentials, so no API key is asked for or saved.
 The other factories that use an LLM pick it the same way: `ontology` its LLMs, `ml-rag` the model that answers, generates the evaluation questions and judges the answers, `analytics-semantic` its chat app's model, and `ml-finetune` its judge.
 A job, app or deployment the build creates is given the pick and calls the gateway with its own credentials; one given none follows the project default model.
