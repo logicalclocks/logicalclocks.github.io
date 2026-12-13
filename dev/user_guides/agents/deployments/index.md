@@ -199,6 +199,19 @@ Run `hops job list` in the agent container to check authenticated access without
 
     <a class="hops-api-cta" href="../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
+### Answer from governed metrics
+
+An agent answers questions about business numbers from the project's [semantic layer][semantic-layer-guides] with `semantic_tools`, instead of writing SQL over tables it has to guess the meaning of:
+
+```python
+from hopsworks_agents.protocol import semantic_tools
+
+agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales")])
+```
+
+The tools list the metrics of a semantic project, the dimensions they can be grouped by, and query them.
+Queries run as the member who last started or updated the deployment, for every person who talks to the agent, see [In an agent deployment][semantic-agent-tools-deployment].
+
 ### Deploy from a Git repository
 
 An agent can be served from a Git repository instead of a project file.

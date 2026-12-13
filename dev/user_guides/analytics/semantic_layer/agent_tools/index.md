@@ -3,6 +3,7 @@
 The Hopsworks MCP server gives an agent tools to discover the metrics and saved queries of a project's semantic projects, query them, compile their definitions, and build Superset dashboards of them.
 The discovery and query tools have the names of the semantic layer tools of the dbt MCP server.
 `list_exports` lists the feature groups that saved queries keep filled, which an agent can then read like any feature group.
+An agent you deploy on Hopsworks gets the discovery and query tools from the agent SDK instead, with no MCP server to run, see [In an agent deployment][semantic-agent-tools-deployment].
 
 ## Run the MCP server { #semantic-agent-tools-server }
 
@@ -45,6 +46,73 @@ A metric that needs `metric_time`, such as a cumulative metric with a window, ne
 `validate_semantic_project` checks the definitions as they are in HopsFS, as a compile would, and stores nothing: the build that answers queries stays the one it was.
 `compile_semantic_project` makes them a build: files that have not changed return their existing build.
 In `FOLLOW` mode the resulting `VALID` build answers queries at once, which undoes a promote of an older build; in `PINNED` mode only promoted builds are served, see [Serving modes][semantic-overview-serving-modes].
+
+## In an agent deployment { #semantic-agent-tools-deployment }
+
+An [agent deployment][how-to-run-an-agent-deployment] answers metric questions with `semantic_tools`, which returns the read-only tools in the tool type of the agent's framework:
+
+```python
+from hopsworks_agents.protocol import semantic_tools
+
+agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales")])
+```
+
+| Argument | Value |
+| --- | --- |
+| `framework` | `langgraph`, `llamaindex`, `openai_agents`, `claude_agents`, or `plain` for Python functions. `plain` is the default. |
+| `semantic_project` | The semantic project the tools answer from. With it, the tools take no `semantic_project` argument, so the model neither sees nor chooses the name. Without it, every tool takes the name and `list_semantic_projects` is added. |
+| `include` | The names of the tools to return; all of them by default. |
+
+The tools are `list_metrics`, `list_saved_queries`, `get_dimensions`, `get_entities`, `get_dimension_values`, `query_metrics`, `query_saved_query` and `get_metrics_compiled_sql`, with the arguments and the CSV answers of the [table above][semantic-agent-tools-list].
+The tools that compile definitions, read the query history, list exports or create dashboards are not among them.
+
+A tool never raises into the agent's loop.
+When the semantic layer is off, the semantic project has no valid build, the query is refused or the agent is not allowed, the tool's answer is a sentence saying so, which the model can act on.
+
+After the rows of an answer, a blank line and then lines that start with `Note:` say what to know about them:
+
+- The result reached the [row cap][semantic-query-limits], so there may be more rows than these. A result that exactly fills the cap is reported the same way, so this is not proof that rows are missing.
+- An older build answered, because the newest definitions have not compiled.
+- The answer was cut at 50,000 characters, so rows are missing.
+
+An agent that parses an answer as CSV itself splits the notes off first:
+
+```python
+from hopsworks_agents.protocol.semantic import split_notes
+
+rows, notes = split_notes(answer)
+```
+
+A row is never a blank line, so a value that itself starts with `Note:` stays a row.
+
+### Who the agent queries as { #semantic-agent-tools-deployment-identity }
+
+The agent queries as the member who last started or updated the deployment, on that member's Trino user, see [Who a query runs as][semantic-overview-identity].
+Every person who talks to the agent gets answers computed with that member's access, whatever their own.
+An update, a rollback or a Git sync by another member starts the new pods with that member's key, so from then on the agent queries as them.
+Deploy and update an agent only as a member who may read only what every one of its callers may see, and bind it to a semantic project scoped to that.
+
+The pods of an agent deployment get an API key of their own for this, with the `TRINO` scope.
+The key of a model deployment or a Python endpoint does not have the scope, and a deployment's key is never given it:
+
+- A deployment updated into an agent gets the agent's key for its new pods. The pods it replaces keep the key they had, also when the update is rejected.
+- A deployment updated out of an agent gets a key without the scope for its new pods, and the agent's key is deleted once the rollout is complete: when its last pod is gone and no revision that can still start a pod uses it. Revisions kept only as history do not keep it.
+- An agent that was running before the upgrade that added the tools gets its key the next time it is started or updated.
+
+### In a trace { #semantic-agent-tools-deployment-trace }
+
+With [tracing][how-to-run-an-agent-deployment] on, every query a tool runs is a span of its own, `semantic_layer.query`, under the span of the turn or of the tool call.
+It tells you where a number in an answer came from:
+
+| Attribute | Value |
+| --- | --- |
+| `hopsworks.semantic.project` | The semantic project. |
+| `hopsworks.semantic.sql` | The SQL the query compiled to. |
+| `hopsworks.semantic.build_id` | The build that answered. |
+| `hopsworks.semantic.stale` | Whether an older build answered. |
+| `hopsworks.semantic.truncated` | Whether the result reached the row cap, so there may be more rows. A result that exactly fills the cap is `true` as well, so `true` is not proof that rows are missing. |
+| `hopsworks.semantic.cache` | The outcome of the [result cache][semantic-result-cache]. |
+| `hopsworks.semantic.served_from` | The [export][semantic-exports-serving] the rows were read from, when they were not computed. |
 
 ## Coding agents { #semantic-agent-tools-skill }
 
