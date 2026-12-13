@@ -138,9 +138,13 @@ Required fields:
 
 Required fields:
 
-- **Security Token**
-- **Username**
-- **Password**
+- **Authentication**, and the fields of the chosen method.
+
+The authentication methods take these fields:
+
+- **Password**: the **Username** and **Password** of the user to log in as, and the user's **Security Token**.
+- **OAuth client credentials**: the org's **My Domain**, such as `acme.my.salesforce.com`, and the **Client ID** and **Client secret** (the consumer key and secret) of a connected app with the client credentials flow enabled and a run-as user.
+  Each run mints an access token at the My Domain, valid for the connected app's session timeout.
 
 <figure markdown>
   ![Salesforce Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_salesforce.png)
