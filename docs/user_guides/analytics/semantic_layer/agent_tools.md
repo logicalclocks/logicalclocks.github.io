@@ -91,9 +91,10 @@ A row is never a blank line, so a value that itself starts with `Note:` stays a 
 
 ### Who the agent queries as { #semantic-agent-tools-deployment-identity }
 
-The agent queries as the member who started the deployment, on that member's Trino user, see [Who a query runs as][semantic-overview-identity].
+The agent queries as the member who last started or updated the deployment, on that member's Trino user, see [Who a query runs as][semantic-overview-identity].
 Every person who talks to the agent gets answers computed with that member's access, whatever their own.
-Deploy an agent as a member who may read only what every one of its callers may see, and bind it to a semantic project scoped to that.
+An update, a rollback or a Git sync by another member starts the new pods with that member's key, so from then on the agent queries as them.
+Deploy and update an agent only as a member who may read only what every one of its callers may see, and bind it to a semantic project scoped to that.
 
 The pods of an agent deployment get an API key of their own for this, with the `TRINO` scope.
 The key of a model deployment or a Python endpoint does not have the scope, and a deployment's key is never given it:

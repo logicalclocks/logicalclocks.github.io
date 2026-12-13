@@ -214,7 +214,7 @@ agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales"
 ```
 
 The tools list the metrics of a semantic project, the dimensions they can be grouped by, and query them.
-Queries run as the member who started the deployment, for every person who talks to the agent, see [In an agent deployment][semantic-agent-tools-deployment].
+Queries run as the member who last started or updated the deployment, for every person who talks to the agent, see [In an agent deployment][semantic-agent-tools-deployment].
 
 ### Deploy from a Git repository
 
