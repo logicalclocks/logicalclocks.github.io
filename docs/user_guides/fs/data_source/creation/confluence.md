@@ -27,6 +27,19 @@ Every member of the project who reads the feature group reads every page the acc
 Atlassian API tokens expire after at most one year.
 When a token expires or is revoked, a sync job fails at its start with an error saying the token is wrong, expired or revoked; edit the data source and enter a new token.
 
+#### Service account OAuth credential
+
+Instead of an API token, a Cloud data source can use a service account's OAuth 2.0 credential, a client ID and a client secret.
+Hopsworks keeps the secret and gets a new token, valid for one hour, for every sync run, space listing and connection test, so nothing expires in the data source while the credential is valid.
+The organization must use the centralized user management of [Atlassian Administration](https://admin.atlassian.com/).
+
+1. Under `Directory` > `Service accounts`, create a service account and give it access to Confluence and to the spaces to copy.
+2. Open the service account, click `Create credentials` and pick `OAuth 2.0`.
+3. Pick the app `Confluence` and the same scopes as for a scoped token above.
+4. Copy the client ID and the client secret; Atlassian shows the secret only once.
+
+Changing the data source to another service account can leave pages unreadable; the next sync run removes those pages from the feature group.
+
 ### Confluence Data Center
 
 You need the server's base URL with its context path, such as `https://confluence.example.com/confluence`, and a personal access token.
@@ -40,7 +53,7 @@ A server whose name resolves to a private, loopback or link-local address is ref
 
 Hopsworks and the sync job's pods connect over HTTPS to:
 
-- Confluence Cloud: `<site>.atlassian.net`, `api.atlassian.com`, which serves scoped and service account tokens, and `api.media.atlassian.com`, which serves attachment downloads.
+- Confluence Cloud: `<site>.atlassian.net`, `api.atlassian.com`, which serves scoped and service account tokens, `auth.atlassian.com`, which issues the tokens of a service account OAuth credential, and `api.media.atlassian.com`, which serves attachment downloads.
 - Confluence Data Center: the server.
 
 ## Creation in the UI
@@ -50,12 +63,13 @@ Head to the `Data Sources` view, click `New data source`, and pick `Confluence` 
 1. Give the data source a **name** and an optional **description**.
 2. Pick the **Deployment**, `Cloud` or `Data Center`.
 3. Enter the **URL**: the site URL for Cloud, or the base URL with its context path for Data Center.
-4. For Cloud, enter the **Account email** of the token's account.
-5. Enter the **API token** for Cloud or the **Personal access token** for Data Center.
-6. Click `Test connection`.
+4. For Cloud, pick the **Authentication**, `API token` or `Service account (OAuth)`.
+5. With an API token on Cloud, enter the **Account email** of the token's account.
+6. Enter the **API token** for Cloud or the **Personal access token** for Data Center, or for a service account the **Client ID** and **Client secret**.
+7. Click `Test connection`.
     Hopsworks reads the site's spaces with the token.
     When Confluence refuses the token, the error carries the HTTP status and, for Confluence Cloud, Atlassian's message.
-7. Save the data source.
+8. Save the data source.
 
 ## Creation with the Python SDK
 
@@ -75,6 +89,22 @@ confluence = ConfluenceConnector(
     base_url="https://example.atlassian.net",
     username="hopsworks-reader@example.com",
     token="...",
+)
+confluence.save()
+```
+
+With a service account's OAuth credential, pass `auth_method`, `client_id` and `client_secret` instead of `username` and `token`:
+
+```python
+confluence = ConfluenceConnector(
+    id=None,
+    name="eng_confluence",
+    featurestore_id=fs.id,
+    deployment="CLOUD",
+    base_url="https://example.atlassian.net",
+    auth_method="SERVICE_ACCOUNT_OAUTH",
+    client_id="...",
+    client_secret="...",
 )
 confluence.save()
 ```
