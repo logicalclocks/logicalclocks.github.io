@@ -78,8 +78,11 @@ With the Python client of Hopsworks 5.3 or later, `==`, `!=`, `isin` and `like` 
 `==`, `!=` and `isin` match the value exactly, including its case.
 `like` matches a part of the value, in the same case, in which `*` stands for any characters and `?` for any one character.
 A filter cannot compare a string feature with `None`.
-A string feature that a feature group got before Hopsworks 5.3 is compared by its words instead, and so is a value longer than 256 characters: `==` matches every row whose value holds the filter's words next to each other in that order, in any case.
-To compare whole values in such a feature group, create a new version of it with Hopsworks 5.3 or later and write the rows to it.
+A string feature that the index holds only as words is compared by its words instead: `==` matches every row whose value holds the filter's words next to each other in that order, in any case.
+That is the case for a string feature that a feature group was created with before Hopsworks 5.3; a string feature appended to a feature group later usually has its whole value in the index already, and needs nothing.
+Writing the rows into a new version of the feature group, created with Hopsworks 5.3 or later, makes such a feature compare whole values.
+A value longer than 256 characters is not kept whole, in a new version either, and is always compared by its words.
+A filter whose `isin` lists hold more than 256 values in all compares those rows by single words for its longest lists, and the search warns when it does.
 
 To analyze feature values at specific points in time, you can utilize time travel functionality:
 
