@@ -25,6 +25,40 @@ This guide assumes an agent that speaks the chat contract, see [the chat contrac
 
 ## Turning memory on
 
+### By default
+
+An agent built on `AgentApp` has memory without anyone turning it on.
+When `deploy_agent` is called without `memory=` on an agent that has no stored policy, it gives the deployment one with every tier on: working memory, semantic memory, and episodic memory with semantic search.
+
+Short-term memory is folded by the model provider the agent already uses, so no second key is needed:
+
+- `openai_agents` agents fold with OpenAI, and `claude_agents` agents with Anthropic.
+- `claude_agents` agents that keep their session on HopsFS (`ctx.claude_session()`, see [Claude Agent SDK sessions][claude-agent-sdk-sessions]) get no summarizer, since the session carries the conversation.
+- Other agents fold with OpenAI or Anthropic when their source imports exactly one of them.
+- Otherwise no summarizer is set and the turns stay verbatim.
+
+A summarizer is never guessed when the source sends its model calls elsewhere: a client given its own `base_url`, Azure, Bedrock, Vertex or LiteLLM, client arguments unpacked from a variable, or a module that cannot be read.
+A summary carries the conversation, so it goes only where the agent's own calls go; name the summarizer in the policy for such an agent, as shown below.
+An agent deployed from Git is not read, so it gets the default only when `chat_config="hopsworks"` is passed, and without a summarizer.
+
+A stored policy is kept when the agent is deployed again, a switched-off one included.
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+ms = project.get_model_serving()
+
+# replace the stored policy with the default
+ms.deploy_agent(entry="my_agent.py", name="support_agent", memory=True)
+
+# deploy without memory
+ms.deploy_agent(entry="my_agent.py", name="support_agent", memory=False)
+```
+
+`hops agent create` has no option for the memory policy, since its `--memory` is the memory limit of the pod in MB; use the Python SDK or the deployment form to change it.
+
 ### From the deployment
 
 A deployment carries a memory policy, set in its form and injected into the agent as `AGENT_MEMORY_CONFIG`.
@@ -61,9 +95,37 @@ To keep earlier conversations out of an answer altogether, leave the `search` to
 
 A policy that cannot be honoured in full degrades to the part that can be, and says so in the deployment log, rather than refusing to start.
 
+To fold with a model behind an endpoint of your own, or with an LLM served in the same project, name it:
+
+```python
+from hsml.deployment_memory_config import DeploymentMemoryConfig
+
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    memory=DeploymentMemoryConfig(
+        summarize={
+            "provider": "openai",
+            "base_url": "http://vllm.default:8000/v1",
+            "model": "llama-3.1-8b",
+        },
+    ),
+)
+
+# or an LLM deployed in this project, which needs no key
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    memory=DeploymentMemoryConfig(
+        summarize={"provider": "hopsworks", "deployment": "my-llm"}
+    ),
+)
+```
+
 ### In code
 
-An agent can configure its own store instead, which is what you want when the agent is developed outside Hopsworks or needs a summarizer the form does not offer.
+An agent can configure its own store instead, which is what you want when the agent is developed outside Hopsworks or needs an option the policy has no field for, such as a custom embedder or vector store.
+Prefer the deployment's policy otherwise: it is the one switch the form, `memory=True` and `memory=False` act on.
 
 ```python
 from hopsworks_agents.protocol import AgentApp, ManagedMemoryService, openai_summarizer
@@ -79,14 +141,17 @@ agent_app = AgentApp(
 ```
 
 **Code wins.** The deployment's policy is applied only when the agent passed no `memory=` of its own, and an explicit `memory=None` stays off however the deployment is configured.
+So an agent that builds its own store keeps recording after `deploy_agent(memory=False)`; pass `memory=None` to `AgentApp` to make it stateless.
 The manifest reports which it was under `capabilities.custom.hopsworks.memory.source`, as `code` or `deployment`.
 
 Inside a deployment `ManagedMemoryService()` needs no arguments: the project database URL comes from the platform-injected environment and the table names are derived from the deployment id.
 Outside one, pass any SQLAlchemy URL and install the extra, `pip install 'hopsworks[agents-memory]'`.
 
 !!! warning "Do not keep two sources of truth"
-    If your framework already persists conversation state, such as a LangGraph checkpointer or a LlamaIndex chat store, key it by `conversation_id` and leave `memory=` off.
-    Two stores holding the same history diverge, and the one the model reads is the one that decides what the agent knows.
+    A framework that persists conversation state itself, such as a LangGraph checkpointer or a LlamaIndex chat store, usually keeps it in the process, which a restart or a scale to zero loses.
+    Read the conversation from `ctx.history` instead and give the framework no thread id it holds history for, or the model reads every turn twice.
+    If you keep the framework's own store, deploy with `memory=False`: two stores holding the same history diverge, and the one the model reads is the one that decides what the agent knows.
+    A Claude Agent SDK session kept with `ctx.claude_session()` is the exception: keep memory on, since without it every turn gets a new session, and put `ctx.history` in the prompt only when `session.resumed` is false (see [Claude Agent SDK sessions](#claude-agent-sdk-sessions)).
 
 ## Reading memory in a handler
 
@@ -112,6 +177,70 @@ The SDK builds it every turn but never places it, because where context belongs 
     Use `ctx.system_context()`, or read both.
 
 In an `async def` handler the memory accessors have awaitable forms, `await ctx.ahistory()`, `await ctx.arecall(...)`, `await ctx.aremember(...)` and `await ctx.aforget(...)`, which keep the event loop free while the store is read.
+
+### Claude Agent SDK sessions
+
+An agent on the Claude Agent SDK keeps the conversation in its own session, which the Claude CLI writes as a transcript on the pod's disk.
+A restart, a scale to zero or a new revision would lose it, so `ctx.claude_session()` keeps it on HopsFS instead, in `Resources/agent_sessions/<deployment id>/`, one folder per conversation, readable by the deployment's owner alone.
+It puts the latest transcript back before the turn, where the CLI looks for it, and the SDK copies it to HopsFS when the turn ends, failed turns included.
+A save that fails is logged and the turn still answers.
+The pod keeps the turn and saves it with the next one; a restart before then loses it from the session, though not from managed memory.
+
+```python
+import asyncio
+
+from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, TextBlock, query
+
+
+def with_history(history, text):
+    """This turn's message after the turns before it, for a session that lost them."""
+    lines = [f"{turn['role']}: {turn['content']}" for turn in history if turn.get("content")]
+    if not lines:
+        return text
+    return "Conversation so far:\n" + "\n".join(lines) + f"\n\nuser: {text}"
+
+
+@agent_app.stream
+async def stream(request, ctx):
+    session = await asyncio.to_thread(ctx.claude_session)
+    options = ClaudeAgentOptions(
+        **session.options,
+        system_prompt=MY_PROMPT + await ctx.asystem_context(),
+        tools=[],
+    )
+    prompt = request.text
+    if not session.resumed:
+        prompt = with_history(await ctx.ahistory(), request.text)
+    async for message in query(prompt=prompt, options=options):
+        if isinstance(message, AssistantMessage):
+            for block in message.content:
+                if isinstance(block, TextBlock):
+                    yield block.text
+```
+
+The `hops-agent-deployment` skill's `references/claude-agent-sdk-memory.md` has the whole agent, with the memory tools.
+
+Pass the options only to the `query()` that answers the user: a nested run, such as an analyst the coordinator calls as a tool, is not the conversation.
+`session.resumed` is false on a first turn and when a transcript was lost, and only then does the history go in the prompt, because a resumed session already holds the earlier turns.
+Managed memory still records every turn, for the Memory tab and as that fallback.
+The fallback is the history window rather than every turn: `ctx.history` holds at most `max_messages` messages, and an agent on a kept session has no summarizer by default, so a lost or expired session goes on from the most recent turns only, while the Memory tab still shows them all.
+In an agent that serves no memory routes (`memory_routes=False`, see [Where the access boundary is](#where-the-access-boundary-is)) the session belongs to the caller as well as the conversation: the same conversation continued under another caller starts a new session.
+
+The transcript follows the conversation's memory:
+
+- Deleting the conversation clears its managed memory first and then deletes the transcript, and a turn running at the time cannot bring it back.
+  When the transcript cannot be removed the delete answers a retryable `500` with the code `session_erase_failed`, so check the response and send the delete again.
+- The deployment's message retention applies to it, counted from the oldest message the session holds: an expired session is dropped, and the conversation goes on from `ctx.history`.
+  A running deployment erases expired sessions hourly; a stopped one does when it starts.
+  Each save also stores when the session expires, so a deployment redeployed without memory still lets its sessions go.
+  Deleting the deployment removes its folder under `Resources/agent_sessions/`, sessions included.
+- With memory off, every turn runs in a new session that is kept nowhere, so the agent stays stateless.
+
+Turns of one conversation answered by different replicas one after another are all kept, because each replica takes the latest transcript before its turn.
+Two replicas answering the same conversation at the same moment save one of the two turns only: the other is missing from the session, though not from managed memory.
+On one replica, a turn that arrives while another turn of the same conversation is still answering is refused with a retryable `409` and the code `conversation_busy`, since two CLI processes on one transcript would interleave.
+A stored transcript that cannot be read fails the turn with a retryable `503` and the code `session_unavailable`, rather than answering without the conversation.
+Both refusals are HTTP statuses on `/v1/chat`; on `/v1/run`, whose stream has already started, they arrive as a `RUN_ERROR` event carrying the status and `retryable` in its metadata.
 
 ## Durable facts and their scope
 
@@ -220,6 +349,8 @@ The query has to be embedded by the model that embedded the messages, otherwise 
 That model is recorded in the feature group's description, and by default `memory_search` loads it as a sentence-transformers model, which needs `sentence-transformers` installed where you run it.
 For any other model, pass `embedder=`, a callable from text to a vector; when it carries a `model_id` that differs from the recorded one, the search is refused rather than answered with unrelated neighbours.
 An agent without semantic search has no memory feature group, and the search returns nothing; it never creates one.
+
+Deleting the agent deletes its memory and drops its embedding feature group, see [Agent Data][agent-data].
 
 ### Where the access boundary is
 

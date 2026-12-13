@@ -47,20 +47,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Leave it on `PYTHON` to configure a Python job.
-
-<p align="center">
-  <figure>
-    <img src="../../../../assets/images/guides/jobs/jobs_select_python.gif" alt="Select Python job type">
-    <figcaption>Select Python job type</figcaption>
-  </figure>
-</p>
 
 ### Step 4: Set the script
 
 Next step is to select the python script to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
@@ -87,7 +81,7 @@ Remember to handle the arguments inside your Python script.
 Click `Advanced options` in the dialog to open the full job configuration page.
 There you can also set the following configuration settings for a `PYTHON` job.
 
-- `Environment`: The python environment to use
+- `Environment`: The python environment to use: a feature engineering or model training environment, or `python-agent-pipeline` or a clone of it ([Python environments](../python/python_env_overview.md))
 - `Container memory`: The amount of memory in MB to be allocated to the Python script
 - `Container cores`: The number of cores to be allocated for the Python script
 - `Container disk`: Local disk limit of the Python script's container, in GB, for example for files under `/tmp`.
@@ -113,7 +107,7 @@ There you can also set the following configuration settings for a `PYTHON` job.
 ### Step 7: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advanced options`, in the `Scheduler` section.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -123,6 +117,9 @@ Now click the `Run` button to start the execution of the job.
 Then open the `Executions` tab to see the list of all executions.
 
 Once the execution is finished, click on `Logs` to see the logs for the execution.
+While the execution runs, `Monitor` on its row shows the execution's Kubernetes pod and its events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pod of a failed run can still be read.
+For an execution that was re-run, the logs open on the latest attempt, and a selector switches to an earlier one; `execution.download_logs(attempt=...)` downloads an earlier attempt's logs.
 
 <p align="center">
   <figure>
@@ -244,6 +241,7 @@ print(f"Using {api_key[:4]}*** in {region}")
 ```
 
 Scheduled and backfill runs also receive `HOPS_LOGICAL_DATE`, `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval they should process.
+In such a run, `fg.read()` on a feature group with an event time returns only the rows whose event time falls in that interval, and `fg.read(all_rows=True)` ignores the interval.
 See [Scheduling][logical-time-and-data-intervals] and [Batch feature pipelines][batch-feature-pipelines].
 
 !!! warning "Reserved names"

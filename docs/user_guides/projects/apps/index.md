@@ -19,14 +19,14 @@ Each app is backed by a Hopsworks job and a Kubernetes deployment, so it can be 
 ## Where to find Apps
 
 1. Open your project in Hopsworks.
-2. In the current sidebar, open **AI/ML** and click **Apps**.
+2. In the sidebar, click **Apps**.
 3. Click **New App** to create one.
 
 The Apps page lists each app with its name, owner, state, UI link, uptime, and action buttons.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/apps/apps_list.png" alt="Apps list">
+    <img src="../../../assets/images/guides/apps/apps_list.png" alt="Apps list">
     <figcaption>The Apps page with one app serving</figcaption>
   </figure>
 </p>
@@ -41,7 +41,7 @@ The create dialog lets you choose the app type, source, runtime environment, app
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/apps/create_app.png" alt="New App form">
+    <img src="../../../assets/images/guides/apps/create_app.png" alt="New App form">
     <figcaption>The New App form: type, source, app file and resources</figcaption>
   </figure>
 </p>
@@ -139,7 +139,7 @@ Most apps follow the same pattern:
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/apps/streamlit_app.png" alt="A Streamlit app served by Hopsworks">
+    <img src="../../../assets/images/guides/apps/streamlit_app.png" alt="A Streamlit app served by Hopsworks">
     <figcaption>A Streamlit dashboard reading a feature group, served through the Hopsworks proxy</figcaption>
   </figure>
 </p>
@@ -301,7 +301,7 @@ The database is created on demand the first time an app with database access sta
 | --- | --- |
 | `MYSQL_HOST`, `MYSQL_PORT` | the online feature store MySQL server |
 | `MYSQL_DB` | the project database, the project name in lowercase |
-| `MYSQL_USER` | the MySQL user of the person who **started** the app |
+| `MYSQL_USER` | the app's own MySQL user, `hopsapp_<job id>`; for an app created before Hopsworks 5.2.2, the MySQL user of the person who **started** the app |
 | `MYSQL_PASSWORD_SECRET_NAME` | the Hopsworks secret holding that user's password |
 | `TRINO_HOST`, `TRINO_PORT` | the Trino coordinator (HTTPS), when Trino is enabled |
 | `TRINO_USER` | the Trino user of the person who started the app, `<project>__<username>` |
@@ -309,7 +309,14 @@ The database is created on demand the first time an app with database access sta
 | `TRINO_SCHEMA` | the project's offline feature store schema, `<project>_featurestore` |
 | `LIBHDFS_ROOT_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS` | the cluster CA as a PEM file, so any HTTP client can verify the Hopsworks REST API and the Trino coordinator |
 
-Passwords are never placed in the environment. They are private secrets of the user who started the app, and the app reads them with its own credentials, through the Python SDK or the REST API. The privileges follow that user's project role: an app started by a Data Owner can create tables and write, an app started by a Data Scientist has read-only access. There is no `TRINO_CATALOG` because the catalog depends on each feature group's format: `delta` for Delta feature groups, `hudi` for Hudi ones.
+Passwords are never placed in the environment.
+They are private secrets of the user who started the app, and the app reads them with its own credentials, through the Python SDK or the REST API.
+In the online database, the app's own user reads every table of the project database and writes the app's tables, whoever started the app, see [App tables](#app-tables).
+An app created before Hopsworks 5.2.2 connects as the user who started it, with that user's privileges in the online database.
+Started by a Data Owner, it has every privilege on the project database, so it can create tables and write to any of them.
+Started by a Data Scientist, it reads the whole project database, creates no table, and writes the rows of the tables a Data Scientist is granted writes on, the tables of the project's newer apps among them.
+On Trino, every app has the privileges of the user who started it, by project role: a Data Owner's app can create tables and write, a Data Scientist's app has read-only access.
+There is no `TRINO_CATALOG` because the catalog depends on each feature group's format: `delta` for Delta feature groups, `hudi` for Hudi ones.
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
 
@@ -342,9 +349,11 @@ The online database is for the app's own tables and for primary-key lookups on t
 ```python
 import os
 
+import hopsworks
 import pymysql
 
-password = project.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
+
+password = hopsworks.get_secrets_api().get(os.environ["MYSQL_PASSWORD_SECRET_NAME"])
 conn = pymysql.connect(
     host=os.environ["MYSQL_HOST"],
     port=int(os.environ["MYSQL_PORT"]),
@@ -354,7 +363,8 @@ conn = pymysql.connect(
 )
 ```
 
-Create the app's own tables with an explicit `ENGINE=NDBCLUSTER`, a primary key, and an `app_` prefix so they never collide with feature group tables (`<feature_group>_<version>`). Write features through `feature_group.insert()`, not straight into the online tables; reading them with SQL is fine.
+The app creates its own tables through Hopsworks, see [App tables](#app-tables).
+Write features through `feature_group.insert()`, not straight into the online tables; reading them with SQL is fine.
 
 Trino is an extra option for a Python app: ad-hoc SQL over the offline tables, a join with another Trino catalog, or a query the SDK does not express. The SDK wraps the connection:
 
@@ -405,6 +415,63 @@ node_app = apps.create_app(
 
 Trino is the right path for scans and aggregations over the offline tables; primary-key lookups belong on the online tables. Trino's HTTP protocol has no bound parameters, so never interpolate user input into SQL text.
 
+### App tables
+
+An app created with Hopsworks 5.2.2 or later connects to the online database as a user of its own, which reads the project database and writes only the app's tables.
+That user cannot run `CREATE TABLE` or `ALTER TABLE`.
+The app asks Hopsworks instead, which creates the table under the app's table prefix, sets its engine and storage, and drops it when the app is deleted.
+
+```python
+import os
+
+import hopsworks
+
+
+project = hopsworks.login()
+app = project.get_app_api().get_app(os.environ["HOPSWORKS_JOB_NAME"])
+
+# On disk, the default: a table that grows
+notes = app.create_table(
+    "notes", "id BIGINT AUTO_INCREMENT PRIMARY KEY, note TEXT, score DOUBLE"
+)
+# In memory, Hopsworks 5.3 or later: a small operational table
+settings = app.create_table(
+    "settings", "name VARCHAR(100) PRIMARY KEY, value TEXT", in_memory=True
+)
+```
+
+`create_table` returns the full table name, prefix included, to use in SQL.
+Creating a table that exists does nothing, so an app calls it on every start.
+The definition is what goes inside the parentheses of `CREATE TABLE`.
+A definition that names an engine, a tablespace or a storage is refused, because `in_memory` is the only way to choose where a table is stored.
+
+`in_memory` needs Hopsworks 5.3 or later, in the SDK and on the cluster.
+An earlier SDK has no `in_memory` argument, so the example above raises `TypeError` with it.
+An earlier cluster creates the table on disk even when a newer SDK asks for memory, and `app.get_table(name)` then has no `in_memory` key.
+
+`alter_table` changes a table that exists, and runs each time it is called.
+Run it as a one-time migration, for example to add a column to a table that an earlier version of the app created:
+
+```python
+columns = [column["name"] for column in app.get_table(notes)["columns"]]
+if "score" not in columns:
+    app.alter_table("notes", "ADD COLUMN score DOUBLE")
+```
+
+| Storage | Where the data is | Fits |
+| --- | --- | --- |
+| On disk, the default | Primary-key and other indexed columns in RonDB memory, the other columns in the RonDB tablespace | A table that grows: chat history, logs, job results |
+| In memory, `in_memory=True`, Hopsworks 5.3 or later | Every column in RonDB memory | A small operational table: settings, a lease, schema versions |
+
+An on-disk table holds a whole extent of the tablespace, 16 MiB in a default installation, for every partition that has a row.
+A table of a few rows can therefore take tens of megabytes of disk, and many small on-disk tables fill the tablespace.
+An in-memory table takes no tablespace, but RonDB memory is shared by every project and bounded by the project's RonDB quota where an administrator set one, so keep in memory only tables that stay small.
+
+A table keeps the storage it was created with.
+`create_table` leaves a table that exists as it is whatever `in_memory` says, and `alter_table` cannot move a table between disk and memory.
+`app.get_tables()` and `app.get_table(table)`, which takes the full name `create_table` returns, say where each table is stored, in `on_disk` and `in_memory`.
+From Node.js, `createTable` and `alterTable` of `@hopsworks/app` do the same; `createTable` creates on-disk tables.
+
 ## Managing an app
 
 The Apps list and the app details page expose the same lifecycle actions:
@@ -447,8 +514,8 @@ Things to know:
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/apps/app_details.png" alt="App details page">
-    <figcaption>The app details page: lifecycle actions, source, URL and metrics</figcaption>
+    <img src="../../../assets/images/guides/apps/app_details.png" alt="App details page">
+    <figcaption>The app details page: lifecycle actions, source and URL</figcaption>
   </figure>
 </p>
 
@@ -457,26 +524,26 @@ The details page includes:
 - App details, type, and description
 - App URL
 - App base path, proxy routing mode, and readiness probe path
-- Public access status for Streamlit apps
+- Public access status
 - Git source details, if the app is Git-backed, including the branch, the deployed commit, and whether auto-redeploy is enabled
 - Monitoring configuration
 - Whether the app scales to zero when idle, with its cooldown and cold-start timeout
 - Resource requests
 - Runtime environment
 - Environment variables: the per-app ones and the database and feature store access variables the platform injects
+- A `Tables` button, for an app with its own database user, which lists the app's tables (see [App tables](#app-tables)); it is disabled until the app creates a table
 - App metrics and Kubernetes health
 
-## Public access for Streamlit apps
+## Public access
 
-!!! warning "Public Streamlit links are not read-only"
+!!! warning "Public links are not read-only"
     Anyone with the link can use the app with the app's own credentials, secrets, and data access.
     Disabling public access revokes all live links immediately.
 
 Public access is only available when all of the following are true:
 
-- The app is a Streamlit app.
 - You are a Data Owner in the project.
-- The administrator has enabled the `streamlit_sharing` feature flag.
+- The administrator has set `enable_public_apps` to `true`.
 - The app is currently serving.
 
 When public access is enabled, Hopsworks shows a share link in the UI.

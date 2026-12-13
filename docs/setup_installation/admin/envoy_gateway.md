@@ -18,6 +18,11 @@ Knative-mode deployments keep running through Istio as before.
     An upgrade to 5.3 that does not turn the feature on routes nothing differently.
     API keys are checked by `model-serving-authenticator` on both paths, so access rules stay the same.
 
+!!! warning "Required before 5.4"
+
+    Hopsworks 5.4 removes Istio, and Envoy Gateway becomes the only entry point for model deployments.
+    The 5.4 upgrade does not start while Envoy Gateway is off, so turn it on while on 5.3, as described in [5.3.x to 5.4.x][upgrade-53-to-54].
+
 ## How to enable it { #envoy-gateway-enable }
 
 Two values in `global._hopsworks.envoyGateway` control the feature:
@@ -126,12 +131,13 @@ kubectl get crd gateways.gateway.networking.k8s.io -o jsonpath='{.metadata.annot
 
     | API group | Resources | Verbs |
     | --------- | --------- | ----- |
-    | `gateway.networking.k8s.io` | `httproutes`, `referencegrants` | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` |
+    | `gateway.networking.k8s.io` | `httproutes`, `grpcroutes`, `referencegrants` | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` |
     | `gateway.networking.k8s.io` | `gateways` | `get`, `list`, `watch` |
     | `gateway.envoyproxy.io` | `securitypolicies` | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` |
     | `""` | `namespaces` | `get`, `patch` |
     | `discovery.k8s.io` | `endpointslices` | `get`, `list` |
 
+    `grpcroutes` serve the gRPC binding of agent deployments on their [hostnames][a2a-agent-hostnames].
     The last two rows are usually in place already, because Hopsworks needs them for other features.
     Add the Gateway rows before you turn the feature on, and keep them until it is fully turned off: Hopsworks needs them to move the deployments back to Istio.
 

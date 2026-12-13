@@ -12,10 +12,12 @@ A client sends every request to the same URL and picks the deployment with the r
 <inference endpoint>/v1/<project>/v1/completions
 <inference endpoint>/v1/<project>/v1/embeddings
 <inference endpoint>/v1/<project>/v1/models
+<inference endpoint>/v1/<project>/v1/anthropic/v1/messages
 ```
 
 `<project>` is the project's namespace, and the project name works wherever it works for deployments.
 `GET .../v1/models` lists the project's started LLM deployments.
+The `anthropic/` prefix serves the Anthropic Messages API, translated to the OpenAI API of the vLLM deployment, for clients such as [Claude Code][coding-agents]; its `count_tokens` operation answers `422`.
 It runs on top of [Envoy Gateway][envoy-gateway], and the Hopsworks backend adds and removes its routes as deployments start and stop.
 
 --8<-- "setup_installation/admin/llm_gateway/request-flow.html"
@@ -55,6 +57,8 @@ Before enabling:
 
 2. Check the [cluster requirements][llm-gateway-requirements]: Envoy Gateway, cert-manager, the backend role.
 3. On an airgapped cluster, mirror the four [images][llm-gateway-images].
+4. If your values restate `prometheus.prometheus.serverFiles."prometheus.yml".scrape_configs`, keep the two `gen_ai_*` `metric_relabel_configs` rules of the `kubernetes-service-endpoints` job as the chart has them.
+   With [external providers][llm-gateway-external-providers] on, the chart fails to render without them, because they keep each project's metrics in its own namespace.
 
 Then enable with one `helm upgrade`.
 Two hook Jobs run before the templates, a few seconds each: `envoy-ai-gateway-crd-install`, which applies the six CRDs, and the existing `kserve-ingress-gateway-apply`, which now also applies the AI Gateway.
@@ -107,14 +111,47 @@ Its filter chain checks the API key before anything else, so `GET /v1/models` ne
 ## Access to the LLM Gateway { #llm-gateway-access }
 
 Project members with an allowed role can use their project's LLM Gateway.
+Members of other projects can use the deployments shared with them, through the owning project's LLM Gateway.
 Two switches, both on by default, narrow what it serves:
 
 - The project switch turns the LLM Gateway off for a whole project, which then answers `404`.
 - The deployment switch keeps one LLM deployment off the LLM Gateway while the others stay on it.
   The deployment is still reachable on its per-deployment path.
 
-Only the project's Data Owners change either switch.
+Only the project's Data Owners change these switches.
 A change takes effect without restarting a deployment: the backend adds or removes the project's routes.
+
+### Sharing with projects { #llm-gateway-sharing }
+
+A Data Owner shares a vLLM deployment that the LLM Gateway serves with all projects or with selected projects, as described under [Sharing with projects][serving-sharing].
+Members of the projects it is shared with use the owning project's LLM Gateway with their own API keys, with the owning project's namespace in the URL, for these operations only:
+
+- Chat completions, `/v1/chat/completions`
+- Completions, `/v1/completions`
+- Embeddings, `/v1/embeddings`
+- Responses, `/v1/responses`
+- Anthropic messages, `/anthropic/v1/messages`
+
+Listing models and every other path are refused for them with `403`, and they have no access to the deployment's per-deployment path.
+A deployment shared with all projects admits every user with an allowed platform role, an administrator included, whatever the project.
+A member of the owning project is held to their role there, so sharing never widens the access of a Feature store restricted or Observer member of it.
+
+A new vLLM deployment that the LLM Gateway serves is shared with all projects.
+A deployment that existed before the upgrade that introduced sharing stays project-only until a Data Owner shares it.
+Turning the LLM Gateway on for the project does not share anything: a deployment created while the project's LLM Gateway was off stays project-only until a Data Owner shares it.
+
+The cluster variable `serving_sharing_enabled` controls the feature:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `serving_sharing_enabled` | `true` | When `false`, no deployment is shared, the **Share with other projects** setting of the deployment forms is disabled, the Overview shows no sharing badge, the Terminal lists no shared deployment and the sharing API answers error code `240078` |
+
+Set it with the Hopsworks Helm chart value `hopsworks.variables.serving_sharing_enabled`.
+The chart writes the value on every install and upgrade, so a change made in [Cluster Configuration][cluster-configuration] lasts until the next upgrade.
+A change reaches the LLM Gateway's routes within about a minute.
+The sharing choices of the Data Owners are kept while it is `false`, and apply again when it is `true`.
+
+### External users { #llm-gateway-access-external }
 
 External users reach a deployment through its External access groups, described in [External access][serving-external-access], and those groups also grant its use through the LLM Gateway.
 An external user whose groups are listed for a deployment can send requests with that deployment as the `model`, and no others, to these operations only:
@@ -127,6 +164,137 @@ An external user whose groups are listed for a deployment can send requests with
 
 Every listing, `GET .../v1/models` under any prefix, and every other path are refused for them with `403`.
 `model-serving-authenticator` makes the check on the request body, which the AI Gateway sends to it up to its 50Mi buffer limit (`kserve.envoyGateway.aiGateway.bufferLimit`).
+
+Requests authenticate with `Authorization: Bearer <api key>` or `ApiKey <api key>`, or with `x-api-key: <api key>` when no `Authorization` header is sent.
+When both are sent, an `x-api-key` that holds a Hopsworks API key must match the one in `Authorization`, or the request is refused with `401`.
+Any other `x-api-key` value is left to the client and not checked.
+
+## External providers { #llm-gateway-external-providers }
+
+Cluster administrators can register external LLM providers, such as OpenAI, Anthropic and OpenAI-compatible APIs, and give projects their models.
+Project members call a provider's model as `<provider>/<model>` on their project's LLM Gateway.
+The gateway applies the project's rate limits, usage attribution and access logs, and members never see the provider's API key.
+
+To register a provider, choose *LLM Providers* under *Platform* in the cluster settings sidebar, then **New provider**:
+
+1. Pick the provider type and give the provider a name.
+2. Enter the API key.
+   For an OpenAI-compatible API, also enter its base URL: an HTTPS URL with a DNS name, or the HTTP URL of an in-cluster service, `<service>.<namespace>.svc.cluster.local`.
+3. Pick the models to offer, and the projects with access, or all projects.
+
+The key is kept only in a Secret in the Hopsworks namespace and is never shown again.
+
+External providers are on by default.
+To turn them off, set `global._hopsworks.envoyGateway.aiGateway.externalProviders: false` in the Helm values, as the chart's `values.airgap.yaml` does.
+This removes their routes but keeps the registered providers, their project access and their keys.
+
+## Default models { #llm-gateway-default-model }
+
+Jobs, notebooks, apps and deployments call the model `default` unless someone picks a model for them, as described in [LLMs in workloads][llm-workloads].
+[Platform Intelligence][llm-gateway-platform-intelligence] uses it too.
+You decide which model `default` is, for one project or for the whole cluster.
+Hopsworks looks for the project's own default first, then the cluster default:
+
+--8<-- "setup_installation/admin/llm_gateway/default-model.html"
+
+### Set a project's default model { #llm-gateway-project-default }
+
+1. In the cluster settings, open *Projects* and edit the project.
+2. On the *LLM gateway* tab, pick a model under *Default model*.
+3. Click **Save**.
+
+You can pick any model the project can chat with:
+
+- One of its own vLLM deployments.
+- A deployment another project shares with it.
+- A model of an external provider the project has access to.
+
+Project members see the default on the project's LLM Gateway page.
+Calls to `default` count in that model's rate limits and usage, as if they named the model.
+
+!!! note "A deployment from another project"
+
+    When the default is a deployment another project shares, the calls go through the owning project's LLM Gateway.
+    The owning project's [sharing rules][llm-gateway-sharing] still decide who may call it, and both projects see the tokens in their usage.
+
+??? note "REST API"
+
+    The default is set together with the project's external provider grants, with `PUT /admin/projects/{projectId}/llm/grants`.
+    The request replaces all of the project's grants, so to change only the default, read the grants with `GET` on the same path and send them back as they are:
+
+    ```json
+    {
+      "grants": [{"providerId": 3, "allModels": true}],
+      "defaultModel": {"source": "EXTERNAL", "id": "openai/gpt-5"}
+    }
+    ```
+
+    | Model | `defaultModel` |
+    | --- | --- |
+    | A deployment of the project | `{"source": "PROJECT", "id": "<deployment>"}` |
+    | A deployment shared with it | `{"source": "SHARED", "id": "<owning project>/<deployment>"}` |
+    | An external model | `{"source": "EXTERNAL", "id": "<provider>/<model>"}` |
+    | No default | `{"source": "NONE"}` |
+
+    `GET /admin/projects/{projectId}/llm/models` lists the models you can pick.
+
+### When the default can't be used { #llm-gateway-default-unavailable }
+
+| What happens | What `default` does |
+| --- | --- |
+| The deployment is stopped | Answers `404` "The default LLM of this project is unavailable" until it runs again |
+| The model goes away: the deployment or the provider is deleted, the model is removed, or the project loses access or the share | The default is cleared, and the project falls back to the cluster default |
+| No project default and no cluster default | Answers `404` "No LLM is configured for this project" |
+
+Before you stop or delete a deployment, the dialog tells you how many projects use it as their default.
+
+### Set the cluster default model { #llm-gateway-cluster-default }
+
+The cluster default is the default of every project that has none of its own, including projects created later.
+
+1. In the cluster settings, open *LLM Providers* under *Platform*.
+2. Pick a model under *Default model*.
+3. Confirm. The dialog tells you how many projects follow it.
+
+Only models that every project can already use are offered: a chat model of a provider given to all projects, or a vLLM deployment shared with all projects.
+That way, the cluster default never gives a project access to something new.
+The projects switch to a new cluster default within a couple of minutes.
+Upgrading Hopsworks doesn't set one.
+
+Hopsworks clears the cluster default when the model goes away for some projects: its provider is deleted or no longer given to all projects, the model is removed, or the deployment is deleted or no longer shared with all projects.
+
+!!! warning "Some changes keep a cluster default that no longer answers"
+
+    Turning off the deployment's LLM Gateway switch, the model's chat capability, the provider's OpenAI base URL, or deployment sharing for the cluster, keeps the cluster default set.
+    `default` then answers `404` in every project that follows it, until you pick another model.
+
+??? note "REST API"
+
+    `GET` and `PUT /admin/llm/default` read and set the cluster default, in a `defaultModel` field.
+    Its `source` is `SHARED`, `EXTERNAL` or `NONE`, as in the table above.
+    A deployment is always `SHARED`, `{"source": "SHARED", "id": "<owning project>/<deployment>"}`, because it has to be shared with all projects.
+    `GET /admin/llm/default/models` lists the models you can pick.
+    When the default changes, the `PUT` returns at once with `pending: true`, while the projects switch over in the background.
+
+## Platform Intelligence { #llm-gateway-platform-intelligence }
+
+Platform Intelligence is the set of assistants built into Hopsworks, such as metadata suggestions, ingestion schedule and source suggestions, and generating vLLM configurations and deployments.
+While the LLM Gateway is on, they run on the project's default model, through the project's LLM Gateway, so their calls count in the project's rate limits and usage like any other.
+
+A user can use them in a project when the project has a default model that answers, and the LLM Gateway lets the user in, which depends on their platform role and their role in the project.
+Otherwise the features are turned off and say why.
+
+While the LLM Gateway is off, Platform Intelligence is off too.
+Hopsworks keeps no provider key for it: the LLM Gateway uses the key registered with the provider.
+
+??? note "Error codes"
+
+    | Code | HTTP status | When |
+    | --- | --- | --- |
+    | `520012` | 400 | The LLM Gateway is off |
+    | `520018` | 400 | The project has no default model, or it doesn't answer |
+    | `520019` | 503 | Hopsworks cannot tell whether the LLM Gateway is on |
+    | `520020` | 403 | The LLM Gateway doesn't let the user in |
 
 ## Reserved deployment names { #llm-gateway-reserved-names }
 
@@ -144,12 +312,17 @@ While one is started:
 Stop the deployment, or recreate it under another name, to get the LLM Gateway in that project.
 Starting it again later has the same effect again.
 
+`default` is reserved too, in any letter case, because on the LLM Gateway `default` always means the project's [default model][llm-gateway-default-model].
+A new deployment can't be named `default`.
+An existing one keeps working on its own path, but the LLM Gateway doesn't serve it, and the rest of the project is not affected.
+Recreate it under another name to call it through the LLM Gateway.
+
 ## Identity headers { #llm-gateway-identity }
 
-For a request that passes the check, `model-serving-authenticator` returns three headers that Envoy adds to the request, for members and external users alike:
+For a request that passes the check, `model-serving-authenticator` returns three headers that Envoy adds to the request, for members, members of other projects and external users alike:
 
 - `x-hopsworks-user`, the username.
-- `x-hopsworks-project`, the project's namespace.
+- `x-hopsworks-project`, the namespace of the project that owns the deployment.
 - `x-hopsworks-project-id`, its numeric id.
 
 The rate limits, the traces, the access logs and the usage metrics are keyed on them.
@@ -175,6 +348,7 @@ Each limit has a scope:
 
 It also has a kind, `TOKENS` (the input and output tokens of a request together) or `REQUESTS`, and a unit, `MINUTE`, `HOUR` or `DAY`.
 A rule is shared by every route of a project, so a project with several routes still has one bucket per rule.
+Calls to `default` share the `DEPLOYMENT` bucket of the default model.
 
 ### Cluster defaults
 
@@ -198,7 +372,7 @@ An administrator edits them in the cluster settings, on the Quotas and Rate Limi
 
 ### Per-project overrides
 
-An override per project is set on the admin page that edits the project, under LLM Gateway limits, with the same scopes, kinds and units, and applies immediately.
+An override per project is set on the `LLM gateway` tab of the admin page that edits the project, with the same scopes, kinds and units, and applies immediately.
 The value range is the same, and `-1` makes the scope unlimited for that project.
 Removing the override makes the cluster default apply again.
 The same limits are available as `llmGatewayLimits` of `projectQuotas` in `PUT /admin/projects/{id}`, and `GET /admin/projects/{id}?expand=quotas` returns the effective ones with a `source` of `DEFAULT` or `PROJECT`.
@@ -277,7 +451,7 @@ Model name, token counts, status, timing, user and session stay, because they ar
 
 - Administrators, in Cluster Settings, LLM Gateway Traces, which lists the traces of every project, filtered by project and deployment, with the project, deployment, user, session, status and timing of each.
   This page never returns prompt or answer content: the backend does not read the `messages` column, keeps only an allowlist of span attributes (model, token counts, session, user, project, operation and HTTP status), keeps events without their attributes, and returns only `Error code: <status>` of a span's status, without the upstream error response.
-- Project members with the role Data Owner or Data Scientist, in Project settings, LLM Gateway Traces, which shows their project's traces with a filter on the deployment, and in the Overview of each exposed deployment, which shows that deployment's traces.
+- Project members with the role Data Owner or Data Scientist, in Project settings, LLM Gateway, which shows their project's traces with a filter on the deployment, and in the Overview of each exposed deployment, which shows that deployment's traces.
   The backend returns only the project's own spans.
 
 No Grafana datasource is provisioned for the traces table.
@@ -329,12 +503,14 @@ The `OpenSearchCleaner` deletes an index older than `elastic_logs_index_expirati
 The ext_proc sidecar's metrics follow the OpenTelemetry generative AI conventions, for example `gen_ai_client_token_usage` and `gen_ai_server_request_duration_seconds`.
 They are labelled with the model, the backend, `<Hopsworks namespace>/<project namespace>-<deployment>-aibackend`, and `hopsworks_user`, taken from `x-hopsworks-user`.
 Prometheus sets their `namespace` label to the project's namespace, so token usage can be summed per project, per deployment and per user.
-The number of `hopsworks_user` values is bounded by the number of project members and of external users granted access to a deployment.
+A deployment shared with all projects admits every user of the cluster, so the number of `hopsworks_user` values is bounded by the number of users of the cluster, external users granted access to a deployment included.
 
 Grafana shows them in the ModelServing folder:
 
 - The LLM Gateway (Agent Router) dashboard has tokens, requests, errors and latency per project and deployment, for one project at a time, a `user` variable with panels for tokens and requests per user, and a table of usage by project, user and model over the dashboard's time range.
 - The vLLM Deployment Metrics dashboard has an LLM Gateway row for each deployment.
+
+Project members see the project's token usage by deployment and by user in Project settings, LLM Gateway, above the traces.
 
 The access logs carry the same user, model and token counts per request, for audits.
 
@@ -343,10 +519,13 @@ The access logs carry the same user, model and token counts per request, for aud
 - Knative-mode LLM deployments and Standard-mode ones behind the KEDA HTTP interceptor are not served by the LLM Gateway, because the interceptor does not wake a deployment reached this way.
   A Standard-mode deployment is behind the interceptor when it scales to zero when idle, which is the case for a minimum of 0, or when it autoscales on a request metric, concurrency or requests per second.
   They stay on their per-deployment path, and the backend says so in the deployment's status note.
+  A Knative-mode deployment [converted to Standard mode][knative-mode-deprecated] keeps at least one instance, so the LLM Gateway serves it.
 - While the LLM Gateway is published, a vLLM deployment created without a minimum number of instances gets a minimum of 1, so it does not scale to zero when idle and the LLM Gateway serves it.
   An explicit minimum of 0 is allowed, and a deployment with it is not served by the LLM Gateway.
 - Any member of the project can reach every one of its deployments through the LLM Gateway, unless a Data Owner turns it off for the project or for a deployment, as described under [Access to the LLM Gateway][llm-gateway-access].
-- External providers, MCP and `InferencePool` backends are not part of it.
+- Sharing is per deployment and has no finer grain: a deployment shared with a project is open to every member of it with an allowed role, and one shared with all projects to every user with an allowed role.
+- MCP and `InferencePool` backends are not part of it.
+- Some changes keep a cluster default model that no longer answers, see [Set the cluster default model][llm-gateway-cluster-default].
 - On RonDB 26.02 (26.02.11 and 26.02.13 tested), the queries behind the trace pages can stop a RonDB data node with error 2341, `DBQACC (Line: 2154) Check m_curr_acc->oprec_pool.getValidPtr(loopPtr) failed`.
   It happens when one statement reads the `messages` column and looks up parent spans by primary key, which the project trace list, the session view and the message search do, with the table in memory or on disk alike.
   That is why [tracing][llm-gateway-tracing] is off by default.

@@ -16,8 +16,8 @@ The Data Source uses the Google `gcs-connector-hadoop` behind the scenes.
 For more information, check out [Google Cloud Data Source for Spark and Hadoop](https://github.com/GoogleCloudDataproc/hadoop-connectors/tree/master/gcs#google-cloud-storage-connector-for-spark-and-hadoop 'google-cloud-storage-connector-for-spark-and-hadoop').
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -39,8 +39,8 @@ Before you begin this guide you'll need to retrieve the following information ab
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick the `Google Cloud Storage` card to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Google Cloud Storage` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -70,3 +70,8 @@ Start by giving it a unique **name** and an optional **description**.
 
 Move on to the [usage guide for data sources](../usage.md) to see how you can use your newly created GCS
 connector.
+
+### Copy files into a dataset
+
+The same data source can also copy the files under a prefix of the bucket, whatever their format, into a dataset of the project, once or on a schedule, with optional mirroring of deletions and a file index feature group.
+See [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].

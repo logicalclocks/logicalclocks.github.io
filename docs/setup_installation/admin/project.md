@@ -7,7 +7,7 @@ description: Guide on how to manage projects and quotas as a Hopsworks administr
 Hopsworks provides an administrator with a view of the projects in a Hopsworks cluster.
 
 A Hopsworks administrator is not automatically a member of all the projects in a cluster.
-However, they can see which projects exist, who is the project owner, and they can limit the storage quota and compute quota for each project.
+However, they can see which projects exist, who is the project owner, and they can limit the quotas of each project.
 They can also transfer a project to a new owner.
 
 ## Prerequisites
@@ -24,7 +24,9 @@ You can find the Project management page by clicking on your name, in the top ri
 </figure>
 
 This page will list all the projects in a cluster, their name, owner and when its quota was last updated.
-By clicking on the _edit configuration_ link of a project you will be able to edit the quotas of that project.
+Click the pencil icon at the end of a project's row to open its configuration.
+The configuration is split into the _Quotas_, _LLM gateway_, _Kubernetes_, _Governance_ and _Manage_ tabs, and _Save_ at the bottom saves the changes of every tab.
+A department change on the _Manage_ tab is the exception: it is applied with the _Save_ button of the _Department_ panel, not the one at the bottom.
 
 <figure>
   <img src="../../../assets/images/admin/projects/project_quotas.png" alt="Project quotas" />
@@ -45,32 +47,16 @@ If Hopsworks is deployed on-premise using hard drives to store the data, i.e., H
 As an example, a 100MB file stored with a replication factor of 3, will consume 300MB of space quota.
 
 By default, all storage quotas are disabled and not enforced.
-Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
+Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     featurestore_default_quota: [default quota in bytes, -1 to disable]
     hdfs_default_quota: [default quota in bytes, -1 to disable]
 ```
 
-The values specified will be set during project creation and administrators will be able to customize each project using this UI.
-
-### Compute
-
-Compute quotas represents the amount of compute a project can use to run Spark applications as well as Tez queries.
-Quota is expressed as number of seconds a container of size 1 CPU and 1GB of RAM can run for.
-
-If the Hopsworks cluster is connected to a Kubernetes cluster, Python jobs, Jupyter notebooks and KServe models are not subject to the compute quota.
-Currently, Hopsworks does not support defining quotas for compute scheduled on the connected Kubernetes cluster.
-
-By default, the compute quota is disabled.
-Administrators can change this default by changing the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
-
-```yaml
-hopsworks:
-    yarn_default_payment_type: [NOLIMIT to disable the quota, PREPAID to enable it]
-    yarn_default_quota: [default quota in seconds]
-```
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
 
 The values specified will be set during project creation and administrators will be able to customize each project using this UI.
 
@@ -95,32 +81,47 @@ An index that reaches its size limit turns read-only: rows written to it afterwa
 OpenSearch checks the size every five minutes or so, so an index can grow past the limit by what is written in between.
 
 All three quotas are unlimited by default.
-Administrators can change the defaults on the _Quotas and Rate Limits_ page of the cluster settings, or by setting the following configuration in the [Configuration](../admin/variables.md) UI and/or the cluster definition:
+Administrators can change the defaults on the _Quotas and Rate Limits_ page of the cluster settings, or by setting the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     opensearch_default_max_vector_index_size_mb: [size limit of each vector index in MB, -1 for unlimited]
     opensearch_default_max_index_size_mb: [size limit of each other project index in MB, -1 for unlimited]
     opensearch_default_max_num_embedding_indices: [number of vector indices, -1 for unlimited]
 ```
 
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
+
 Unlike the storage quotas, the defaults apply to every project that has no limit of its own, including existing ones.
 An administrator can give a project its own limits in this UI, or put it back on the defaults.
 Raising a project's index size limit makes its read-only indices writable again within a few minutes.
+
+## Departments
+
+Departments group projects, for example by team.
+Every cluster has a `default` department, which holds the projects not assigned to another one.
+
+To manage them, choose _Departments_ under _Projects & Data_ in the cluster settings sidebar.
+Click **New department** to create one with a name and an optional description.
+Use the icons in a department's row to edit or delete it.
+Deleting a department moves its projects to the default department, which cannot be deleted.
+
+To move a project to another department, use the _Department_ panel on the project's _Manage_ tab.
 
 ## Force deleting a project
 
 Administrators have the option to force delete a project.
 This is useful if the project was not created or deleted properly, e.g., because of an error.
 It is also how an administrator deletes a project they do not own, since only the owner can delete a project from its settings.
-To force delete a project, click _Edit configuration_ next to it on the Project management page, then click _Force delete project_ under _Manage project_ and confirm.
+To force delete a project, open its configuration from the Project management page, then on the _Manage_ tab click _Force delete project_ and type `confirm`.
 
 ## Transferring a project to a new owner
 
 Every project has one owner, the user who created it unless it has been transferred since.
 The owner cannot be removed from the project and their role cannot be changed, so a project stays attached to an owner who has left until it is transferred.
 
-To transfer a project, click _Edit configuration_ next to it on the Project management page, then click _Transfer ownership_ under _Manage project_, choose the new owner and confirm.
+To transfer a project, open its configuration from the Project management page, then on the _Manage_ tab click _Transfer ownership_, choose the new owner and confirm.
 Any activated user with the user or administrator role can be chosen.
 The new owner is added to the project as a Data owner, or promoted to one, if they are not one already.
 A member holding a custom role is given the built-in Data owner role in its place.
@@ -156,12 +157,15 @@ How ownership interacts with group mapping is described in [Ownership and group 
 Every user on Hopsworks can create projects.
 By default, each user can create up to 10 projects.
 For production environments, the number of projects should be limited and controlled for resource allocation purposes as well as closer control over the data.
-Administrators can control how many projects a user can provision by setting the following configuration in the [Configuration](../admin/variables.md) UI and/or cluster definition:
+Administrators can control how many projects a user can provision by setting the following configuration in the [Configuration](../admin/variables.md) UI or in `hopsworks.variables` of the Helm values:
 
 ```yaml
 hopsworks:
+  variables:
     max_num_proj_per_user: [Maximum number of projects each user can create]
 ```
+
+Set it in the Helm values to keep it: the chart writes these variables from the Helm values when Hopsworks is upgraded, so a value changed only in the UI goes back after an upgrade.
 
 This value will be set when the user is provisioned.
 Administrators can grant additional projects to a specific user through the [User Administration](../admin/user.md) UI.

@@ -33,8 +33,7 @@ You can easily refer to the green ticks as to what kernels are available in whic
 
 ## Step 3 (Optional): Configure spark properties
 
-Next step is to configure the Ray properties to be used in Jupyter, Click `edit configuration` to get to the
-configuration page and select `Ray`.
+Set the Spark properties in the `Configuration` card below the Jupyter server card, on its `Spark` tab.
 
 ### Resource and compute
 
@@ -97,7 +96,7 @@ For example, changing the configuration variables for the Kryo Serializer or set
   </figure>
 </p>
 
-Click `Save` to save the new configuration.
+The configuration is saved when you click `Run Jupyter`.
 
 ## Step 4 (Optional): Configure root folder and automatic shutdown
 
@@ -114,7 +113,7 @@ If a limited runtime is not desirable, this can be disabled by setting `no limit
 </p>
 
 The root path from which to start the Jupyter instance can be configured.
-By default it starts by setting the `/Jupyter` folder as the root.
+By default it starts in your home folder, `/Users/<username>`.
 
 <p align="center">
   <figure>
@@ -125,10 +124,11 @@ By default it starts by setting the `/Jupyter` folder as the root.
 
 ## Step 5: (Kueue enabled) Select a Queue
 
-Currently we do not have Kueue support for Spark.
-You do not need to select a queue to run the notebook in.
+If the cluster is installed with Kueue enabled, you will need to select a queue in which the Jupyter server should run.
+Select it in the `Kubernetes scheduling constraints` section of the `Configuration` card.
+Kueue does not manage the Spark executors that the notebook starts, so they keep dynamic allocation.
 
-## Step 5: Start Jupyter
+## Step 6: Start Jupyter
 
 Start the Jupyter instance by clicking the `Run Jupyter` button.
 
@@ -139,9 +139,10 @@ Start the Jupyter instance by clicking the `Run Jupyter` button.
   </figure>
 </p>
 
-## Step 6: Access Spark UI
+## Step 7: Access Spark UI
 
-Navigate back to Hopsworks and a Spark session will have appeared, click on the `Spark UI` button to go to the Spark UI.
+Navigate back to Hopsworks and a Spark session will have appeared.
+Click on the `Spark UI` button (1) to go to the Spark UI, or on `Live Logs` (2) to follow the output of the driver and executors.
 
 <p align="center">
   <figure>
@@ -150,9 +151,14 @@ Navigate back to Hopsworks and a Spark session will have appeared, click on the 
   </figure>
 </p>
 
-## Step 7: Saved application logs
+On the Spark session's row, `Monitor` opens its Kubernetes executor pods with their readiness, last condition and events.
+The list refreshes while the dialog is open, because dynamic allocation adds and removes executors.
 
-While the Spark session runs, the `Live Logs` button on its row streams the driver and executor output. When the session ends, each executor copies its logs to the `Logs/Jupyter/<username>/spark/<application id>` directory of the project, and the Jupyter page lists the application under `Spark and Ray applications` in the `Saved Logs` card. Click `View` to read the executor files, one per executor and stream, or delete the directory when it is no longer needed.
+## Step 8: Saved application logs
+
+When the Spark session ends, each executor copies its logs to the `Logs/Jupyter/<username>/spark/<application id>` directory of the project.
+The Jupyter page lists the application under `Spark and Ray applications` in the `Saved Logs` card.
+Click `View` to read the executor files, one per executor and stream, or delete the directory when it is no longer needed.
 
 The driver runs inside the Jupyter server, so its output is part of the server log, which is saved to `Logs/Jupyter/<username>` when the server stops.
 

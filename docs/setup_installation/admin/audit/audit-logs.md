@@ -3,19 +3,18 @@
 ## Introduction
 
 Hopsworks collects audit logs on all URL requests to the application server.
-These logs are saved in Payara log directory under ```<payara-log-dir>/audit``` by default.
+A Filebeat sidecar of the `hopsworks-instance` pods ships them to Logstash, which writes them to OpenSearch, into the daily `.rest_api_audit-*` indices.
 
 ## Prerequisites
 
-In order to access the audit logs you need the following:
-
-- Administrator account on the Hopsworks cluster.
-- SSH access to the Hopsworks cluster with a user in the ```glassfish``` group.
+You need an administrator account on the Hopsworks cluster.
 
 ## Step 1: Configure Audit logs
 
-Audit logs can be configured from the _Cluster Settings_ Configuration page.
-You can access it by clicking on your name, in the top right corner, choosing _Cluster Settings_ from the dropdown menu, then choosing _Configuration_ under _Infrastructure_ in the left sidebar.
+Set the audit log variables in `hopsworks.variables` of the Helm values.
+The chart writes them from the Helm values when Hopsworks is upgraded, so a value changed only on the Configuration page goes back after an upgrade.
+The exception is `audit_log_date_format`, which the chart does not set: change it on the _Cluster Settings_ Configuration page.
+You can access the page by clicking on your name, in the top right corner, choosing _Cluster Settings_ from the dropdown menu, then choosing _Configuration_ under _Infrastructure_ in the left sidebar.
 
 <figure>
  <img src="../../../../assets/images/admin/audit/audit-log-vars.png" alt="Audit log configuration" />
@@ -30,20 +29,25 @@ To edit a configuration variable, you can click on the edit button (:material-pe
     | Name                  | Description                                                                                                                                                                                        |
     | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | audit_log_count       | the number of files to keep when rotating logs (java.util.logging.FileHandler count)                                                                                                               |
+    | audit_log_date_format | the Java date pattern of the `dateTime` field, `yyyy-MM-dd HH:mm:ss` by default.                                                                                                                  |
     | audit_log_file_format | log file name pattern. (java.util.logging.FileHandler.pattern)                                                                                                                                     |
-    | audit_log_file_path   | the directory the audit log files are written to.                                                                                                                                                  |
-    | audit_log_file_type   | the output format of the log file. Can be one of java.util.logging.SimpleFormatter (default), io.hops.hopsworks.audit.helper.JSONLogFormatter, or io.hops.hopsworks.audit.helper.HtmlLogFormatter. |
+    | audit_log_file_path   | the directory the audit log files are written to, `/audit-logs` by default.                                                                                                                        |
+    | audit_log_file_type   | the output format of the log file. Can be one of io.hops.hopsworks.audit.helper.JSONLogFormatter (default), java.util.logging.SimpleFormatter, or io.hops.hopsworks.audit.helper.HtmlLogFormatter. |
     | audit_log_size_limit  | the maximum number of bytes to write to any one file. (java.util.logging.FileHandler.limit)                                                                                                        |
 
 !!! warning
-    Hopsworks application needs to be reloaded for any changes to be applied.
-    For doing that, go to the Payara admin panel (```https://<your-domain>:4848```), click on _Applications_ on the side menu and reload the _hopsworks-ear_ application.
+    Hopsworks reads these variables when it starts, so restart the `hopsworks-instance` pods to apply changes.
+    OpenSearch parses only the JSONLogFormatter file type, so keep it.
 
 ## Step 2: Access the Logs
 
-To access the audit logs, SSH into the **instance pod** of your Hopsworks cluster and navigate to the path ```/opt/payara/appserver/glassfish/nodes/<node name>/<instance name>/logs/audit```.
+Open OpenSearch Dashboards from the _Monitoring_ page, as described in [Services Logs](../monitoring/services-logs.md), and select the `.rest_api_audit-*` index pattern.
 
-Audit logs follow the format set in the _audit\_log\_file\_type_ configuration variable.
+The files themselves are in the `hopsworks-instance` pods, under `audit_log_file_path`:
+
+```bash
+kubectl exec -n <namespace> deploy/hopsworks-instance -c hopsworks-instance -- ls /audit-logs
+```
 
 !!! note "Example of audit logs using JSONLogFormatter"
 

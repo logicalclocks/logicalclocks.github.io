@@ -5,7 +5,26 @@
 One sentence per line throughout all prose.
 Use dashes for unordered lists.
 Use proper sentences: capital letter, ending punctuation.
+Write for a human reader of a technical product: precise technical terms are welcome, and every sentence serves what the reader needs to understand or do.
+Keep it succinct: cut internals, notes meant for agents or maintainers, anything said twice, and how things used to work, except where the reader moves away from it, as in breaking changes and migration guides.
 Never write a warning or restriction without explaining why, except one a security fix needs, which says only that, as the security rule in `.claude/CLAUDE.md` says.
+
+## Upgrade guide
+
+The reader of `docs/setup_installation/admin/upgrade.md` is an operator in the middle of an upgrade.
+
+- A section says what to do, what the operator will see, and what can fail.
+  Stricter than the Writing Style rule: leave out everything the reader doesn't act on.
+- Leave out how the chart implements a change (annotations, ConfigMaps, helpers), chart versions the release pins, values nobody needs to set, and how things behaved before.
+- The "why" behind a warning is one clause, not the mechanism.
+- A behaviour change that needs no action goes in the release notes, not here.
+- Don't document a pitfall of a setting the docs don't describe.
+- Recovery from one release's bug is the symptom plus a fix or a pointer to support.
+  A manual procedure, such as hand-written SQL or edits of `flyway_schema_history`, stays out unless every case was tested.
+- When a section passes about 15 lines, cut before adding.
+- The table at the top follows the introduction's route, one row per step: a patch upgrade to the latest patch release, then one minor release at a time.
+  A change to a step, or to the releases a step applies to, updates every row it affects.
+  A minor step's row opens with "The whole section", since all of it applies, then names only the steps whose timing or order matters and the sections outside it that apply.
 
 ## Markdown Lint Rules
 

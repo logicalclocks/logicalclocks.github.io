@@ -10,7 +10,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Azu
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on AKS clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - An Azure resource group in which the Hopsworks cluster will be deployed.
 - The [azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) installed and [logged in](https://docs.microsoft.com/en-us/cli/azure/authenticate-azure-cli).
 - kubectl (to manage the AKS cluster)
@@ -23,9 +23,9 @@ The deployment requires cluster admin access to create ClusterRoles, ServiceAcco
 A namespace is also required for deploying the Hopsworks stack.
 If you don’t have permissions to create a namespace, ask your AKS administrator to provision one for you.
 
-To run all the commands on this page the user needs to have at least the following permissions on the Azure resource group:
+To run all the commands on this page, the user needs the *Owner* role on the Azure resource group, or *Contributor* together with *User Access Administrator*, because the commands create a custom role and role assignments.
 
-You will also need to have a role such as *Application Administrator* on the Azure Active Directory to be able to create the hopsworks.ai service principal.
+You will also need a role such as *Application Administrator* in Microsoft Entra ID to create the service principal of Step 1.5.
 
 ## Step 1: Azure Kubernetes Service (AKS) Setup
 
@@ -118,11 +118,13 @@ Provision an AKS cluster with a number of nodes:
 
 ```bash
 az aks create --resource-group $RESOURCE_GROUP --name $KUBERNETES_CLUSTER_NAME --network-plugin azure \
-    --enable-cluster-autoscaler --min-count 1 --max-count 4 --node-count 3 --node-vm-size Standard_D8_v4 \
+    --enable-cluster-autoscaler --min-count 1 --max-count 6 --node-count 6 --node-vm-size Standard_D8_v4 \
     --attach-acr $CONTAINER_REGISTRY_NAME \
     --assign-identity $UA_IDENTITY_RESOURCE_ID --assign-kubelet-identity $UA_IDENTITY_RESOURCE_ID \
     --enable-managed-identity --generate-ssh-keys
 ```
+
+The Hopsworks pods request almost all the CPU of five Standard_D8_v4 nodes, so the example uses six nodes to leave room for user jobs and notebooks.
 
 ## Step 2: Configure kubectl
 
@@ -164,7 +166,34 @@ helm repo add hopsworks $HOPSWORKS_REPO
 helm repo update hopsworks
 ```
 
-### Step 4.2: Create helm values file
+### Step 4.2: Install the NGINX Ingress controller
+
+The Hopsworks chart exposes the UI and the REST API through an Ingress of the `nginx` class.
+Install the NGINX Ingress controller behind an Azure load balancer:
+
+```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update ingress-nginx
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --version 4.15.1 \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.annotations."service\.beta\.kubernetes\.io/azure-load-balancer-health-probe-request-path"=/healthz
+```
+
+The annotation points the health probe of the Azure load balancer at `/healthz`, the path on which the controller answers.
+Version 4.15.1 is the last release of ingress-nginx, which its maintainers have retired, and it is tested on Kubernetes versions up to 1.35.
+
+Get the external IP address of the load balancer:
+
+```bash
+kubectl get service ingress-nginx-controller --namespace ingress-nginx
+```
+
+If `EXTERNAL-IP` shows `<pending>`, wait a minute and retry.
+In your DNS provider, create an A record that maps the domain name you will use for Hopsworks, `HOST_DOMAIN` below, to this address.
+
+### Step 4.3: Create helm values file
 
 Below is a simplifield values.azure.yaml file to get started which can be updated for improved performance and further customisation.
 See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
@@ -185,8 +214,13 @@ global:
     minio:
       enabled: false
 
+    # Backups are not supported on Azure.
+    backups:
+      enabled: false
+
 hopsworks:
   variables:
+    admin_password: "ADMIN_PASSWORD"
     docker_operations_managed_docker_secrets: &azregcred "azregcred"
     docker_operations_image_pull_secrets: *azregcred
   dockerRegistry:
@@ -194,6 +228,14 @@ hopsworks:
       usePullPush: false
       secrets:
         - *azregcred
+  ingress:
+    host: &host HOST_DOMAIN
+    hosts:
+      - *host
+    tls:
+      - hosts:
+          - *host
+        secretName: hopsworks-ingress-crypto-material
 
 hopsfs:
   objectStorage:
@@ -202,8 +244,43 @@ hopsfs:
     azure:
       storage:
         account: "STORAGE_ACCOUNT_NAME"
-        container: "STORAGE_ACCOUNT_CONTAINER_NAME"
+        container: "CONTAINER_NAME"
         identityClientId: "UA_IDENTITY_CLIENT_ID"
+
+kserve:
+  istio:
+    envoyFilter:
+      corsAllowedOrigins:
+        - https://HOST_DOMAIN
+```
+
+During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
+Browsers do not trust that authority, so they show a certificate warning.
+The `corsAllowedOrigins` entry lets the Hopsworks UI call the model serving endpoints.
+
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
+The chart also creates a load balancer for each service that clients outside the cluster connect to, such as the Python client in a notebook outside Hopsworks: ArrowFlight, Kafka, MySQL, RDRS, OpenSearch, Trino, and the HopsFS NameNode and DataNodes.
+AKS gives each of them a public IP address.
+If every client runs inside the cluster, turn them off in the values file.
+The MySQL and RDRS load balancers need their own switches, because the chart copies the global default into them and an override of the global value does not reach them:
+
+```yaml
+global:
+  _hopsworks:
+    externalLoadBalancers:
+      enabled: false
+rondb:
+  rondb:
+    meta:
+      mysqld:
+        externalLoadBalancer:
+          enabled: false
+      rdrs:
+        externalLoadBalancer:
+          enabled: false
 ```
 
 ## Step 5: Deploy Hopsworks
@@ -211,7 +288,7 @@ hopsfs:
 Deploy Hopsworks in the created namespace.
 
 ```bash
-helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=600s
+helm install hopsworks hopsworks/hopsworks --namespace hopsworks --values values.azure.yaml --timeout=3600s
 ```
 
 Check that Hopsworks is installing on your provisioned AKS cluster.
@@ -222,11 +299,7 @@ kubectl get pods --namespace=hopsworks
 kubectl get svc -n hopsworks -o wide
 ```
 
-Upon completion (circa 20 minutes), setup a load balancer to access Hopsworks:
-
-```bash
-kubectl expose deployment hopsworks --type=LoadBalancer --name=hopsworks-service --namespace <namespace>
-```
+Once all pods in the `hopsworks` namespace are running (about 20 minutes), open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
 ## Step 6: Next steps
 

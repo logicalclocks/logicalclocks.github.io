@@ -21,7 +21,7 @@ For a fire-and-forget run that does a job and exits, use [Agent Tasks][how-to-ru
 
 ## Where to find it in the UI
 
-In the project sidebar, go to **Agents** and then **Agent Deployments**.
+In the project sidebar, go to **AI** and then **Agent Deployments**.
 Each agent's page shows its status, logs and configuration, its traces, and an **Evaluation** tab for its suites, monitors and analysis.
 **Chat in panel** at the top opens a chat panel beside the page to talk to it, and **Open in chat app** opens its [chat app][share-an-agent-through-a-chat-app].
 
@@ -87,6 +87,7 @@ print(reply.text)
 The entry is a `.py` file, or a directory with a `pyproject.toml` that is built as a package.
 `deploy_agent` creates the agent on the first call and updates it on the next ones.
 It leaves the agent's running state alone, so after changing the code call `agent.restart()` to roll a running agent onto it.
+An agent built on `AgentApp` with no stored memory policy is given one with every tier on, see [Agent Memory][agent-memory]; pass `memory=False` to deploy it without.
 `requirements` are installed into `environment`, a Python environment of the project that is created when it does not exist yet.
 
 The same lifecycle from the terminal:
@@ -104,6 +105,8 @@ hops agent delete support_agent --yes
 ```
 
 Run `hops agent list` first to confirm that authentication and serving are reachable.
+
+Deleting an agent deletes its traces, memory, feedback and evaluation results with it, see [what deleting an agent deletes][what-deleting-an-agent-deletes].
 
 ### Framework and chat contract
 
@@ -124,6 +127,81 @@ A framework name Hopsworks does not know is recorded as `custom`, and a package 
 On a redeploy that passes neither, the framework follows the code when it names one and is otherwise kept, and the chat contract is kept.
 So a framework changed in the UI is replaced on the next such redeploy when the code names a different one: to change the framework, change it in the code or pass `framework=`.
 `hops agent info` shows both.
+
+### Use Hopsworks skills in an agent
+
+Choose from the playbooks packaged with the deployment’s installed `hopsworks` library.
+`AgentApp` makes all packaged skills available by default, whatever the agent's framework.
+Choose a subset with `platform_skills=["hops-data-discovery", "hops-analytics"]`, or turn them off with `platform_skills="none"`.
+For example, an agent with its own SQL tool can omit `hops-trino-sql`.
+You can also set `HOPSWORKS_AGENT_SKILLS` in the agent's environment to `all`, `none`, or comma-separated skill names.
+The environment setting accepts spaces and trailing commas, and a blank value selects all skills, the default.
+An explicit selection in `platform_skills` takes precedence.
+If the default selection cannot be prepared, the agent logs a warning and starts without the packaged skills.
+An unknown skill name in the argument or environment stops startup and the error lists the valid names.
+An explicit selection also reports a startup error if its files cannot be prepared.
+The separate `AgentApp(skills=...)` argument describes capabilities advertised in the A2A Agent Card.
+
+Use `claude-agent-sdk` 0.1.62 or later with the app’s `claude_options()` helper.
+Open a client inside the handler so each request gets its own Claude session.
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ResultMessage
+from hopsworks_agents.protocol import AgentApp
+
+
+agent_app = AgentApp(framework="claude_agents", platform_skills=["hops-data-discovery"])
+options = ClaudeAgentOptions(
+    **agent_app.platform_skills.claude_options(),
+    allowed_tools=["Bash(hops *)"],
+)
+
+
+@agent_app.chat
+async def chat(request):
+    async with ClaudeSDKClient(options=options) as client:
+        await client.query(request.text)
+        async for message in client.receive_response():
+            if (
+                isinstance(message, ResultMessage)
+                and not message.is_error
+                and message.result
+            ):
+                return message.result
+    raise RuntimeError("Claude finished without an answer.")
+```
+
+The helper sets `setting_sources=["project"]`, supplies the additional skill directory through `add_dirs`, and passes `skills="all"` to enable the SDK’s Skill tool for discovered skills.
+Only the selected packaged skills are registered with Claude.
+Their supporting files and linked playbooks are readable in the additional directory.
+The staged entries retain their names and descriptions and grant no tool permissions of their own.
+Skill selection controls which packaged instructions Claude discovers.
+The example’s Bash rule authorizes `hops` commands under the deployment’s API key.
+Narrow that rule to the commands your agent should run.
+Project-owned skills, including copies installed by `hops skills install --agent claude`, keep their own tool settings and remain discoverable even with `platform_skills="none"`.
+
+LangGraph, LlamaIndex, OpenAI Agents and custom agents get the same selection, controlled by the same `platform_skills` argument.
+These frameworks have no loader for skill folders, so the agent wires them in itself.
+Append `agent_app.platform_skills.catalogue()` to the system prompt and register `agent_app.platform_skills.read_skill` as a tool.
+Call `read_skill(name)` for the instructions or supply a text file path relative to the named skill, such as `read_skill("hops-analytics", "references/silver-tasks.md")`.
+The reader accepts files inside that skill and other packaged playbooks its Markdown links to.
+Register the operations your agent supports with the framework too.
+For example, a discovery agent can expose a tool that runs `subprocess.run(["hops", "fg", "list"], capture_output=True, text=True, check=True, timeout=30).stdout`.
+
+An entrypoint with its own web server can use `DeploymentSkills` directly from `hopsworks_agents.protocol.skills`.
+Construct it once per worker after any server fork, for example `skills = DeploymentSkills(framework="claude_agents")`, and keep that object alive as long as its clients use the temporary skill directory.
+
+Inside the serving pod, `hops` detects `REST_ENDPOINT` and `SECRETS_DIR` and logs in through the internal SDK client.
+The client reads a mounted `token.jwt` when present and otherwise reads `api.key` from the same directory.
+Agent deployments mount their own API key at `/keys/api.key` and supply the project identity and certificate material.
+Run `hops job list` in the agent container to check authenticated access without entering a personal key or running `hops setup`.
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`ModelServing.deploy_agent`][hsml.model_serving.ModelServing.deploy_agent]
+    - <code class="doc-symbol doc-symbol-docs"></code> [Claude Agent SDK for Python](https://github.com/anthropics/claude-agent-sdk-python)
+
+    <a class="hops-api-cta" href="../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ### Deploy from a Git repository
 
@@ -627,6 +705,8 @@ The first traced deployment in a project creates four feature groups in its feat
 - `otel_events`, span events;
 - `otel_event_attributes`, event attributes as key-value pairs.
 
+Hopsworks keeps these apart from the project's own feature groups, and deletes an agent's traces when the agent is deleted, see [Agent Data][agent-data].
+
 `otel_tracing_storage` chooses where traces are written:
 
 - `online`, the default, writes them to the online store, where the UI reads them;
@@ -688,4 +768,4 @@ for trace in agent.traces(search="customer-7", search_field="subject", limit=20)
     - <code class="doc-symbol doc-symbol-method"></code> [`Project.get_agent_serving`][hopsworks_common.project.Project.get_agent_serving]
     - <code class="doc-symbol doc-symbol-method"></code> [`ModelServing.deploy_agent`][hsml.model_serving.ModelServing.deploy_agent]
 
-    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
+    <a class="hops-api-cta" href="../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

@@ -75,6 +75,8 @@ Once you have created a feature view, you can retrieve it by its name and versio
 
 If there are some feature view instances which you do not use anymore, you can delete a feature view.
 It is important to mention that all training datasets (include all materialised hopsfs training data) will be deleted along with the feature view.
+The deletion fails while a registered model is linked to one of its training datasets, since that model and its deployments could break.
+Delete those models first, or call `feature_view.delete(force=True)` in Python to delete the feature view anyway.
 
 === "Python"
 

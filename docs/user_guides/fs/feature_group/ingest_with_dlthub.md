@@ -31,23 +31,50 @@ Use `Ingest Data to New Feature Group` when you want to:
 This ingestion flow supports multiple data sources:
 
 - SQL-like sources can either create an external feature group or ingest data into a new feature group.
+- A SQL-like source is ingested from a table or from a SQL query, see [Ingest from a SQL query][ingest-from-a-sql-query].
 - The SQL family currently includes Snowflake, BigQuery, Redshift, generic JDBC (MySQL, PostgreSQL, Oracle, SQL Server), and SAP HANA.
 - A [Hopsworks][data-source-hopsworks] source copies a feature group from another Hopsworks cluster, with full or incremental loads.
 - CRM, [Google Sheets][data-source-google-sheets] and REST API sources use the ingestion path only.
 - Incremental loading is available for SQL and REST API sources.
 - CRM and Google Sheets sources currently use full-load ingestion.
+- S3, GCS and ADLS object stores are not table sources of this flow; the same job copies their files into a dataset instead, see [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].
 
 ## Step 1: Open the Data Source and start Feature Group creation
 
 Navigate to the data source you want to use and start the feature-group creation flow from the UI.
 
 For SQL-based sources, open the data source, click `Next: Select Tables`, select a database and a table, then choose `Ingest Data to New Feature Group`.
+To ingest the result of a query instead of a whole table, use the `Query` tab, see [Ingest from a SQL query][ingest-from-a-sql-query].
 Once the ingest option is selected, the column table gains a `Partition key` column and an `Add a feature` button for features that do not exist in the source; the transformation script computes their values.
 
 <figure markdown>
   ![dltHub SQL Feature Group Selection](../../../assets/images/guides/fs/feature_group/dlthub_select_sql_table.png)
   <figcaption>Select a source table, set the keys and choose Ingest Data to New Feature Group</figcaption>
 </figure>
+
+### Ingest from a SQL query { #ingest-from-a-sql-query }
+
+A SQL-like source can also be ingested from a SQL query, for example to keep only some rows, join two tables or rename columns, without creating a view in the source database.
+This is useful for databases where Hopsworks lists tables only, such as Oracle and SAP HANA.
+
+1. Open the data source, click `Next: Select Tables` and switch to the `Query` tab.
+2. Write the query in the `SQL Query` box and click `Fetch Schema`.
+   Hopsworks runs the query to read its columns and a preview of its rows.
+3. Choose `Ingest Data to New Feature Group` and configure the feature group schema as in [Step 2](#step-2-configure-the-feature-group-schema).
+
+The ingestion job runs the query against the database configured in the data source, the same one `Fetch Schema` used, so qualify tables of other schemas or databases in the query itself.
+A feature group is ingested from either a table or a query, never both.
+The query must be a single `SELECT` or `WITH` statement.
+This check catches mistakes; it does not stop every statement that writes, so give a data source that other members use a database user with read-only privileges.
+Give each result column a unique name, for example with `AS` for the `id` of both sides of a join, since the job refuses a query that returns two columns with the same name rather than guess which is which.
+
+A full load runs the query as written.
+An incremental load, or a full load with a source cursor field, wraps the query in a derived table and filters the cursor field over its result, so:
+
+- The query must return the source cursor field as one of its columns.
+- SQL Server and Teradata reject an `ORDER BY` inside a derived table, and SQL Server rejects a `WITH` clause there; leave them out of a query loaded incrementally or with a source cursor field, since the ingested rows are not ordered anyway.
+
+Each feature group ingested from a query keeps its own progress, so two feature groups can load different queries over the same table independently.
 
 For CRM sources, choose the source resource, click `Fetch Schema` and then configure the feature schema for the new feature group the same way.
 
@@ -161,6 +188,15 @@ Two write modes are available:
 - **APPEND**: Appends new data without merging with existing rows. This greatly speeds up writes and uses less memory, but can result in duplicate rows. If you are ingesting a large amount of data, this is the recommended mode and duplicates can be handled later in a separate pipeline step.
 - **MERGE**: Merges incoming data with existing rows using the feature-group primary key. This avoids duplicate rows, but slows down ingestion and requires more memory, especially for large ingestions. Use it when ingesting smaller amounts of data.
 
+### Several tables in one job
+
+When two or more tables are set to ingest into new feature groups, the wizard creates one ingestion job for all of them.
+The job name, environment, schedule and `Start the job after creation` are set once, above the tables.
+Each table is a row of the `Tables` card and is copied by its own worker pod.
+Click `Configure` on a row to set the table's loading strategy, transformation, write mode, tuning and resources.
+In the `Execution` card, choose `Sequential` to copy the tables one after another, or `Parallel` to copy `Tables at a time` of them together.
+The card also shows the peak resources the job can use at once.
+
 ## Step 4: Choose a loading strategy
 
 The `Loading Strategy` section controls whether the pipeline reads the entire source or only new data.
@@ -179,14 +215,33 @@ The following strategies are available in the UI:
 `FULL_LOAD` is available for all sources in this workflow.
 With a full load, the ingestion job reads the complete dataset from the source and writes it again to the destination feature group.
 
-In practice, this means the target feature group is refreshed from scratch for the same feature-group name and version.
-Any data already stored in that feature group version is removed and replaced by the newly ingested data from the source.
+In practice, this means the rows of the target feature group are replaced by the rows the source has at the time of the run.
+Rows that were deleted from the source are gone from the feature group after the run, and a source that returns no rows leaves the feature group empty.
+
+The feature group itself is kept: it has the same ID, commit history and statistics after the run, and feature views built on it keep working.
+Feature groups created for ingestion are stored as Delta tables, which is what makes replacing the rows in place possible.
+A feature group that is not a Delta table, for example one created with another format before Hopsworks 5.3, is still deleted and created again by a full load, which fails if a feature view uses it.
+
+!!! warning "A full load is not atomic"
+    The job writes the source in batches.
+    The first batch replaces all rows of the feature group, and each later batch is added to it.
+    While the job is running, readers see only the batches written so far.
+    If the job fails after the first batch, the feature group is left with the batches written before the failure, not with the rows of the previous run.
+    Run the job again to complete the load; the next run starts by replacing all rows again.
+    Avoid creating training data from the feature group while a full load into it is running or after one has failed.
+
+A full load cannot run at the same time as another ingestion into the same feature group, and the other way round.
+The second execution fails with a message naming the one that is already running.
+
+!!! note "Jobs in a customized environment"
+    Replacing rows in place needs the ingestion image of Hopsworks 5.3 or later.
+    If the job runs in an environment that was customized on an earlier version, the execution fails before writing anything and asks you to recreate the environment from the current base image.
 
 Use `FULL_LOAD` when you want the feature group to be a complete copy of the source at the time of ingestion, rather than an incremental continuation of previous runs.
 This is useful when:
 
 - The source does not provide a reliable incremental cursor.
-- You want to rebuild the feature group from a clean state.
+- You want the feature group to match the source exactly, including deletions.
 - The source data can change retroactively and you want to re-sync the full table or endpoint.
 
 Because a full load rewrites the destination dataset, it is typically more expensive than incremental ingestion for large sources.
@@ -220,6 +275,7 @@ Compared to `FULL_LOAD`, incremental loading typically:
 - Avoids rebuilding the destination feature group from scratch on every run.
 
 To work reliably, the selected cursor field should be monotonic or consistently ordered for the records you want to ingest.
+For a feature group ingested from a SQL query, the cursor field is a column of the query's result.
 If the source does not provide such a field, `FULL_LOAD` is usually the safer option.
 
 The common incremental field is:
@@ -289,6 +345,8 @@ After creation:
 
 You can also configure data source ingestion programmatically with the Hopsworks Python APIs.
 This is done by creating a sink-enabled feature group and passing a sink job configuration, including loading strategy and, for REST sources, endpoint and pagination settings.
+For a SQL source, the data source names either a database and a table, such as one returned by `get_tables()`, or a SQL `query`, never both.
+A data source with both a table and a query is rejected with error code 270136, because it is ambiguous which of them to ingest.
 
 ### Example: create a sink-enabled feature group
 
@@ -318,6 +376,46 @@ fg = fs.get_or_create_feature_group(
 fg.save()
 
 # Run the ingestion job
+fg.sink_job.run(await_termination=True)
+```
+
+### Example: ingest the result of a SQL query
+
+```python
+from hopsworks_common.core import sink_job_configuration
+from hsfs.core import data_source as ds
+
+fs = project.get_feature_store()
+parent_data_source = fs.get_data_source("my_sql_source")
+
+query_data_source = ds.DataSource(
+    query="SELECT id, amount, created_at FROM sales.orders WHERE status = 'PAID'",
+    storage_connector=parent_data_source.storage_connector,
+)
+data = query_data_source.get_data(use_cached=False)
+
+loading_config = sink_job_configuration.LoadingConfig(
+    loading_strategy=sink_job_configuration.LoadingStrategy.INCREMENTAL_ID,
+    source_cursor_field="id",
+    initial_value=0,
+)
+
+fg = fs.get_or_create_feature_group(
+    name="paid_orders_fg",
+    version=1,
+    description="Managed feature group populated from a SQL query.",
+    primary_key=["id"],
+    features=data.features,
+    data_source=query_data_source,
+    time_travel_format="DELTA",
+    sink_enabled=True,
+    sink_job_conf=sink_job_configuration.SinkJobConfiguration(
+        name="paid_orders_ingestion",
+        loading_config=loading_config,
+    ),
+)
+fg.save()
+
 fg.sink_job.run(await_termination=True)
 ```
 

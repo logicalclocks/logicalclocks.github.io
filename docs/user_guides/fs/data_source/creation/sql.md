@@ -3,7 +3,7 @@
 ## Introduction
 
 The SQL Data Source connects Hopsworks to a Relational Database Service.
-Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, and **Microsoft SQL Server** (including Azure SQL Database).
+Supported database types are **MySQL**, **PostgreSQL**, **Oracle**, **ClickHouse** and **Microsoft SQL Server** (including Azure SQL Database).
 Using this connector, you can query and update data in your relational database from Hopsworks.
 
 In this guide, you will configure a Data Source in Hopsworks to securely store the authentication information needed to set up a connection to your database instance.
@@ -29,7 +29,7 @@ Before you begin, ensure you have the following information from your database i
   For Oracle, this is the **service name** (e.g. `ORCL` or a TNS alias).
   For SQL Server, this is the database the login connects to by default; every database the login can access can still be browsed.
 
-- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `1433` for SQL Server).
+- **Port:** The port to connect to (e.g. `3306` for MySQL, `5432` for PostgreSQL, `1521` for Oracle, `8123` for ClickHouse, `1433` for SQL Server).
 
 - **Username and Password:** A username and password with the necessary permissions to access the required tables.
 
@@ -56,8 +56,9 @@ If your Oracle database requires mutual TLS (mTLS) authentication, which is comm
 ### Step 1: Set up a new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog lists the available sources, grouped under `Object storage`, `Data warehouse`, `Database`, `Streaming` and `API & SaaS`.
-Pick your database's card under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`, to open the creation form.
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick your database there, under `Database`, such as `MySQL`, `PostgreSQL`, `Oracle` or `SQL Server`.
+`ClickHouse` is under `Data warehouse`.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -73,8 +74,8 @@ Start by giving the connector a **name** and an optional **description**.
    Click `Change source` to pick a different one.
 2. Enter the host endpoint.
    Leave it empty when using an Oracle wallet: the wallet supplies the connection details, and the database field names the TNS alias to use.
-3. Enter the database name (service name for Oracle).
-4. Specify the port.
+3. Specify the port.
+4. Enter the database name (service name for Oracle).
 5. For Oracle, choose under `Credentials` whether they are `Stored with the data source` (the default) or `Provided by each user`.
    With `Provided by each user` the username, password and wallet fields disappear and every member adds their own later, see [provided credentials][data-source-provided-credentials].
 6. For `Stored with the data source`, provide the username and password.
@@ -82,8 +83,8 @@ Start by giving the connector a **name** and an optional **description**.
 8. Click on "Save Credentials".
 
 <figure markdown>
-  ![SQL Connector Creation](../../../../assets/images/guides/fs/data_source/sql_creation.png)
-  <figcaption>SQL Connector Creation Form</figcaption>
+  ![SQL data source creation form for a PostgreSQL database](../../../../assets/images/guides/fs/data_source/sql_creation.png)
+  <figcaption>SQL data source creation form, for a PostgreSQL database; steps 5 and 7 are for Oracle and do not appear</figcaption>
 </figure>
 
 ## Oracle-Specific Notes
@@ -116,7 +117,12 @@ The MySQL, PostgreSQL and SQL Server drivers are included in Hopsworks by defaul
 The Python engine reads Oracle via the Hopsworks Arrow Flight service, which handles the database connection server-side.
 No JDBC driver or wallet files are needed on the client, and the Spark JDBC limitations above do not apply.
 
-## SQL Server-Specific Notes
+## ClickHouse-Specific Notes { #clickhouse-specific-notes }
+
+Hopsworks connects to ClickHouse over its HTTP interface, so the port is `8123`, not the native protocol port `9000`.
+For HTTPS, set the port to `8443` and add `ssl` with the value `true` under **Options**.
+
+## SQL Server-Specific Notes { #sql-server-specific-notes }
 
 ### Host and port
 
@@ -316,7 +322,8 @@ The data source keeps a reference to these entries, not a copy.
 Fetching or listing a provided data source returns the status of your binding and the names of your env var and secrets, never your username or password.
 The Python client reads the values from your own account entries when it needs them.
 Deleting the secret or the env var from your account leaves the binding `INCOMPLETE`, and the data source refuses to read until you set your credentials again.
-Removing your credentials deletes the binding, the wallet file, and the env var and secrets that carry the default names above.
+Your [Trino catalogs][data-source-provided-credentials-trino] on the data source keep reading with the login already in their published file, so remove your credentials to stop them using it.
+Removing your credentials deletes the binding, the wallet file, the env var and secrets that carry the default names above, and your [Trino catalogs][data-source-provided-credentials-trino] on the data source.
 The same deletion happens for a member who is removed from the project, and for every member when the data source is deleted.
 Entries saved under names of your own stay in your account, since you may use them elsewhere.
 
@@ -401,38 +408,40 @@ On a feature group whose data source has shared credentials it tests the shared 
 
 ### Trino catalogs { #data-source-provided-credentials-trino }
 
-A provided Oracle data source can back a [Trino catalog][trino-catalogs], and each query through the catalog runs as the member who sends it.
-Such a catalog is always a [private catalog][private-catalogs] of the member who creates it, named `_<username>__<name>` and available in every project they belong to.
+A provided Oracle data source can back a [Trino catalog][trino-catalogs] that reads it as the member who creates it.
+Such a catalog is always a [private catalog][private-catalogs] of that member, named `_<username>__<name>` and available in every project they belong to.
 Each member who wants to query the data source through Trino creates their own, as a Data Owner or a Data Scientist.
 A request for a project catalog from a provided data source is refused with `CREDENTIALS_MODE_NOT_SUPPORTED` (270337), and a catalog on a provided data source cannot be shared, so only its owner queries it.
-The catalog stores no login.
-Its properties name the Trino extra credentials that carry the username and password with each query:
+
+The catalog's properties name the data source instead of holding a login:
 
 ```properties
 user-credential-name=hops_ds_<data source id>_user
 password-credential-name=hops_ds_<data source id>_password
-oracle.connection-pool.enabled=false
 ```
 
-The connection pool is off because a pooled connection keeps the login of the member who opened it.
-Metadata caching is refused for the same reason: a cached table list would show one member what another member's database user can see.
+When the catalog is published to the query engine, Hopsworks puts your username and password for the data source in their place.
+Every Trino client therefore reads the catalog as you, in any of your projects: the SQL runner, `project.get_trino_api()`, Superset, JDBC and the Trino CLI.
+The catalog cannot carry `connection-user` or `connection-password` of its own, since its login always comes from your credentials, and its connection URL stays the data source's, since your credentials are sent to it.
+A Superset dashboard you build on the catalog and share shows its viewers data read with your credentials.
 
-Which clients send the extra credentials:
+The catalog follows your credentials:
 
-| Client | Extra credentials |
+| When you | The catalog |
 | --- | --- |
-| SQL runner in the UI | Added by Hopsworks for the member running the query |
-| `project.get_trino_api().connect()` and `create_engine()` | Fetched by the Python client for the caller |
-| JDBC, the Trino CLI, Superset and other Trino clients | Sent by the client, or the Oracle login fails |
+| Save credentials | Uses them once the query engine reloads its catalogs, as described in [When the catalog goes live][when-the-catalog-goes-live]; until then it uses the ones saved before |
+| Remove your credentials, are removed from the project, or the data source is deleted | Is removed and refused at once, because it would otherwise keep reading with credentials you no longer hold; saving credentials again does not bring it back |
 
-A client that is not listed fetches your values from `GET /hopsworks-api/api/project/<project id>/trino/extra-credentials`, with an API key that has the `TRINO` scope, and sends each entry as a Trino extra credential, for example with the CLI's `--extra-credential hops_ds_<data source id>_user=<username>` or the JDBC `extraCredentials` property.
-A member who has not set credentials for the data source has nothing to send, and the Oracle login fails.
+When your database password changes, save the new one on the data source as well.
+The catalog keeps logging in with the saved password until then, and the database may lock your account after repeated failed logins.
+Editing or deleting the secret or the env var under **Account Settings** does not reach the catalog.
+The catalog changes only when its file is rewritten, that is when you save the credentials on the data source or edit the catalog.
+A query engine restart for another reason reloads it from its unchanged file.
+To stop the catalog using your login, remove your credentials from the data source.
 
 Creating the catalog requires you to have set your own credentials for the data source.
-For a database behind mTLS, the catalog's wallet (`TNS_ADMIN`) is built from your wallet into a [mountable secret of your account][mountable-secrets-for-private-catalogs]; it only secures the transport, and every query still logs in with your username and password.
-The wallet follows your credentials: it is rebuilt when you save a new wallet, and deleted when you remove your credentials, when you leave the project (your credentials go with it), when the data source is deleted, or when you delete your last catalog that uses it.
-The catalog itself stays, like any private catalog, until you delete it.
-It reads only in projects that can read the data source's feature store, since only there are your extra credentials for it sent, and without your credentials it no longer reads at all.
+For a database behind mTLS, the catalog's wallet (`TNS_ADMIN`) is built from your wallet into a [mountable secret of your account][mountable-secrets-for-private-catalogs]; it only secures the transport, and the catalog still logs in with your username and password.
+The wallet follows your credentials: it is rebuilt when you save a new wallet, and deleted when you remove your credentials, or when you delete your last catalog that uses it.
 `Test connection` on the catalog runs with your credentials.
 The catalog becomes queryable after the query engine restarts, as described in [When the catalog goes live][when-the-catalog-goes-live].
 

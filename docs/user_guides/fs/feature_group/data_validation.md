@@ -20,7 +20,7 @@ Data validation is an optional step and is not required to write to a Feature Gr
 
 ### Step 1: Find and Edit Feature Group
 
-Click on the Feature Group section in the navigation menu.
+Click on `Catalog` in the navigation menu.
 Find your Feature Group in the list and click on its name to access the Feature Group page.
 Select `edit` in the top right corner or scroll to the Expectations section and click on `Edit Expectation Suite`.
 
@@ -58,7 +58,7 @@ You can use the button `Clear Expectation Suite` to clean up before saving chang
 If the Expectation Suite is already registered, it will instead show a button to delete the Expectation Suite.
 
 <figure>
-  <img src="../../../../assets/images/guides/fs/data_validation/expectation_suite_editor.png" alt="Expectation Suite section of the Edit Feature Group page with three expectations and the STRICT policy selected" />
+  <img src="../../../../assets/images/guides/fs/data_validation/expectation_suite_editor.png" alt="Expectation Suite section of the Edit Feature Group page with three expectations and the ALWAYS policy selected" />
   <figcaption>The Expectation Suite editor: name, enabled flag, ingestion policy, and one row per expectation.</figcaption>
 </figure>
 
@@ -83,7 +83,8 @@ Should you need more than the information displayed in the UI for e.g., debuggin
 
 The `Validation Reports` tab in the Expectations section displays a brief history of recent validations.
 Each row corresponds to a validation report, with some summary information about the success of the validation step.
-You can download the full report by clicking the download icon button that appears at the end of the row.
+To download the full report, click the download icon at the end of the row.
+The eye icon before it previews the report.
 
 <figure>
   <img src="../../../../assets/images/guides/fs/data_validation/expectations_section.png" alt="Expectations section of a feature group showing the validation reports table" />

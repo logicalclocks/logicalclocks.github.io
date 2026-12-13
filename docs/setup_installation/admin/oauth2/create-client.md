@@ -11,7 +11,7 @@ Acquired a _client id_ and a _client secret_ from your identity provider.
 
 ### Step 1: Register a client
 
-After acquiring the _client id_ and _client secret_ create the client in Hopsworks by [enabling OAuth2](../auth.md) and clicking on _add another identity provider_ in the [Authentication configuration page](../auth.md).
+After acquiring the _client id_ and _client secret_ create the client in Hopsworks by [enabling OAuth2](../auth.md) and clicking on _Add identity provider_ in the [Authentication configuration page](../auth.md).
 Then set base uri of your identity provider in _Connection URL_ give a name to your identity provider (the name will be used in the login page as an alternative login method) and set the _client id_ and _client secret_ in their respective fields, as shown in the figure below.
 
 <figure>
@@ -26,7 +26,7 @@ Additional configuration can be set here:
 - _Verify email_: if checked only users with verified email address (in the identity provider) can log in to Hopsworks.
 - _Code challenge_: if your identity provider requires code challenge for authorization request check the _code challenge_ check box.
   This will allow you to choose code challenge method that can be either _plain_ or _S256_.
-- _Logo URL_: optionally a logo URL to an image can be added.
+- _Logo_: an optional URL of a logo image.
   The logo will be shown on the login page with the name as shown in the figure below.
 - Claim names for given name, family name, email and group can also be set here.
   If left empty the default openid claim names will be used.

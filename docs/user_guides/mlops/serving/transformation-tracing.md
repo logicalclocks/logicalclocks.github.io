@@ -220,6 +220,7 @@ A trace is typically two rows: its root span, and the rest of its spans as JSON;
 The feature group has a time to live, 36 hours by default, counted from the start of each trace, so the deployment page shows the requests traced in that window.
 Expired traces disappear from reads at once and RonDB deletes them in the background.
 To keep a project's traces longer or shorter, change the feature group's time to live with [`enable_ttl`][hsfs.feature_group.FeatureGroup.enable_ttl].
+The feature group list shows `serving_traces` only with **show logs/traces** on, and its name is reserved, see [Agent Data][agent-data].
 
 The rows are in the online feature store's disk tablespace, which feature groups with disk columns share; the start time and the keys stay in memory, as the time to live requires.
 Each deployment's `duration_days` bounds how long it records traces; these cluster settings bound what model and feature view deployments store:

@@ -149,12 +149,17 @@ Refer to the official [vLLM OpenAI-compatible server documentation](https://docs
 ### LLM Gateway { #rest-api-llm-gateway }
 
 On a cluster where the [LLM Gateway][llm-gateway] is enabled, all the vLLM deployments of a project are also served by one OpenAI-compatible endpoint, `<inference endpoint>/v1/<project>/v1/`.
-The `model` of each request is the name of the deployment it goes to.
+The `model` of each request is the name of the deployment it goes to, or `default` for the project's default model.
 Every deployment also stays on its own path.
+Jobs, notebooks, apps and deployments of the project get the URL, the model and a key in environment variables, see [LLMs in workloads][llm-workloads].
+
+The LLM Gateway also serves the Anthropic Messages API, with the base URL `<inference endpoint>/v1/<project>/v1/anthropic` that `ms.get_anthropic_url()` returns.
+A vLLM deployment serves it on its own path too, with the base URL `<inference endpoint>/v1/<project>/<deployment>`, verified from vLLM v0.28.0.
+Requests go to `<base URL>/v1/messages`, and Claude Code takes the base URL as `ANTHROPIC_BASE_URL`, see [Coding agents][coding-agents].
 
 !!! info "Deployments the LLM Gateway does not serve"
 
-    - A deployment in Knative mode.
+    - A deployment in Knative mode, until it is [converted to Standard mode][knative-mode-deprecated].
     - A deployment that scales to zero when idle (a minimum of 0 instances), or that autoscales on concurrency or requests per second.
     - Every deployment of a project with a started deployment named `v1`.
 
@@ -189,7 +194,7 @@ The LLM Gateway is on for every project and deployment by default, and a Data Ow
 
 - For the whole project, with the LLM Gateway card in the project settings, or `ms.set_llm_gateway(False)`.
   The project's endpoint then answers `404`.
-- For one deployment, with the LLM Gateway switch under Advanced configuration when editing the deployment, or `deployment.set_llm_gateway(False)`.
+- For one deployment, with the LLM Gateway switch, under Deployment configuration when creating the deployment and under Advanced configuration when editing it, or `deployment.set_llm_gateway(False)`.
 
 No deployment restarts, every deployment keeps its own URL, and the change takes effect within a minute.
 A deployment's Overview shows whether the LLM Gateway serves it.

@@ -130,6 +130,8 @@ For an external feature group to be available online, during the creation of the
 
 The `insert()` method takes a DataFrame as parameter and writes it _only_ to the online feature store.
 Users can select which subset of the feature group data they want to make available on the online feature store by using the [query APIs][hsfs.constructor.query.Query].
+In a scheduled or backfill run, `read()` on an external feature group with an event time returns only the rows whose event time falls in the run's window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+Pass `all_rows=True` to `read()` to ignore that window.
 
 ### Limitations
 
@@ -164,7 +166,7 @@ Table browsing is available for database and warehouse sources such as Snowflake
   </figure>
 </p>
 
-Open the data source with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
+Open such a data source, `transactions_mysql` in the figure, with the pencil at the end of its row and click `Next: Select Tables` at the bottom of the form.
 
 <p align="center">
   <figure>
@@ -193,7 +195,11 @@ You can also optionally select a single column as the event time for the row (su
 
 Instead of selecting a table, you can write a custom SQL query to define the feature group.
 This is useful when you need to join multiple tables or apply transformations at read time.
+The `Query` tab is shown only for data sources that run SQL: SQL databases, Snowflake, Redshift, BigQuery and SAP HANA.
+Other sources, such as AWS Glue, read the selected table's files and cannot run a query.
 Click `Fetch Schema` to resolve the columns of the query, then, as with the table option, designate one or more columns as primary keys, optionally pick an event time column and give the feature group a name.
+A query always creates an external feature group, because the dltHub ingestion job reads tables and cannot run a query.
+To copy the data into Hopsworks, select the table in the `Table` tab and [ingest it with dltHub][ingest-data-with-dlthub].
 
 <p align="center">
   <figure>

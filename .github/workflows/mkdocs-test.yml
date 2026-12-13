@@ -12,6 +12,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Run documentation examples
+        run: python3 -m unittest discover -s tests
+
       # Every docs version shows the release pages of main, so an edit on a
       # release branch would be overwritten by main's copy. The backport PR adds
       # the CSS, the script and the hook, so they are checked once the base has them.

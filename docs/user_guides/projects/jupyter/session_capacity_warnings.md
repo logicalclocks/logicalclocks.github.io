@@ -6,9 +6,9 @@ This page explains what the badges mean and what to do when they appear.
 
 ## Where the badges appear
 
-The badges sit next to the action button on three pages:
+The badges appear on three pages:
 
-- **Jupyter**: next to the `Jupyter server` card title and the `Run Jupyter` button.
+- **Jupyter**: next to the `Jupyter server` card title.
 
   ![WebSocket warnings on the Jupyter page](../../../assets/images/guides/jupyter/websocket-warnings-jupyter.png)
 
@@ -16,7 +16,7 @@ The badges sit next to the action button on three pages:
 
   ![WebSocket warnings on the Terminal panel](../../../assets/images/guides/jupyter/websocket-warnings-terminal.png)
 
-- **Apps**: next to the Apps card title and the per-row Start button.
+- **Apps**: next to the app count at the top of the list.
 
   ![WebSocket warnings on the Apps page](../../../assets/images/guides/jupyter/websocket-warnings-apps.png)
 

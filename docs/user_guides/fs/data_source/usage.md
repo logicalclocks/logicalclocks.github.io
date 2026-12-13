@@ -26,6 +26,7 @@ We retrieve a data source simply by its unique name.
     feature_store = project.get_feature_store()
     # Retrieve data source
     ds = feature_store.get_data_source("data_source_name")
+    connector = ds.storage_connector
     ```
 
 === "Scala"
@@ -187,6 +188,11 @@ This workflow is especially useful when you want to:
 
 For the full workflow, including schema selection, ingestion job configuration, loading strategies, and REST pagination, see [Ingest Data with dltHub][ingest-data-with-dlthub].
 
+## Copying Files into a Dataset
+
+An S3, GCS or ADLS data source can also copy the files under a prefix, whatever their format, into a dataset of the project with the same ingestion job in its files mode, once or on a schedule, with optional mirroring of deletions and a feature group that indexes the files.
+See [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].
+
 ## Writing Training Data
 
 Data Sources are also used while writing training data to external sources.
@@ -205,6 +211,21 @@ While calling the [Feature View](../../../concepts/fs/feature_view/fv_overview.m
     ```
 
 For a detailed walkthrough on managing and utilizing training data, refer to the [training data guide](../feature_view/training-data.md).
+
+## Deleting a Data Source
+
+Deleting a data source also deletes every feature group that uses it.
+By default, the offline data those feature groups store on an S3, GCS or Glue data source is deleted with them.
+To keep that data, tick **Keep the data its feature groups store on it** in the delete dialog, or pass `--keep-data` on the command line:
+
+```bash
+hops datasource delete <name> --keep-data
+```
+
+Keeping the data needs Hopsworks 5.3 or later.
+Feature groups whose offline data is stored in Hopsworks, such as ones a dltHub job ingests from the data source, are deleted with their data either way.
+A feature group that a feature view uses stops the deletion, but other feature groups of the data source can already be deleted by then, while the data source stays.
+To avoid that partial deletion, delete such feature groups first, as [How to delete a Feature Group][how-to-delete-a-feature-group] describes, with `delete_data=False` to keep their data.
 
 ## Next Steps
 

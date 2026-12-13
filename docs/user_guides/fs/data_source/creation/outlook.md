@@ -87,7 +87,7 @@ A sync job runs as the user who started it, and its schedule as the job's creato
 
 ## Creation in the UI
 
-Head to the `Data Sources` view, click `New data source`, and pick the `Outlook` card under `API & SaaS`.
+Head to the `Data Sources` view, click `New data source`, and pick `Outlook` under `Select data source`, in the `API & SaaS` group.
 
 1. Give the data source a **name** and an optional **description**.
 2. Enter the **Mailbox**, the email address to read.
@@ -285,4 +285,5 @@ To remove only the messages deleted in Outlook, run a full load; its earlier ver
 ## Delete the data source
 
 Deleting an Outlook data source deletes its sync jobs and their schedules.
+In the delete dialog, clear **Also delete its sync jobs** to keep them, or pass `deleteSyncJobs=false` to the REST API's delete call; a kept sync job fails at its next run, since it reads through the data source.
 The feature groups and the attachment files stay; see [Remove the copied emails](#remove-the-copied-emails).

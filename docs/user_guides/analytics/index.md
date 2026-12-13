@@ -1,7 +1,7 @@
 # Analytics Guides
 
-Analytics is the SQL and dashboard layer over the feature store: Trino queries the offline data, Superset charts it.
-Start with a query, then turn it into a dashboard.
+Analytics is the SQL, metrics and dashboard layer over the feature store: Trino queries the offline data, the semantic layer defines metrics over it, Superset charts it.
+Start with a query, then define metrics or turn it into a dashboard.
 
 <!-- markdownlint-disable MD030 -->
 <div class="grid cards hops-start" markdown>
@@ -38,6 +38,25 @@ Start with a query, then turn it into a dashboard.
   Expose a data source as a catalog so external tables join feature data.
 - [External BI tools](../../concepts/mlops/bi_tools.md)
   How a BI tool connects to the offline store through Trino.
+- [Auto Ontology for Text2SQL/Search][build-an-ontology-and-text-to-sql-app]
+  Ask questions about feature groups and SQL data source tables in plain language, answered by the semantic project the factory generates.
+
+</div>
+
+<div class="hops-task-group" markdown>
+:material-sigma:{ .hops-role-ico } Metrics
+{ .hops-role-cap }
+
+- [Semantic layer][semantic-layer-overview]
+  Metrics defined once in YAML over feature groups, queried by name.
+- [Define metrics][semantic-define-metrics]
+  Semantic models, and simple, ratio, derived, cumulative and conversion metrics.
+- [Query metrics][semantic-query-metrics]
+  From Python, the CLI, the UI or an agent, as SQL or rows, or by saved query.
+- [Connect dbt clients and BI tools][semantic-bi-tools]
+  dbt-sl-sdk, JDBC, ADBC and GraphQL, and semantic projects as tables for BI tools.
+- [Metric exports][semantic-exports]
+  Saved queries kept in feature groups by scheduled jobs.
 
 </div>
 
@@ -47,6 +66,8 @@ Start with a query, then turn it into a dashboard.
 
 - [Superset](../projects/superset/superset.md)
   SQL Lab, datasets, charts and dashboards inside the project.
+- [Dashboards from metrics][semantic-superset-dashboards]
+  Superset dashboards built from a semantic project's metrics.
 - [Share a dashboard](../projects/superset/superset.md#sharing-and-collaboration)
   Give project members access to a dashboard.
 - [Enable Superset](../../setup_installation/admin/superset.md)
