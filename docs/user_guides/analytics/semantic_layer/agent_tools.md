@@ -113,7 +113,7 @@ It tells you where a number in an answer came from:
 | `hopsworks.semantic.sql` | The SQL the query compiled to. |
 | `hopsworks.semantic.build_id` | The build that answered. |
 | `hopsworks.semantic.stale` | Whether an older build answered. |
-| `hopsworks.semantic.truncated` | Whether the row cap cut the result. |
+| `hopsworks.semantic.truncated` | Whether the result reached the row cap, so there may be more rows. A result that exactly fills the cap is `true` as well, so `true` is not proof that rows are missing. |
 | `hopsworks.semantic.cache` | The outcome of the [result cache][semantic-result-cache]. |
 | `hopsworks.semantic.served_from` | The [export][semantic-exports-serving] the rows were read from, when they were not computed. |
 
