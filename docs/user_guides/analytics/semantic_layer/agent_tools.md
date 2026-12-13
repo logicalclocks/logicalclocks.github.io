@@ -99,7 +99,7 @@ The pods of an agent deployment get an API key of their own for this, with the `
 The key of a model deployment or a Python endpoint does not have the scope, and a deployment's key is never given it:
 
 - A deployment updated into an agent gets the agent's key for its new pods. The pods it replaces keep the key they had, also when the update is rejected.
-- A deployment updated out of an agent gets a key without the scope for its new pods, and the agent's key is deleted once its last pod is gone.
+- A deployment updated out of an agent gets a key without the scope for its new pods, and the agent's key is deleted once the rollout is complete: when its last pod is gone and no revision that can still start a pod uses it. Revisions kept only as history do not keep it.
 - An agent that was running before the upgrade that added the tools gets its key the next time it is started or updated.
 
 ### In a trace { #semantic-agent-tools-deployment-trace }
