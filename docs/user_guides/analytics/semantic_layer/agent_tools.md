@@ -73,12 +73,21 @@ The tools that compile definitions, read the query history, list exports or crea
 A tool never raises into the agent's loop.
 When the semantic layer is off, the semantic project has no valid build, the query is refused or the agent is not allowed, the tool's answer is a sentence saying so, which the model can act on.
 
-A line that starts with `Note:` after the rows of `query_metrics` or `query_saved_query` says what to know about them:
+After the rows of an answer, a blank line and then lines that start with `Note:` say what to know about them:
 
-- The [row cap][semantic-query-limits] cut the result, so rows are missing.
+- The result reached the [row cap][semantic-query-limits], so there may be more rows than these. A result that exactly fills the cap is reported the same way, so this is not proof that rows are missing.
 - An older build answered, because the newest definitions have not compiled.
+- The answer was cut at 50,000 characters, so rows are missing.
 
-An agent that parses the CSV itself must take those lines off first.
+An agent that parses an answer as CSV itself splits the notes off first:
+
+```python
+from hopsworks_agents.protocol.semantic import split_notes
+
+rows, notes = split_notes(answer)
+```
+
+A row is never a blank line, so a value that itself starts with `Note:` stays a row.
 
 ### Who the agent queries as { #semantic-agent-tools-deployment-identity }
 
@@ -86,9 +95,12 @@ The agent queries as the member who started the deployment, on that member's Tri
 Every person who talks to the agent gets answers computed with that member's access, whatever their own.
 Deploy an agent as a member who may read only what every one of its callers may see, and bind it to a semantic project scoped to that.
 
-Hopsworks gives the API key of an agent deployment the `TRINO` scope for this.
-A model deployment or a Python endpoint does not get it, and neither do their keys when you call the semantic layer from them.
-An agent that was running before the upgrade that added the tools gets the scope the next time it is started or updated.
+The pods of an agent deployment get an API key of their own for this, with the `TRINO` scope.
+The key of a model deployment or a Python endpoint does not have the scope, and a deployment's key is never given it:
+
+- A deployment updated into an agent gets the agent's key for its new pods. The pods it replaces keep the key they had, also when the update is rejected.
+- A deployment updated out of an agent gets a key without the scope for its new pods, and the agent's key is deleted once its last pod is gone.
+- An agent that was running before the upgrade that added the tools gets its key the next time it is started or updated.
 
 ### In a trace { #semantic-agent-tools-deployment-trace }
 
