@@ -220,7 +220,15 @@ Required fields:
 Required fields:
 
 - **Subdomain**: the `<subdomain>` of `<subdomain>.zendesk.com`.
-- **Authentication**: **API token**, with the **Email** of the agent to authenticate as and the **API token**, or **OAuth token**, with an OAuth access token.
+- **Authentication**, and the fields of the chosen method.
+
+The authentication methods take these fields:
+
+- **API token**: the **Email** of the agent to authenticate as, and the **API token**.
+- **OAuth token**: an OAuth access token.
+- **OAuth client credentials**: the **Client ID** and **Client secret** of an OAuth client in Zendesk Admin Center, and optionally **Scopes**.
+  Each run mints an access token valid 24 hours with the client credentials grant.
+  The scopes are read scopes separated by spaces, such as `tickets:read users:read`, and must be allowed for the client; left empty, the token asks for `read`.
 
 The `tickets` resource keeps ticket custom fields in its `custom_fields` column, so adding a field in Zendesk does not change the schema of the feature group.
 
