@@ -70,6 +70,16 @@ news_fg.find_neighbors(model.encode(news_description), k=3)
 news_fg.find_neighbors(model.encode(news_description), k=3, filter=news_fg.newstype == "sports")
 ```
 
+With the Python client of Hopsworks 5.3 or later, `==`, `!=`, `isin` and `like` on a string feature compare the feature's whole value.
+`==`, `!=` and `isin` match the value exactly, including its case.
+`like` matches a part of the value, in the same case, in which `*` stands for any characters and `?` for any one character.
+A filter cannot compare a string feature with `None`.
+A string feature that the index holds only as words is compared by its words instead: `==` matches every row whose value holds the filter's words next to each other in that order, in any case.
+That is the case for a string feature that a feature group was created with before Hopsworks 5.3; a string feature appended to a feature group later usually has its whole value in the index already, and needs nothing.
+Writing the rows into a new version of the feature group, created with Hopsworks 5.3 or later, makes such a feature compare whole values.
+A value longer than 256 characters is not kept whole, in a new version either, and is always compared by its words.
+A filter whose `isin` lists hold more than 256 values in all compares those rows by single words for its longest lists, and the search warns when it does.
+
 To analyze feature values at specific points in time, you can utilize time travel functionality:
 
 ```aidl
