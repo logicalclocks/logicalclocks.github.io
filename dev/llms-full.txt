@@ -9993,7 +9993,8 @@ Only then the two deletions: the log entries the checkpoint now covers, and the 
 `delta_vacuum` deletes files that versions inside the retention window no longer reference.
 A query that is already running holds no lock on those files, so the retention has to stay comfortably longer than the longest query that runs against the group.
 It is also the time travel window: a version whose files have been vacuumed cannot be read, which is why a compaction has to be followed by a checkpoint.
-That includes the versions training datasets were created from: re-creating such a training dataset version fails with an error that names the vacuumed version, see [Reproducible training data][reproducible-training-data].
+That includes the versions training datasets were created from, with one exception: a version that only compactions separate from a later one is read from the compacted files, since they hold the same rows, for as long as the log entries in between are kept.
+Once a write changed the feature group before the compaction, re-creating the training dataset version fails with an error that names the vacuumed version, see [Reproducible training data][reproducible-training-data].
 
 The effect of a short retention is not that a vacuum deletes more, but that it deletes sooner.
 A run reclaims what earlier runs orphaned rather than its own rewrite, whose files are seconds old.
@@ -12208,14 +12209,16 @@ timeseries = pd.DataFrame(
 ### Setup Alerts
 
 While checking your feature engineering pipeline executed properly in the morning can be good enough in the development phase, it won't make the cut for demanding production use-cases.
-In Hopsworks, you can setup alerts if ingestion fails or succeeds.
+In Hopsworks, you can set up alerts on the outcome of data validation.
+When an insert saves a validation report, the validation success trigger fires if the data passes the Expectation Suite and the validation failure trigger fires if it fails, under both the `"ALWAYS"` and `"STRICT"` ingestion policies.
+The validation warning trigger never fires, since a validation report only passes or fails.
 
 First you will need to configure your preferred communication endpoint: slack, email or pagerduty.
 Check out [this page](../../../setup_installation/admin/alert.md) for more information on how to set it up.
-A typical use-case would be to add an alert on ingestion success to a Feature Group you created to hold data that failed validation.
+A typical use-case would be a validation failure alert on your production Feature Group in `"STRICT"` mode, so you know when an insert was rejected.
 Here is a quick walkthrough:
 
-1. Go the Feature Group page in the UI
+1. Go to the Feature Group page in the UI
 2. Scroll down and click on the `Add an alert` button.
 3. Choose the trigger, receiver and severity and click save.
 
@@ -13943,11 +13946,23 @@ Batch inference reads the latest data, also after `init_batch_scoring(training_d
 ### When the history has been removed
 
 Hopsworks does not stop table maintenance from removing history that a training dataset version reads: Delta `delta_vacuum` and log cleanup, Hudi cleaning and archival, and Iceberg snapshot expiry.
-Reading such a version then fails with `hopsworks.client.exceptions.MissingSnapshotError`, which names the snapshot:
+Compaction changes no rows, so on its own it does not cost a version its history.
+When `delta_optimize` rewrote the files of a recorded Delta version and `delta_vacuum` then deleted them, or an Iceberg compaction was followed by snapshot expiry, the version is read from the rewritten files.
+This holds for a new version too, which records the feature group's latest commit and not the compaction after it.
+It needs the table to still show that nothing but compaction came after the recorded snapshot:
+
+- no write, schema change or table property change in between;
+- for Delta, the log entries from the recorded version to the compaction, which log cleanup removes once a later checkpoint covers them and they are older than the log retention;
+- for Delta, a compaction that rewrote no file carrying a deletion vector, and at most 256 log entries of maintenance to follow;
+- for Iceberg, every compaction snapshot from the recorded one on, which a later snapshot expiry can remove.
+
+Reading a version whose snapshot cannot be read fails with `hopsworks.client.exceptions.MissingSnapshotError`, which names the snapshot:
 
 ```text
 Training dataset version 1 of feature view air_quality version 1 cannot be re-created exactly. Feature group sensors version 1 no longer has the snapshot it was read at (Delta version 3, committed 2026-01-09 08:00:00 UTC). Its history was removed by vacuum, log cleanup or snapshot expiry. Create a new training dataset version to read the current data.
 ```
+
+For a feature group on S3 or GCS, the Query Service reports a deleted data file as a failed read of that file instead.
 
 ### Engines and storage
 
