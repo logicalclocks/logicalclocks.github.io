@@ -21,7 +21,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -234,7 +234,7 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -798,6 +798,8 @@ New in 5.3 and on by default: [Envoy Gateway][envoy-gateway] routes Standard-mod
   The preparation in step 1 below applies to that upgrade too.
   To check the Gateway before any deployment moves, upgrade twice as below.
   To stay on Istio, set `envoyGateway.enabled: false` and `envoyGateway.aiGateway.enabled: false`; 5.4 needs it on.
+  A cluster without KServe (`hopsworks.variables.kube_kserve_installed: false`), a satellite included, gets neither gateway and needs no values change.
+- **On an airgapped cluster, mirror the three [images][envoy-gateway-images]** before the upgrade.
 - **Roll back with `helm upgrade`, not `helm rollback`.**
   Set `kserveStandardMode: false` and `aiGateway.enabled: false`, then `enabled: false` once the deployments are back on Istio, as described under [Turn it off or uninstall][envoy-gateway-uninstall].
 - **Two components restart during the upgrade.**
@@ -993,8 +995,9 @@ It brings the LLM Gateway controller, its six CRDs and a dedicated AI Gateway, a
 
 To upgrade without it, set `aiGateway.enabled: false`.
 Rendering fails when `aiGateway.enabled` is on and `envoyGateway.enabled` or `envoyGateway.kserveStandardMode` is off.
+A cluster without KServe (`hopsworks.variables.kube_kserve_installed: false`), a satellite included, gets no LLM Gateway and needs no values change.
 
-Before the upgrade that turns it on, as listed under [How to enable it][llm-gateway-enable]:
+Before the upgrade that turns it on, as listed under [Install and upgrade][llm-gateway-enable]:
 
 - Stop the started deployments named `v1`, or recreate them under another name.
   Once the feature is on, such a deployment answers `404` through the Istio ingress and is not served by the LLM Gateway; it keeps answering through the Envoy Gateway.
@@ -1012,7 +1015,7 @@ Disable with one upgrade with `aiGateway.enabled: false`, as described under [Tu
 The upgrade deletes the variables `platform_intelligence_llm_api_key`, `platform_intelligence_llm_base_url` and `platform_intelligence_llm_model`, and the chart ignores the Helm values of the same names.
 Platform Intelligence stays off after the upgrade until an administrator:
 
-1. Enables the LLM Gateway, as described under [How to enable it][llm-gateway-enable].
+1. Enables the LLM Gateway, as described under [Install and upgrade][llm-gateway-enable].
 2. Registers the provider as an [external provider][llm-gateway-external-providers], with its key, and gives its model to the projects that use Platform Intelligence.
 3. Sets that model as the [cluster default model][llm-gateway-cluster-default], or as the [default model][llm-gateway-project-default] of each project.
 

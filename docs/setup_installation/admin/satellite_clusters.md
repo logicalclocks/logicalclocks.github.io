@@ -83,10 +83,6 @@ The example is a satellite named `sat1` in the namespace `onlinefs-sat1`, with a
 global:
   _hopsworks:
     full_platform: false
-    envoyGateway:
-      enabled: false
-      aiGateway:
-        enabled: false
     airflow:
       enabled: false
     opensearch:
@@ -172,7 +168,6 @@ olk:
 ```
 
 - `full_platform: false` installs only the online feature store services, and the optional services are turned off one by one.
-  A satellite runs no model deployments, so Envoy Gateway and the LLM Gateway, which route them, are off too.
 - The Kafka cluster takes the satellite's name, and the satellite's OnlineFS is its super user.
 - The topic and the user belong to one project, `fraud`, which writes to the satellite's Kafka through them.
   Because of a security fix, each project on the satellite needs Kafka topics of its own and a Kafka user that can use only those topics, each listed by name as in the example, as described in [OnlineFS drops records that arrive on another topic][upgrade-onlinefs-topics].

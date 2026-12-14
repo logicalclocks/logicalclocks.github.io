@@ -28,7 +28,7 @@ It runs on top of [Envoy Gateway][envoy-gateway], and the Hopsworks backend adds
 
 The model list can trail the routes by up to about a minute after a deployment starts or stops, since the LLM Gateway reads it from a mounted Secret that the kubelet refreshes on its own schedule.
 
-## How to enable it { #llm-gateway-enable }
+## Install and upgrade { #llm-gateway-enable }
 
 The LLM Gateway is on by default, with Envoy Gateway:
 
@@ -42,10 +42,11 @@ global:
 ```
 
 `aiGateway.enabled` installs the CRDs, the controller and the AI Gateway, and publishes the LLM Gateway.
-Rendering fails when it is on without `envoyGateway.enabled`, `envoyGateway.kserveStandardMode` or `hopsworks.variables.kube_kserve_installed`, so set it to `false` with any of them.
+Rendering fails when it is on without `envoyGateway.enabled` or `envoyGateway.kserveStandardMode`, so set it to `false` with either of them.
+A release without KServe (`hopsworks.variables.kube_kserve_installed: false`), a satellite included, installs neither gateway, with no values change.
 All values are listed in [Envoy Gateway values][helm-values-hw-envoy-gateway] and under `kserve.envoyGateway.aiGateway` in [KServe values][helm-values-kserve].
 
-Before an install or upgrade with it on:
+Before an install, or an upgrade from 5.2:
 
 1. Stop the started deployments with a [reserved name][llm-gateway-reserved-names], or recreate them under another name.
    A started deployment has an InferenceService and a stopped one has none, and only started ones count: `kubectl get isvc -A --field-selector metadata.name=v1`.
@@ -60,7 +61,7 @@ Before an install or upgrade with it on:
 4. If your values restate `prometheus.prometheus.serverFiles."prometheus.yml".scrape_configs`, keep the two `gen_ai_*` `metric_relabel_configs` rules of the `kubernetes-service-endpoints` job as the chart has them.
    With [external providers][llm-gateway-external-providers] on, the chart fails to render without them, because they keep each project's metrics in its own namespace.
 
-Then enable with one `helm upgrade`.
+Then run the install or the `helm upgrade`.
 Two hook Jobs run before the templates, a few seconds each: `envoy-ai-gateway-crd-install`, which applies the six CRDs, and the existing `kserve-ingress-gateway-apply`, which now also applies the AI Gateway.
 The controller and the AI Gateway come up, the Envoy Gateway controller restarts once for its new configuration, and the Istio Lua filter and the forward rule change without a pod restart.
 The backend's next pass then creates the routes of the started Standard-mode vLLM deployments that the LLM Gateway serves.
@@ -436,11 +437,12 @@ Both trace pages mark such a span as truncated, and also a span whose column doe
 `kserve.envoyGateway.aiGateway.tracing.captureContent`, `false` by default, decides whether prompts and responses are stored.
 While it is false:
 
-- The sidecar gets `OPENINFERENCE_HIDE_INPUTS`, `OPENINFERENCE_HIDE_OUTPUTS`, `OPENINFERENCE_HIDE_EMBEDDINGS_TEXT` and `OPENINFERENCE_HIDE_LLM_INVOCATION_PARAMETERS` set to `true`, so message contents, output text, embedding inputs and the request parameters, which hold the prompt of an image generation request, are left out of the spans.
+- The sidecar gets `OPENINFERENCE_HIDE_INPUTS`, `OPENINFERENCE_HIDE_OUTPUTS`, `OPENINFERENCE_HIDE_EMBEDDINGS_TEXT` and `OPENINFERENCE_HIDE_LLM_INVOCATION_PARAMETERS` set to `true`, so message contents, output text, embedding inputs and the request parameters, which hold the prompt of an image generation request and the input text of a speech request, are left out of the spans.
 - The `messages` column keeps the role of each message, with its content replaced by `__REDACTED__`.
 - The collector keeps only `Error code: <status>` of a span's status and of its exception event.
 
 Model name, token counts, status, timing, user and session stay, because they are what usage and debugging need.
+The tool definitions a chat or Responses request carries (each tool's name, description and parameter schema) also stay: Agent Router writes them to the span whatever the settings above say.
 
 !!! tip "Turn content capture on only with the users' agreement"
 
