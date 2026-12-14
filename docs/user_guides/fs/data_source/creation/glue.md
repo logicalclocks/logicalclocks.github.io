@@ -155,6 +155,10 @@ When the table does not exist yet, Hopsworks registers the folder at `path` in t
   `path` must name the folder holding the files, since a catalog table is a folder, and a single file is refused.
 - An empty folder: a cached or stream feature group creates the table on its first write, and an external feature group is refused, since it has nothing to read.
 
+A feature group created from the folder of a deleted one gets the files only: it starts without the commit history, statistics and online data of the deleted one, as described under [`FeatureGroup.delete`][hsfs.feature_group.FeatureGroup.delete].
+Feature views of the deleted feature group do not move to the new one.
+Deleting a feature group that feature views use fails unless `delete_feature_views=True` deletes them with their training data, or `force=True` keeps them in a degraded state.
+
 If the feature group is not created after all, the table registered for it is dropped again.
 Deleting a cached or stream feature group deletes its files and its Glue table.
 Deleting an external feature group keeps both, since it never owns its data.

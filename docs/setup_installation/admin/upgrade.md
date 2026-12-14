@@ -235,7 +235,7 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage], and [AWS Glue data sources with a Catalog ID][upgrade-53-glue-catalog-id].
 Projects with traced agents lose the traces recorded so far, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
@@ -538,6 +538,27 @@ Custom Python environments are not rebuilt on upgrade: a project environment clo
 Once a feature group is registered as `table_type=ICEBERG`, at its next commit or by the backfill, access by name from such an environment fails with `Failed to load storage handler` until the environment is rebuilt.
 Installing or uninstalling a library rebuilds the environment from the current base image.
 Reads and writes by path through the feature store client are not affected.
+
+### AWS Glue data sources with a Catalog ID { #upgrade-53-glue-catalog-id }
+
+From 5.3, the Python client reads and writes the tables of an AWS Glue data source in the catalog its **Catalog ID** names, as Hopsworks, ArrowFlight and Trino already do.
+Clients before 5.3 used the catalog of the AWS account the credentials belong to.
+So when the Catalog ID names another account, a 5.3 client, also in jobs on the 5.3 images, does not find the tables an older client wrote.
+
+Before upgrading, list the Glue data sources that have a Catalog ID while on 5.2.
+For each one whose Catalog ID is not the account of its credentials, its owner registers those tables in the catalog the Catalog ID names, or edits the data source to clear the Catalog ID.
+The command runs SQL as the RonDB `root` user on the chart's `mysqlds-0` pod; with an external RonDB, run the query on one of its SQL nodes instead:
+
+```sh
+NAMESPACE=hopsworks
+kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- sh -c \
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -e "$1"' sh \
+  "SELECT p.projectname, c.name, g.catalog_id FROM hopsworks.feature_store_connector c
+   JOIN hopsworks.feature_store_glue_connector g ON g.id = c.glue_id
+   JOIN hopsworks.feature_store fs ON fs.id = c.feature_store_id
+   JOIN hopsworks.project p ON p.id = fs.project_id
+   WHERE g.catalog_id <> ''"
+```
 
 ### Filebeat registry { #upgrade-filebeat-registry }
 
