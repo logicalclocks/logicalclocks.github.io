@@ -155,9 +155,8 @@ When the table does not exist yet, Hopsworks registers the folder at `path` in t
   `path` must name the folder holding the files, since a catalog table is a folder, and a single file is refused.
 - An empty folder: a cached or stream feature group creates the table on its first write, and an external feature group is refused, since it has nothing to read.
 
-A feature group created from the folder of a deleted one gets the files only: it starts without the commit history, statistics and online data of the deleted one, as described under [`FeatureGroup.delete`][hsfs.feature_group.FeatureGroup.delete].
-Feature views of the deleted feature group do not move to the new one.
-Deleting a feature group that feature views use fails unless `delete_feature_views=True` deletes them with their training data, or `force=True` keeps them in a degraded state.
+A feature group created from the folder of a deleted one gets the files only: it starts without the commit history, statistics and online data of the deleted one, as described under [`FeatureGroup.delete`][hsfs.feature_group.FeatureGroup.delete], and feature views of the deleted feature group do not move to it.
+To keep them, [move the feature group under the catalog][data-source-glue-catalog-move] instead.
 
 If the feature group is not created after all, the table registered for it is dropped again.
 Deleting a cached or stream feature group deletes its files and its Glue table.
@@ -217,6 +216,42 @@ Engines outside Hopsworks see the tables in the Glue Data Catalog.
 Engines without a GCS file system, such as Athena and Redshift Spectrum, cannot read a table whose location is `gs://`; a Spark cluster can once Google's GCS connector is installed.
 A Trino catalog created from the Glue data source reads S3 with the Glue credentials, so it cannot read the files of a catalog feature group on GCS, nor on S3 when the Glue credentials have no access to the bucket.
 The semantic layer does not mount feature groups with a catalog.
+
+### Move a feature group under a catalog { #data-source-glue-catalog-move }
+
+[`update_catalog`][hsfs.feature_group.FeatureGroup.update_catalog] moves an existing feature group under a Glue catalog.
+The feature group keeps its id, features, commits, statistics, online data and feature views.
+
+A feature group on an S3 or GCS data source keeps its data source and folder.
+Its table is `table` in `database`, by default `<name>_<version>` in the Glue data source's database, and is registered as on create when it does not exist yet:
+
+```python
+fg = fs.get_feature_group("transactions", version=1)
+fg.update_catalog(fs.get_data_source("glue_catalog").storage_connector)
+```
+
+A feature group on a Glue data source alone keeps its database and table, and gets an S3 data source whose bucket and path hold the table's folder, to read the files with its credentials:
+
+```python
+fg.update_catalog(
+    fs.get_data_source("glue").storage_connector,
+    storage_connector=fs.get_data_source("s3_lake").storage_connector,
+)
+```
+
+The same checks as on create apply, and these are refused:
+
+- A feature group that already has a catalog: its catalog cannot be changed or removed.
+- A feature group on another data source than S3, GCS or Glue, and a `HUDI` or query-based feature group or a spine group.
+- A table that another feature group uses, or that exists in another format or at another folder.
+
+A move that races another move or a delete of the feature group fails with error `270391`; get the feature group again to see its state.
+
+!!! warning "Stop the writers of an `ICEBERG` feature group first"
+    After the move, writes commit through the catalog.
+    A job or client that loaded the feature group before the move still writes by path, and its commits do not reach the catalog table.
+
+In the UI, `Add external catalog` on the feature group's `Data source` page runs the move, for a feature group of the project's own feature store.
 
 ## Direct Spark or PyIceberg access
 
