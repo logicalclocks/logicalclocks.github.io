@@ -22,7 +22,7 @@ Any other value is set as `GH_HOST` in every Terminal and agent job pod started 
 - `github-login` in the Terminal logs `gh` in to that host, and the Hopsworks UI opens that host's device-code page for it.
 - Copilot CLI signs in to that host, with its own `/login` or with the `gh` login.
 - The factories create repositories, open pull requests and request reviews on that host.
-- An agent job that runs Copilot falls back to a user's GitHub token from **Account settings > Git providers** only when it was saved for that host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal.
+- An agent job that runs Copilot falls back to a user's GitHub token from **Account settings > Git providers** only in a run that [gets that user's Git credentials][agent-task-environment-variables], when the token was saved for that host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal.
   A fine-grained personal access token used this way needs the **Copilot Requests** account permission, which a token made for Git operations alone does not have, and Copilot refuses a classic token ([GitHub's authentication requirements](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli)).
 
 A user's own `COPILOT_GH_HOST` environment variable still points Copilot at another host in that user's Terminal.

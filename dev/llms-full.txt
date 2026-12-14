@@ -22049,6 +22049,13 @@ An administrator can configure the certificates to trust in [Cluster Configurati
 
 The configured certificates are trusted in addition to the public certificate authorities, so public providers keep working.
 These settings apply to HTTPS remotes only and have no effect on SSH.
+They apply to Git operations started from the Hopsworks UI, to `git` run in Jupyter, in terminals (including by the Factory) and in agent jobs, and to the GitHub CLI `gh` in terminals.
+A Jupyter server, terminal or agent job reads them when it starts, so restart it after a change.
+`gh` uses them only with the terminal image of the same Hopsworks release, and it cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
+Because of a security fix, the ConfigMap named by `git_custom_ca_configmap` must carry the label `hopsworks.ai/managed` in each project namespace.
+Add the label where you distribute the ConfigMap to the project namespaces.
+Without it, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
+The ConfigMap must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to, and a `hopsworks-git-ca` ConfigMap that Hopsworks did not write is left as it is, with the same effect.
 
 !!! warning
     `git_disable_tls_verification` disables verification for all Git remotes, leaving those connections open to interception.
@@ -22065,6 +22072,11 @@ If the cluster reaches your Git provider through an HTTP proxy, an administrator
 | `git_bitbucket_http_proxy`, `git_bitbucket_https_proxy` | `""` | Proxy for Git traffic to Bitbucket. |
 
 An empty value means a direct connection.
+In Jupyter, terminals and agent jobs, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), the cluster's GitHub host and every host you have saved a credential for in Account Settings > Git providers, on the scheme's default port, and for the remotes of the project's repositories of that provider on any port.
+A remote on another port that no repository of the project uses, such as `https://git.example.com:8443`, is reached directly; once a repository with that remote is cloned or added in the UI, Jupyter servers, terminals and agent jobs started after that use the proxy for it.
+In terminals, `gh` also uses the GitHub HTTPS proxy.
+Other tools, such as `pip`, do not use these proxies.
+A proxy whose URL contains a user name or password is used only for Git operations started from the UI.
 
 ## Going Further
 
@@ -41554,7 +41566,7 @@ without you having to spell every detail out in the prompt:
 Refs are resolved server-side at launch time by the platform - you don't need
 to write any glue code.
 
-### Step 6: Environment variables (optional)
+### Step 6: Environment variables (optional) { #agent-task-environment-variables }
 
 Use this card to supply credentials and other env vars the agent needs at
 runtime. Vars set here are merged on top of:
@@ -41579,6 +41591,20 @@ can't override them, but referencing them inside the prompt (e.g.
 The platform also injects `SHARED_DATASETS_DIR` pointing at the project's
 shared-datasets folder under `/hopsfs/`, so prompts can refer to it as
 `${SHARED_DATASETS_DIR}/...` without hard-coding the path.
+
+Check **Give the agent my git credentials** to let the agent clone and push over HTTPS with the credentials saved in Account Settings > Git providers, as in a terminal.
+It is off by default, because the agent then acts with your access to every repository those credentials reach.
+The grant is yours: only the runs you start get your credentials, including scheduled runs of a task you created, and runs other members start get none.
+When another member or an Airflow DAG saves the task, the grant turns off; check it again to give it for the task as it now is.
+A run started with arguments, or by an Airflow DAG, gets no credentials either.
+A run gets none after the task's environment is rebuilt or its skills file changes, until you save the task again.
+Only you can create or change the schedule of a task you gave your credentials.
+A run that gets your credentials gets only your own account environment variables, not the project ones other members set.
+A Copilot task uses the GitHub token saved in Git providers as its login only in runs that get your credentials this way; other runs need a Copilot login of their own.
+A copy of a task starts without the grant.
+To limit what the agent can reach, save a token with narrower access in Git providers.
+Do not put a token in an environment variable, in this card or in your account: project members can read them.
+Commits are authored with your name and email either way.
 
 ### Step 7: Resources, environment, alerts
 
@@ -41608,13 +41634,13 @@ The agent pod resolves provider credentials in this priority order:
    credentials persist in HopsFS at `/hopsfs/Users/<you>/.claude/.credentials.json`
    and `/hopsfs/Users/<you>/.codex/auth.json`. The agent pod symlinks `~/.claude`
    and `~/.codex` to those paths automatically - no API key needed.
-2. **`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from env.** If terminal credentials
-   are missing or invalid, the agent falls back to these env vars. Set them
-   under Account -> Environment variables (applies to all your jobs) or in this
-   job's Environment variables section (applies just to this job).
-3. **AI provider secrets table.** If you've configured AI providers under
-   Project Settings, those keys are also injected. Per-job env vars override
-   them.
+2. **AI provider keys.** If you've configured AI providers under
+   Project Settings > Agents, those keys are injected as `ANTHROPIC_API_KEY`,
+   `OPENAI_API_KEY` or `GH_TOKEN`. Keep keys there rather than in environment
+   variables, which project members can read.
+3. **`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from env.** A variable of that name
+   in your account or the job's Environment variables overrides the AI provider
+   key.
 
 Most users only need to do step 1 once.
 
@@ -41686,6 +41712,7 @@ fields are:
 | `hooks` | AgentHook[] | no | - | Pre/post tool-use hooks (claude only) |
 | `skillsRef` | string | no | - | Path to a `.md` skills file on HopsFS |
 | `envVars` | string[] | no | - | `"KEY=VALUE"` strings |
+| `gitCredentials` | boolean | no | `false` | Give the agent your saved git provider credentials (see [Step 6][agent-task-environment-variables]) |
 | `environmentName` | string | no | `agent-job` | Must be `agent-job` or a clone of it |
 | `resourceConfig` | object | no | default | `{ cores, memory, gpus, diskGb }`; `diskGb` is the local disk limit in GB, `1` to `16384`, unset for no limit |
 | `hopsfsMountConfig` | object | no | cluster default | `{ memory, cores, namenodeConnections }` of the `/hopsfs` mount container, each key optional |
@@ -41718,7 +41745,7 @@ visible via the Logs button on the execution row.
   reasonable runs don't trip it. Default 50.
 - **The image must be `agent-job` or a clone** - other Python environments
   don't ship the Claude/Codex CLIs and will be rejected at job-create time.
-- **Reserved env-var prefixes** - see [Step 6](#step-6-environment-variables-optional);
+- **Reserved env-var prefixes** - see [Step 6][agent-task-environment-variables];
   `HOPS_`, `HOPSWORKS_`, `HOPSFS_`, and `AGENT_` are owned by the platform.
 
 ================================================================================
@@ -79063,7 +79090,7 @@ Any other value is set as `GH_HOST` in every Terminal and agent job pod started 
 - `github-login` in the Terminal logs `gh` in to that host, and the Hopsworks UI opens that host's device-code page for it.
 - Copilot CLI signs in to that host, with its own `/login` or with the `gh` login.
 - The factories create repositories, open pull requests and request reviews on that host.
-- An agent job that runs Copilot falls back to a user's GitHub token from **Account settings > Git providers** only when it was saved for that host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal.
+- An agent job that runs Copilot falls back to a user's GitHub token from **Account settings > Git providers** only in a run that [gets that user's Git credentials][agent-task-environment-variables], when the token was saved for that host, the job's environment sets no token and does not point Copilot at another host, and the user has no Copilot login of their own from the Terminal.
   A fine-grained personal access token used this way needs the **Copilot Requests** account permission, which a token made for Git operations alone does not have, and Copilot refuses a classic token ([GitHub's authentication requirements](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli)).
 
 A user's own `COPILOT_GH_HOST` environment variable still points Copilot at another host in that user's Terminal.
@@ -84744,7 +84771,7 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -84816,6 +84843,65 @@ End existing admin debug sessions before upgrading.
 Upgrade the chart and backend together and wait for both Hopsworks deployments to roll out before opening new sessions.
 Set `hopsworks.adminDebug.serviceAccountName` in Helm to choose the terminal's account, or leave it empty to run without a mounted Kubernetes token.
 See [Configure the debug terminal][hopsworks-configure-debug-terminal].
+
+### Git custom CA ConfigMap { #upgrade-git-custom-ca-label }
+
+Only clusters that set `git_custom_ca_configmap` need this step.
+Because of a security fix, Hopsworks uses that ConfigMap only where it carries the label `hopsworks.ai/managed`.
+Before the upgrade, publish it again in every project namespace from your own copy of the CA certificates, with the label, and add the label where you distribute it, so new projects get it too.
+Save this script as `publish-git-ca.sh` and run it with its four values, for example `CA_FILE=corp-ca.pem NAME=corp-ca KEY=ca.crt SELECTOR=hopsworks.ai/project bash publish-git-ca.sh`.
+`NAME` and `KEY` are the values of `git_custom_ca_configmap` and `git_custom_ca_configmap_key`.
+`SELECTOR` selects the project namespaces of this release as the pod admission policy does in [Additional upgrade prerequisites][upgrade-additional-prerequisites]: the key of `global._hopsworks.projectPodSecurity.namespaceLabel`, followed, when several releases share the cluster, by this release's `namespaceMatchLabels`.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+CA_FILE="${CA_FILE:-}"   # PEM file of the CA certificates
+NAME="${NAME:-}"         # value of git_custom_ca_configmap
+KEY="${KEY:-}"           # value of git_custom_ca_configmap_key
+SELECTOR="${SELECTOR:-}" # this release's project namespaces, for example hopsworks.ai/project,tenant=team-a
+
+fail() { echo "error: $*" >&2; exit 1; }
+[ -n "$SELECTOR" ] || fail "set SELECTOR to the project namespaces of this release"
+[ -n "$NAME" ] || fail "set NAME to the value of git_custom_ca_configmap"
+[[ "$KEY" =~ ^[-._a-zA-Z0-9]+$ ]] || fail "set KEY to the value of git_custom_ca_configmap_key"
+[ -s "$CA_FILE" ] && grep -q -- '-----BEGIN CERTIFICATE-----' "$CA_FILE" \
+  || fail "CA_FILE is not a PEM certificate file: '$CA_FILE'"
+namespaces=$(kubectl get namespaces -l "$SELECTOR" -o jsonpath='{.items[*].metadata.name}')
+[ -n "$namespaces" ] || fail "no namespace matches '$SELECTOR'"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+kubectl create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o json \
+  | kubectl label --local -f - hopsworks.ai/managed=true -o json > "$tmp/configmap.json"
+data=$(kubectl create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o jsonpath='{.data}')
+# One patch: the CA and the label, and the CA's copy under binaryData, if any, removed.
+printf '{"metadata":{"labels":{"hopsworks.ai/managed":"true"}},"data":%s,"binaryData":{"%s":null}}' \
+  "$data" "$KEY" > "$tmp/patch.json"
+
+publish() { # namespace, dry-run mode (server or none)
+  if [ -n "$(kubectl -n "$1" get configmap "$NAME" --ignore-not-found -o name)" ]; then
+    kubectl -n "$1" patch configmap "$NAME" --type=merge --patch-file="$tmp/patch.json" --dry-run="$2"
+  else
+    kubectl -n "$1" create -f "$tmp/configmap.json" --dry-run="$2"
+  fi
+}
+for ns in $namespaces; do publish "$ns" server > /dev/null; done
+for ns in $namespaces; do publish "$ns" none; done
+```
+
+The script checks every namespace with a server-side dry run before it writes, and stops at the first error with a non-zero exit; running it again is safe.
+In a ConfigMap that exists, it changes only the `KEY` entry and the label in one patch, moving the entry out of `binaryData` if it is there, and keeps the other keys, labels and annotations.
+Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
+Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
+
+### Copilot agent tasks { #upgrade-copilot-agent-tasks }
+
+Because of a security fix, an agent task that runs GitHub Copilot uses the GitHub token saved in **Account settings > Git providers** as its login only in runs its owner starts, when the task has **Give the agent my git credentials** checked.
+Other runs of a task that relied on that token have no Copilot login, and their log shows `WARNING: no Copilot credentials found`.
+After the upgrade, the owner of each such task either adds a GitHub AI provider key under **Project Settings > Agents** or a Copilot login in the Terminal, or opens the task, checks **Give the agent my git credentials** and saves it.
+Scheduled runs start as the task's creator, so they get the token only when the creator is the owner who checked it.
 
 ### Hopsworks heap with `auto_jvm: false` { #upgrade-hopsworks-heap-percentage }
 
