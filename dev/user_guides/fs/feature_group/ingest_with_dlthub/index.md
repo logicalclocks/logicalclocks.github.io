@@ -30,9 +30,9 @@ This ingestion flow supports multiple data sources:
 - A SQL-like source is ingested from a table or from a SQL query, see [Ingest from a SQL query][ingest-from-a-sql-query].
 - The SQL family currently includes Snowflake, BigQuery, Redshift, generic JDBC (MySQL, PostgreSQL, Oracle, SQL Server), and SAP HANA.
 - A [Hopsworks][data-source-hopsworks] source copies a feature group from another Hopsworks cluster, with full or incremental loads.
-- CRM and REST API sources use the ingestion path only.
+- CRM, [Google Sheets][data-source-google-sheets] and REST API sources use the ingestion path only.
 - Incremental loading is available for SQL and REST API sources.
-- CRM sources currently use full-load ingestion.
+- CRM and Google Sheets sources currently use full-load ingestion.
 - S3, GCS and ADLS object stores are not table sources of this flow; the same job copies their files into a dataset instead, see [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].
 
 ## Step 1: Open the Data Source and start Feature Group creation
@@ -73,6 +73,8 @@ An incremental load, or a full load with a source cursor field, wraps the query 
 Each feature group ingested from a query keeps its own progress, so two feature groups can load different queries over the same table independently.
 
 For CRM sources, choose the source resource, click `Fetch Schema` and then configure the feature schema for the new feature group the same way.
+
+For Google Sheets sources, enter the spreadsheet ID if the data source has none, click `Discover sheets`, and select the tabs to ingest; each tab becomes a resource whose schema you fetch like a CRM resource.
 
 For REST API sources, first configure the endpoint before fetching the schema.
 
@@ -134,10 +136,10 @@ At this stage you can:
 When you are ready, click `Next: Configure Ingestion Job`.
 
 !!! note
-    `Create External Feature Group` is not supported for CRM and REST connectors.
+    `Create External Feature Group` is not supported for CRM, Google Sheets and REST connectors.
 
 !!! note
-    For CRM and REST sources, schema fetching reads only a small sample of records from the source.
+    For CRM, Google Sheets and REST sources, schema fetching reads only a small sample of records from the source.
     Hopsworks uses this sample to infer the feature-group schema before you create the ingestion job.
 
 ## Step 3: Configure the dltHub ingestion job
