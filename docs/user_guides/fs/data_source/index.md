@@ -58,6 +58,14 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure][data-source-sap-hana]
 
+- :material-server-network:{ .lg .middle style="color:var(--hops-accent-text)" } **Hopsworks**
+
+    ---
+
+    Read and ingest feature groups from another Hopsworks cluster.
+
+    [:octicons-arrow-right-24: Configure][data-source-hopsworks]
+
 - :material-database:{ .lg .middle style="color:var(--hops-accent-text)" } **JDBC**
 
     ---
@@ -65,6 +73,30 @@ Cloud agnostic storage systems:
     Connect to any JDBC compatible database and query it using SQL.
 
     [:octicons-arrow-right-24: Configure](creation/jdbc.md)
+
+- :material-database:{ .lg .middle style="color:#CC2927" } **SQL Server**
+
+    ---
+
+    Query SQL Server databases and tables using SQL.
+
+    [:octicons-arrow-right-24: Configure][sql-server-specific-notes]
+
+- :simple-clickhouse:{ .lg .middle } **ClickHouse**
+
+    ---
+
+    Query ClickHouse databases and tables using SQL, over the HTTP interface.
+
+    [:octicons-arrow-right-24: Configure][clickhouse-specific-notes]
+
+- :simple-elasticsearch:{ .lg .middle style="color:#005571" } **Elasticsearch**
+
+    ---
+
+    Read Elasticsearch indices, aliases and data streams as external feature groups.
+
+    [:octicons-arrow-right-24: Configure][data-source-elasticsearch]
 
 - :material-api:{ .lg .middle style="color:var(--hops-accent-text)" } **REST API**
 
@@ -82,6 +114,46 @@ Cloud agnostic storage systems:
 
     [:octicons-arrow-right-24: Configure](creation/crm_sales_analytics.md)
 
+- :simple-googlesheets:{ .lg .middle style="color:#34A853" } **Google Sheets**
+
+    ---
+
+    Copy the tabs of a Google spreadsheet into feature groups with a service account.
+
+    [:octicons-arrow-right-24: Configure][data-source-google-sheets]
+
+- :simple-gmail:{ .lg .middle style="color:#EA4335" } **Gmail**
+
+    ---
+
+    Copy a mailbox into a Delta feature group with a scheduled sync job.
+
+    [:octicons-arrow-right-24: Configure][data-source-gmail]
+
+- :material-microsoft-outlook:{ .lg .middle style="color:#0078D4" } **Outlook**
+
+    ---
+
+    Copy a Microsoft 365 or Outlook.com mailbox into a Delta feature group with a scheduled sync job.
+
+    [:octicons-arrow-right-24: Configure][data-source-outlook]
+
+- :material-microsoft-sharepoint:{ .lg .middle style="color:#038387" } **SharePoint**
+
+    ---
+
+    Copy a folder of a SharePoint document library into a project dataset with a sync job.
+
+    [:octicons-arrow-right-24: Configure](creation/sharepoint.md)
+
+- :simple-confluence:{ .lg .middle style="color:#1868DB" } **Confluence**
+
+    ---
+
+    Copy the pages, blog posts and attachments of Confluence spaces into a Delta feature group with a scheduled sync job.
+
+    [:octicons-arrow-right-24: Configure][data-source-confluence]
+
 - :material-folder-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **HopsFS**
 
     ---
@@ -89,6 +161,22 @@ Cloud agnostic storage systems:
     Connect and read from directories of Hopsworks' internal file system.
 
     [:octicons-arrow-right-24: Configure](creation/hopsfs.md)
+
+- :material-folder-key-network-outline:{ .lg .middle style="color:var(--hops-accent-text)" } **SFTP**
+
+    ---
+
+    Copy the files under a path of an SFTP server into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-sftp]
+
+- :simple-googledrive:{ .lg .middle style="color:#4285F4" } **Google Drive**
+
+    ---
+
+    Copy the files of a Google Drive folder into a project dataset.
+
+    [:octicons-arrow-right-24: Configure][data-source-google-drive]
 
 </div>
 

@@ -16,18 +16,19 @@ To assist in tracking the changes in the environment, you can see the environmen
 You can view what changes were introduced at each point a new environment was created.
 Hopsworks keeps a YAML file for each version of the environment, as a record of what that version contained.
 Importing such a file back into an environment is no longer supported, so to return to an earlier version, clone an environment and install the same packages again.
-To see the differences between environments click on the button as shown in figure 1. You will then see the difference between the environment and the previous environment it was created from.
+Open the environment and its `Environment History` tab.
+To compare a version with the one it was created from, click the compare icon (`Difference with previous env`) at the end of its row.
 <p align="center">
   <figure>
     <img src="../../../../assets/images/guides/python/environment_history.png" alt="Python environment history">
-    <figcaption>Figure 1: You can see the difference between the two environments by clicking on the button pointed. </figcaption>
+    <figcaption>Figure 1: The difference between a version and the one it was created from</figcaption>
   </figure>
 </p>
 
-If you had built the environment using custom commands you can go back to see what commands were run during the build as shown in figure 2.
+If the environment was built with custom commands, click the terminal icon (`Custom commands`) on the row to see the commands that ran during the build.
 <p align="center">
   <figure>
     <img src="../../../../assets/images/guides/python/environment_history_with_custom_commands.png" alt="Python environment history with custom commands">
-    <figcaption>Figure 2:  You can see custom commands that were used to create the environment by clicking on the button pointed. </figcaption>
+    <figcaption>Figure 2: The custom commands of a build</figcaption>
   </figure>
 </p>

@@ -55,13 +55,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Select `SPARK` to configure a PySpark job.
 
 ### Step 4: Set the script
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
@@ -99,6 +100,9 @@ Resource allocation for the Spark driver and executors can be configured, also t
   Prefilled with 0.40, which is also what Spark applies to a PySpark job.
   Clear the field to let Spark decide.
 
+- `Driver disk`: Local disk limit of the Spark driver, in GB.
+  Empty means no limit; a driver that writes more is evicted and the job fails.
+
 - `Executor memory`: Number of MBs to allocate for each Spark executor
 
 - `Executor virtual cores`: Number of cores to allocate for each Spark executor
@@ -107,7 +111,11 @@ Resource allocation for the Spark driver and executors can be configured, also t
   Prefilled with 0.40, which is also what Spark applies to a PySpark job.
   Raise it when executors are OOMKilled.
 
+- `Executor disk`: Local disk limit of each Spark executor, in GB.
+  Empty means no limit; an executor that writes more is evicted.
+
 - `Dynamic/Static`: Run the Spark application in static or dynamic allocation mode (see [spark docs](https://spark.apache.org/docs/latest/configuration.html#dynamic-allocation) for details).
+  On a cluster that schedules jobs with Kueue, only static is allowed: a job with dynamic allocation is refused, and new jobs default to static ([Spark jobs and Kueue](../scheduling/kueue_details.md#spark-jobs)).
 
 <p align="center">
   <figure>
@@ -145,8 +153,11 @@ For example, changing the configuration variables for the Kryo Serializer or set
 
 ### Step 7: (Kueue enabled) Select a Queue
 
-Currently we do not have Kueue support for Spark.
-You do not need to select a queue to run the job in.
+If the cluster is installed with Kueue enabled, you can select a queue in which the job should run.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page; without one, the job runs in the project's default queue.
+Under Kueue a Spark job runs with a fixed number of executors, see [Spark jobs and Kueue](../scheduling/kueue_details.md#spark-jobs).
+
+![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
 ### Step 8: Execute the job
 
@@ -164,6 +175,8 @@ Then open the `Executions` tab to see the list of all executions.
 
 Each execution row of a Spark job carries `Spark UI`, `Metrics`, `Monitor`, `Logs` and `Live Logs`.
 While the execution is running, click `Spark UI` to open the Spark UI in a separate tab, or `Live Logs` to follow the logs as they are produced.
+While the execution runs, `Monitor` shows the execution's Kubernetes pods and their events.
+A `Monitor` dialog that is open when the execution ends keeps the final status, so the pods of a failed run can still be read.
 
 Once the execution is finished, you can click on `Logs` to see the full logs for execution.
 
@@ -246,7 +259,9 @@ The following table describes the job configuration parameters for a PYSPARK job
 | <nobr>`conf['spark.executor.memory']`</nobr> | int | Memory allocated per executor (in MB) | `4096` |
 | <nobr>`conf['spark.driver.memoryOverheadFactor']`</nobr> | float | Fraction of the driver memory added to the driver pod as non-heap overhead. `null` keeps Spark's default: 0.10 for Spark jobs, 0.40 for PySpark | `null` |
 | <nobr>`conf['spark.executor.memoryOverheadFactor']`</nobr> | float | Fraction of the executor memory added to each executor pod as non-heap overhead. `null` keeps Spark's default: 0.10 for Spark jobs, 0.40 for PySpark | `null` |
-| <nobr>`conf['spark.dynamicAllocation.enabled']`</nobr> | boolean | Enable dynamic allocation of executors | `true` |
+| <nobr>`conf['driverDiskGb']`</nobr> | int | Local disk limit of the driver in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['executorDiskGb']`</nobr> | int | Local disk limit of each executor in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['spark.dynamicAllocation.enabled']`</nobr> | boolean | Enable dynamic allocation of executors. Must be `false` on a cluster with Kueue | `true`, `false` with Kueue |
 | <nobr>`conf['spark.dynamicAllocation.minExecutors']`</nobr> | int | Minimum number of executors with dynamic allocation | `1` |
 | <nobr>`conf['spark.dynamicAllocation.maxExecutors']`</nobr> | int | Maximum number of executors with dynamic allocation | `2` |
 | <nobr>`conf['spark.dynamicAllocation.initialExecutors']`</nobr> | int | Initial number of executors with dynamic allocation | `1` |

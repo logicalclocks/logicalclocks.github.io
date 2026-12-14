@@ -40,22 +40,25 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [x] | `concepts/dev/inside.md` | modified | +9/-7 |
 | [x] | `concepts/dev/outside.md` | modified | +4/-2 |
 | [x] | `concepts/mlops/bi_tools.md` | modified | +2/-0 |
-| [ ] | `user_guides/fs/data_source/index.md` | modified | +137/-17 |
+| [x] | `user_guides/fs/data_source/index.md` | modified | overview and list captures redone on the 5.3 dev cluster |
 | [ ] | `user_guides/fs/data_source/creation/jdbc.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/snowflake.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/kafka.md` | modified | +7/-3 |
 | [ ] | `user_guides/fs/data_source/creation/hopsfs.md` | modified | +5/-2 |
-| [ ] | `user_guides/fs/data_source/creation/s3.md` | modified | +4/-1 |
-| [ ] | `user_guides/fs/data_source/creation/glue.md` | modified | +7/-3 |
+| [x] | `user_guides/fs/data_source/creation/s3.md` | modified | creation form recaptured, S3-compatible form capture added |
+| [x] | `user_guides/fs/data_source/creation/glue.md` | modified | creation form recaptured with numbered markers |
 | [ ] | `user_guides/fs/data_source/creation/redshift.md` | modified | +5/-2 |
-| [ ] | `user_guides/fs/data_source/creation/adls.md` | modified | +6/-2 |
+| [x] | `user_guides/fs/data_source/creation/adls.md` | modified | creation form recaptured with numbered markers |
 | [ ] | `user_guides/fs/data_source/creation/bigquery.md` | modified | +5/-2 |
 | [ ] | `user_guides/fs/data_source/creation/gcs.md` | modified | +5/-2 |
-| [ ] | `user_guides/fs/data_source/creation/sql.md` | modified | +14/-3 |
-| [ ] | `user_guides/fs/data_source/creation/crm_sales_analytics.md` | modified | +6/-4 |
+| [x] | `user_guides/fs/data_source/creation/sql.md` | modified | creation form recaptured (PostgreSQL) |
+| [x] | `user_guides/fs/data_source/creation/crm_sales_analytics.md` | modified | creation forms recaptured |
 | [ ] | `user_guides/fs/data_source/creation/rest_api.md` | modified | +5/-3 |
 | [ ] | `user_guides/fs/data_source/creation/unity_catalog.md` | modified | +19/-12 |
 | [ ] | `user_guides/fs/data_source/creation/sap_hana.md` | modified | +3/-1 |
+| [x] | `user_guides/fs/data_source/creation/sftp.md` | modified | creation form recaptured |
+| [x] | `user_guides/fs/data_source/creation/google_drive.md` | modified | creation form recaptured |
+| [x] | `user_guides/fs/data_source/files_ingestion.md` | modified | wizard, job, executions, prefix browser and delete dialog captures new |
 | [ ] | `user_guides/fs/data_source/usage.md` | modified | +2/-0 |
 | [ ] | `user_guides/fs/feature_group/create.md` | modified | +12/-33 |
 | [x] | `user_guides/fs/feature_group/create_external.md` | modified | UI section captures redone on 5.0 (SQL data source, table and query options, review dialog) |
@@ -65,7 +68,8 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/fs/feature_group/data_validation.md` | modified | +2/-2 |
 | [ ] | `user_guides/fs/feature_group/data_validation_advanced.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/feature_group/feature_monitoring.md` | modified | +2/-2 |
-| [ ] | `user_guides/fs/feature_group/notification.md` | modified | +0/-11 |
+| [x] | `user_guides/fs/feature_group/statistics.md` | modified | statistics settings of the edit form recaptured |
+| [x] | `user_guides/fs/feature_group/notification.md` | modified | edit form recaptured |
 | [ ] | `user_guides/fs/feature_group/online_ingestion_observability.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/feature_group/ttl.md` | modified | +120/-0 |
 | [ ] | `user_guides/fs/feature_view/training-data.md` | modified | +1/-1 |
@@ -73,13 +77,15 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/fs/feature_view/feature_monitoring.md` | modified | +2/-2 |
 | [ ] | `user_guides/fs/compute_engines.md` | modified | +14/-27 |
 | [ ] | `user_guides/integrations/index.md` | modified | +0/-1 |
+| [x] | `user_guides/integrations/databricks/configuration.md` | modified | integration page, instance dialog and cluster captures redone |
+| [x] | `user_guides/integrations/spark.md` | modified | integration page recaptured |
 | [ ] | `user_guides/integrations/python.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/emr/emr_configuration.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/hdinsight.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/mlstudio_designer.md` | modified | +1/-1 |
 | [ ] | `user_guides/integrations/mlstudio_notebooks.md` | modified | +1/-1 |
 | [ ] | `user_guides/fs/sharing/sharing.md` | modified | +65/-3 |
-| [ ] | `user_guides/fs/tags/tags.md` | modified | +119/-6 |
+| [x] | `user_guides/fs/tags/tags.md` | modified | tag and search GIFs re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/fs/tags/keywords.md` | added | +130/-0 |
 | [x] | `user_guides/projects/jupyter/python_notebook.md` | modified | starting GIF re-recorded, scoped |
 | [x] | `user_guides/projects/jupyter/spark_notebook.md` | modified | GIFs and settings captures redone |
@@ -100,23 +106,19 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [x] | `user_guides/fs/feature_monitoring/interactive_graph.md` | modified | rewritten for the current UI, all captures new |
 | [ ] | `user_guides/fs/feature_monitoring/distribution_comparison.md` | modified | +10/-10 |
 | [ ] | `user_guides/projects/auth/registration.md` | modified | +6/-13 |
-| [ ] | `user_guides/projects/project/create_project.md` | modified | +1/-2 |
-| [ ] | `user_guides/projects/project/manage_members.md` | modified | +25/-0 |
+| [x] | `user_guides/projects/project/create_project.md` | modified | creation GIF and overview captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/project/manage_members.md` | modified | all four member captures on the new UI, edit and delete buttons per row |
 | [ ] | `user_guides/projects/search.md` | added | +112/-0 |
-| [ ] | `user_guides/projects/python/python_env_overview.md` | modified | +14/-12 |
-| [ ] | `user_guides/projects/python/python_install.md` | modified | +43/-3 |
+| [x] | `user_guides/projects/python/python_env_overview.md` | modified | environment overview capture redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/python/python_install.md` | modified | install GIFs re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/projects/python/python_env_export.md` | modified | +6/-1 |
 | [ ] | `user_guides/projects/python/custom_commands.md` | modified | +67/-3 |
 | [ ] | `user_guides/projects/python/environment_history.md` | modified | +1/-1 |
-| [ ] | `user_guides/projects/jupyter/python_notebook.md` | modified | +3/-3 |
-| [ ] | `user_guides/projects/jupyter/spark_notebook.md` | modified | +2/-2 |
-| [ ] | `user_guides/projects/jupyter/ray_notebook.md` | modified | +4/-2 |
 | [x] | `user_guides/compute/terminal.md` | added (moved from `projects/`) | +52/-0 |
-| [ ] | `user_guides/projects/jobs/python_job.md` | modified | +13/-15 |
-| [ ] | `user_guides/projects/jobs/notebook_job.md` | modified | +6/-5 |
-| [ ] | `user_guides/projects/jobs/pyspark_job.md` | modified | +5/-4 |
-| [ ] | `user_guides/projects/jobs/spark_job.md` | modified | +9/-10 |
-| [ ] | `user_guides/projects/jobs/ray_job.md` | modified | +7/-4 |
+| [x] | `user_guides/projects/jobs/python_job.md` | modified | job list, upload, configuration and run captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/notebook_job.md` | modified | job list, upload, configuration, run and output notebook captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/pyspark_job.md` | modified | job list, upload, resources, run and log captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/jobs/spark_job.md` | modified | job list, upload, main class, resources, run and log captures redone on the 5.3 dev cluster |
 | [x] | `user_guides/projects/jobs/batch_feature_pipeline.md` | modified | windows kit figure, Run dialog and Backfill card captures |
 | [x] | `user_guides/projects/apps/index.md` | modified | four captures from a live Streamlit app |
 | [x] | `setup_installation/admin/roleChaining.md` | modified | captures on the new UI, availability stubbed in the browser |
@@ -128,15 +130,15 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [x] | `user_guides/projects/auth/krb.md` | modified | Kerberos login, Kerberos-only and missing-ticket captures new |
 | [x] | `user_guides/projects/auth/ldap.md` | modified | LDAP login and landing captures new; consent page still needs a real provider |
 | [x] | `user_guides/mlops/serving/deployment-state.md` | modified | list, condition and resources captures on the new UI from a live deployment |
-| [ ] | `user_guides/projects/scheduling/kube_scheduler.md` | modified | +2/-2 |
+| [ ] | `user_guides/projects/scheduling/kube_scheduler.md` | modified | per-project override capture on the new Kubernetes tab; the other captures are still old |
 | [ ] | `user_guides/projects/scheduling/kueue_details.md` | modified | +1/-1 |
 | [ ] | `user_guides/projects/airflow/airflow.md` | modified | +1/-1 |
 | [ ] | `user_guides/projects/airflow/airflow3_upgrade.md` | modified | +7/-7 |
 | [ ] | `user_guides/projects/airflow/security_model.md` | modified | +2/-2 |
 | [ ] | `user_guides/projects/alerts/index.md` | added | +80/-0 |
 | [ ] | `user_guides/projects/git/configure_git_provider.md` | modified | +4/-2 |
-| [ ] | `user_guides/projects/git/clone_repo.md` | modified | +2/-2 |
-| [ ] | `user_guides/projects/git/repository_actions.md` | modified | +3/-8 |
+| [x] | `user_guides/projects/git/clone_repo.md` | modified | repository list, clone dialog, cloning and file captures redone on the 5.3 dev cluster |
+| [x] | `user_guides/projects/git/repository_actions.md` | modified | actions GIF re-recorded on the 5.3 dev cluster |
 | [ ] | `user_guides/projects/datasets/sharing.md` | added | +41/-0 |
 | [ ] | `user_guides/projects/secrets/create_secret.md` | modified | +2/-2 |
 | [ ] | `user_guides/projects/env_vars/create.md` | modified | +2/-2 |
@@ -158,21 +160,21 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `setup_installation/admin/variables.md` | modified | +1/-1 |
 | [ ] | `setup_installation/admin/configuration_reference.md` | added | +517/-0 |
 | [ ] | `setup_installation/admin/build_performance.md` | added | +261/-0 |
-| [ ] | `setup_installation/admin/user.md` | modified | +52/-10 |
-| [ ] | `setup_installation/admin/project.md` | modified | +2/-2 |
-| [ ] | `setup_installation/admin/alert.md` | modified | +25/-11 |
-| [ ] | `setup_installation/admin/configure-project-mapping.md` | modified | +2/-2 |
+| [x] | `setup_installation/admin/user.md` | modified | users list, blocked tab, edit side panel (new), new user, temporary password, reset password captures on the new UI; text follows the side panel |
+| [x] | `setup_installation/admin/project.md` | modified | project list and tabbed configuration captures on the new UI; text follows the tabs |
+| [x] | `setup_installation/admin/alert.md` | modified | channel list and webhook form captures on the new UI; email, Slack and PagerDuty forms unchanged |
+| [ ] | `setup_installation/admin/configure-project-mapping.md` | modified | mapping list, create and edit captures on the new UI; the two configuration captures are still old |
 | [ ] | `setup_installation/admin/airflow3.md` | modified | +4/-4 |
 | [ ] | `setup_installation/admin/search_index.md` | added | +93/-0 |
 | [ ] | `setup_installation/admin/monitoring/grafana.md` | modified | +4/-4 |
 | [ ] | `setup_installation/admin/monitoring/services-logs.md` | modified | +4/-4 |
 | [ ] | `setup_installation/admin/monitoring/websocket-pool.md` | modified | +3/-2 |
-| [ ] | `setup_installation/admin/auth.md` | modified | +10/-8 |
+| [x] | `setup_installation/admin/auth.md` | modified | authentication capture on the new card layout |
 | [ ] | `setup_installation/admin/oauth2/create-client.md` | modified | +1/-1 |
-| [ ] | `setup_installation/admin/oauth2/configure-project-mapping.md` | modified | +2/-2 |
-| [ ] | `setup_installation/admin/ldap/configure-ldap.md` | modified | +1/-1 |
-| [ ] | `setup_installation/admin/ldap/configure-krb.md` | modified | +1/-1 |
-| [ ] | `setup_installation/admin/ldap/configure-project-mapping.md` | modified | +2/-2 |
+| [ ] | `setup_installation/admin/oauth2/configure-project-mapping.md` | modified | mapping list, create and edit captures on the new UI; the two configuration captures are still old |
+| [x] | `setup_installation/admin/ldap/configure-ldap.md` | modified | LDAP-on authentication capture (new) |
+| [x] | `setup_installation/admin/ldap/configure-krb.md` | modified | Kerberos-on authentication capture on the new UI |
+| [ ] | `setup_installation/admin/ldap/configure-project-mapping.md` | modified | mapping list, create and edit captures on the new UI; the two configuration captures are still old |
 | [ ] | `setup_installation/admin/ha-dr/dr.md` | modified | +3/-3 |
 | [ ] | `setup_installation/admin/audit/audit-logs.md` | modified | +9/-9 |
 | [ ] | `setup_installation/admin/trino.md` | modified | +198/-1 |
@@ -185,7 +187,7 @@ Status: `[ ]` pending, `[x]` reviewed OK, `[!]` reviewed with a follow-up noted 
 | [ ] | `user_guides/integrations/flink.md` | deleted | +0/-39 |
 
 | [x] | `user_guides/client_installation/cli.md` | added, new page (this review) | |
-| [x] | `user_guides/projects/wizard.md` | added, new page (this review) | |
+| [x] | `user_guides/projects/wizard.md` | deleted; redirects to `client_installation/index.md#build-an-ml-system` | |
 | [x] | `user_guides/compute/index.md` | added, landing (Projects split into Projects, Compute, Analytics, Clients) | |
 | [x] | `user_guides/analytics/index.md` | added, landing | |
 

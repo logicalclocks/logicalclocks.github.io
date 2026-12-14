@@ -2,19 +2,19 @@
 description: Guide on how to manage Trino as a Hopsworks administrator
 ---
 
-# Query Engine (Trino)
+# Query Engine (Trino) { #trino-admin }
 
 As a Hopsworks administrator, you can monitor and manage the Trino cluster used for query execution across all projects. The admin interface provides cluster-wide visibility into resources, performance, and worker health.
 
 ## Cluster Overview
 
-The cluster overview provides a comprehensive view of your Trino deployment, including:
+In the **Cluster settings**, open **Query Engine**.
+Its **Cluster** tab shows the Trino version, environment and uptime, and live graphs of:
 
-- **Cluster status**: Overall health and availability
-- **Active queries**: Total number of running queries across all projects
-- **Worker nodes**: Number of active and total workers
-- **Resource utilization**: Cluster-wide CPU and memory usage
-- **Query throughput**: Average query execution times and data processed
+- **Queries**: running, queued and blocked queries across all projects
+- **Workers**: active workers, runnable drivers and worker parallelism
+- **Memory**: reserved memory
+- **Input**: rows and bytes read per second
 
 Use this dashboard to monitor overall cluster health and identify capacity issues.
 
@@ -65,13 +65,10 @@ This view helps you monitor the cluster topology and identify any nodes that may
 
 ### Worker Status Details
 
-Click on a worker to view detailed status information:
+Click on a worker to see its uptime, heap size, processors and addresses, and:
 
-- **Resource metrics**: Detailed CPU, memory, and network usage over time
-- **Task breakdown**: Types and number of tasks being executed
-- **Error logs**: Any errors or warnings from the worker
-- **Configuration**: Worker settings and assigned resources
-- **Performance history**: Historical performance trends
+- **Resource utilization**: process and system CPU, heap and non-heap memory over time
+- **Memory**: the memory pool, with the memory available, reserved and revocable, and the queries using it
 
 Use this detailed view to diagnose worker-specific issues and optimize resource allocation.
 
@@ -136,15 +133,15 @@ Saving needs no redeploy: every Hopsworks instance derives its schedule from the
 ### A single project's allowance
 
 The cluster-wide maximum is a ceiling on the deployment; how many catalogs any one project may create is set per project.
-Open **Cluster Settings** → **Projects**, click **Edit configuration** on the project's row, and scroll to **Query engine**, **Trino catalogs**, just after the Kafka topic quota.
+Open **Cluster Settings** → **Projects**, click the pencil icon on the project's row, and on the **Quotas** tab find **Trino catalogs** in the **Query engine** panel, just after the Kafka topic quota.
 
 <figure>
   <img src="../../../assets/images/admin/trino/project-catalog-limit.png" alt="A project's Trino catalog allowance" />
-  <figcaption>The project's catalog count, its own limit, and the unlimited checkbox</figcaption>
+  <figcaption>The project's catalog count, its own limit, and the Unlimited checkbox</figcaption>
 </figure>
 
 A new project starts on the cluster default (`trino_catalog_max_per_project`, 10), so raising one project here raises that project only.
-Checking **unlimited** removes the project's own bound, leaving only the cluster-wide ceiling; a limit of 0 blocks new catalogs in the project.
+Checking **Unlimited** removes the project's own bound, leaving only the cluster-wide ceiling; a limit of 0 blocks new catalogs in the project.
 Both bounds apply to a create: the project must be under its own allowance, and the cluster must be under the ceiling.
 
 ### The wait for a quiet moment
@@ -250,14 +247,11 @@ The chart ships two kinds of catalog over the feature store:
 
 - `delta`, `hudi`, `iceberg` and `hive` impersonate the querying user, so HopsFS permissions apply on top of the access-control rules.
   They serve a project's own feature groups, and feature groups or feature stores shared whole, which HopsFS grants the receiving project.
-- `delta_shared`, `hudi_shared` and `iceberg_shared` do not impersonate.
-  They read HopsFS as the `trino` user, which is a HopsFS superuser, because a feature group shared with a subset of its features grants the receiving project no HopsFS access.
+- `delta_shared`, `hudi_shared` and `iceberg_shared` serve feature groups shared with a subset of their features, only while `hopsworks.variables.trino_feature_group_subset_shares_enabled` is `"true"`.
+  From 5.2.1 it defaults to `"false"` because of a security fix, as [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] describes.
 
-For the second kind the access-control rules are the only gate.
-The base policy grants nobody access to them, not even administrators, and Hopsworks adds a rule per subset share that allows the receiving project the shared features of that one table and denies the rest.
-They are read-only at the connector as well, so no rule can let a query write through them.
-Do not add rules for these catalogs to the base policy: any rule that reaches one of them reads every project's feature store.
-Administrators are denied them because Trino runs a view as the user recorded as its owner, so a view recorded as owned by an administrator would reach them too.
+The base policy grants nobody access to the second kind, administrators included, and while the value is `"true"` Hopsworks adds a rule per subset share that allows the receiving project the shared features of that one table and denies the rest.
+Because of the same security fix, do not add rules for these catalogs to the base policy.
 
 ### Reading the rules file
 
@@ -346,7 +340,7 @@ The list of denied columns in the rule is shortened here.
   A share of a private catalog also adds, before that deny, a rule letting the owner keep running the catalog's `system` functions.
 
 A feature group shared whole adds one table rule on `hive|iceberg|delta|hudi` for its table in the owner's feature store.
-A feature group shared with a subset of its features adds a catalog rule on the shared catalog of its format, such as `delta_shared`, and a table rule there that denies every unshared feature and hidden column, followed by the metadata table deny.
+While `trino_feature_group_subset_shares_enabled` is `"true"`, a feature group shared with a subset of its features adds a catalog rule on the shared catalog of its format, such as `delta_shared`, and a table rule there that denies every unshared feature and hidden column, followed by the metadata table deny.
 
 #### Debugging a share
 

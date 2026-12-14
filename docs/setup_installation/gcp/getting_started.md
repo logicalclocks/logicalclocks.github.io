@@ -10,7 +10,7 @@ This guide shows how to set up the Hopsworks platform in your organization's Goo
 
 To follow the instruction on this page you will need the following:
 
-- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.27.0.
+- Kubernetes Version: Hopsworks can be deployed on GKE clusters running Kubernetes >= 1.33.0 and < 1.38.0.
 - [gcloud CLI](https://cloud.google.com/sdk/gcloud) to provision the GCP resources
 - [gke-gcloud-auth-plugin](https://cloud.google.com/blog/products/containers-kubernetes/kubectl-auth-changes-in-gke) to manage authentication with the GKE cluster
 - [helm](https://helm.sh/) to deploy Hopsworks
@@ -24,20 +24,42 @@ If you don’t have permissions to create a namespace, ask your GKE administrato
 
 ## Step 1: GCP GKE Setup
 
-### Step 1.1: Create a Google Cloud Storage (GCS) bucket
-
-Create a bucket to store project data.
-Ensure the bucket is in the same region as your GKE cluster for performance and cost optimization.
+Set the names that the commands on this page use:
 
 ```bash
-gsutil mb -l $region gs://$bucket_name
+export PROJECT_ID=<your GCP project id>
+export REGION=europe-north1
+export ZONE=europe-north1-a
+export CLUSTER_NAME=hopsworks
+export BUCKET_NAME=<a globally unique bucket name>
+export REPO_NAME=hopsworks
+```
+
+Enable the Kubernetes Engine and Artifact Registry APIs in the project:
+
+```bash
+gcloud services enable container.googleapis.com artifactregistry.googleapis.com --project=$PROJECT_ID
+```
+
+### Step 1.1: Create a Google Cloud Storage (GCS) bucket
+
+Create a bucket to store project data, in the same region as the GKE cluster for performance and cost:
+
+```bash
+gcloud storage buckets create gs://$BUCKET_NAME --project=$PROJECT_ID --location=$REGION
+```
+
+Enable object versioning on the bucket, because the Hopsworks chart checks for it before it installs and stops the install without it:
+
+```bash
+gcloud storage buckets update gs://$BUCKET_NAME --versioning
 ```
 
 ### Step 1.2: Create Service Account
 
 Create a file named `hopsworksai_role.yaml` with the following content:
 
-```bash
+```yaml
 title: Hopsworks AI Instances
 description: Role that allows Hopsworks AI Instances to access resources
 stage: GA
@@ -61,8 +83,7 @@ includedPermissions:
 - artifactregistry.tags.delete
 ```
 
-Execute the following gcloud command to create a custom role from the file.
-Replace $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to create a custom role from the file:
 
 ```bash
 gcloud iam roles create hopsworksai_instances \
@@ -70,18 +91,16 @@ gcloud iam roles create hopsworksai_instances \
   --file=hopsworksai_role.yaml
 ```
 
-Execute the following gcloud command to create a service account for Hopsworks AI instances.
-Replace $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to create a service account for Hopsworks AI instances:
 
 ```bash
-gcloud iam service-accounts create hopsworksai_instances \
+gcloud iam service-accounts create hopsworks-ai-instances \
   --project=$PROJECT_ID \
   --description="Service account for Hopsworks AI instances" \
   --display-name="Hopsworks AI instances"
 ```
 
-Execute the following gcloud command to bind the custom role to the service account.
-Replace all occurrences $PROJECT_ID with your GCP project id:
+Execute the following gcloud command to bind the custom role to the service account:
 
 ```bash
 gcloud projects add-iam-policy-binding $PROJECT_ID \
@@ -89,16 +108,35 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
   --role="projects/$PROJECT_ID/roles/hopsworksai_instances"
 ```
 
+GKE also needs the Kubernetes Engine Default Node Service Account role on the service account, to write the logs and metrics of the nodes:
+
+```bash
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+  --member="serviceAccount:hopsworks-ai-instances@$PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/container.defaultNodeServiceAccount"
+```
+
 ### Step 1.3: Create a GKE Cluster
 
 ```bash
-gcloud container clusters create <cluster-name> \
-  --zone <zone> \
+gcloud container clusters create $CLUSTER_NAME \
+  --project $PROJECT_ID \
+  --zone $ZONE \
   --machine-type n2-standard-8 \
-  --num-nodes 1 \
+  --disk-size 250 \
+  --num-nodes 6 \
   --enable-ip-alias \
-  --service-account my-service-account@my-project.iam.gserviceaccount.com
+  --service-account hopsworks-ai-instances@$PROJECT_ID.iam.gserviceaccount.com \
+  --scopes cloud-platform
 ```
+
+With `--scopes cloud-platform`, the roles of the service account decide what the nodes can access.
+The default scopes only allow reading from Cloud Storage, and Hopsworks writes its data to the bucket.
+
+The image builder, which installs libraries and builds custom environments, requests 70Gi of ephemeral storage.
+GKE keeps about half of the boot disk for itself, so with the default 100 GB disk the builds never start, and the example uses 250 GB.
+
+The Hopsworks pods request almost all the CPU of five n2-standard-8 nodes, so the example uses six nodes to leave room for user jobs and notebooks.
 
 Once the creation process is completed, you should be able to access the cluster using the kubectl CLI tool:
 
@@ -106,23 +144,23 @@ Once the creation process is completed, you should be able to access the cluster
 kubectl get nodes
 ```
 
-### Step 1.4: Create GCR repository
+### Step 1.4: Create an Artifact Registry repository
 
 Hopsworks allows users to customize images for Python jobs, Jupyter Notebooks, and (Py)Spark applications.
-These images should be stored in Google Container Registry (GCR).
-The GKE cluster needs access to a GCR repository to push project images.
+These images are stored in Artifact Registry, and the GKE cluster pushes project images to a repository there.
 
-Enable Artifact Registry and create a GCR repository to store images:
+Create a Docker repository to store images:
 
 ```bash
-gcloud artifacts repositories create <repo-name> \
+gcloud artifacts repositories create $REPO_NAME \
+  --project=$PROJECT_ID \
   --repository-format=docker \
-  --location=<region>
+  --location=$REGION
 ```
 
-## Step 3: Setup Hopsworks for Deployment
+## Step 2: Setup Hopsworks for Deployment
 
-### Step 3.1: Add the Hopsworks Helm repository
+### Step 2.1: Add the Hopsworks Helm repository
 
 To obtain access to the Hopsworks helm chart repository, please [obtain](https://www.hopsworks.ai/try) an evaluation/startup licence.
 
@@ -134,46 +172,131 @@ helm repo add hopsworks $HOPSWORKS_REPO
 helm repo update hopsworks
 ```
 
-### Step 3.2: Create Hopsworks namespace
+### Step 2.2: Create Hopsworks namespace
 
 ```bash
 kubectl create namespace hopsworks
 ```
 
-### Step 3.3: Create helm values file
+### Step 2.3: Install the NGINX Ingress controller
 
-Below is a simplifield values.gcp.yaml file to get started which can be updated for improved performance and further customisation.
-See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
+The Hopsworks chart exposes the UI and the REST API through an Ingress of the `nginx` class.
+Install the NGINX Ingress controller behind a GKE load balancer:
 
 ```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update ingress-nginx
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --version 4.15.1 \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.type=LoadBalancer
+```
+
+Version 4.15.1 is the last release of ingress-nginx, which its maintainers have retired, and it is tested on Kubernetes versions up to 1.35.
+
+Get the external IP address of the load balancer:
+
+```bash
+kubectl get service ingress-nginx-controller --namespace ingress-nginx
+```
+
+If `EXTERNAL-IP` shows `<pending>`, wait a minute and retry.
+In your DNS provider, create an A record that maps the domain name you will use for Hopsworks, `HOST_DOMAIN` below, to this address.
+
+### Step 2.4: Create helm values file
+
+Below is a simplifield values.gcp.yaml file to get started which can be updated for improved performance and further customisation.
+Replace `PROJECT_ID`, `REGION`, `REPO_NAME` and `BUCKET_NAME` with the values you exported in Step 1, `HOST_DOMAIN` with the domain name of Step 2.3, and `ADMIN_PASSWORD` with the password of the administrator account.
+See the [Helm chart values reference][helm-chart-values-reference] for the full list of configurable values.
+
+```yaml
 global:
   _hopsworks:
     storageClassName: null
     cloudProvider: "GCP"
     managedDockerRegistery:
       enabled: true
-      domain: "europe-north1-docker.pkg.dev"
-      namespace: "PROJECT_ID/hopsworks"
+      domain: "REGION-docker.pkg.dev"
+      namespace: "PROJECT_ID/REPO_NAME"
       credHelper:
         enabled: true
         secretName: &gcpregcred "gcpregcred"
 
-    managedObjectStorage:
-      enabled: true
-      s3:
-        bucket:
-          name: &bucket "hopsworks"
-        region: &region "europe-north1"
-        endpoint: &gcpendpoint "https://storage.cloud.google.com"
-        secret:
-          name: &gcpcredentials "gcp-credentials"
-          access_key_id: &gcpaccesskey "access-key-id"
-          secret_key_id: &gcpsecretkey "secret-access-key"
     minio:
       enabled: false
+
+    # Backups are not supported on GCP.
+    backups:
+      enabled: false
+
+hopsworks:
+  variables:
+    admin_password: "ADMIN_PASSWORD"
+    docker_operations_managed_docker_secrets: *gcpregcred
+    # GKE nodes pull from Artifact Registry with the node service account,
+    # so project namespaces need no copied pull secret.
+    docker_operations_image_pull_secrets: ""
+  dockerRegistry:
+    preset:
+      usePullPush: false
+      secrets:
+        - *gcpregcred
+  ingress:
+    host: &host HOST_DOMAIN
+    hosts:
+      - *host
+    tls:
+      - hosts:
+          - *host
+        secretName: hopsworks-ingress-crypto-material
+
+hopsfs:
+  objectStorage:
+    enabled: true
+    provider: "GCS"
+    gcs:
+      bucket:
+        name: "BUCKET_NAME"
+        location: "REGION"
+
+kserve:
+  istio:
+    envoyFilter:
+      corsAllowedOrigins:
+        - https://HOST_DOMAIN
 ```
 
-## Step 4: Deploy Hopsworks
+During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
+Browsers do not trust that authority, so they show a certificate warning.
+The `corsAllowedOrigins` entry lets the Hopsworks UI call the model serving endpoints.
+
+`admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
+Without it the password is `admin`, which is public, so set it before you install.
+The value only takes effect on the first install; change the password in the UI after that.
+
+The chart also creates a load balancer for each service that clients outside the cluster connect to, such as the Python client in a notebook outside Hopsworks: ArrowFlight, Kafka, MySQL, RDRS, OpenSearch, Trino, and the HopsFS NameNode and DataNodes.
+GKE gives each of them an external IP address.
+If every client runs inside the cluster, turn them off in the values file.
+The MySQL and RDRS load balancers need their own switches, because the chart copies the global default into them and an override of the global value does not reach them:
+
+```yaml
+global:
+  _hopsworks:
+    externalLoadBalancers:
+      enabled: false
+rondb:
+  rondb:
+    meta:
+      mysqld:
+        externalLoadBalancer:
+          enabled: false
+      rdrs:
+        externalLoadBalancer:
+          enabled: false
+```
+
+## Step 3: Deploy Hopsworks
 
 Deploy Hopsworks in the created namespace.
 
@@ -181,10 +304,10 @@ Deploy Hopsworks in the created namespace.
 helm install hopsworks hopsworks/hopsworks \
   --namespace hopsworks \
   --values values.gcp.yaml \
-  --timeout=600s
+  --timeout=3600s
 ```
 
-Check that Hopsworks is installing on your provisioned AKS cluster.
+Check that Hopsworks is installing on your provisioned GKE cluster.
 
 ```bash
 kubectl get pods --namespace=hopsworks
@@ -192,13 +315,9 @@ kubectl get pods --namespace=hopsworks
 kubectl get svc -n hopsworks -o wide
 ```
 
-Upon completion (circa 20 minutes), setup a load balancer to access Hopsworks:
+Once all pods in the `hopsworks` namespace are running (about 20 minutes), open `https://HOST_DOMAIN` in your browser and log in as `admin@hopsworks.ai` with the password you set as `ADMIN_PASSWORD`.
 
-```bash
-kubectl expose deployment hopsworks --type=LoadBalancer --name=hopsworks-service --namespace <namespace>
-```
-
-## Step 5: Next steps
+## Step 4: Next steps
 
 Check out our other guides for how to get started with Hopsworks and the Feature Store:
 

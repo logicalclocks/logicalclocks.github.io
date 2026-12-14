@@ -11,8 +11,8 @@ When you're finished, you'll be able to read files using Spark through Hopsworks
 You can also use the connector to write out training data from the Feature Store, in order to make it accessible by third parties.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -31,9 +31,10 @@ Note that your storage account must belong to an Azure resource group.
 ### Step 1: Set up new Data Source
 
 Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
-The `Add a data source` catalog opens below.
-Pick the `Azure Data Lake` card to open the creation form.
-The card is only offered where the connector is supported, so it is absent or disabled on non-cloud clusters.
+The `Set up data source` form opens: pick `Azure Data Lake` under `Select data source`.
+ADLS data sources are off by default.
+While they are off, `Select data source` does not list `Azure Data Lake`, and its card in the `Add a data source` catalog below the list of data sources is greyed out, with `Not enabled on this feature store` on hover.
+An administrator turns them on with `hopsworks.variables.enable_adls_storage_connectors` in the Helm values.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -100,3 +101,8 @@ If you get an error "StatusCode=404 StatusDescription=The specified filesystem d
 ## Next Steps
 
 Move on to the [usage guide for data sources](../usage.md) to see how you can use your newly created ADLS connector.
+
+### Copy files into a dataset
+
+The same data source can also copy the files under a prefix of the container, whatever their format, into a dataset of the project, once or on a schedule, with optional mirroring of deletions and a file index feature group.
+See [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].

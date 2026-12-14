@@ -130,21 +130,22 @@ The hook log lists each index or template, field, space type and remedy:
 - `l1` or `linf`: no engine other than nmslib supports them in 3.x, so the application has to use another space type, or the index or template has to be deleted.
 - A template with another space type: set `method.engine: faiss` on the field, or delete the template.
 
-## Security configuration
+## Security configuration { #opensearch-security-configuration }
 
 At every pod start OpenSearch applies the security configuration that ships with the chart, once every node runs the same version (see below), and so does `run_security_admin.sh` when an operator runs it.
 From 5.1.2 on the 5.1 line, and from 5.2.1, this no longer replaces the roles and role mappings.
 The chart's own entries are created or updated one by one, and the `fls_` roles and mappings that Hopsworks creates for restricted grants and feature group shares stay.
-Up to 5.1.1, every restricted project member could read every field of the project's embedding indices, and every OpenSearch pod start removed the `fls_` roles, so a shared project got HTTP 403.
+The new configuration also addresses a vulnerability.
+Up to 5.1.1, every OpenSearch pod start removed the `fls_` roles, so a shared project got HTTP 403.
 On 5.1.0 and 5.1.1, the OpenSearch roles and mappings behind grants and shares made before the last OpenSearch restart are gone, while Hopsworks still records the grant or share.
 Granting or sharing again is therefore refused: revoke and grant again, or unshare and share again.
 The other configuration types are still applied from the chart's files.
 
-- A restricted project member without a grant gets HTTP 403 on the project's embedding indices.
+- Give a restricted project member that reads the project's embedding indices a grant or a share; without one it gets HTTP 403 on those indices.
   Read access comes only from a grant or a share, limited to the granted features.
 - At pod start nothing is applied until every OpenSearch node has joined and runs the same version, so the last pod of a rolling upgrade, or the last to start, applies it.
   A pod started while another is down logs a warning and skips it, and a skip is not retried before the next pod start.
-  On the upgrade to 5.1.2 or 5.2.1 this step is what takes away the restricted members' read access, so check after the roll that one pod applied it:
+  On the upgrade to 5.1.2 or 5.2.1 this step applies the vulnerability fix, so check after the roll that one pod applied it:
 
     ```bash
     for p in $(kubectl get pods -n hopsworks -l app=opensearch -o name); do
@@ -184,14 +185,20 @@ olk:
 
 AWS S3 does not need it.
 
-## Satellite clusters
+## Satellite clusters { #opensearch-satellite-clusters }
 
 A satellite cluster runs its own OpenSearch and gets its own index pass when it upgrades to 5.2.
 Its write blocks are confined to that satellite's OpenSearch, and `activeDeadlineSeconds` is set per release, so a satellite holding large embedding indices sets its own value and its own `--timeout`.
 
+From 5.0.x to 5.1.x, upgrade the central cluster before its satellites.
+A 5.0 central cluster creates the embedding indices of new feature groups on nmslib, and on a satellite already on OpenSearch 2.19 those are indices that the index pass of 5.2.1 and later refuses until they are rebuilt on faiss, as described in [Vector fields that would stay on nmslib][opensearch-nmslib-fields].
+What changes for a satellite until it is on 5.1 is described in [Satellite clusters on 5.0][upgrade-50-to-51-satellites].
+
 Upgrade every satellite to 5.1.x before the central cluster moves to 5.2.x, because a satellite still on OpenSearch 1.3 would be two major versions behind a 5.2.x central cluster.
 Then upgrade every satellite to 5.2.x before the central cluster, because a satellite's Kafka has to move to KRaft before the central upgrade converts the Strimzi resources.
 Hopsworks clients on OpenSearch 2.19 against a satellite's OpenSearch 3.8 were verified.
+
+Upgrade each satellite to 5.1.2 or later too.
 
 To copy a satellite's indices on 5.1.x first, upgrade the satellite's release as described in the next section, since each release runs its own Job.
 
@@ -206,11 +213,13 @@ Vector ingestion is turned off in an upgrade of its own before the Job runs, so 
 1. Check Kafka retention.
     Rows written to feature groups with embeddings wait in Kafka while vector ingestion is off.
     The effective retention of the OnlineFS topics, in time and in bytes, has to cover the run plus the catch-up afterwards, and the default is 168 hours.
+
 2. Get the report: upgrade to 5.1.2 or later with `olk.opensearch.indexUpgrade.mode` set to `report`.
     The Job lists the indices, their sizes and how long each one stays blocked, and fails without changing anything, apart from finishing an index that an interrupted earlier run left half done.
     A cluster with nothing to copy gets no report: the Job prints `Nothing to copy` and succeeds.
     Raise `olk.opensearch.indexUpgrade.activeDeadlineSeconds` above the estimate if needed.
     Pass `mode` with `--set`, not in your values file: 5.2.1 and later read the same key, and a stored `report` makes their hook report and fail.
+
 3. Turn vector ingestion off, and wait for OnlineFS to roll:
 
     ```bash
@@ -221,6 +230,7 @@ Vector ingestion is turned off in an upgrade of its own before the Job runs, so 
     ```
 
     Go on once the rollout is complete and no older or terminating OnlineFS pod is listed, because an old pod keeps writing vectors until it is gone.
+
 4. Run it with vector ingestion still off:
 
     ```bash
@@ -232,6 +242,7 @@ Vector ingestion is turned off in an upgrade of its own before the Job runs, so 
 
     Helm waits for the Job, so the upgrade succeeds or fails with it.
     With ArgoCD, set `global._hopsworks.mode` to `upgrade`, because the Job renders only on an upgrade.
+
 5. Turn vector ingestion back on in the next upgrade, with the same chart version:
 
     ```bash
@@ -240,6 +251,7 @@ Vector ingestion is turned off in an upgrade of its own before the Job runs, so 
     ```
 
     OnlineFS then writes the rows that waited in Kafka.
+
 6. Take a new snapshot after the 5.2 upgrade, not now: a snapshot taken on 5.1.x still holds the logs and other pre-2.0 indices that the Job leaves to the 5.2 hook, and a 3.x cluster cannot restore them.
 
 While the Job runs, reads and writes behave as described in [What keeps working][opensearch-what-keeps-working], with vector ingestion off.
@@ -272,16 +284,21 @@ A rerun finishes what a stopped run left.
 
     Two known issues apply to this upgrade:
 
-    - On the first OpenSearch 2.19 start of each cluster, central or satellite, vector writes are rejected for about two minutes and the vectors that had not been flushed are lost.
-      The chart fixes this on the 5.1 line, and a values file that copied the old `knn.circuit_breaker` settings (`triggered: true` or `percent: 0.75`) keeps the problem.
+    - On the first OpenSearch 2.19 start of each cluster, central or satellite, 5.1.0 rejects vector writes for about two minutes and loses the vectors that had not been flushed.
+      Charts from 5.1.1 fix this, so upgrade from 5.0 to 5.1.1 or later.
+      A values file that copied the old `knn.circuit_breaker` settings (`triggered: true` or `percent: 0.75`) keeps the problem: remove those keys, or set them to `false` and `75`.
       So does `helm upgrade --reuse-values` from a chart that rendered them: set the two values explicitly, or upgrade with `--reset-then-reuse-values`.
-    - On 5.1, similarity search with a filter fails on feature groups whose embedding index was created on 5.0, because the 5.1 client sends the filter inside the nearest-neighbor query and the nmslib engine rejects it.
-      A client fix and the index pass both resolve it.
+      Vectors lost this way are still in the offline feature store and come back when the rows are inserted again.
+    - On 5.1, similarity search with a filter fails on feature groups whose embedding index was created on 5.0, because the 5.1.0 Python client sends the filter inside the nearest-neighbor query and the nmslib engine rejects it.
+      The Python client from 5.1.1 sends nmslib indices a query they accept, and the index pass of the 5.2 upgrade moves those indices to faiss.
+
 3. Optionally, copy the indices on 5.1.x now, as described in [Copying the indices on 5.1.x first][opensearch-copy-on-51].
     The hook in step 6 then finds nothing left to copy, and you can skip steps 4 and 5.
+
 4. Get the report: run the upgrade to 5.2.x with `--set olk.opensearch.indexUpgrade.mode=report`, as described in [Set the timeout][opensearch-set-the-timeout], and raise `olk.opensearch.indexUpgrade.activeDeadlineSeconds` above the estimate if needed.
     Leave it out of the real upgrade, because with `report` the hook fails after the report.
     With nothing to copy or delete the hook prints `Nothing to do` instead and succeeds, so that upgrade goes ahead: continue at step 7.
+
 5. If the report warns that an embedding index stays blocked for long, turn vector ingestion off first, on your current 5.1.x:
 
     ```bash
@@ -294,6 +311,7 @@ A rerun finishes what a stopped run left.
     Wait until the rollout is complete and no older or terminating OnlineFS pod is listed, because an old pod keeps writing vectors until it is gone.
     Keep `--set onlinefs.deployment.vectordb.enabled=false` on the upgrade to 5.2.x in the next step.
     The rows written meanwhile stay in Kafka, as long as the topic still holds them, and are written to OpenSearch once ingestion is back on.
+
 6. Upgrade to 5.2.x with a `--timeout` at least as long as `olk.opensearch.indexUpgrade.activeDeadlineSeconds`, and watch the hook:
 
     ```bash
@@ -301,6 +319,7 @@ A rerun finishes what a stopped run left.
     ```
 
     It ends with `Every index is now on OpenSearch 2.0 or later. Safe to upgrade.`, or with `Nothing to do` when no index needed it.
+
 7. Verify the upgrade:
 
     ```bash
@@ -313,8 +332,10 @@ A rerun finishes what a stopped run left.
     The `StartupException` count must be 0.
     Expect version `3.8.0`, `minimum_index_compatibility_version` `2.0.0` and green cluster health.
     Then run a search in the Hopsworks UI and a similarity search on a feature group with an embedding.
+
 8. If you turned vector ingestion off, turn it back on with a `helm upgrade` on 5.2.x and `--set onlinefs.deployment.vectordb.enabled=true`, and OnlineFS writes the rows that waited in Kafka.
     Otherwise, insert again the rows that OnlineFS marked failed while an embedding index was blocked.
+
 9. Take a new snapshot once those rows are written, because a snapshot taken before the upgrade holds the pre-2.0 indices, which a 3.x cluster cannot restore.
 
 ## If the hook fails { #opensearch-hook-fails }

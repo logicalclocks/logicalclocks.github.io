@@ -59,14 +59,13 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-The `Type` radio offers `PYTHON` and `SPARK`, and `PYTHON` is selected by default.
-On clusters where Ray is enabled, `RAY` is offered as well.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
 Select `RAY` to configure a Ray job.
 
 ### Step 4: Set the script
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor, as demonstrated below.
 After that set the name for the job.
 By default, the job name is the same as the file name, but you can customize it here.
 
@@ -92,11 +91,19 @@ Resource allocation for the Driver and Workers can be configured.
 
 - `Driver GPUs`: Number of GPUs to allocate for the Driver
 
+- `Driver disk`: Local disk limit of the Driver, in GB.
+  Empty means no limit; a Driver that writes more is evicted and the job fails.
+  Files under `/hopsfs` don't count, though the mount keeps a file on the node's local disk while it is open for writing.
+
 - `Worker memory`: Memory in MBs to allocate for each worker
 
 - `Worker virtual cores`: Number of cores to allocate for each worker
 
 - `Worker GPUs`: Number of GPUs to allocate for each worker
+
+- `Worker disk`: Local disk limit of each worker, in GB.
+  Empty means no limit; a worker that writes more is evicted.
+  Files under `/hopsfs` don't count.
 
 - `Min workers`: Minimum number of workers to start with
 
@@ -120,6 +127,9 @@ Runtime environment and Additional files required for the Ray job can also be pr
 - `Additional files`: List of other files required for the Ray job.
   These files will be placed in `/srv/hops/ray/job`.
 
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` in the head and in every worker, when HopsFS is mounted in the Ray containers.
+  Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
+
 <p align="center">
   <figure>
     <img src="../../../../assets/images/guides/jobs/ray_runtime_env_and_additional_files.png" alt="Runtime
@@ -131,7 +141,7 @@ environment and additional files">
 ### Step 6: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advanced options`, in the `Scheduler` section of the full configuration page.
+Select it in the `Kubernetes scheduling constraints` card of the job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -247,6 +257,9 @@ The following table describes the job configuration parameters for a RAY job.
 | <nobr>`conf['workerCores']`</nobr> | float | Number of CPU cores to be allocated for each Ray worker process | `1.0` |
 | <nobr>`conf['workerMemory']`</nobr> | int | Number of MBs to be allocated for each Ray worker process | `4096` |
 | <nobr>`conf['workerGpus']`</nobr> | int | Number of GPUs to be allocated for each Ray worker process | `0` |
+| <nobr>`conf['driverDiskGb']`</nobr> | int | Local disk limit of the Ray head in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['workerDiskGb']`</nobr> | int | Local disk limit of each Ray worker in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['hopsfsMountConfig']`</nobr> | dict | Resources of the `/hopsfs` mount container in the head and in every worker, each key optional and defaulting to the cluster's: `memory` (int, limit in MB, `512` to `1048576`), `cores` (float, request, `0.001` to `64` and at most the cluster's mount CPU limit) and `namenodeConnections` (int, `1` to `32`). `get_configuration` returns it only when the project default sets it, so assign the whole dict: `conf['hopsfsMountConfig'] = {"memory": 4096}` | `null` |
 | <nobr>`conf['workerMinInstances']`</nobr> | int | Minimum number of Ray workers | `1` |
 | <nobr>`conf['workerMaxInstances']`</nobr> | int | Maximum number of Ray workers | `1` |
 | <nobr>`conf['jobType']`</nobr> | string | Type of job | `"RAY"` |

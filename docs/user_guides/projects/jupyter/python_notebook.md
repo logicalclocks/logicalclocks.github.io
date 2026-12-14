@@ -22,11 +22,20 @@ From this page, you can configure various options and settings to start Jupyter 
 
 ## Step 2 (Optional): Configure resources
 
-Next step is to configure Jupyter, Click `edit configuration` to get to the configuration page and select `Python`.
+Set the resources in the `Configuration` card below the Jupyter server card, on its `Python` tab.
 
 - `Container cores`: Number of cores to allocate for the Jupyter instance
 
 - `Container memory`: Number of MBs to allocate for the Jupyter instance
+
+- `Container disk`: Local disk limit of the Jupyter instance, in GB.
+  Empty means no limit; an instance that writes more is evicted and its running kernels stop.
+  With a PySpark kernel environment, the Spark tab's `Driver disk` applies instead.
+  Files under `/hopsfs` don't count, though the mount keeps a file on the node's local disk while it is open for writing.
+
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` to every kernel.
+  Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
+  The mount's memory and cores count towards the project's resource quota, if it has one.
 
 !!! notice "Configured resource pool is shared by all running kernels. If a kernel crashes while executing a cell, try increasing the Container memory."
 
@@ -37,7 +46,7 @@ Next step is to configure Jupyter, Click `edit configuration` to get to the conf
   </figure>
 </p>
 
-Click `Save` to save the new configuration.
+The configuration is saved when you click `Run Jupyter`.
 
 ## Step 3 (Optional): Configure environment, root folder and automatic shutdown
 
@@ -64,7 +73,7 @@ If a limited runtime is not desirable, this can be disabled by setting `no limit
 </p>
 
 The root path from which to start the Jupyter instance can be configured.
-By default it starts by setting the `/Jupyter` folder as the root.
+By default it starts in your home folder, `/Users/<username>`.
 
 <p align="center">
   <figure>
@@ -76,7 +85,7 @@ By default it starts by setting the `/Jupyter` folder as the root.
 ## Step 4: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the notebook should run.
-This can be done from `Advanced options`, in the `Scheduler` section of the full configuration page.
+Select it in the `Kubernetes scheduling constraints` section of the `Configuration` card.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -116,3 +125,4 @@ Also, if you write a local file, for example `output.txt`, it will be saved in t
 ## Going Further
 
 You can learn how to [install a library](../python/python_install.md) so that it can be used in a notebook.
+To add JupyterLab plugins, change your JupyterLab settings or customize the terminal, see [Customize Jupyter][jupyterlab-settings].

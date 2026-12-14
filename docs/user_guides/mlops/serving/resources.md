@@ -6,17 +6,28 @@ description: Documentation on how to allocate resources to a model deployment
 
 ## Introduction
 
-Resource allocation can be configured ==per component== (predictor and transformer) in a deployment, allowing you to specify how many CPUs, GPUs, and memory are allocated.
+Resource allocation can be configured ==per component== (predictor and transformer) in a deployment, allowing you to specify how many CPUs, GPUs, and memory are allocated, and how much local disk a component may use.
 For each component, you can set minimum (requests) and maximum (limits) resources, as well as the number of instances.
 
 ??? info "Resource defaults"
 
-    | Field              | Default Request | Default Limit  | Validation                                         |
-    | ------------------ | --------------- | -------------- | -------------------------------------------------- |
-    | CPU (cores)        | 0.2             | -1 (unlimited) | Request cannot exceed limit (unless -1, unlimited) |
-    | Memory (MB)        | 32              | -1 (unlimited) | Request cannot exceed limit (unless -1, unlimited) |
-    | GPUs               | 0               | 0              | Request must equal limit                           |
-    | Shared Memory (MB) | 128             | n/a            | n/a                                                |
+    | Field              | Default Request | Default Limit    | Validation                                               |
+    | ------------------ | --------------- | ---------------- | -------------------------------------------------------- |
+    | CPU (cores)        | 0.2             | -1 (unlimited)   | Request cannot exceed limit (unless -1, unlimited)       |
+    | Memory (MB)        | 32              | -1 (unlimited)   | Request cannot exceed limit (unless -1, unlimited)       |
+    | GPUs               | 0               | 0                | Request must equal limit                                 |
+    | Shared Memory (MB) | 128             | n/a              | n/a                                                      |
+    | Disk (GB)          | n/a             | unset (no limit) | 1 to 16384, set on the limit only; the request equals it |
+
+!!! note "Local disk"
+    A predictor downloads the model files to its local disk when an instance starts, so its disk limit must fit them plus whatever the model server writes.
+    A component that uses more than its limit is evicted and restarted; with no limit, it shares the node's free disk with the other pods on the node.
+    A cluster can instead give vLLM deployments a fixed-size volume for their model files; their predictor then takes no disk setting, and the form shows the volume's size.
+
+!!! note "HopsFS mount"
+    With a [loading strategy][loading-strategy-guide] that mounts HopsFS, every predictor and transformer instance runs its own HopsFS mount container.
+    Per component you can set its memory (limit in MB, 512 to 1048576), cores (CPU request, 0.001 to 64) and namenode connections (1 to 32); an empty setting uses the cluster default, 0.5 cores for a model mount (`kube_scheduling_model_hopsfsmount_cpu_requests` in the [cluster configuration][cluster-configuration]).
+    The mount's memory and cores count towards the project's resource quota.
 
 !!! tip "Automatic downscale of inactive instances"
     Setting the number of instances to **0** for a component enables **scale-to-zero**: its instances scale down to zero after a period without requests and the next request wakes it.
@@ -54,8 +65,10 @@ To navigate to the advanced creation form, click on `Advanced options`.
 
 ### Step 3: Configure resources
 
-In the `Resource allocation` section of the form, you can optionally set the resources to be allocated to the predictor and/or the transformer (if available).
+In the `Resources per Instance` card of the form, you can optionally set the resources to be allocated to the predictor and/or the transformer (if available).
 Moreover, you can choose the minimum number of replicas for each of these components.
+`Disk (GB)` limits a component's local disk; leave it empty for no limit.
+When the selected loading strategy mounts HopsFS, each component also shows `Mount memory (MB)`, `Mount cores` and `Namenode connections` for its HopsFS mount, prefilled with the cluster defaults.
 
 !!! note "Scale-to-zero capabilities"
     Set the number of instances to **0** to enable scale-to-zero on the component.
@@ -101,9 +114,17 @@ Once you are done with the changes, click on `Create new deployment` at the bott
   maximum_res = Resources(cores=2, memory=256, gpus=1)
 
   predictor_res = PredictorResources(
-      num_instances=1, requests=minimum_res, limits=maximum_res
+      num_instances=1,
+      requests=minimum_res,
+      limits=maximum_res,
+      # optional: the HopsFS mount of each predictor instance
+      hopsfs_mount={"cores": 0.5, "memory": 1024},
   )
   ```
+
+To limit a component's local disk, set `disk` in GB on its limits only, for example `Resources(cores=2, memory=256, gpus=1, disk=50)` or `"disk": 50` in a limits dict; the request is set to the same amount.
+To size a component's HopsFS mount, set `hopsfs_mount` on its resources to a dict with any of the keys `cores`, `memory` (MB) and `namenode_connections`.
+Leaving it out keeps a deployment's settings, and an empty dict resets them to the cluster defaults.
 
 ### Step 3 (Optional): Define the transformer resource configuration
 
@@ -116,7 +137,11 @@ Once you are done with the changes, click on `Create new deployment` at the bott
   maximum_res = Resources(cores=2, memory=256, gpus=1)
 
   transformer_res = TransformerResources(
-      num_instances=2, requests=minimum_res, limits=maximum_res
+      num_instances=2,
+      requests=minimum_res,
+      limits=maximum_res,
+      # optional: the HopsFS mount of each transformer instance
+      hopsfs_mount={"memory": 1024, "namenode_connections": 2},
   )
   ```
 

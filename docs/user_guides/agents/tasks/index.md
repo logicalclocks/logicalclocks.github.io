@@ -22,7 +22,7 @@ Common use cases:
   recent predictions against a reference dataset
 - **Operational runbooks** - turn the wiki page you'd hand a new on-call into a
   prompt the agent runs whenever a `LONG_RUNNING` alert fires on a pipeline
-- **Ad-hoc exploration** - fire one off from the CLI with `hops job start`
+- **Ad-hoc exploration** - fire one off from the CLI with `hops job run <name>`
   whenever you'd otherwise open Jupyter for a one-shot question
 
 Because Agent Tasks use the existing Jobs subsystem, you get the same scheduling,
@@ -44,7 +44,7 @@ alerts, log capture, and execution history you do for any other Hopsworks job.
 
 3. **The `agent-job` Python environment** (or a clone of it) - this is the
    runtime base image. It's installed by default; clone it in
-   Project Settings -> Python Environments if you need to layer additional
+   Compute -> Environment if you need to layer additional
    libraries on top.
 
 ## UI
@@ -111,7 +111,7 @@ without you having to spell every detail out in the prompt:
 Refs are resolved server-side at launch time by the platform - you don't need
 to write any glue code.
 
-### Step 6: Environment variables (optional)
+### Step 6: Environment variables (optional) { #agent-task-environment-variables }
 
 Use this card to supply credentials and other env vars the agent needs at
 runtime. Vars set here are merged on top of:
@@ -136,6 +136,20 @@ can't override them, but referencing them inside the prompt (e.g.
 The platform also injects `SHARED_DATASETS_DIR` pointing at the project's
 shared-datasets folder under `/hopsfs/`, so prompts can refer to it as
 `${SHARED_DATASETS_DIR}/...` without hard-coding the path.
+
+Check **Give the agent my git credentials** to let the agent clone and push over HTTPS with the credentials saved in Account Settings > Git providers, as in a terminal.
+It is off by default, because the agent then acts with your access to every repository those credentials reach.
+The grant is yours: only the runs you start get your credentials, including scheduled runs of a task you created, and runs other members start get none.
+When another member or an Airflow DAG saves the task, the grant turns off; check it again to give it for the task as it now is.
+A run started with arguments, or by an Airflow DAG, gets no credentials either.
+A run gets none after the task's environment is rebuilt or its skills file changes, until you save the task again.
+Only you can create or change the schedule of a task you gave your credentials.
+A run that gets your credentials gets only your own account environment variables, not the project ones other members set.
+A Copilot task uses the GitHub token saved in Git providers as its login only in runs that get your credentials this way; other runs need a Copilot login of their own.
+A copy of a task starts without the grant.
+To limit what the agent can reach, save a token with narrower access in Git providers.
+Do not put a token in an environment variable, in this card or in your account: project members can read them.
+Commits are authored with your name and email either way.
 
 ### Step 7: Resources, environment, alerts
 
@@ -165,42 +179,57 @@ The agent pod resolves provider credentials in this priority order:
    credentials persist in HopsFS at `/hopsfs/Users/<you>/.claude/.credentials.json`
    and `/hopsfs/Users/<you>/.codex/auth.json`. The agent pod symlinks `~/.claude`
    and `~/.codex` to those paths automatically - no API key needed.
-2. **`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from env.** If terminal credentials
-   are missing or invalid, the agent falls back to these env vars. Set them
-   under Account -> Environment variables (applies to all your jobs) or in this
-   job's Environment variables section (applies just to this job).
-3. **AI provider secrets table.** If you've configured AI providers under
-   Project Settings, those keys are also injected. Per-job env vars override
-   them.
+2. **AI provider keys.** If you've configured AI providers under
+   Project Settings > Agents, those keys are injected as `ANTHROPIC_API_KEY`,
+   `OPENAI_API_KEY` or `GH_TOKEN`. Keep keys there rather than in environment
+   variables, which project members can read.
+3. **`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from env.** A variable of that name
+   in your account or the job's Environment variables overrides the AI provider
+   key.
 
 Most users only need to do step 1 once.
 
 ## CLI
 
-You can also create and run agent tasks via the `hops` CLI:
+Open a terminal in the target Hopsworks project and run the entire example there so both the SDK and the CLI use that project.
+The shell block uses Bash and `jq`.
+Replace the values of `FG_NAME` and `FG_VERSION` in the block with an existing feature group and version you can preview.
 
 ```bash
-# Create from a JSON config
-cat > my-agent-task.json <<EOF
-{
-  "type": "agentJobConfiguration",
-  "appName": "data-quality-check",
-  "prompt": "Check all feature groups for nulls and report findings",
-  "model": "claude-sonnet-4-5",
-  "maxTurns": 25,
-  "permissionPreset": "READ_ONLY",
-  "refs": [
-    {"type": "feature_group", "name": "transactions", "version": 3}
-  ],
-  "envVars": [
-    "PYTHONUNBUFFERED=1"
-  ]
-}
-EOF
+(
+  set -euo pipefail
+  export FG_NAME=transactions FG_VERSION=3
 
-hops job create -f my-agent-task.json
-hops job start data-quality-check
-hops job logs data-quality-check --tail
+  job_name="data-quality-check-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+  python3 - "$job_name" <<'PYTHON'
+import os
+import sys
+
+import hopsworks
+
+group = os.environ["FG_NAME"]
+version = int(os.environ["FG_VERSION"])
+name = sys.argv[1]
+jobs = hopsworks.login().get_job_api()
+config = jobs.get_configuration("AGENT")
+config.update(
+    appName=name,
+    prompt=(
+        f"Preview feature group {group} version {version} with hops fg preview. "
+        "Report nulls in the sampled rows and say how many rows you checked."
+    ),
+    permissionPreset="READ_ONLY",
+    refs=[{"type": "feature_group", "name": group, "version": version}],
+    model="claude-sonnet-5-5",
+    maxTurns=25,
+    envVars=["PYTHONUNBUFFERED=1"],
+)
+jobs.create_job(name, config)
+PYTHON
+  execution=$(hops --json job run "$job_name" --wait |
+    jq -er '.id | select(type == "number" and . > 0)')
+  hops job logs "$job_name" --execution "$execution" --stdout --tail 50
+)
 ```
 
 The `hops` CLI is available inside the agent pod too, so the agent can launch
@@ -219,7 +248,7 @@ fields are:
 | `prompt` | string | yes | - | The task |
 | `provider` | string | no | `"claude"` | `"claude"` or `"codex"` |
 | `cliArgs` | string | no | - | Extra codex CLI flags (codex only) |
-| `model` | string | no | `claude-sonnet-4-5` | Provider-specific model ID |
+| `model` | string | no | `claude-sonnet-5-5` | Provider-specific model ID |
 | `maxTurns` | int | no | 50 | Claude only |
 | `maxBudgetUsd` | float | no | - | Claude only, max 100 |
 | `permissionPreset` | string | no | `READ_ONLY` | `READ_ONLY` / `OPERATOR` / `FULL` |
@@ -228,8 +257,10 @@ fields are:
 | `hooks` | AgentHook[] | no | - | Pre/post tool-use hooks (claude only) |
 | `skillsRef` | string | no | - | Path to a `.md` skills file on HopsFS |
 | `envVars` | string[] | no | - | `"KEY=VALUE"` strings |
+| `gitCredentials` | boolean | no | `false` | Give the agent your saved git provider credentials (see [Step 6][agent-task-environment-variables]) |
 | `environmentName` | string | no | `agent-job` | Must be `agent-job` or a clone of it |
-| `resourceConfig` | object | no | default | `{ cores, memory, gpus }` |
+| `resourceConfig` | object | no | default | `{ cores, memory, gpus, diskGb }`; `diskGb` is the local disk limit in GB, `1` to `16384`, unset for no limit |
+| `hopsfsMountConfig` | object | no | cluster default | `{ memory, cores, namenodeConnections }` of the `/hopsfs` mount container, each key optional |
 | `outputPath` | string | no | auto | Where to write results in HopsFS |
 
 Full reference: see the `[HWORKS-2667]` PR description and the
@@ -259,5 +290,5 @@ visible via the Logs button on the execution row.
   reasonable runs don't trip it. Default 50.
 - **The image must be `agent-job` or a clone** - other Python environments
   don't ship the Claude/Codex CLIs and will be rejected at job-create time.
-- **Reserved env-var prefixes** - see [Step 6](#step-6-environment-variables-optional);
+- **Reserved env-var prefixes** - see [Step 6][agent-task-environment-variables];
   `HOPS_`, `HOPSWORKS_`, `HOPSFS_`, and `AGENT_` are owned by the platform.

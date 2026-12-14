@@ -73,13 +73,18 @@ fg.insert(df)
 
 This code works identically whether the job runs on its schedule or as a one-shot backfill.
 
+Reading a feature group with an event time applies the same window: `fg.read()` returns only the rows whose event time falls in `[HOPS_START_TIME, HOPS_END_TIME)`.
+A run that receives only one of the two variables applies only that bound.
+A pipeline that also needs a whole feature group, such as a lookup table to join with, reads it with `fg.read(all_rows=True)`.
+
 ## Backfill (one-shot, absolute window)
 
 Use backfill when you need to re-process historical data or seed a feature group before turning on the incremental schedule. No schedule change is required: you supply the window at launch time.
 
 ### From the UI
 
-On the job's **Run** dialog, tick **Run with time window (one-shot backfill)** and pick the `HOPS_START_TIME` / `HOPS_END_TIME` datetimes (UTC). The execution is submitted with those env vars set; any schedule-derived values are overridden for this run.
+On the job's **Run** dialog, tick **Run with time window (one-shot backfill)** and pick the start and end in your time zone; the run gets them in UTC as `HOPS_START_TIME` and `HOPS_END_TIME`.
+The execution is submitted with those environment variables set, and they override the values a schedule would set for this run.
 
 <p align="center">
   <figure>

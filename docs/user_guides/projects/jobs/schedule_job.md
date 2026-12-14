@@ -67,6 +67,16 @@ These three values are injected into the job container as **environment variable
     )
     ```
 
+Feature group reads apply the window without any code.
+In a scheduled or backfill run, `fg.read()` on a feature group with an event time, without `start_time` and `end_time`, returns only the rows whose event time is in `[HOPS_START_TIME, HOPS_END_TIME)`.
+A run that receives only one of the two variables applies only that bound.
+A job that needs the whole feature group, such as a lookup table or the full set of entities, reads it with `fg.read(all_rows=True)` rather than clearing the variables.
+Passing `start_time` or `end_time` together with `all_rows=True` raises an error, because they set the window that `all_rows=True` removes.
+
+```python
+customers = fs.get_feature_group("customers", version=1).read(all_rows=True)
+```
+
 ### Why intervals and not just "now"?
 
 A scheduled run represents a *time slice of data to process*, not the wall-clock moment the container happened to start. Decoupling the two matters:
@@ -77,7 +87,25 @@ A scheduled run represents a *time slice of data to process*, not the wall-clock
 
 ### Legacy `-start_time` argument
 
-For backwards compatibility the scheduler also appends `-start_time <logical date>` to the job arguments (or `-p start_time <logical date>` for Papermill notebooks). New code should prefer the `HOPS_*` environment variables: they're present on every job type and don't require parsing CLI args.
+The `-start_time` argument is deprecated and is not passed by default.
+Read the window from the `HOPS_*` environment variables instead.
+
+A cluster administrator can turn the argument back on for jobs that still parse it, by setting the cluster configuration variable `job_start_time_argument_enabled` to `true`.
+Set it in the Helm values (`hopsworks.variables.job_start_time_argument_enabled: true`) and run `helm upgrade`, because the chart writes the variable on every upgrade and a value changed from the UI is overwritten by the next one.
+The backend applies the new value within ten minutes.
+
+With the variable set to `true`:
+
+- A scheduled run gets `-start_time <fire time>` appended to its arguments, or `-p start_time <fire time>` for a Python notebook, which takes its parameters through Papermill.
+  The fire time is the end of the run's interval (`HOPS_END_TIME` without an offset), not its start.
+- A run started by hand on a job with an enabled schedule gets the argument with the end of the last completed interval.
+- A run started by hand on a job with a saved backfill window gets the argument with the end of that window.
+- A run started with an explicit time window does not get the argument.
+- A scheduled run of an agent job never gets the argument, because its arguments are the prompt.
+
+!!! warning "Ray jobs"
+    A Ray job does not get the `HOPS_*` environment variables, so the argument is the only way a scheduled Ray job learns its interval.
+    Set `job_start_time_argument_enabled` to `true` on a cluster that schedules Ray jobs.
 
 ## UI
 
@@ -98,7 +126,9 @@ You can optionally provide an end time, in which case the scheduler stops firing
 
 In the job overview you can see the current scheduling configuration, whether it is enabled, and when the next execution is planned for.
 
-All times are in UTC.
+Times are shown and entered in your browser's time zone.
+A recurring schedule is saved in UTC, so its local run time shifts when your UTC offset changes, for example at a daylight saving change.
+When a recurrence has no single UTC equivalent, for example because its times fall on different days in UTC, **Enter the recurrence in UTC** switches the editor to UTC.
 
 <p align="center">
   <figure>
@@ -127,16 +157,18 @@ The Schedule form exposes these fields for controlling the data window, concurre
 | `skip_to_date` | *unset* | When `catchup=true`, missed intervals strictly before this date are skipped during reconciliation. |
 | `max_catchup_runs` | *unset* | When `catchup=true`, caps how many missed intervals are replayed, keeping the most recent. |
 
-#### Example: "process the previous 25 hours, not the previous hour"
+#### Example: process each hour one day later
 
-Defaults give you the natural cron interval (`[previous fire, current fire)`). To process a 25-hour trailing window every hour (e.g. to include a little overlap for late-arriving data), shift `start` 24 hours earlier. The end stays at the current fire because it's `start + cron interval = start + 1 h`:
+Defaults give you the natural cron interval (`[previous fire, current fire)`).
+To process each hour a day after it ends, for example because its data arrives a day late, shift the start 24 hours earlier.
+The window stays one hour long, because the end is always `start + cron interval`:
 
 ```text
-start_time_offset_seconds = 25 * 3600   # HOPS_START_TIME = previous fire − 25 h
+start_time_offset_seconds = 24 * 3600   # HOPS_START_TIME = previous fire − 24 h
 # end_time_offset_seconds is ignored; HOPS_END_TIME = HOPS_START_TIME + 1 h
 ```
 
-At 11:00 UTC on an hourly schedule the container sees `HOPS_START_TIME = 09:00 (previous day)` and `HOPS_END_TIME = 10:00 (previous day)`.
+At 11:00 UTC on an hourly schedule the container sees `HOPS_START_TIME = 10:00 (previous day)` and `HOPS_END_TIME = 11:00 (previous day)`.
 
 #### Example: `catchup=false` after a 6-hour outage
 

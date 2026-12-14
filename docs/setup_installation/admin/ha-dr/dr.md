@@ -1,5 +1,8 @@
 # Disaster Recovery
 
+<!-- markdownlint-disable-next-line MD042 -->
+[](){ #dr-backup }
+
 ## Backup
 
 The state of a Hopsworks cluster is split between data and metadata and distributed across multiple services. This section explains how to take consistent backups for the offline and online feature stores as well as cluster metadata.
@@ -80,7 +83,9 @@ After configuring backups, go to the cluster settings and choose Backup under In
   <figcaption>Backup overview page</figcaption>
 </figure>
 
-If any service is misconfigured, the backup status shows as `partial`. In the example below, Velero is disabled because it was not configured correctly. Fix partial backups before relying on them for recovery.
+If any service is misconfigured, the backup status shows as `partial`.
+In the example below, the Kubernetes backup (Velero) is disabled because it was not configured correctly.
+Fix partial backups before relying on them for recovery.
 
 <figure>
   <img width="800px" src="../../../../assets/images/admin/ha_dr/backup_partial.png" alt="Backup overview page (partial setup)"/>
@@ -189,7 +194,7 @@ Hopsworks supports two restore modes:
 !!! Note
     Use the exact Hopsworks version that was used to create the backup.
 
-### New Cluster Restore
+### New Cluster Restore { #new-cluster-restore }
 
 The new cluster restore process has two phases:
 
@@ -394,7 +399,23 @@ olk:
                 indices: "-myindex"
 ```
 
-### In-Place Restore
+#### OnlineFS offsets after the restore { #restore-onlinefs-offsets }
+
+The RonDB backup holds the Kafka offsets OnlineFS saved, in `onlinefs.kafka_offsets`, each with the ID of the topic it was saved for.
+Kafka on the new cluster starts without the topics of the backed-up cluster, creates each online topic again when it is first written to, and gives it a new ID.
+OnlineFS reads each partition of a recreated topic from its start instead of resuming at the restored offset, so the offsets need no step after the restore, and no record written to the new topics is skipped.
+
+- Until OnlineFS saves an offset for a recreated topic, [Kafka offsets][onlinefs-offsets-admin] in `Cluster Settings` → `OnlineFS` shows no current offset for its partitions, which OnlineFS reads from their min offset, and says that Kafka has no topic of this name while Kafka has not created it yet.
+- After an [in-place restore][in-place-restore], Kafka keeps its topics and their IDs, and OnlineFS resumes at the restored offsets: it writes the records that arrived since the backup again, which brings the restored online feature store up to date with them.
+- Each OnlineFS pod runs its `offsets-schema` step when it starts, which leaves the restored table as it is.
+  If the step fails, the pod does not start, as described in [If the offsets-schema step fails][upgrade-onlinefs-offsets-failures].
+- On a Kafka that gives its topics no IDs, OnlineFS cannot tell a recreated topic from the earlier one and resumes at the restored offsets.
+  On such a Kafka, stop OnlineFS after the restore, delete the rows of `onlinefs.kafka_offsets` and start OnlineFS again, so that it reads every online topic from its start.
+- An offset set in [Kafka offsets][onlinefs-offsets-admin] that OnlineFS had not applied at the backup comes back with `onlinefs.kafka_offsets`.
+  OnlineFS clears it on a new cluster without moving the partition, since it was set for a topic Kafka no longer has.
+  After an in-place restore it applies at OnlineFS's next look, every 10 seconds; set the partition's offset again if it should not.
+
+### In-Place Restore { #in-place-restore }
 
 !!! Note
     In-place restore is available from Hopsworks version 4.8.0.
@@ -525,6 +546,55 @@ kubectl delete restore.velero.io k8s-backups-users-resources -n velero --ignore-
 #### In-place restore customizations
 
 The same customization options for [RonDB and Opensearch](#customizations) backup IDs apply to in-place restore. You can override individual service backup IDs while keeping the global backup ID for HopsFS.
+
+### OpenSearch crash-loops after a restore on 5.2.0 and 5.2.1 { #opensearch-restore-crash-loop }
+
+On 5.2.0 and 5.2.1, an OpenSearch snapshot restore, in place or during a fresh install, can leave the `.opendistro_security` index closed.
+5.1.2 runs the same restore Job; the crash-loop was not verified there.
+The restore Job closes that index without restoring it, and when OpenSearch restarts while the Job reopens the indices, the Job still completes with the index closed.
+From then on every OpenSearch start fails to apply the security configuration and exits: `opensearch-0` crash-loops and OpenSearch Dashboards stays down.
+The restore Job of 5.1.3, 5.2.2 and later leaves that index open.
+
+The symptom:
+
+```bash
+kubectl logs -n hopsworks opensearch-0 -c opensearch --previous \
+  | grep -E 'index_closed_exception|securityadmin push failed'
+```
+
+Each start answers HTTP for a few seconds before it exits.
+Reopen the index in that window with the admin certificate, and the start that the request reaches then applies the security configuration and becomes Ready.
+With more than one OpenSearch node, only the pod that applies the configuration crash-loops while the others stay Ready, and the same `_open` request sent through one of them needs no timing.
+
+```bash
+until kubectl exec -n hopsworks opensearch-0 -c opensearch -- bash -c '
+  cd /usr/share/opensearch/config/certs-admin
+  for i in $(seq 1 240); do
+    code=$(curl -sk -o /dev/null -w "%{http_code}" -X POST \
+      --cert elkadmin_certificate_bundle.pem --key elkadmin_priv.pem \
+      https://localhost:9200/.opendistro_security/_open)
+    if [ "$code" = 200 ]; then exit 0; fi
+    sleep 0.5
+  done
+  exit 1'; do sleep 2; done
+```
+
+The indices the Job had not reopened yet are still closed.
+Once `opensearch-0` is Ready, list them and reopen the ones the restore closed; an index you closed on purpose before the restore is listed too.
+
+```bash
+kubectl exec -n hopsworks opensearch-0 -c opensearch -- bash -c '
+  cd /usr/share/opensearch/config/certs-admin
+  curl -sk --cert elkadmin_certificate_bundle.pem --key elkadmin_priv.pem \
+    "https://localhost:9200/_cat/indices?h=index,status" | grep " close$"'
+kubectl exec -n hopsworks opensearch-0 -c opensearch -- bash -c '
+  cd /usr/share/opensearch/config/certs-admin
+  curl -sk --cert elkadmin_certificate_bundle.pem --key elkadmin_priv.pem \
+    -X POST "https://localhost:9200/<index>/_open"'
+```
+
+The commands use the `elkadmin` certificate, the default `olk.opensearch.security.admin_locality`.
+Then check that the security configuration was applied, as described in [Security configuration][opensearch-security-configuration].
 
 ### Superset restore
 
