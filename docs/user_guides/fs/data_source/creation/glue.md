@@ -219,7 +219,7 @@ The semantic layer does not mount feature groups with a catalog.
 
 ### Move a feature group under a catalog { #data-source-glue-catalog-move }
 
-[`update_catalog`][hsfs.feature_group.FeatureGroup.update_catalog] moves an existing feature group under a Glue catalog.
+`FeatureGroup.update_catalog` moves an existing feature group under a Glue catalog.
 The feature group keeps its id, features, commits, statistics, online data and feature views.
 
 A feature group on an S3 or GCS data source keeps its data source and folder.
