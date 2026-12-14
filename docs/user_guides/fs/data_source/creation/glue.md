@@ -170,10 +170,11 @@ Deleting an external feature group keeps both, since it never owns its data.
 In the UI, Glue is a metadata source and S3 and GCS are data sources: the gallery lists Glue under `Metadata`, and the list of data sources marks it `Metadata`.
 A feature group can start from either side:
 
-- From a Glue table, pick the S3 or GCS data source in `Data source`.
-  Leave it empty to read the files with the Glue data source's credentials, as above.
+- From a Glue table, pick the data source that reads its files in `Data source`, for each table.
+  It lists the data sources whose bucket and path hold the table's folder, the same rule the create checks, so a table on S3 can be read with other AWS credentials than the Glue data source's.
+  Leave it empty to read a table on S3 with the Glue data source's credentials, as above.
+  A table on GCS needs a GCS data source, and shows no preview until one is picked.
   The table list shows each table's location.
-  A table whose files are on another cloud than the picked data source, such as a table on GCS with none picked, shows the data sources of that cloud to pick from instead of a preview.
 - From an S3 or GCS folder, pick the Glue data source in `Metadata source`.
   The folder is registered as described above, in the Glue data source's database as `<name>_<version>`.
 
