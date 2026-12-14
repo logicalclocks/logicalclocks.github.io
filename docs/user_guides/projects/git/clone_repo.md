@@ -155,6 +155,8 @@ An administrator can configure the certificates to trust in [Cluster Configurati
 
 The configured certificates are trusted in addition to the public certificate authorities, so public providers keep working.
 These settings apply to HTTPS remotes only and have no effect on SSH.
+They apply to Git operations started from the Hopsworks UI and to `git` run in Jupyter and in terminals, including by the Factory.
+A Jupyter server or terminal reads them when it starts, so restart it after a change.
 
 !!! warning
     `git_disable_tls_verification` disables verification for all Git remotes, leaving those connections open to interception.
@@ -171,6 +173,8 @@ If the cluster reaches your Git provider through an HTTP proxy, an administrator
 | `git_bitbucket_http_proxy`, `git_bitbucket_https_proxy` | `""` | Proxy for Git traffic to Bitbucket. |
 
 An empty value means a direct connection.
+In Jupyter and terminals, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), for the cluster's GitHub host, and for every host you have saved a credential for in Account Settings > Git providers.
+It is not used by other tools, such as `gh` or `pip`.
 
 ## Going Further
 
