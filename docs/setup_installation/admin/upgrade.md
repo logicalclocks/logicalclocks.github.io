@@ -312,25 +312,50 @@ See [Configure the debug terminal][hopsworks-configure-debug-terminal].
 Only clusters that set `git_custom_ca_configmap` need this step.
 Because of a security fix, Hopsworks uses that ConfigMap only where it carries the label `hopsworks.ai/managed`.
 Before the upgrade, publish it again in every project namespace from your own copy of the CA certificates, with the label, and add the label where you distribute it, so new projects get it too.
-Set `CA_FILE` to the PEM file of the CA, and `NAME` and `KEY` to the values of `git_custom_ca_configmap` and `git_custom_ca_configmap_key`.
-Set `SELECTOR` to the project namespaces of this release, as the pod admission policy selects them in [Additional upgrade prerequisites][upgrade-additional-prerequisites]: the key of `global._hopsworks.projectPodSecurity.namespaceLabel`, followed, when several releases share the cluster, by this release's `namespaceMatchLabels`, for example `hopsworks.ai/project,tenant=team-a`:
+Save this script as `publish-git-ca.sh` and run it with its four values, for example `CA_FILE=corp-ca.pem NAME=corp-ca KEY=ca.crt SELECTOR=hopsworks.ai/project bash publish-git-ca.sh`.
+`NAME` and `KEY` are the values of `git_custom_ca_configmap` and `git_custom_ca_configmap_key`.
+`SELECTOR` selects the project namespaces of this release as the pod admission policy does in [Additional upgrade prerequisites][upgrade-additional-prerequisites]: the key of `global._hopsworks.projectPodSecurity.namespaceLabel`, followed, when several releases share the cluster, by this release's `namespaceMatchLabels`.
 
 ```bash
-manifest=$(mktemp)
+#!/usr/bin/env bash
+set -euo pipefail
+
+CA_FILE="${CA_FILE:-}"   # PEM file of the CA certificates
+NAME="${NAME:-}"         # value of git_custom_ca_configmap
+KEY="${KEY:-}"           # value of git_custom_ca_configmap_key
+SELECTOR="${SELECTOR:-}" # this release's project namespaces, for example hopsworks.ai/project,tenant=team-a
+
+fail() { echo "error: $*" >&2; exit 1; }
+[ -n "$SELECTOR" ] || fail "set SELECTOR to the project namespaces of this release"
+[ -n "$NAME" ] || fail "set NAME to the value of git_custom_ca_configmap"
+[[ "$KEY" =~ ^[-._a-zA-Z0-9]+$ ]] || fail "set KEY to the value of git_custom_ca_configmap_key"
+[ -s "$CA_FILE" ] && grep -q -- '-----BEGIN CERTIFICATE-----' "$CA_FILE" \
+  || fail "CA_FILE is not a PEM certificate file: '$CA_FILE'"
+namespaces=$(kubectl get namespaces -l "$SELECTOR" -o jsonpath='{.items[*].metadata.name}')
+[ -n "$namespaces" ] || fail "no namespace matches '$SELECTOR'"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 kubectl create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o json \
-  | kubectl label --local -f - hopsworks.ai/managed=true -o json > "$manifest"
-for ns in $(kubectl get namespaces -l "$SELECTOR" -o jsonpath='{.items[*].metadata.name}'); do
-  if kubectl -n "$ns" get configmap "$NAME" >/dev/null 2>&1; then
-    kubectl -n "$ns" patch configmap "$NAME" --type=merge -p "{\"binaryData\":{\"$KEY\":null}}"
-    kubectl -n "$ns" patch configmap "$NAME" --type=merge --patch-file="$manifest"
+  | kubectl label --local -f - hopsworks.ai/managed=true -o json > "$tmp/configmap.json"
+data=$(kubectl create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o jsonpath='{.data}')
+# One patch: the CA and the label, and the CA's copy under binaryData, if any, removed.
+printf '{"metadata":{"labels":{"hopsworks.ai/managed":"true"}},"data":%s,"binaryData":{"%s":null}}' \
+  "$data" "$KEY" > "$tmp/patch.json"
+
+publish() { # namespace, dry-run mode (server or none)
+  if [ -n "$(kubectl -n "$1" get configmap "$NAME" --ignore-not-found -o name)" ]; then
+    kubectl -n "$1" patch configmap "$NAME" --type=merge --patch-file="$tmp/patch.json" --dry-run="$2"
   else
-    kubectl -n "$ns" create -f "$manifest"
+    kubectl -n "$1" create -f "$tmp/configmap.json" --dry-run="$2"
   fi
-done
-rm "$manifest"
+}
+for ns in $namespaces; do publish "$ns" server > /dev/null; done
+for ns in $namespaces; do publish "$ns" none; done
 ```
 
-The loop changes only the `KEY` entry and the label of an existing ConfigMap, moving the entry from `binaryData` to `data` if it is there, and keeps its other keys, labels and annotations.
+The script checks every namespace with a server-side dry run before it writes, and stops at the first error with a non-zero exit; running it again is safe.
+In a ConfigMap that exists, it changes only the `KEY` entry and the label in one patch, moving the entry out of `binaryData` if it is there, and keeps the other keys, labels and annotations.
 Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 

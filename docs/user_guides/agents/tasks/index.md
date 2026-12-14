@@ -111,7 +111,7 @@ without you having to spell every detail out in the prompt:
 Refs are resolved server-side at launch time by the platform - you don't need
 to write any glue code.
 
-### Step 6: Environment variables (optional)
+### Step 6: Environment variables (optional) { #agent-task-environment-variables }
 
 Use this card to supply credentials and other env vars the agent needs at
 runtime. Vars set here are merged on top of:
@@ -254,7 +254,7 @@ fields are:
 | `hooks` | AgentHook[] | no | - | Pre/post tool-use hooks (claude only) |
 | `skillsRef` | string | no | - | Path to a `.md` skills file on HopsFS |
 | `envVars` | string[] | no | - | `"KEY=VALUE"` strings |
-| `gitCredentials` | boolean | no | `false` | Give the agent your saved git provider credentials (see [Step 6](#step-6-environment-variables-optional)) |
+| `gitCredentials` | boolean | no | `false` | Give the agent your saved git provider credentials (see [Step 6][agent-task-environment-variables]) |
 | `environmentName` | string | no | `agent-job` | Must be `agent-job` or a clone of it |
 | `resourceConfig` | object | no | default | `{ cores, memory, gpus, diskGb }`; `diskGb` is the local disk limit in GB, `1` to `16384`, unset for no limit |
 | `hopsfsMountConfig` | object | no | cluster default | `{ memory, cores, namenodeConnections }` of the `/hopsfs` mount container, each key optional |
@@ -287,5 +287,5 @@ visible via the Logs button on the execution row.
   reasonable runs don't trip it. Default 50.
 - **The image must be `agent-job` or a clone** - other Python environments
   don't ship the Claude/Codex CLIs and will be rejected at job-create time.
-- **Reserved env-var prefixes** - see [Step 6](#step-6-environment-variables-optional);
+- **Reserved env-var prefixes** - see [Step 6][agent-task-environment-variables];
   `HOPS_`, `HOPSWORKS_`, `HOPSFS_`, and `AGENT_` are owned by the platform.
