@@ -153,7 +153,7 @@ The validation warning trigger never fires, since a validation report only passe
 
 First you will need to configure your preferred communication endpoint: slack, email or pagerduty.
 Check out [this page](../../../setup_installation/admin/alert.md) for more information on how to set it up.
-A typical use-case would be a validation failure alert on your production Feature Group, so you know when an insert was rejected and can find its data in the duplicate Feature Group in `"ALWAYS"` mode.
+A typical use-case would be a validation failure alert on your production Feature Group in `"STRICT"` mode, so you know when an insert was rejected.
 Here is a quick walkthrough:
 
 1. Go to the Feature Group page in the UI
