@@ -2105,7 +2105,14 @@ The Factory builds in the Terminal, so it also needs the Terminal enabled: the H
 `ml-streaming` builds a real-time system whose batch features are dbt models run in Trino on a schedule and whose streaming features are a Spark Structured Streaming job; it also asks how often the dbt models run and the streaming window in minutes.
 Its `debitcard-example` generates a year of synthetic debit card authorisations, 1,000,000 by default, streams more on the same cards, and scores each card's last hour against its spending baseline with an Isolation Forest deployment and a JavaScript fraud console.
 The help desk agent answers from documents you upload to `Resources/helpdesk-docs` (PDF, text, Markdown, Word or OpenDocument), which a job cuts into passages and embeds with a sentence-transformers model downloaded into the Model Registry, and from the customer's recent events; it is a LangGraph agent deployment with a JavaScript chat app.
-For an agentic system, `hops factory run ml-agent` asks for an OpenAI-compatible LLM endpoint, model and API key (read without echo), unless your account already has them, and saves them as your account environment variables `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY`, which the agent reads.
+For an agentic system, `hops factory run ml-agent` asks which model of the project's [LLM gateway][llm-gateway] the agent calls: the project's default model, or one of the models that serve the chat API.
+The **Factory** page offers these models in one list and starts on the project's default model, the project's own or the cluster's.
+When the project has no default it starts on the first model configured for the project, and when none is configured it links to the project's LLM Gateway settings, where a Data owner configures one.
+An answers file that leaves a model out picks the same model the page starts on.
+The agent deployment is created with that model and calls the gateway with its own credentials, so no API key is asked for or saved.
+The other factories that use an LLM pick it the same way: `ontology` its LLMs, `ml-rag` the model that answers, generates the evaluation questions and judges the answers, `analytics-semantic` its chat app's model, and `ml-finetune` its judge.
+A job, app or deployment the build creates is given the pick and calls the gateway with its own credentials; one given none follows the project default model.
+A Terminal that was running before Hopsworks was upgraded still has the earlier `hops` CLI, which ignores the model picked and asks for an LLM endpoint and API key instead: restart the Terminal before you start one of these factories.
 The answers are written to `<slug>/system.yaml` in the current directory, and what they leave out, such as where the code goes, is asked next.
 
 A new data source is created with `hops datasource create`, and its password or key is read without echo and passed to it in an environment variable, so it never appears on the command line or in `system.yaml`.
@@ -2113,6 +2120,7 @@ A new data source is created with `hops datasource create`, and its password or 
 `hops factory run` then starts Claude Code with `/hops-build <slug>`, which completes the specification and builds the feature, training and inference pipelines.
 Each system's directory holds an `AGENTS.md` saying the system is built from `system.yaml`; `hops factory run` and the **Factory** page start Claude Code in that directory, so it reads it, checks what a change to `system.yaml` means for the pipelines and the assets they create, and finds what a changed component affects downstream with `hops fg lineage`, `hops fv lineage`, `hops td lineage`, `hops model lineage` and `hops deployment lineage`.
 Inside tmux, as in the Hopsworks terminal, it opens a new tmux window named after the system, so several systems can be built at once.
+In the Hopsworks terminal, whose session ends at its expiry with everything that runs in it, a build that starts with less than four hours of the session left extends it to four hours; `hops session extend` adds more time for a longer build.
 Pass `--no-launch` to record the system only.
 `hops factory run <factory> <slug>`, or `hops factory run <factory>` inside the system's directory, resumes a system: its `system.yaml` records the factory, the factory version and every answer, so it needs no answers file.
 
@@ -2141,7 +2149,7 @@ Each ML system form asks for the system's name, which is also its directory's an
 Every form starts with **Create new GitHub repo**, checked; unchecked, it asks for the URL of an existing GitHub, GitLab, Bitbucket or other Git repository, which the build pushes to with git alone.
 Checked, **Create** tells the build that you confirm the creation of the system's new private repository under your GitHub account, `hops-<name>` or the next free name above, so Claude Code does not stop to ask for that confirmation.
 Sections with defaults show a one-line summary of their answers, with **Edit** to change them.
-For an agentic system the LLM's endpoint, model and key are saved as your account environment variables, `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY`.
+For an agentic system the answers name the model of the project's LLM gateway the agent calls; no API key is saved.
 For a batch or real-time system, **Monitoring** (collapsed) sets whether every prediction logs the features it used (on by default) and, in your own words, what to monitor and alert on, such as drift in a feature against the training data or a failed job.
 The build turns them into feature logging on the feature view, feature monitoring checks and alerts, and sends a failure alert for every job the system owns to the project's alert receiver.
 For a real-time system, **Prediction latency tracing** (collapsed, off by default) creates the deployment with tracing: the share of requests recorded as traces, from 0.01% to 100% (10% by default), and the days tracing stays on (7 by default).
@@ -2174,11 +2182,13 @@ A Hopsworks administrator can turn the chat off with `hopsworks.factory_chat_ena
 A system whose directory is deleted shows as unavailable, and leaves the list 24 hours later.
 Registering a directory needs write access to it, and refreshing a registered system needs its owner or a Data owner, so a member cannot claim another member's system.
 A system records the factory version and the digest of the definition it was built from, and keeps them when it is refreshed.
-**Delete** asks what to delete: the system's entry in the list only, that and every asset the system created (its app, deployments, jobs, models, feature view and training data, the feature groups it writes, the data sources it created and its cloned environments; feature groups it only reads are kept), or those and its GitHub repository, which is deleted only when the build created it for this system alone. The assets are deleted in the terminal, downstream first, and the entry last, so a delete that fails part way leaves the system in the list to be deleted again. Deleting the assets also deletes the code directory; deleting the entry only keeps it.
+**Delete** asks what to delete: the system's entry in the list only, that and every asset the system created (its app, deployments, jobs, models, feature view and training data, the feature groups it writes, the data sources it created, its Superset dashboards with the charts and datasets only they use, a factory it published that no system is built with, and its cloned environments; feature groups it only reads are kept), or those and its GitHub repository, which is deleted only when the build created it for this system alone.
+The assets are deleted in the terminal, downstream first, and the entry last, so a delete that fails part way leaves the system in the list to be deleted again.
+Deleting the assets also deletes the code directory; deleting the entry only keeps it.
 Deleting the assets or the repository needs a Data owner, since only a Data owner can delete apps, deployments and jobs; other members can delete the entry only.
 An asset another system in the project also names is kept, and so is an asset whose name does not contain the system's name unless its description names the system: a system made from an example starts from the example's `system.yaml`, and its delete must not remove the example's app or tables.
 The delete lists each asset it kept and why.
-**Delete** closes the system's Terminal tab, which stops its Claude Code, and the tab of its form's chat; while the assets are deleted, a notice shows that the delete is in progress.
+**Delete** closes the system's Terminal tab, which stops its Claude Code, and the tab of its form's chat; while the assets are deleted, the system's page and its row in the list show **deleting** with a spinner, also after you leave the page, and a notice says when it is done.
 
 ```bash
 hops factory list                                   # the factories and how many systems each built
@@ -2205,12 +2215,16 @@ A project without feature groups has nothing to build from: ingest raw data as b
 **Blueprints** in the same menu lists example layers. **Synthetic clickstream (bronze)** builds a bronze layer of generated web shop data with `hops factory run analytics-bronze --preset clickstream-example`, which copies the generator into `clickstream-bronze/` and starts Claude Code on `/hops-bronze clickstream-bronze`.
 It writes four offline Delta feature groups tagged `layer: bronze`: `clickstream_customers`, `clickstream_products`, `clickstream_orders` and `clickstream_clicks`.
 A backfill job writes the 30 days up to the last midnight: 10,000 customers, 1,000 products, 20,000 orders and 1,000,000 clicks.
-An hourly job writes 10,000 clicks an hour, and a daily job writes the day's new customers, products and orders and its changes: profile updates, price changes, discontinued products and order status changes.
+An hourly job writes each hour's clicks at the history's rate, about 1,400 an hour and more in the evening than at night, and a daily job writes the day's new customers, products and orders and its changes: profile updates, price changes, discontinued products and order status changes.
+The jobs also keep three fact tables, tagged `layer: gold`, with one row per key: `clickstream_fct_sessions`, `clickstream_fct_product_activity` and `clickstream_fct_order_lines`.
+The build registers a semantic project of metrics on them, named after the layer: traffic (sessions, clicks, session duration), the conversion funnel (the sessions that reached a product view, a cart, a checkout and a purchase, and their rates), interest in products, and sales (revenue, orders, buyers, average order value, cancellation and return rates, trailing 7-day revenue and week-over-week growth), sliced by device, referrer, country, category, brand, product and customer segment.
+Their totals are checked against SQL over the bronze tables, and a Superset dashboard charts them: sessions, conversion rate, revenue and average order value, traffic and revenue per day, the funnel by device, conversion by referrer, revenue by category and by customer country, and the top products.
+The layer's page links the semantic project and the dashboard, and deleting the layer deletes both.
 The data is raw on purpose, for a silver layer to cleanse: about 0.001% of clicks arrive twice under a new `ingest_id`, and an order's lines are a JSON array in its `items` column.
 The page asks for the bronze tables to build from (only those tagged bronze are shown while any are), the silver tasks (deduplicate, cast types, standardize values, handle nulls, validate with a rejects table, protect personal data, conform entities, surrogate keys, referential checks), additional tasks in your own words, the engine, the refresh cadence and the lifecycle.
 The engine is dbt on Trino unless an additional task needs code SQL does not express well, when PySpark is suggested.
 Each bronze table has its own refresh, hourly, daily or weekly; a silver table refreshes as often as its most frequently updated source, and the layer gets one job per refresh, each with its own schedule and freshness target.
-It also asks how the tables behave, with defaults: history (`latest`, one row per key, or `full`, every version by time), deletes in bronze (`ignore` or `propagate`), bronze schema changes (`fail`, or `evolve` by adding new columns), a late-data lookback re-read before each window (none, a day or a week), the share of rejected rows above which a run fails, with an alert when one fails, and a freshness target.
+It also asks how the tables behave, with defaults: history (`full`, every version by time, or `latest`, one row per key), deletes in bronze (`ignore` or `propagate`), bronze schema changes (`fail`, or `evolve` by adding new columns), a late-data lookback re-read before each window (one refresh, none, a day or a week), the share of rejected rows above which a run fails, with an alert when one fails, and a freshness target.
 **Create** runs `hops factory run analytics-silver --answers` in a Terminal tab named after the layer, which records its specification in `<name>/system.yaml` and starts Claude Code on `/hops-silver <name>`.
 
 The build profiles the bronze tables, designs the silver tables, writes and tests the code, backfills the whole bronze history once, schedules the job and tags the silver feature groups `layer: silver`, and verifies one window.
@@ -2364,7 +2378,8 @@ A project can hold several ontology systems, and each one builds:
 | Part | Name |
 | --- | --- |
 | Python environment | `python-agent-pipeline` when its image ships the ontology app at the commit the build pins; otherwise `ontology-<commit>`, a clone of it with the app installed, where `<commit>` is the first 8 characters of that commit |
-| App: the HTTP API, the web UI and the chat | `<name>`, a custom app in that environment |
+| App: the HTTP API, the web UI and the chat's answers | `<name>`, a custom app in that environment |
+| Chat agent: an agent deployment that serves the chat, with its chat app | `<name without hyphens>agent`, in that environment, and `<agent>_chat`, whose page is in `Resources/chat-apps/<agent>_chat` ([The chat's conversation][the-chats-conversation]) |
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
 | The ontology's vectors: a relate store derived from the graph, which the chat and the search read | `checkpoint-<id>` directories in `relate/vectors/`, in the system's directory |
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
@@ -2399,16 +2414,12 @@ The vectors store holds the text each object was embedded as, the columns' sampl
 - **A Trino catalog per data source**: the build uses the project's catalog created from the data source, or creates one, which needs a Data owner.
   On a cluster with dynamic catalogs a new catalog answers within about a minute; on one with static catalogs it is loaded only at Trino's next restart ([When the catalog goes live][when-the-catalog-goes-live]), and the build stops until then.
 - **Models, LLMs on the LLM gateway and the embedding model on CPU by default**: the system uses an LLM, for SQL generation and compilation, a fast LLM, for descriptions, personal data detection, foreign key suggestions, follow-up questions and charts, and an embedding model.
-  By default both LLMs are models on the project's [LLM gateway][llm-gateway], one OpenAI-compatible endpoint per project, where a cluster administrator registers external providers, such as OpenAI, with their keys and grants their models to projects, and the embedding model runs on CPU in the app and its jobs.
-  A model there is named `<provider>/<model>` after the provider's name as the administrator registered it, such as `openai/gpt-5.4` for the LLM and `openai/gpt-5.4-mini` for the fast LLM, the form's defaults, and `openai/text-embedding-3-small` with the **Embedding dimension** 1024 for an embedding model on the gateway, or is a vLLM deployment of the project, named by the deployment.
-  The app and the jobs call the gateway with their own Hopsworks credentials, so no API key is set in the project or the app.
-  The build checks the gateway first, and the app and the jobs refuse to start without it: when the gateway is not available, is switched off for the project, or does not serve a model, ask a cluster administrator to register the provider under **Cluster settings > LLM Providers** and grant its models to the project, and a Data owner to switch the LLM gateway on in the project's settings, under **LLM gateway**.
+  By default both LLMs are models on the project's [LLM gateway][llm-gateway], one OpenAI-compatible endpoint per project, where a cluster administrator registers external providers, such as OpenAI, with their keys and grants their models to projects, and a Data owner may register providers for the project, and the embedding model runs on CPU in the app and its jobs.
+  The form picks each LLM from the project's models: the project's default model (the form's default), a provider's model named `<provider>/<model>` after the provider's name as it was registered, such as `openai/gpt-5.4` for the LLM and `openai/gpt-5.4-mini` for the fast LLM, or a vLLM deployment of the project.
+  An embedding model on the gateway is named the same way, such as `openai/text-embedding-3-small` with the **Embedding dimension** 1024.
+  The app and the jobs call the gateway with their own Hopsworks credentials, so no API key is set in the project, the app or your account.
+  The build checks the gateway first, and the app and the jobs refuse to start without it: when the gateway is not available, is switched off for the project, or does not serve a model, ask a cluster administrator to register the provider under **Cluster settings > LLM Providers** and grant its models to the project, or a Data owner to register a provider for the project, and a Data owner to switch the LLM gateway on, or set the project's default model, in the project's settings, under **LLM gateway**.
   The gateway routes a request by its model name, so an embedding model is registered like a chat model, with the chat capability.
-- **External models**: a model set to external is an OpenAI-compatible endpoint of your own, set in the form's **Your own endpoints** section.
-  Their URLs, model names and keys are saved as your [account environment variables][account-level-environment-variables], never in `system.yaml`: `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY` for the LLM; `LLM_FAST_URL`, `LLM_FAST_MODEL` and `LLM_FAST_API_KEY` for the fast LLM, each of which falls back to the LLM's when unset and the LLM is external too; and `EMBEDDING_URL`, `EMBEDDING_MODEL` and `EMBEDDING_API_KEY` for the embedding model.
-  With OpenAI, `LLM_URL` and `EMBEDDING_URL` are `https://api.openai.com/v1`, `LLM_MODEL` is `gpt-5.4`, `LLM_FAST_MODEL` is `gpt-5.4-mini`, `EMBEDDING_MODEL` is `text-embedding-3-small` with the **Embedding dimension** 1024, and `LLM_API_KEY` and `EMBEDDING_API_KEY` are your OpenAI API key.
-  `LLM_API_KEY` is sent only to `LLM_URL`, so a fast LLM on another endpoint needs `LLM_FAST_URL` and `LLM_FAST_API_KEY`.
-  An LLM endpoint that takes no key still needs its key variable, set to any value.
   Hopsworks sets a member's account variables in every job and app that member starts, and a scheduled run starts as its job's creator.
   The embeddings endpoint must return vectors of the dimension chosen in the form.
 - **A GPU, for local models**: a site that keeps its data in the cluster sets the models to local, and the LLM, which serves both LLM roles, and the embedding model run as two vLLM deployments that share one GPU, each requesting one `nvidia.com/gpu`.
@@ -2424,7 +2435,10 @@ The vectors store holds the text each object was embedded as, the columns' sampl
   Either way its vectors have the model's size whatever the form's **Embedding dimension**.
 - **A cluster without internet access, for models the project runs itself**: each such model, the embedding model on CPU among them, must already be in the project's Model Registry, as [Models from the Model Registry][ontology-models-from-the-model-registry] says.
   In an [air-gapped install][private-registry] the LLM gateway, the default for both LLMs, serves models hosted in Hopsworks, an embedding model among them.
-- **`hopsable_proxy_enabled`, for the CLI and MCP**: `hops ontology` and the MCP tools reach the app with a proxy token, which Hopsworks mints only when the cluster variable `hopsable_proxy_enabled` is `true` (`hopsworks.variables.hopsable_proxy_enabled` in the Helm values, `false` by default); otherwise it refuses the token with error code `120012`.
+- **`hopsable_proxy_enabled`, for a client with an API key**: `hops ontology` and the MCP tools reach the app with a proxy token.
+  In a Terminal, Hopsworks mints it for the member's session with no cluster setting.
+  For a client that logs in with an API key, it mints the token only when the cluster variable `hopsable_proxy_enabled` is `true` (`hopsworks.variables.hopsable_proxy_enabled` in the Helm values, `false` by default); otherwise it refuses the token with error code `120012`.
+  The build, the app and its chat need none of it: on such a cluster the build reads the graph from the project's copy, as `hops ontology checkpoint` then does, and asks its verification questions through the chat agent.
   The app's pages in Hopsworks do not need it.
 - **Your home folder**: build the system in your home folder, which no other member can read: keep the form's **Location** on **My home folder**, or run `hops factory run ontology` in it from the CLI.
   The graph store and the vectors store in the system's directory hold the columns' sample values, which a shared folder, such as one in `Resources`, shows to every member who can read it.
@@ -2491,17 +2505,16 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
 - **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
 - **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own dbt semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the project's default LLM, which Platform Intelligence calls, to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
-- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default), an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, `openai/gpt-5.4` by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, `openai/gpt-5.4-mini` by default; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, an OpenAI-compatible endpoint of your own, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
-- **Your own endpoints, only for models set to external**, collapsed: the endpoints, model names and keys of the external models.
+- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default) or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, picked from the project's models, the project's default model by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, picked the same way; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
 The build runs these phases, and records what each one checked and made in the system's `system.yaml`:
 
 | Phase | What the build does |
 | --- | --- |
-| Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every file and directory of **Documents** exists and is one the documents job may read, that an existing semantic project chosen is a dbt project no other system writes, that the LLM gateway serves the project each model set to it, and that the account variables of each external model are set, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
+| Check the sources and write ontology.yaml | Checks that the semantic layer and Trino are on, that every data source exists, has SHARED credentials, a type Trino reads and a catalog or a builder who may create one, that every picked feature group exists, that `Resources` is editable by members when you are a Data scientist, that every file and directory of **Documents** exists and is one the documents job may read, that an existing semantic project chosen is a dbt project no other system writes, and that the LLM gateway serves the project each model set to it, estimates from the documents' sizes how long their first run takes, then writes `ontology.yaml` |
 | Python environment with the ontology app | Uses `python-agent-pipeline` when its image ships the ontology app at the pinned commit; otherwise clones it and installs the app into the clone, or reuses the clone another ontology system made |
-| Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway or external |
+| Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway |
 | Ontology app | Creates the app; for a UI language other than English, creates `<name>-translate` and runs it, which translates the app's own text with the system's LLM; then starts the app, which creates its tables |
 | Jobs, catalogs, keys and mounts, and ingest | Creates the day time spine when the project has none, creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
 | Read the documents into passages | Waits for the compile run that ingest started, creates and schedules `<name>-documents`, and runs it: it reads the documents, extracts what they state, and starts compile when that changed a term or a description; checks that its run report names no failed file and no refused scan; skipped without documents |
@@ -2657,7 +2670,7 @@ Embedding the passages is most of a first run's time, at these rates:
 | --- | --- | --- | --- |
 | On CPU in the job, the default, on its 2 cores | 1.5 | 11 minutes | 2 hours |
 | On a Python deployment of the project, per instance | 1.5 | 11 minutes | 2 hours |
-| On the LLM gateway, or an endpoint of your own | 100 | 10 seconds | 2 minutes |
+| On the LLM gateway | 100 | 10 seconds | 2 minutes |
 
 The build estimates the passages from the files' sizes, a passage per 720 bytes of text, per 24 KB of PDF and per 150 KB of PowerPoint, and says how long the first run takes; the job reports its own estimate, from the passages it split, beside the time it took.
 For a large set of documents choose, before the build, **Embedding model** on a Python deployment, which adds instances, up to four, or a model on the LLM gateway: the first run creates `<name_>_passages` with the embedding model's dimension.
@@ -2790,6 +2803,7 @@ A Data owner also has **Add files for indexing** and **Index now** at the top of
 - **Index now**, which starts the documents job, to read what is available now rather than at its next run.
 - **Remove** on an entry, after a confirmation: the next documents run takes out the passages of its files and the statements they made that nobody decided, unless another entry covers them, and keeps, marked `source_lost`, each statement a member certified, rejected or edited.
 - **Remove** on files: in **Files**, in **Entries** and in the Exploration page's **Indexed files**, each indexed file has a checkbox, and a bar above the list counts the files chosen and offers **Remove** ([Remove documents][remove-documents]).
+- **Delete files**, for the system's owner when a Data owner, in the same bar: it deletes the chosen files from the project, with what was extracted from them when you choose so ([Delete indexed files][delete-indexed-files]).
 
 A system built without documents has no documents job: the first **Add and read now** or **Index now** creates `<name>-documents` with the ingest job's environment, resources and arguments, schedules it half an hour after ingest when ingest is scheduled, across midnight too for a daily or weekly ingest, and records it in `system.yaml`.
 The app lists, reads and makes entries of, and the documents job reads, a project path only when it is written as the project's datasets name it: relative to the project, with no empty, `.` or `..` part, no first part `Projects`, and no `:`, `%`, backslash or control character.
@@ -2834,6 +2848,41 @@ A run that has already read them for the last time has a new run started at once
 When the job cannot be started, the message says why, and the job's next run takes the files out.
 A removal that leaves no `documents` entry, such as of the file whose own entry is the last one, takes the file out all the same.
 Until then the files show **Leaves at the next run**, and when the run ends they leave the lists, and the counts of **Data > Documents** and of the Exploration page follow.
+
+#### Delete indexed files
+
+**Remove** keeps the file in the project.
+The system's owner, the member the system's app and jobs run as, can instead delete indexed files from the project with **Delete files**, beside **Remove** in the same bar, when a Data owner of the project.
+Other members do not see it, the other Data owners included, since the documents job deletes the files with the owner's access to them; an owner who is a Data scientist does not see it either.
+A deleted file cannot be restored.
+
+**Delete files** asks what goes with the files, and nothing does unless you tick it:
+
+- **Their passages in the search index**: the passages leave the passages feature group and the search, with the files' rows and page counts.
+- **What they state in the ontology**: the statements leave the ontology as for a removed file, so a statement another document also states stays, and a certified statement stays certified, marked `source_lost`.
+
+What you leave unticked stays in the system and is still found and cited, without a file to open.
+The dialog counts what would go with a dry run at each change, as **Remove** does, and deletes at most 200 files at a time.
+A file the app may not read, such as one in another member's home, stays checked with the reason under the list.
+
+Confirming starts the documents job, whose run deletes the files and what you ticked.
+An entry of a deleted file itself leaves `ontology.yaml`; an entry of its directory stays as it is, so a file you put at the same path later is read as any other file and replaces what was kept of the deleted one.
+Until the run the files show **File deleted at the next run**.
+After it, a file with nothing kept leaves the lists, and a file with something kept shows **File deleted**, with what stays of it in its details; it has no link to the file browser, cannot be scanned or read as another kind, and **Remove** does not take it.
+To delete what stays of it, check it and use **Delete files** again with more ticked.
+When the run cannot delete a file, it reports the file as failed and the next run tries again.
+
+From a terminal, as the system's owner, who has to be a Data owner:
+
+```bash
+hops ontology documents delete sales-ontology wwi_returns_notice.pdf --dry-run       # what would go, and nothing deleted
+hops ontology documents delete sales-ontology wwi_returns_notice.pdf                 # the file alone; passages and statements stay
+hops ontology documents delete sales-ontology wwi_returns_notice.pdf --passages      # with its passages
+hops ontology documents delete sales-ontology wwi_codes.xlsx wwi_handbook.md --all --yes   # with everything extracted from them, without the question
+```
+
+`--statements` takes what the documents state and keeps their passages, and `--all` is both options.
+Without `--yes` the command says what goes and asks before it deletes.
 A file that could not be removed stays checked, with the reason under the list.
 No later documents run reads a removed file.
 Adding it again with **Add files for indexing**, the file or a directory that holds it, takes out the patterns that its entries list under `removed` for it, and the next run reads it again.
@@ -2882,17 +2931,43 @@ The commands show the app's refusal as it comes, such as a scan of a document wi
 #### Change the ontology in words
 
 On the right of the **Taxonomy** and **Processes** views of the **Exploration** page, Data owners and Data scientists have the **Commands** panel, about 380 pixels wide, where you change what the view shows by typing a command.
-The arrow in its header collapses it to a narrow **Commands** handle on the right edge, which opens it again, and the browser remembers whether it was open.
+The **Terms** page, with a term open too, and the **Analysis** page have the same panel, for what they list.
+The arrow in its header collapses it to a narrow **Commands** handle on the right edge, which opens it again, and the browser remembers whether it was open, for the four at once.
 Other members see neither the panel nor the handle.
-Data owners and Data scientists see both views even before the first `IS_A`, `PART_OF` or process exists: in the **Taxonomy** view a command can add the first link, and in the **Processes** view the panel answers that there is no process yet, without asking the LLM.
+Data owners and Data scientists see both views even before the first `IS_A`, `PART_OF` or process exists: in the **Taxonomy** view a command can add the first link, and in the **Processes** view the first process.
 
 A command can:
 
-- **Taxonomy**: add or remove an `IS_A` or `PART_OF` link between two terms, such as "Backorder is a kind of Order line" or "Pick wave is part of Order"; certify or reject a term or a link; and "certify all" or "reject all", which act on the undecided ones the view shows, the first 200 when there are more.
-- **Processes**: rename a role; change a process's name or a step's text; certify or reject a process, a step, a role or a business rule, or all of them in a process or in the view; add a step at a position, remove a step or move it; link or unlink two steps; and add, change or remove a business rule of a process, such as "rename the role Picker to Order picker", "add step 2 to Picking: Check the stock" or "certify all in Picking".
+- **Taxonomy**: add a term, with its definition when you give one, rename it, change its definition or remove it, such as "add the term Tote: a box the picker fills"; add or remove an `IS_A` or `PART_OF` link between two terms, such as "Backorder is a kind of Order line" or "Pick wave is part of Order"; certify or reject a term or a link; and "certify all" or "reject all", which act on the undecided ones the view shows, the first 200 when there are more.
+  A term added in the panel is certified, and the view shows it once a link ties it to another term; the **Terms** page lists it at once.
+  A term that stands for a table cannot be removed, since compile makes it again.
+- **Processes**: add a process, rename it or remove it; rename or remove a role or a system; say which role performs a step and which system it uses, or that it no longer does, such as "step 2 of Picking uses the Scanner"; change a step's text; certify or reject a process, a step, a role or a business rule, or all of them in a process or in the view; add a step at a position, with the role that performs it and the system it uses, remove a step or move it; link or unlink two steps; and add, change or remove a business rule of a process, such as "rename the role Picker to Order picker", "the Packer performs step 2 of Picking", "add step 2 to Picking: Check the stock", "remove the process Picking" or "certify all in Picking".
+  A role or a system that none has the name of yet is added with the step, and the preview says so.
+  One the ontology holds already is tied to the step as it stands, which does not certify it, and a rejected one has to be certified before a step can name it.
+  A command can hold several changes, so one command can correct a process: rewrite a step, remove another and add a third.
+  A term, process, step, role, system or rule that a document states is rejected when you remove it, so that reading the document again does not bring it back, and a rejected process takes its steps out of every view; what a person added is deleted, a process with its steps.
+  A process added in the panel belongs to no document: the view shows it as **Added in Commands**, and it takes steps and roles but no business rule, since a rule belongs to a document.
+- **Terms**: certify or reject a term, such as "certify Backorder"; "certify all", which certifies every term the page lists that is not certified yet, and "reject all", which rejects every term a document made that nobody decided, each for the glossary or for the terms from data alone when the command says so, such as "certify all in the glossary"; and add a term, rename it, change its definition or remove it, as in the **Taxonomy** view.
+  A term that stands for a table can be certified, and can be neither rejected nor removed.
+  A term the command adds, renames, defines or removes is found under its new text by the search and the chat once the edit is served.
+- **Analysis**: certify or reject a suggested question by its name, or by a part of it that fits one question only, such as "reject Pick waves by week"; and "certify all" or "reject all", which decide the questions nobody decided.
+  A decision made in the panel does what the page's **Certify** and **Reject** do: it starts the compile job's publication to the semantic project, a certified question becomes an example the chat retrieves, and a rejected one is never suggested again.
+  Commands on this page are for the members who may decide a suggested question.
+
+A command can also ask what the ontology holds, and then changes nothing: how many items of a type there are, which ones, or which lack a definition, a source or a role, such as "how many processes are missing a role?" or "which steps have no role?".
+The LLM names the question, and the answer is read from the whole ontology by the queries the chat answers such questions with ([Questions about the ontology's structure][questions-about-the-ontologys-structure]): the count, then up to 50 names.
+A step lacks a role when no role performs it, and a process when one of its steps does.
+On the **Terms** and **Analysis** pages a command can also ask to have one item explained, such as "explain Backorder to me" or "what is Late orders by month?".
+The answer says, for a term, which list it is in and its review, its definition, its other names and what it is related to one step away, the first 15 relationships; for a suggested question, its state, its description, what it asks and what its query reads: the metrics, what they are grouped by, the conditions, the order and the row limit.
+The LLM only names the item, and the app writes the explanation from the ontology.
+On the **Analysis** page a command can ask how many suggested questions there are, or which, in all or in one state, such as "which questions are certified?" or "how many are waiting?".
+The panel answers no other kind of question; ask those in the chat.
 
 The system's LLM turns a command into a preview of its changes, from the command, the view, and the names, ids and states of what the view shows, and writes nothing.
+It also reads your last 10 commands in the view, each with its answer, the changes its preview showed and whether they were applied, so a command can build on an earlier one, such as "the same for step 2" or "certify the first one".
+They are the thread the panel shows, which the app keeps for you per view; no separate agent holds a memory, and clearing the thread makes the next command start afresh.
 The names in its answer are matched to the ontology's objects in code; a name that matches nothing, or several objects, is answered in the panel with the candidates.
+A command the view does not take is answered with what it does take.
 **Apply** writes the preview in one edit of the ontology, once; the panel then says what was done and what was skipped, and why.
 **Cancel** drops the preview without changing anything, and it cannot be applied after.
 While the LLM reads a command, **Send** turns into **Stop**, which stops it: no preview is kept, and the thread keeps the command as **Cancelled**, stopped while it was read.
@@ -2908,16 +2983,17 @@ The panel shows your commands in the view as a thread, newest at the bottom, wit
 While the thread is empty, it offers example commands, and selecting one puts it in the input.
 The app keeps the thread for each member, system and view, so it is the same after a reload or in another browser, and no other member sees it.
 It keeps your newest 200 commands of a view and drops the older ones.
-Each entry records the command, the panel's answer, the summary and count of each change its preview showed, and what became of it:
+The two pages each have a thread of their own, as the two views do.
+Each entry records the command, the panel's answer, the summary and count of each change its preview showed, with the whole of a new name or text where the summary cuts it short, and what became of it:
 
 - **Proposed**: the preview waits for **Apply** or **Cancel**, and so does a preview whose **Apply** failed.
 - **Applying**: **Apply** is writing the preview; the entry turns **Applied**, or **Proposed** again when the write fails.
 - **Applied**: with the generation of the ontology the apply wrote, and what was done and skipped; an apply that changed nothing names no generation.
 - **Unknown**: the app stopped, or could not record the outcome, after it started writing the preview and before it knew whether the write was accepted, and the ontology's history does not hold that write.
-  Look at the **Taxonomy** or **Processes** view for the change before you ask again, since asking again for a change already written would make it twice.
+  Look at the view or the page for the change before you ask again, since asking again for a change already written would make it twice.
 - **Cancelled**: **Cancel** dropped the preview, or **Stop** stopped the command while it was read.
 - **Refused**: the command planned no change, such as one the view cannot make or a name that matched nothing or several objects, or **Apply** refused it, with the reason.
-- **Stale**: something the preview read changed before **Apply**, which wrote nothing.
+- **Stale**: something the preview read changed before **Apply**, which wrote nothing; a definition another member edited since counts.
 - **Expired**: the app no longer held the preview, 15 minutes after it was made or after a restart, and nothing was changed; ask again to see what the command would do now.
 
 **Clear**, after a confirmation, deletes your thread of the view and drops its previews not yet applied.
@@ -2992,7 +3068,7 @@ The Hopsworks app proxy signs the caller's name into every request, and the app 
 
 | Project role | In the app | `hops ontology` and the MCP tools | The ontology graph, with Cypher |
 | --- | --- | --- | --- |
-| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **Analytics** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
+| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **History** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
 | Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy, not in the app |
 | Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy, not in the app |
 | Not a member | Refused | No | No |
@@ -3050,7 +3126,7 @@ Its pages:
   A Data owner checks files there to remove them ([Remove documents][remove-documents]).
   The section is open at first, and the browser remembers whether you collapsed it.
 - **Data**: two tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
-- **Analytics**, for Data owners: the questions asked in the last 30 days, and who asked them.
+- **History**, for Data owners: the questions asked in the last 30 days, and who asked them.
 - **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; the system's owner also has **Settings** with **Cypher**, whatever their project role, and other members do not see it.
 
 The **Terms** and **Analysis** pages open on a compact list, one row an item, with a checkbox on each row for a Data owner or Data scientist, a checkbox in the header for every row loaded, and a bar that acts on the selection, at most 200 at a time.
@@ -3074,7 +3150,19 @@ On the **Analysis** page a row shows the question's name, which opens its semant
 A message counts the questions certified or rejected and says whether the publication started; a question that could not be decided stays selected, with the reason under it.
 
 **Sources** lists the sources the ontology read: each data source, or `feature_groups` for the picked feature groups, with the feature store it is filed under, its number of tables and the `ontology.yaml` entry that selected it.
-Sources are set in `ontology.yaml` and taken in by the next ingest.
+Each row says whether the source is ingested or waits for an ingest, and **Run ingest** starts the ingest job without waiting for its schedule.
+A Data owner changes the sources there:
+
+- **Add source** adds the tables of a data source, every table or the ones you choose, of one database when the data source lists several, with names or patterns to leave out when you take every table; or feature groups of the project, all of them or the ones you pick.
+  The data source's name is typed, and its databases, tables and the feature groups are listed for you to choose from.
+- On a row, the action that changes its tables replaces the source's tables and what it leaves out.
+  A table the source selects no longer leaves the catalog with its columns, their descriptions, tags and entity columns; the terms compiled for it stay in the ontology, and its feature group stays in Hopsworks.
+- **Remove source** on a row, after a confirmation that says what goes, removes the source: its tables and columns, the terms only its tables stand for, and the feature groups a data source over the project's online database stood for.
+  Nothing is deleted in Hopsworks.
+  The system's only source cannot be removed: add another one first.
+
+Each change is checked against Hopsworks with the rules of the ingest job's sources stage, such as a table the data source does not list or a feature group the feature store does not have, then written to the system's `ontology.yaml`, and the ingest job is started; the answer says when no run was started because one was under way.
+Editing `sources` in `ontology.yaml` by hand does the same at the next ingest.
 
 **Semantic Compilation** has **Enable Semantic Compilation**: the compile job compiles only while it is on, and switching it on starts a compile run.
 A new system starts with it on, from `semantic_compilation: true` in its `ontology.yaml`; the `pii_detection` and `distinct_value_probing` answers set **PII Settings** and **Semantic Input** the same way, and a later change in **Settings** stays.
@@ -3133,7 +3221,7 @@ A question for the steps of a process the graph holds is answered from the graph
 | `neighbours` | What an item is related to, 1 or 2 steps away, through every relationship or one | "What is a frog run related to?" |
 | `process` | A process's steps in order, with the roles that perform each and the systems it uses, and the business rules stated in the same documents | "What are the steps of the returns process?" |
 | `path` | How two items are related: through a table two terms share, else the shortest path of at most 4 steps | "How is a customer related to a city?" |
-| `gaps` | The items of a type with no definition, no source, or whose source was lost | "Which terms have no definition?" |
+| `gaps` | The items of a type with no definition, no source, or whose source was lost; the steps no role performs, and the processes with such a step | "Which terms have no definition?", "How many processes are missing a role?" |
 
 The types are Term, Acronym, Process, Step, Role, System, BusinessRule, Table, Column, Metric, Document, Database, Schema and Tag.
 A term reaches a table as the **Terms** page relates them: the table represents the term, or one of its columns has an attribute of the term or refers to it.
@@ -3158,6 +3246,13 @@ A later question can draw those rows again or ask about them, as for a query's r
 Only a count has a number to draw: asked for as a chart, in the question or later, a count is drawn with a bar per type, and the rows of the other queries are shown as a table again, with a sentence that says there is nothing to chart.
 
 #### The chat's conversation
+
+The **Chat** page is the chat of the system's agent, an [agent deployment][share-an-agent-through-a-chat-app] the build creates beside the app.
+The agent keeps each member's conversations, listed beside the chat, so a conversation left and opened again continues where it stopped.
+It runs no model of its own: for each question it asks the app, which plans and answers it, and shows the app's steps as they are taken.
+Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
+A question a new conversation offers, one of the questions the ontology suggested, is answered by its saved query without a plan, and is a turn of the conversation like any other, so the next question can change it or ask about its result.
+While the agent's chat app is not serving, the **Chat** page is the app's own chat, which answers the same way and records no trace or feedback.
 
 A question is planned with its conversation's last turns: each earlier question, its answer, its semantic query and the rows it showed, up to five turns, eight rows a turn and 8,000 characters, the oldest left out first.
 So a follow-up such as "by month", "only 2025", "top 5 instead" or "and for Georgia?" changes the earlier query rather than starting a new one, and a new question that names no earlier turn does not inherit its filters.
@@ -3187,7 +3282,7 @@ hops ontology checkpoint sales-ontology                                  # the a
 It says how many rows the query returned when it returned more.
 With `--json` it prints `answer`, `sql`, `rows`, `row_count`, `truncated`, `reasoning`, `chart`, `sources`, `semantic_query`, `draft` and `passages` instead.
 Without `--conversation-id` a question is answered on its own: no history, no conversation and no chart.
-The app still records it for **Analytics**, which Data owners read: who asked it and when, the question, and the answer with its SQL, without its rows.
+The app still records it for **History**, which Data owners read: who asked it and when, the question, and the answer with its SQL, without its rows.
 It waits 900 seconds for the answer, which `--timeout` changes.
 
 The sources of an answer say where it came from and when: the generation of the ontology it used, the semantic query with its project and build, the entity resolutions applied to the question, the models used, and when the answer started and finished.
@@ -3492,7 +3587,7 @@ A Data owner moves such a system to the environment of its pin:
 
 **Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes what the system created, as its `system.yaml` records it; it needs a Data owner, and it lists every step before it asks for confirmation:
 
-- the app, with its tables, and the jobs;
+- the app, with its tables, the jobs, and the chat agent, with its chat app and that app's folder, `Resources/chat-apps/<agent>_chat`;
 - the documents feature groups, `<name_>_documents`, `<name_>_passages` and `<name_>_document_pages`, which `system.yaml` records under `documents.writes`;
 - the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it; an adopted semantic project, recorded with `created: false`, is kept;
 - the Trino catalogs and the mounted feature groups the system created, those with `created: true`, and never those it found; with a catalog, its connection secret when it is yours, and otherwise the command names the member whose secret it is, who deletes it in their account's secrets;
@@ -27766,6 +27861,7 @@ hops app delete <name> --yes
 
 Use `--git-url` and `--entrypoint-script` for Git-backed Streamlit apps.
 Use `--entrypoint-command` and `--app-port` for custom apps.
+Use `--llm <source>:<id>` to give the app's code a model of the project's LLM gateway other than the project default, such as `--llm EXTERNAL:openai/gpt-5.4`; the app reads it as `HOPSWORKS_LLM_MODEL`.
 Add `--git-auto-redeploy` to roll a Git-backed app onto every new commit.
 Pass `--no-db-access` for an app that must not get the online database variables; Trino access does not depend on it.
 Apps scale to zero when idle by default; pass `--idle-cooldown-seconds` and `--cold-start-timeout-seconds` if the defaults do not fit, or `--no-idle-scale-to-zero` for an app that must stay up.
@@ -29736,16 +29832,10 @@ hops semantic query ecommerce_semantic --saved-query category_performance_quarte
 Each answer shows one sentence on what the query shows, the query itself, a chart, the rows and the SQL; a follow-up such as "only Europe" refines the previous query.
 **Edit query** changes an answer's metrics, group-bys, filters and time range and runs it again, and **Build a query** writes one from scratch, both without the LLM.
 
-The LLM is any OpenAI-compatible chat endpoint, set as the account environment variables of the member who starts the app:
-
-| Variable | Value |
-| --- | --- |
-| `LLM_URL` | The endpoint's base URL, such as `https://api.openai.com/v1`, or the OpenAI URL of an LLM deployment in the project. |
-| `LLM_MODEL` | The model name. |
-| `LLM_API_KEY` | The key the endpoint takes. |
-
-The blueprint's form saves them; without them the app answers no questions but its query builder works.
-Change them in **Account settings > Environment variables** and restart the app.
+The LLM is a model of the project's LLM gateway, which the app calls with its own key: the blueprint's form picks it, the project default model unless another is chosen.
+No endpoint or API key is asked for or saved.
+Without a usable model, when the cluster has no LLM gateway or the project has no default model, the app answers no questions but its query builder works, and its page says why.
+A Data owner sets the project default model and registers providers in the project settings, under **LLM Gateway**; the app follows a new default within five minutes, with no restart.
 
 The LLM writes the query, never the answer:
 
@@ -31284,7 +31374,8 @@ hops semantic test sales
 
 `compile --fail-on-error` waits for the build and exits 1 when it is `INVALID` or `FAILED`.
 `test` compiles, then runs every metric once on Trino, limited to one row, and exits 1 when any metric fails.
-Each metric runs ungrouped, or grouped by `metric_time` when its queries [must be][semantic-metric-types-requirements]:
+The metrics run together in one ungrouped query, and those whose queries [must be][semantic-metric-types-requirements] grouped by `metric_time` in a second one, so each feature group is read once.
+When one of the two queries fails, its metrics run one by one, and the table names each metric that fails:
 
 ```text
 Build 1: VALID (0 errors, 0 warnings)
@@ -43429,7 +43520,19 @@ ms.deploy_agent(
         summarize={"provider": "hopsworks", "deployment": "my-llm"}
     ),
 )
+
+# or the agent's own model on the project's LLM gateway, which needs no key either
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    llm={"source": "EXTERNAL", "id": "openai/gpt-5.4"},
+    memory=DeploymentMemoryConfig(summarize={"provider": "gateway"}),
+)
 ```
+
+The `gateway` provider folds with the model the project's LLM gateway gives the deployment: the one picked with `llm`, or the project default model.
+The agent pod calls the gateway with its own serving key, so the policy holds no address or key.
+A `model` in the policy names another model the same gateway routes; without it the agent's own model folds.
 
 ### In code
 
@@ -43699,11 +43802,12 @@ Summarizing runs after the reply has streamed and is awaited before the request 
 ## Summarizers
 
 A summarizer is any callable taking the previous summary and the turns to fold and returning the new summary, sync or async.
-Three are shipped.
+Four are shipped.
 
 ```python
 from hopsworks_agents.protocol import (
     anthropic_summarizer,
+    gateway_summarizer,
     hopsworks_summarizer,
     openai_summarizer,
 )
@@ -43712,10 +43816,12 @@ from hopsworks_agents.protocol import (
 summarize = openai_summarizer()  # OPENAI_API_KEY, or a Hopsworks secret
 summarize = anthropic_summarizer()
 summarize = hopsworks_summarizer("my-llm")  # an LLM deployed in this project
+summarize = gateway_summarizer()  # the workload's model on the project's LLM gateway
 ```
 
 `openai_summarizer` also speaks to anything with the same chat-completions shape through `base_url`, such as a vLLM or Ollama instance in the cluster, a LiteLLM proxy, or Azure.
 `hopsworks_summarizer` needs no key at all: it reaches an LLM deployment in the project through the inference gateway with the credential the agent pod already holds.
+`gateway_summarizer` needs none either: it calls the project's LLM gateway with that credential, for the model Hopsworks gave the workload.
 
 !!! api "API reference"
 

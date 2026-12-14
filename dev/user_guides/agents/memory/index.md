@@ -116,7 +116,19 @@ ms.deploy_agent(
         summarize={"provider": "hopsworks", "deployment": "my-llm"}
     ),
 )
+
+# or the agent's own model on the project's LLM gateway, which needs no key either
+ms.deploy_agent(
+    entry="my_agent.py",
+    name="support_agent",
+    llm={"source": "EXTERNAL", "id": "openai/gpt-5.4"},
+    memory=DeploymentMemoryConfig(summarize={"provider": "gateway"}),
+)
 ```
+
+The `gateway` provider folds with the model the project's LLM gateway gives the deployment: the one picked with `llm`, or the project default model.
+The agent pod calls the gateway with its own serving key, so the policy holds no address or key.
+A `model` in the policy names another model the same gateway routes; without it the agent's own model folds.
 
 ### In code
 
@@ -386,11 +398,12 @@ Summarizing runs after the reply has streamed and is awaited before the request 
 ## Summarizers
 
 A summarizer is any callable taking the previous summary and the turns to fold and returning the new summary, sync or async.
-Three are shipped.
+Four are shipped.
 
 ```python
 from hopsworks_agents.protocol import (
     anthropic_summarizer,
+    gateway_summarizer,
     hopsworks_summarizer,
     openai_summarizer,
 )
@@ -399,10 +412,12 @@ from hopsworks_agents.protocol import (
 summarize = openai_summarizer()  # OPENAI_API_KEY, or a Hopsworks secret
 summarize = anthropic_summarizer()
 summarize = hopsworks_summarizer("my-llm")  # an LLM deployed in this project
+summarize = gateway_summarizer()  # the workload's model on the project's LLM gateway
 ```
 
 `openai_summarizer` also speaks to anything with the same chat-completions shape through `base_url`, such as a vLLM or Ollama instance in the cluster, a LiteLLM proxy, or Azure.
 `hopsworks_summarizer` needs no key at all: it reaches an LLM deployment in the project through the inference gateway with the credential the agent pod already holds.
+`gateway_summarizer` needs none either: it calls the project's LLM gateway with that credential, for the model Hopsworks gave the workload.
 
 !!! api "API reference"
 
