@@ -137,6 +137,11 @@ The platform also injects `SHARED_DATASETS_DIR` pointing at the project's
 shared-datasets folder under `/hopsfs/`, so prompts can refer to it as
 `${SHARED_DATASETS_DIR}/...` without hard-coding the path.
 
+Check **Give the agent my git credentials** to let the agent clone and push over HTTPS with the credentials saved in Account Settings > Git providers, as in a terminal.
+It is off by default, because the agent then acts with your access to every repository those credentials reach.
+A `GIT_CREDENTIALS`, `GITLAB_CREDENTIALS` or `BITBUCKET_CREDENTIALS` variable set in this card is kept, so you can give a task a narrower token instead.
+Commits are authored with your name and email either way.
+
 ### Step 7: Resources, environment, alerts
 
 The bottom of the form is shared with other job types:
@@ -243,6 +248,7 @@ fields are:
 | `hooks` | AgentHook[] | no | - | Pre/post tool-use hooks (claude only) |
 | `skillsRef` | string | no | - | Path to a `.md` skills file on HopsFS |
 | `envVars` | string[] | no | - | `"KEY=VALUE"` strings |
+| `gitCredentials` | boolean | no | `false` | Give the agent your saved git provider credentials (see [Step 6](#step-6-environment-variables-optional)) |
 | `environmentName` | string | no | `agent-job` | Must be `agent-job` or a clone of it |
 | `resourceConfig` | object | no | default | `{ cores, memory, gpus, diskGb }`; `diskGb` is the local disk limit in GB, `1` to `16384`, unset for no limit |
 | `hopsfsMountConfig` | object | no | cluster default | `{ memory, cores, namenodeConnections }` of the `/hopsfs` mount container, each key optional |

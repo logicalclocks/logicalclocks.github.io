@@ -157,7 +157,8 @@ The configured certificates are trusted in addition to the public certificate au
 These settings apply to HTTPS remotes only and have no effect on SSH.
 They apply to Git operations started from the Hopsworks UI, to `git` run in Jupyter, in terminals (including by the Factory) and in agent jobs, and to the GitHub CLI `gh` in terminals.
 A Jupyter server, terminal or agent job reads them when it starts, so restart it after a change.
-`gh` cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
+`gh` uses them only with the terminal image of the same Hopsworks release, and it cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
+The ConfigMap named by `git_custom_ca_configmap` must be distributed by the platform: project workloads cannot create or change it, and it must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to.
 
 !!! warning
     `git_disable_tls_verification` disables verification for all Git remotes, leaving those connections open to interception.
@@ -174,9 +175,10 @@ If the cluster reaches your Git provider through an HTTP proxy, an administrator
 | `git_bitbucket_http_proxy`, `git_bitbucket_https_proxy` | `""` | Proxy for Git traffic to Bitbucket. |
 
 An empty value means a direct connection.
-In Jupyter, terminals and agent jobs, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), for the cluster's GitHub host, and for every host you have saved a credential for in Account Settings > Git providers.
+In Jupyter, terminals and agent jobs, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), for the cluster's GitHub host, and for every host you have saved a credential for in Account Settings > Git providers, on the default port of the scheme only: a remote on another port, such as `https://git.example.com:8443`, is reached directly.
 In terminals, `gh` also uses the GitHub HTTPS proxy.
 Other tools, such as `pip`, do not use these proxies.
+A proxy whose URL contains a user name or password is used only for Git operations started from the UI: users could read it in their Jupyter servers, terminals and agent jobs, so it is not given to them.
 
 ## Going Further
 
