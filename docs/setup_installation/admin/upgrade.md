@@ -319,11 +319,11 @@ Set `SELECTOR` to the project namespaces of this release, as the pod admission p
 for ns in $(kubectl get namespaces -l "$SELECTOR" -o jsonpath='{.items[*].metadata.name}'); do
   kubectl -n "$ns" create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o yaml \
     | kubectl label --local -f - hopsworks.ai/managed=true -o yaml \
-    | kubectl -n "$ns" apply -f -
+    | kubectl -n "$ns" replace --force -f -
 done
 ```
 
-`apply` writes the certificates of your file and the label in one request, whether the ConfigMap is there or not.
+`replace --force` creates the ConfigMap again with only the certificates of your file and the label, whether it is there or not.
 Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 

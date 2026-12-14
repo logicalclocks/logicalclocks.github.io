@@ -142,7 +142,7 @@ It is off by default, because the agent then acts with your access to every repo
 The grant is yours: only the runs you start get your credentials, including scheduled runs of a task you created, and runs other members start get none.
 When another member saves the task, the grant turns off, since they may have changed what the agent does; check it again to give it for the task as it now is.
 A run started with arguments, from the UI, the API or an Airflow DAG, gets no credentials either, because its arguments replace the prompt you granted them for.
-For the same reason a Copilot task run with arguments does not get the GitHub token saved in Git providers as its login, so it needs a Copilot login of its own.
+A Copilot task uses the GitHub token saved in Git providers as its login only in runs that get your credentials this way; other runs need a Copilot login of their own.
 A copy of a task starts without the grant.
 To limit what the agent can reach, save a token with narrower access in Git providers.
 Do not put a token in an environment variable, in this card or in your account: environment variables are written into the agent's pod, which project members can read.
