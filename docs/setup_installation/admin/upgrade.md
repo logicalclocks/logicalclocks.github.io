@@ -316,14 +316,21 @@ Set `CA_FILE` to the PEM file of the CA, and `NAME` and `KEY` to the values of `
 Set `SELECTOR` to the project namespaces of this release, as the pod admission policy selects them in [Additional upgrade prerequisites][upgrade-additional-prerequisites]: the key of `global._hopsworks.projectPodSecurity.namespaceLabel`, followed, when several releases share the cluster, by this release's `namespaceMatchLabels`, for example `hopsworks.ai/project,tenant=team-a`:
 
 ```bash
+manifest=$(mktemp)
+kubectl create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o json \
+  | kubectl label --local -f - hopsworks.ai/managed=true -o json > "$manifest"
 for ns in $(kubectl get namespaces -l "$SELECTOR" -o jsonpath='{.items[*].metadata.name}'); do
-  kubectl -n "$ns" create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o yaml \
-    | kubectl label --local -f - hopsworks.ai/managed=true -o yaml \
-    | kubectl -n "$ns" replace --force -f -
+  if kubectl -n "$ns" get configmap "$NAME" >/dev/null 2>&1; then
+    kubectl -n "$ns" patch configmap "$NAME" --type=merge -p "{\"binaryData\":{\"$KEY\":null}}"
+    kubectl -n "$ns" patch configmap "$NAME" --type=merge --patch-file="$manifest"
+  else
+    kubectl -n "$ns" create -f "$manifest"
+  fi
 done
+rm "$manifest"
 ```
 
-`replace --force` creates the ConfigMap again with only the certificates of your file and the label, whether it is there or not.
+The loop changes only the `KEY` entry and the label of an existing ConfigMap, moving the entry from `binaryData` to `data` if it is there, and keeps its other keys, labels and annotations.
 Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 
