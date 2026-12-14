@@ -158,7 +158,7 @@ These settings apply to HTTPS remotes only and have no effect on SSH.
 They apply to Git operations started from the Hopsworks UI, to `git` run in Jupyter, in terminals (including by the Factory) and in agent jobs, and to the GitHub CLI `gh` in terminals.
 A Jupyter server, terminal or agent job reads them when it starts, so restart it after a change.
 `gh` uses them only with the terminal image of the same Hopsworks release, and it cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
-The ConfigMap named by `git_custom_ca_configmap` must carry the label `hopsworks.ai/managed` in each project namespace, which project workloads cannot set or change, because it decides what Git trusts for every member of the project.
+Because of a security fix, the ConfigMap named by `git_custom_ca_configmap` must carry the label `hopsworks.ai/managed` in each project namespace.
 Add the label where you distribute the ConfigMap to the project namespaces.
 Without it, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 The ConfigMap must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to, and a `hopsworks-git-ca` ConfigMap that Hopsworks did not write is left as it is, with the same effect.
@@ -182,7 +182,7 @@ In Jupyter, terminals and agent jobs, a provider's proxy is used for its public 
 A remote on another port that no repository of the project uses, such as `https://git.example.com:8443`, is reached directly; once a repository with that remote is cloned or added in the UI, Jupyter servers, terminals and agent jobs started after that use the proxy for it.
 In terminals, `gh` also uses the GitHub HTTPS proxy.
 Other tools, such as `pip`, do not use these proxies.
-A proxy whose URL contains a user name or password is used only for Git operations started from the UI: users could read it in their Jupyter servers, terminals and agent jobs, so it is not given to them.
+A proxy whose URL contains a user name or password is used only for Git operations started from the UI.
 
 ## Going Further
 

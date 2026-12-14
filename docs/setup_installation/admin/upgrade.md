@@ -359,6 +359,13 @@ In a ConfigMap that exists, it changes only the `KEY` entry and the label in one
 Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 
+### Copilot agent tasks { #upgrade-copilot-agent-tasks }
+
+Because of a security fix, an agent task that runs GitHub Copilot uses the GitHub token saved in **Account settings > Git providers** as its login only in runs its owner starts, when the task has **Give the agent my git credentials** checked.
+Other runs of a task that relied on that token have no Copilot login, and their log shows `WARNING: no Copilot credentials found`.
+After the upgrade, the owner of each such task either adds a GitHub AI provider key under **Project Settings > Agents** or a Copilot login in the Terminal, or opens the task, checks **Give the agent my git credentials** and saves it.
+Scheduled runs start as the task's creator, so they get the token only when the creator is the owner who checked it.
+
 ### Hopsworks heap with `auto_jvm: false` { #upgrade-hopsworks-heap-percentage }
 
 With `auto_jvm: false`, the heap of the Hopsworks admin server is now 40% of its container memory limit and that of the instances 45%, instead of 70%, leaving room for the memory the servers use outside the heap.
