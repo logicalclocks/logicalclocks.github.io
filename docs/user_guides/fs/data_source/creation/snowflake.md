@@ -42,7 +42,8 @@ Below is an example of how to view the account and organization to get the accou
 </figure>
 
 !!! note "Authentication methods"
-    The Snowflake data source supports username and password, token-based, key-pair based and OAuth client credentials authentication options. General information on snowflake key pair authentication and setup is at [Snowflake key-pair authentication](https://docs.snowflake.com/en/user-guide/key-pair-auth).
+    The Snowflake data source supports username and password, token-based, key-pair based and OAuth client credentials authentication options.
+    General information on snowflake key pair authentication and setup is at [Snowflake key-pair authentication](https://docs.snowflake.com/en/user-guide/key-pair-auth).
 
 - **Username and Password:** Login name for the Snowflake user and password.
   This is often also referred to as `sfUser` and `sfPassword`.
@@ -59,7 +60,7 @@ These are a few additional **optional** arguments:
 ### OAuth client credentials
 
 With OAuth client credentials, Hopsworks keeps an OAuth client ID and secret and gets a new access token from your identity provider whenever a read, an ingestion or a preview needs one.
-The secret never leaves Hopsworks.
+Hopsworks sends the client ID and secret only to the token URL you set; readers and jobs get the access token, never the secret.
 This needs [Snowflake External OAuth](https://docs.snowflake.com/en/user-guide/oauth-ext-overview) with an identity provider such as Microsoft Entra ID or Okta: Snowflake's own OAuth server does not issue tokens for client credentials.
 
 - **Token URL:** the identity provider's token endpoint, such as `https://login.microsoftonline.com/<tenant id>/oauth2/v2.0/token` for Entra ID.

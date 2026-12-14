@@ -11,7 +11,7 @@ You then read the pages like any feature group, or search them with DuckDB from 
 
 ### Confluence Cloud
 
-You need the site URL, `https://<site>.atlassian.net`, and an API token with the email address of the account it belongs to.
+You need the site URL, `https://<site>.atlassian.net`, and either an API token with the email address of the account it belongs to, or a [service account OAuth credential](#service-account-oauth-credential).
 Create the token at [API tokens](https://id.atlassian.com/manage-profile/security/api-tokens) in your Atlassian account, signed in as that account:
 
 - `Create API token` makes a token with every permission of the account.
@@ -30,7 +30,8 @@ When a token expires or is revoked, a sync job fails at its start with an error 
 #### Service account OAuth credential
 
 Instead of an API token, a Cloud data source can use a service account's OAuth 2.0 credential, a client ID and a client secret.
-Hopsworks keeps the secret and gets a new token, valid for one hour, for every sync run, space listing and connection test, so nothing expires in the data source while the credential is valid.
+Hopsworks keeps the client secret and exchanges it with Atlassian for an access token, valid for one hour, for every sync run, space listing and connection test.
+The data source keeps working for as long as the credential is valid.
 The organization must use the centralized user management of [Atlassian Administration](https://admin.atlassian.com/).
 
 1. Under `Directory` > `Service accounts`, create a service account and give it access to Confluence and to the spaces to copy.
