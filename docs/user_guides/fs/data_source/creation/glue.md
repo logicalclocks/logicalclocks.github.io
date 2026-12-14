@@ -167,7 +167,7 @@ Deleting an external feature group keeps both, since it never owns its data.
 
     <a class="hops-api-cta" href="../../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
-In the UI, Glue is a metadata source and S3 and GCS are data sources: the gallery lists Glue under `Metadata`, and the list of data sources marks it `Metadata`.
+In the UI, Glue is an external catalog and S3 and GCS are data sources: the gallery lists Glue under `External catalog`, and the list of data sources marks it `External catalog`.
 A feature group can start from either side:
 
 - From a Glue table, pick the data source that reads its files in `Data source`, for each table.
@@ -175,10 +175,10 @@ A feature group can start from either side:
   Leave it empty to read a table on S3 with the Glue data source's credentials, as above.
   A table on GCS needs a GCS data source, and shows no preview until one is picked.
   The table list shows each table's location.
-- From an S3 or GCS folder, pick the Glue data source in `Metadata source`.
+- From an S3 or GCS folder, pick the Glue data source in `External catalog`.
   The folder is registered as described above, in the Glue data source's database as `<name>_<version>`.
 
-A feature group's page shows the Glue data source as its `Metadata source`.
+A feature group's page shows the Glue data source as its `External catalog`.
 
 A Glue data source used on its own reads only tables on S3, since its credentials are AWS credentials.
 Reading a table on GCS this way, or creating a feature group on it, is refused with error `270390`; name a GCS data source as the storage data source, with the Glue data source as its catalog.
