@@ -4,7 +4,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797266532` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797291688` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -505,7 +505,7 @@ Deployed according to the first of these values that is set: [`hopsworks.variabl
 
 `kserve.envoyGateway.aiGateway.tracing.captureContent` <a class="headerlink" href="#helm.kserve.envoyGateway.aiGateway.tracing.captureContent" title="Permanent link">#</a> { #helm.kserve.envoyGateway.aiGateway.tracing.captureContent }
 :   Type `bool`, default `false`.
-    put the prompts and responses (chat messages, completions, embedding inputs) into the spans. Off by default: the traces then hold timing, model, caller and token counts only.
+    put the prompts and responses (chat messages, completions, embedding inputs) and the request parameters (llm.invocation_parameters, which for an image generation or speech request is the whole body, prompt or input text included) into the spans. Off by default: the traces then hold timing, model, caller and token counts only.
 
 `kserve.envoyGateway.applyJob` <a class="headerlink" href="#helm.kserve.envoyGateway.applyJob" title="Permanent link">#</a> { #helm.kserve.envoyGateway.applyJob }
 :   Type `object`.

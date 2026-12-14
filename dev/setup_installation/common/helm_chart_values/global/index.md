@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797266532` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797291688` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -675,12 +675,12 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797266532` (Hopsworks `5.
       _hopsworks:
         envoyGateway:
           aiGateway:
-            enabled: false
+            enabled: true
             externalProviders: true
             gatewayName: kserve-ai-gateway
             tracing:
-              enabled: false
-          enabled: false
+              enabled: true
+          enabled: true
           gatewayName: kserve-ingress-gateway
           kserveStandardMode: true
     ```
@@ -689,34 +689,34 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797266532` (Hopsworks `5.
 
 `global._hopsworks.envoyGateway` <a class="headerlink" href="#helm.global._hopsworks.envoyGateway" title="Permanent link">#</a> { #helm.global._hopsworks.envoyGateway }
 :   Type `object`.
-    Envoy Gateway: Standard-mode model deployments routed through the Kubernetes Gateway API on Envoy Gateway, installed next to Istio and Knative, which keep working as they are and stay the external front door. Two flags stage the rollout. `enabled` installs the hw-envoy-gateway subchart, the Hopsworks Gateway with its policies, and a lowest-precedence forward rule from the Istio ingress to the Gateway; with `kserveStandardMode: false` that routes nothing. `kserveStandardMode` (with `enabled`, and true by default, so `enabled` alone does both stages) switches KServe's Standard-mode InferenceServices from Istio-class Ingresses to HTTPRoutes on that Gateway, and the backend then moves each running deployment over once its new routes are accepted, with no downtime; set it to false first when rolling back, and roll back with helm upgrade, not helm rollback. Required before upgrading to 5.4, which removes Istio and Knative and refuses to upgrade while it is off. See the Envoy Gateway page and the upgrade guide on docs.hopsworks.ai.
+    Envoy Gateway: Standard-mode model deployments routed through the Kubernetes Gateway API on Envoy Gateway, installed next to Istio and Knative, which keep working as they are and stay the external front door. Two flags stage the rollout. `enabled` installs the hw-envoy-gateway subchart, the Hopsworks Gateway with its policies, and a lowest-precedence forward rule from the Istio ingress to the Gateway; with `kserveStandardMode: false` that routes nothing. `kserveStandardMode` (with `enabled`, and true by default, so `enabled` alone does both stages) switches KServe's Standard-mode InferenceServices from Istio-class Ingresses to HTTPRoutes on that Gateway, and the backend then moves each running deployment over once its new routes are accepted, with no downtime; set it to false first when rolling back, with `aiGateway.enabled` off, and roll back with helm upgrade, not helm rollback. On by default; turning it off also needs `aiGateway.enabled: false`. A release without KServe (`hopsworks.variables.kube_kserve_installed: false`, a satellite included) installs none of it and needs neither flag. Required before upgrading to 5.4, which removes Istio and Knative and refuses to upgrade while it is off. See the Envoy Gateway page and the upgrade guide on docs.hopsworks.ai.
 
     ??? note "Default"
 
         ```yaml
         aiGateway:
-          enabled: false
+          enabled: true
           externalProviders: true
           gatewayName: kserve-ai-gateway
           tracing:
-            enabled: false
-        enabled: false
+            enabled: true
+        enabled: true
         gatewayName: kserve-ingress-gateway
         kserveStandardMode: true
         ```
 
 `global._hopsworks.envoyGateway.aiGateway` <a class="headerlink" href="#helm.global._hopsworks.envoyGateway.aiGateway" title="Permanent link">#</a> { #helm.global._hopsworks.envoyGateway.aiGateway }
 :   Type `object`.
-    the LLM Gateway, built on Agent Router (previously Envoy AI Gateway) on top of Envoy Gateway: one OpenAI-compatible endpoint per project, `<inference endpoint>/v1/<project>/v1/{chat/completions,completions,embeddings,models}`, where the request's `model` selects the project's Standard-mode vLLM deployment with that served name. Needs `envoyGateway.enabled` (rendering fails without it). `enabled` installs the six CRDs, the controller, the Envoy Gateway extension wiring and a dedicated AI Gateway. `enabled` also turns on the Istio rewrite for `/v1/<project>/v1/...` and the forward rule, and tells the backend to publish the routes. Turning it off in one helm upgrade removes the routes and the AI Gateway. A deployment named `v1` must get another name before enabling. See the LLM Gateway page on docs.hopsworks.ai.
+    the LLM Gateway, built on Agent Router (previously Envoy AI Gateway) on top of Envoy Gateway: one OpenAI-compatible endpoint per project, `<inference endpoint>/v1/<project>/v1/{chat/completions,completions,embeddings,models}`, where the request's `model` selects the project's Standard-mode vLLM deployment with that served name. Needs `envoyGateway.enabled` and `kserveStandardMode`, and rendering fails without them, so turn it off with either of them. A release without KServe (`hopsworks.variables.kube_kserve_installed: false`) installs none of it. `enabled` installs the six CRDs, the controller, the Envoy Gateway extension wiring and a dedicated AI Gateway. `enabled` also turns on the Istio rewrite for `/v1/<project>/v1/...` and the forward rule, and tells the backend to publish the routes. Turning it off in one helm upgrade removes the routes and the AI Gateway. A deployment named `v1` must get another name before enabling. See the LLM Gateway page on docs.hopsworks.ai.
 
     ??? note "Default"
 
         ```yaml
-        enabled: false
+        enabled: true
         externalProviders: true
         gatewayName: kserve-ai-gateway
         tracing:
-          enabled: false
+          enabled: true
         ```
 
 `global._hopsworks.envoyGateway.aiGateway.externalProviders` <a class="headerlink" href="#helm.global._hopsworks.envoyGateway.aiGateway.externalProviders" title="Permanent link">#</a> { #helm.global._hopsworks.envoyGateway.aiGateway.externalProviders }
@@ -728,8 +728,8 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797266532` (Hopsworks `5.
     name of the AI Gateway, its EnvoyProxy, GatewayConfig and Envoy Service in the release namespace; the backend attaches the AIGatewayRoutes to it
 
 `global._hopsworks.envoyGateway.aiGateway.tracing.enabled` <a class="headerlink" href="#helm.global._hopsworks.envoyGateway.aiGateway.tracing.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.envoyGateway.aiGateway.tracing.enabled }
-:   Type `bool`, default `false`.
-    trace the LLM Gateway's requests: the ext_proc sidecar exports spans to the agent-router-otlp collector, a Job creates the agent__router.spans table they are stored in, and the backend serves them on the project and admin Traces pages. Off by default because on RonDB 26.02 the trace pages' queries can stop a data node (DBQACC, DbaccMain.cpp:2154). Turning it off stops new spans and empties the Traces pages; the table and its rows stay until their TTL.
+:   Type `bool`, default `true`.
+    trace the LLM Gateway's requests: the ext_proc sidecar exports spans to the agent-router-otlp collector, a Job creates the agent__router.spans table they are stored in, and the backend serves them on the project and admin Traces pages. With an external RonDB, use 26.02.14 or later: on earlier 26.02 releases the trace pages' queries can stop a data node. Turning it off stops new spans and empties the Traces pages; the table and its rows stay until their TTL.
 
 `global._hopsworks.envoyGateway.gatewayName` <a class="headerlink" href="#helm.global._hopsworks.envoyGateway.gatewayName" title="Permanent link">#</a> { #helm.global._hopsworks.envoyGateway.gatewayName }
 :   Type `string`, default `"kserve-ingress-gateway"`.
