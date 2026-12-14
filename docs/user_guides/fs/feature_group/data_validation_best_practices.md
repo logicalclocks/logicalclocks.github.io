@@ -147,14 +147,16 @@ timeseries = pd.DataFrame(
 ### Setup Alerts
 
 While checking your feature engineering pipeline executed properly in the morning can be good enough in the development phase, it won't make the cut for demanding production use-cases.
-In Hopsworks, you can setup alerts if ingestion fails or succeeds.
+In Hopsworks, you can set up alerts on the outcome of data validation.
+When an insert saves a validation report, the validation success trigger fires if the data passes the Expectation Suite and the validation failure trigger fires if it fails, under both the `"ALWAYS"` and `"STRICT"` ingestion policies.
+The validation warning trigger never fires, since a validation report only passes or fails.
 
 First you will need to configure your preferred communication endpoint: slack, email or pagerduty.
 Check out [this page](../../../setup_installation/admin/alert.md) for more information on how to set it up.
-A typical use-case would be to add an alert on ingestion success to a Feature Group you created to hold data that failed validation.
+A typical use-case would be a validation failure alert on your production Feature Group in `"STRICT"` mode, so you know when an insert was rejected.
 Here is a quick walkthrough:
 
-1. Go the Feature Group page in the UI
+1. Go to the Feature Group page in the UI
 2. Scroll down and click on the `Add an alert` button.
 3. Choose the trigger, receiver and severity and click save.
 
