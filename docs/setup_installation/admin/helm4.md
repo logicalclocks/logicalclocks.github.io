@@ -106,6 +106,37 @@ It is not limited to the ConfigMap: a forced apply also takes `.spec.replicas` b
 Resetting `managedFields` as a whole (`kubectl patch -p '{"metadata":{"managedFields":[{}]}}'`) is no substitute either.
 It attributes every field to a synthetic `before-first-apply` manager, and the same conflict comes back one apply later.
 
+## The instance update strategy { #helm4-instance-strategy }
+
+A Payara major version upgrade, such as the one in 5.4, replaces all Hopsworks instances at once and then switches the `hopsworks-instance` Deployment back to rolling updates under the field manager `kubectl-patch`.
+A later server-side upgrade that changes the update strategy again fails with `conflict with "kubectl-patch"` on `.spec.strategy`: the next Payara major version upgrade, or one that changes `hopsworks.replicaCount.worker` between 1 and more.
+
+Hand the strategy back to Helm once, then run the upgrade again:
+
+```bash
+NS=hopsworks   # your release namespace
+
+# A test before each removal makes the patch fail if the list changed after it was read.
+PATCH=$(kubectl -n "$NS" get deployment hopsworks-instance --show-managed-fields -o json \
+  | jq -ce '[.metadata.managedFields | to_entries[] | select(.value.manager == "kubectl-patch")]
+      | if length == 0 then error("no kubectl-patch entry")
+        elif any(.[]; .value.fieldsV1 | keys != ["f:spec"] or (.["f:spec"] | keys != ["f:strategy"]))
+        then error("kubectl-patch owns more than .spec.strategy, contact support")
+        else sort_by(.key) | reverse
+          | map({op: "test", path: "/metadata/managedFields/\(.key)/manager", value: "kubectl-patch"},
+                {op: "remove", path: "/metadata/managedFields/\(.key)"})
+        end') \
+  && kubectl -n "$NS" patch deployment hopsworks-instance --type=json -p "$PATCH"
+```
+
+Check that `kubectl-patch` is gone:
+
+```bash
+kubectl -n "$NS" get deployment hopsworks-instance --show-managed-fields -o jsonpath='{.metadata.managedFields[*].manager}'
+```
+
+Do not use a release-wide `helm upgrade --force-conflicts` instead, for the reason given under [The RSS ConfigMap][helm4-rss-configmap].
+
 ## Knative Serving webhooks { #helm4-knative-webhooks }
 
 From 5.2.0 the chart no longer renders `.webhooks[].rules` for the Knative Serving mutating and validating webhook configurations.

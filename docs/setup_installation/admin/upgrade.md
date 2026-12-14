@@ -22,7 +22,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running, and for [Payara 7][upgrade-54-payara-7] an hour of `--timeout` and, with ArgoCD, its value for the upgrade only. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1314,6 +1314,23 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+
+### Payara 7 { #upgrade-54-payara-7 }
+
+Because of a security fix, the Hopsworks servers move to Payara 7, which cannot run in one cluster with Payara 6 servers.
+The upgrade stops all `hopsworks-instance` pods before it starts the new ones, so the Hopsworks UI and REST API are unavailable until the new instances are ready: about five minutes on a test cluster that already had the new images, plus the time to pull them.
+The upgrade then waits up to an hour for the new instances before it switches them back to rolling updates, so allow an hour in `helm upgrade --timeout`.
+With ArgoCD, or any tool that renders the chart with `helm template`, the chart cannot see the Payara version that runs, so set this value for the upgrade:
+
+```yaml
+hopsworks:
+  payara:
+    versionUpgrade: true
+```
+
+Remove it after the upgrade: left in place, ArgoCD reports the instances out of sync once they are back on rolling updates, and every later change to them stops them all at once.
+
+With Helm 4 applying server-side, a later upgrade that changes the update strategy of the instances fails with `conflict with "kubectl-patch"` on `.spec.strategy`, see [The instance update strategy][helm4-instance-strategy].
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
