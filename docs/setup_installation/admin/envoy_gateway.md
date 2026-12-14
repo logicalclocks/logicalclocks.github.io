@@ -15,7 +15,8 @@ Knative-mode deployments keep running through Istio as before.
 
 !!! info "On by default"
 
-    An upgrade to 5.3 with the default values installs Envoy Gateway and moves each Standard-mode deployment to it once its new routes are accepted, without a restart and without failed requests.
+    An upgrade to 5.3 with the default values installs Envoy Gateway and moves each Standard-mode deployment to it once its new routes are accepted, without a restart; the move itself fails no request.
+    The authenticator's restart during that upgrade can still fail a few requests; see [Envoy Gateway][upgrade-envoy-gateway] in the upgrade guide.
     API keys are checked by `model-serving-authenticator` on both paths, so access rules stay the same.
 
 !!! warning "Required before 5.4"

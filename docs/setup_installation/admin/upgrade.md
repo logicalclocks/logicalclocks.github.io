@@ -794,7 +794,7 @@ The dataset's tags move into the database the next time they are read, or at the
 New in 5.3 and on by default: [Envoy Gateway][envoy-gateway] routes Standard-mode model deployments through the Kubernetes Gateway API, with Istio still the front door.
 
 - **The upgrade moves the Standard-mode deployments.**
-  With the default values, one upgrade installs Envoy Gateway and moves each deployment once its new routes are accepted, without a restart and without failed requests.
+  With the default values, one upgrade installs Envoy Gateway and moves each deployment once its new routes are accepted, without a restart; the move itself fails no request.
   The preparation in step 1 below applies to that upgrade too.
   To check the Gateway before any deployment moves, upgrade twice as below.
   To stay on Istio, set `envoyGateway.enabled: false` and `envoyGateway.aiGateway.enabled: false`; 5.4 needs it on.
