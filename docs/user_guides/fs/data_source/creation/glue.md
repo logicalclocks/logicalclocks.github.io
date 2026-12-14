@@ -155,6 +155,11 @@ For a table that already exists in the catalog, the catalog's location sets the 
 
 In the UI, when you create a feature group from a Glue table, pick the S3 or GCS data source in `Storage data source`.
 Leave it empty to read the files with the Glue data source's credentials, as above.
+The table list shows each table's location.
+A table whose files are on another cloud than the picked storage data source, such as a table on GCS with none picked, shows which storage data source to pick instead of a preview.
+
+A Glue data source used on its own reads only tables on S3, since its credentials are AWS credentials.
+Reading a table on GCS this way, or creating a feature group on it, is refused with error `270390`; name a GCS data source as the storage data source, with the Glue data source as its catalog.
 
 | Feature group | Supported table formats |
 | --- | --- |
