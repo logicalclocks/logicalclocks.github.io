@@ -6,6 +6,8 @@ Each node group should be deployed according to the requirements (e.g., 3/5/7 no
 - **Head nodes**: The head node is responsible for running all the metadata, public API, and user interface services that are required for Hopsworks to provide its functionality.
   They need to be deployed in an odd number (1, 3, 5) as the head nodes run services such as OpenSearch, which enforce consistency through quorum-based protocols.
   The head nodes are also responsible for managing the services running on the remaining group of nodes.
+  Run at least two HopsFS NameNodes (`hopsfs.namenode.count`): one keeps serving while the other is replaced during an upgrade.
+  Clients outside the cluster then need an address per NameNode, which Hopsworks provides from 5.4, see [External access to HopsFS][hopsfs-external-access].
 - **Worker nodes**: The worker node is responsible for executing the feature engineering pipeline code as well as storing the data for the offline feature store (HopsFS).
   In an on-prem deployment, the data is stored and replicated on the workers’ local hard drives.
   By default the data is replicated across 3 workers.

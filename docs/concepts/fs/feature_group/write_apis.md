@@ -24,6 +24,7 @@ The Kafka transport delivers at-least-once, and Hopsworks upgrades this to exact
 For very large updates to feature groups, such as when you are backfilling large amounts of data to an offline feature group, it is often preferential to write directly to the Hudi tables in Hopsworks, instead of via Kafka - thus reducing write amplification.
 Spark clients can write directly to Hudi tables on Hopsworks with Hopsworks libraries and certificates using a HDFS API.
 This requires network connectivity between the Spark clients and the datanodes in Hopsworks.
+From 5.4, a client outside the Hopsworks cluster needs to reach the external address of every NameNode and DataNode, see [External access to HopsFS][hopsfs-external-access].
 
 --8<-- "concepts/fs/feature_group/write_apis/batch-api.html"
 

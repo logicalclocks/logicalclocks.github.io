@@ -130,7 +130,7 @@ The other Services the chart creates must not need node ports or load balancers 
 
 - The bundled container registry is a `NodePort` Service, because the kubelet pulls from it through the node port.
   Use a managed registry, `global._hopsworks.managedDockerRegistery`.
-- The external load balancers of RonDB, Kafka, OpenSearch, HopsFS, Hive Metastore, Trino and Arrow Flight are `LoadBalancer` Services.
+- The external load balancers of RonDB, Kafka, OpenSearch, HopsFS, Hive Metastore, Trino and Arrow Flight are `LoadBalancer` Services, for HopsFS from 5.4 one per NameNode and per DataNode pod.
   Turn them off, which also removes access to these services from outside the cluster:
 
 ```yaml
