@@ -143,7 +143,21 @@ The Glue data source's credentials are used for the Glue Data Catalog, and the s
 A user reading or writing the feature group needs access to both data sources.
 `path` is relative to the storage data source, as for an S3 or GCS feature group.
 For a table that already exists in the catalog, the catalog's location sets the path, and it must lie under the storage data source's bucket and path, since the storage credentials read the files.
+A `path` naming another folder than the existing table's is refused, so that the feature group cannot point the catalog at other files than it holds.
 `database` and `table` name the Glue table and default to the Glue data source's database and to `<name>_<version>`.
+
+When the table does not exist yet, Hopsworks registers the folder at `path` in the Glue data source on create, so that data already on S3 or GCS, such as the folder of a feature group deleted with `delete_data=False`, can be put under the catalog:
+
+- `ICEBERG`: the table points at the folder's current `v<N>.metadata.json`, which a feature group on the storage data source alone writes.
+  A folder whose Iceberg metadata was written through a catalog has no such file and is refused, since only that catalog knows the current metadata: register the table there, or in Glue, first.
+- `DELTA`: the table is registered at the folder, and the Delta log stays authoritative.
+- Files such as `parquet` and `csv`, for external feature groups: the table takes the feature group's features as columns and the format's options, such as the CSV `delimiter` and `header`.
+  `path` must name the folder holding the files, since a catalog table is a folder, and a single file is refused.
+- An empty folder: a cached or stream feature group creates the table on its first write, and an external feature group is refused, since it has nothing to read.
+
+If the feature group is not created after all, the table registered for it is dropped again.
+Deleting a cached or stream feature group deletes its files and its Glue table.
+Deleting an external feature group keeps both, since it never owns its data.
 
 !!! api "API reference"
 
@@ -153,10 +167,17 @@ For a table that already exists in the catalog, the catalog's location sets the 
 
     <a class="hops-api-cta" href="../../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
-In the UI, when you create a feature group from a Glue table, pick the S3 or GCS data source in `Storage data source`.
-Leave it empty to read the files with the Glue data source's credentials, as above.
-The table list shows each table's location.
-A table whose files are on another cloud than the picked storage data source, such as a table on GCS with none picked, shows which storage data source to pick instead of a preview.
+In the UI, Glue is a metadata source and S3 and GCS are data sources: the gallery lists Glue under `Metadata`, and the list of data sources marks it `Metadata`.
+A feature group can start from either side:
+
+- From a Glue table, pick the S3 or GCS data source in `Data source`.
+  Leave it empty to read the files with the Glue data source's credentials, as above.
+  The table list shows each table's location.
+  A table whose files are on another cloud than the picked data source, such as a table on GCS with none picked, shows the data sources of that cloud to pick from instead of a preview.
+- From an S3 or GCS folder, pick the Glue data source in `Metadata source`.
+  The folder is registered as described above, in the Glue data source's database as `<name>_<version>`.
+
+A feature group's page shows the Glue data source as its `Metadata source`.
 
 A Glue data source used on its own reads only tables on S3, since its credentials are AWS credentials.
 Reading a table on GCS this way, or creating a feature group on it, is refused with error `270390`; name a GCS data source as the storage data source, with the Glue data source as its catalog.
@@ -164,7 +185,7 @@ Reading a table on GCS this way, or creating a feature group on it, is refused w
 | Feature group | Supported table formats |
 | --- | --- |
 | Cached and stream | `ICEBERG`, `DELTA` |
-| External | `ICEBERG`, `DELTA` and files such as `parquet` and `csv`, on an existing Glue table |
+| External | `ICEBERG`, `DELTA` and files such as `parquet` and `csv`, on an existing Glue table or a folder registered on create |
 
 `HUDI` feature groups, external feature groups defined by a query, spine groups and training datasets cannot have a catalog, and are refused when they are created, because they would read or write the storage data source without the catalog.
 
