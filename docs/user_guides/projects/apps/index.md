@@ -670,6 +670,7 @@ hops app delete <name> --yes
 
 Use `--git-url` and `--entrypoint-script` for Git-backed Streamlit apps.
 Use `--entrypoint-command` and `--app-port` for custom apps.
+Use `--llm <source>:<id>` to give the app's code a model of the project's LLM gateway other than the project default, such as `--llm EXTERNAL:openai/gpt-5.4`; the app reads it as `HOPSWORKS_LLM_MODEL`.
 Add `--git-auto-redeploy` to roll a Git-backed app onto every new commit.
 Pass `--no-db-access` for an app that must not get the online database variables; Trino access does not depend on it.
 Apps scale to zero when idle by default; pass `--idle-cooldown-seconds` and `--cold-start-timeout-seconds` if the defaults do not fit, or `--no-idle-scale-to-zero` for an app that must stay up.

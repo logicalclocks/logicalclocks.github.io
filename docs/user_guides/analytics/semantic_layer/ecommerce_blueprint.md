@@ -88,16 +88,10 @@ hops semantic query ecommerce_semantic --saved-query category_performance_quarte
 Each answer shows one sentence on what the query shows, the query itself, a chart, the rows and the SQL; a follow-up such as "only Europe" refines the previous query.
 **Edit query** changes an answer's metrics, group-bys, filters and time range and runs it again, and **Build a query** writes one from scratch, both without the LLM.
 
-The LLM is any OpenAI-compatible chat endpoint, set as the account environment variables of the member who starts the app:
-
-| Variable | Value |
-| --- | --- |
-| `LLM_URL` | The endpoint's base URL, such as `https://api.openai.com/v1`, or the OpenAI URL of an LLM deployment in the project. |
-| `LLM_MODEL` | The model name. |
-| `LLM_API_KEY` | The key the endpoint takes. |
-
-The blueprint's form saves them; without them the app answers no questions but its query builder works.
-Change them in **Account settings > Environment variables** and restart the app.
+The LLM is a model of the project's LLM gateway, which the app calls with its own key: the blueprint's form picks it, the project default model unless another is chosen.
+No endpoint or API key is asked for or saved.
+Without a usable model, when the cluster has no LLM gateway or the project has no default model, the app answers no questions but its query builder works, and its page says why.
+A Data owner sets the project default model and registers providers in the project settings, under **LLM Gateway**; the app follows a new default within five minutes, with no restart.
 
 The LLM writes the query, never the answer:
 
