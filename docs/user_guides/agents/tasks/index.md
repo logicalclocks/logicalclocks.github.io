@@ -139,7 +139,9 @@ shared-datasets folder under `/hopsfs/`, so prompts can refer to it as
 
 Check **Give the agent my git credentials** to let the agent clone and push over HTTPS with the credentials saved in Account Settings > Git providers, as in a terminal.
 It is off by default, because the agent then acts with your access to every repository those credentials reach.
-A `GIT_CREDENTIALS`, `GITLAB_CREDENTIALS` or `BITBUCKET_CREDENTIALS` variable set in this card is kept, so you can give a task a narrower token instead.
+The grant is yours: only the runs you start get your credentials, and runs other members start get none.
+To give your runs a narrower token instead, set `GIT_CREDENTIALS`, `GITLAB_CREDENTIALS` or `BITBUCKET_CREDENTIALS` as an account environment variable, which is stored as a secret.
+Do not put a token in this card: its values are saved with the task, and project members can read them.
 Commits are authored with your name and email either way.
 
 ### Step 7: Resources, environment, alerts

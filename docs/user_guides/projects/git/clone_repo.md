@@ -158,7 +158,9 @@ These settings apply to HTTPS remotes only and have no effect on SSH.
 They apply to Git operations started from the Hopsworks UI, to `git` run in Jupyter, in terminals (including by the Factory) and in agent jobs, and to the GitHub CLI `gh` in terminals.
 A Jupyter server, terminal or agent job reads them when it starts, so restart it after a change.
 `gh` uses them only with the terminal image of the same Hopsworks release, and it cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
-The ConfigMap named by `git_custom_ca_configmap` must be distributed by the platform: project workloads cannot create or change it, and it must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to.
+For Jupyter, terminals and agent jobs, the ConfigMap named by `git_custom_ca_configmap` must carry the label `hopsworks.ai/managed` in each project namespace, which project workloads cannot set or change, because it decides what Git trusts for every member of the project.
+Add the label where you distribute the ConfigMap to the project namespaces; without it, Git in these pods trusts the public CAs only.
+The ConfigMap must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to, and a `hopsworks-git-ca` ConfigMap that Hopsworks did not write is left as it is, with the same effect.
 
 !!! warning
     `git_disable_tls_verification` disables verification for all Git remotes, leaving those connections open to interception.
