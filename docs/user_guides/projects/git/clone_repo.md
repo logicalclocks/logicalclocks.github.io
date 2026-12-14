@@ -179,7 +179,7 @@ If the cluster reaches your Git provider through an HTTP proxy, an administrator
 
 An empty value means a direct connection.
 In Jupyter, terminals and agent jobs, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), the cluster's GitHub host and every host you have saved a credential for in Account Settings > Git providers, on the scheme's default port, and for the remotes of the project's repositories of that provider on any port.
-A remote on another port that no repository of the project uses, such as `https://git.example.com:8443`, is reached directly until a repository with that remote is cloned or added in the UI.
+A remote on another port that no repository of the project uses, such as `https://git.example.com:8443`, is reached directly; once a repository with that remote is cloned or added in the UI, Jupyter servers, terminals and agent jobs started after that use the proxy for it.
 In terminals, `gh` also uses the GitHub HTTPS proxy.
 Other tools, such as `pip`, do not use these proxies.
 A proxy whose URL contains a user name or password is used only for Git operations started from the UI: users could read it in their Jupyter servers, terminals and agent jobs, so it is not given to them.
