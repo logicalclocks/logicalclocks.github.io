@@ -234,7 +234,7 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -306,6 +306,21 @@ End existing admin debug sessions before upgrading.
 Upgrade the chart and backend together and wait for both Hopsworks deployments to roll out before opening new sessions.
 Set `hopsworks.adminDebug.serviceAccountName` in Helm to choose the terminal's account, or leave it empty to run without a mounted Kubernetes token.
 See [Configure the debug terminal][hopsworks-configure-debug-terminal].
+
+### Git custom CA ConfigMap { #upgrade-git-custom-ca-label }
+
+Only clusters that set `git_custom_ca_configmap` need this step.
+Because of a security fix, Hopsworks uses that ConfigMap only where it carries the label `hopsworks.ai/managed`.
+Before the upgrade, label it in every project namespace, and add the label where you distribute it, so new projects get it too:
+
+```bash
+for ns in $(kubectl get namespaces -l hopsworks.ai/project -o jsonpath='{.items[*].metadata.name}'); do
+  kubectl -n "$ns" label configmap <git_custom_ca_configmap> hopsworks.ai/managed=true --overwrite
+done
+```
+
+Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
+Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 
 ### Hopsworks heap with `auto_jvm: false` { #upgrade-hopsworks-heap-percentage }
 
