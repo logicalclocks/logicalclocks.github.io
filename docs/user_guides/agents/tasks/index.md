@@ -141,6 +141,7 @@ Check **Give the agent my git credentials** to let the agent clone and push over
 It is off by default, because the agent then acts with your access to every repository those credentials reach.
 The grant is yours: only the runs you start get your credentials, including scheduled runs of a task you created, and runs other members start get none.
 When another member saves the task, the grant turns off, since they may have changed what the agent does; check it again to give it for the task as it now is.
+A run started with arguments, from the UI, the API or an Airflow DAG, gets no credentials either, because its arguments replace the prompt you granted them for.
 To limit what the agent can reach, save a token with narrower access in Git providers.
 Do not put a token in an environment variable, in this card or in your account: environment variables are written into the agent's pod, which project members can read.
 Commits are authored with your name and email either way.

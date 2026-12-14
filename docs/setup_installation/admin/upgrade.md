@@ -311,14 +311,18 @@ See [Configure the debug terminal][hopsworks-configure-debug-terminal].
 
 Only clusters that set `git_custom_ca_configmap` need this step.
 Because of a security fix, Hopsworks uses that ConfigMap only where it carries the label `hopsworks.ai/managed`.
-Before the upgrade, label it in every project namespace, and add the label where you distribute it, so new projects get it too:
+Before the upgrade, publish it again in every project namespace from your own copy of the CA certificates, with the label, and add the label where you distribute it, so new projects get it too.
+Set `CA_FILE` to the PEM file of the CA, and `NAME` and `KEY` to the values of `git_custom_ca_configmap` and `git_custom_ca_configmap_key`:
 
 ```bash
 for ns in $(kubectl get namespaces -l hopsworks.ai/project -o jsonpath='{.items[*].metadata.name}'); do
-  kubectl -n "$ns" label configmap <git_custom_ca_configmap> hopsworks.ai/managed=true --overwrite
+  kubectl -n "$ns" create configmap "$NAME" --from-file="$KEY=$CA_FILE" --dry-run=client -o yaml \
+    | kubectl label --local -f - hopsworks.ai/managed=true -o yaml \
+    | kubectl -n "$ns" apply -f -
 done
 ```
 
+`apply` writes the certificates of your file and the label in one request, whether the ConfigMap is there or not.
 Without the label, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
 Hopsworks writes the CA bundle of those pods to a ConfigMap named `hopsworks-git-ca` in each project namespace and leaves one it did not write as it is, so rename a ConfigMap of your own with that name.
 
