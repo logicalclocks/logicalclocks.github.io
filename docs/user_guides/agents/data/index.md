@@ -25,7 +25,7 @@ A row carries the id of the deployment it belongs to, or of the evaluation run i
 | `serving_traces` | Sampled request traces of model and feature view deployments | A model or feature view deployment has transformation tracing on, see [Transformation Tracing][how-to-trace-feature-view-transformations-in-a-deployment] |
 
 The rows of the four trace feature groups expire in the online feature store, see [how long traces are kept][how-long-traces-are-kept].
-The rest keep their rows until their agent is deleted.
+The other agent feature groups keep their rows until their agent is deleted.
 
 `agent_memory_<deployment id>` is the only one that belongs to a single deployment: the agent creates it itself on its first write.
 `serving_traces` is not agent data: no agent writes it, and its rows expire on their own and are deleted with their deployment.

@@ -728,6 +728,23 @@ Hopsworks keeps these apart from the project's own feature groups, and deletes a
 `offline` is no longer a choice of its own and means `both`.
 An agent that already exists keeps the storage it has when it is saved or redeployed without naming one, so an agent created before 5.3 stays on `online` until it is set to `both`.
 
+Set the model's prices so each trace carries its cost:
+
+```python
+agent = agents.deploy_agent(
+    "support_agent.py",
+    name="support_agent",
+    tracing={
+        "enabled": True,
+        "otel_tracing_storage": "both",
+        "input_token_price_per_million_tokens": 3.0,
+        "output_token_price_per_million_tokens": 15.0,
+    },
+)
+```
+
+Without prices every turn reports a cost of zero.
+
 ### How long traces are kept
 
 A trace stays in the online store for seven days from when it was written, and is then deleted there.
@@ -758,29 +775,9 @@ An administrator changes the seven days with the `agent_deployment_otel_ttl_seco
 The setting is applied when a project's trace feature groups are created, so it does not change the ones a project already has.
 It is at least 60 seconds; a smaller value is ignored and seven days are used.
 
-!!! warning "Upgrading to 5.3"
-    Trace feature groups created before 5.3 kept their rows for ever, and cannot be made to expire them.
-    The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four trace feature groups and creates them again, and the traces recorded until then are deleted, online and offline.
-    Export the traces to keep before upgrading.
-    A feature group the project made itself under one of the four names, before the names were reserved, is not dropped; the project's agents record no traces until it is removed.
-    Restart the project's other running agents after that first save or start: an agent started before it keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
+The offline copy is not expired, and forgetting a trace for a deletion request does not remove it: it is deleted when the agent deployment itself is deleted.
 
-Set the model's prices so each trace carries its cost:
-
-```python
-agent = agents.deploy_agent(
-    "support_agent.py",
-    name="support_agent",
-    tracing={
-        "enabled": True,
-        "otel_tracing_storage": "both",
-        "input_token_price_per_million_tokens": 3.0,
-        "output_token_price_per_million_tokens": 15.0,
-    },
-)
-```
-
-Without prices every turn reports a cost of zero.
+Trace feature groups created before 5.3 are dropped and created again after the upgrade, with the traces they hold, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Finding a trace
 
