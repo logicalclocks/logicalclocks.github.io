@@ -1293,7 +1293,12 @@ import hopsworks
 project = hopsworks.login()
 fs = project.get_feature_store()
 
-for name in ("otel_spans", "otel_span_attributes", "otel_events", "otel_event_attributes"):
+for name in (
+    "otel_spans",
+    "otel_span_attributes",
+    "otel_events",
+    "otel_event_attributes",
+):
     traces = fs.get_feature_group(name, version=1).read(online=True)
     traces.to_parquet(f"{name}.parquet")
 ```
