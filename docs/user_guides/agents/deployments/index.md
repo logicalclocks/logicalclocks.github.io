@@ -736,7 +736,8 @@ The agent's page, feedback, evaluation and monitoring read the online store, so 
 - the trace is no longer listed on the agent's page, and a link to it from an older evaluation run or feedback entry opens nothing;
 - feedback can no longer be given on it, and feedback given earlier is still listed, without the question that was asked;
 - feedback on it can no longer be promoted to a task, since the question is read from the trace;
-- a monitor asked to grade a window that ended more than seven days ago fails, and says the traces have expired.
+- a monitor run asked for a window that reaches back more than seven days grades what is left of it, and fails, saying the traces have expired, when nothing is left;
+- a scheduled monitor that did not run for more than seven days continues from the oldest trace still kept.
 
 The windows the dashboards plot and the results of evaluation runs do not expire.
 
