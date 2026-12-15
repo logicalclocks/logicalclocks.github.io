@@ -240,7 +240,7 @@ region = os.environ.get("AWS_REGION", "us-east-1")
 print(f"Using {api_key[:4]}*** in {region}")
 ```
 
-Scheduled and backfill runs also receive `HOPS_LOGICAL_DATE`, `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval they should process.
+Backfill runs, and scheduled runs of a job with the [time window turned on][turn-the-window-on-for-a-job], also receive `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval they should process, and the scheduled runs also `HOPS_LOGICAL_DATE`.
 In such a run, `fg.read()` on a feature group with an event time returns only the rows whose event time falls in that interval, and `fg.read(all_rows=True)` ignores the interval.
 See [Scheduling][logical-time-and-data-intervals] and [Batch feature pipelines][batch-feature-pipelines].
 
