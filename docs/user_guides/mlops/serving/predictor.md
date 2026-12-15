@@ -22,20 +22,21 @@ In each predictor, you can decide the following configuration:
     2. [Predictor script](#predictor-script)
     3. [Server configuration file](#server-configuration-file)
     4. [vLLM variant and image version](#vllm-variant-and-image-version)
-    5. [Python environments](#python-environments)
-    6. [Transformer script](#transformer-script)
-    7. [Inference Logger](#inference-logger)
-    8. [Inference Batcher](#inference-batcher)
-    9. [Resources](#resources)
-    10. [Autoscaling](#autoscaling)
-    11. [Scheduling](#scheduling)
-    12. [API protocol](#api-protocol)
+    5. [Triton image version](#triton-image-version)
+    6. [Python environments](#python-environments)
+    7. [Transformer script](#transformer-script)
+    8. [Inference Logger](#inference-logger)
+    9. [Inference Batcher](#inference-batcher)
+    10. [Resources](#resources)
+    11. [Autoscaling](#autoscaling)
+    12. [Scheduling](#scheduling)
+    13. [API protocol](#api-protocol)
 
 ## Web UI
 
 ### Step 1: Create new deployment
 
-If you have at least one model already trained and saved in the Model Registry, navigate to the deployments page by clicking on the `Deployments` tab on the navigation menu on the left.
+If you have at least one model already trained and saved in the Model Registry, navigate to the model deployments page by clicking on `Model Deployments` in the navigation menu on the left.
 
 <p align="center">
   <figure>
@@ -44,25 +45,25 @@ If you have at least one model already trained and saved in the Model Registry, 
   </figure>
 </p>
 
-Once in the deployments page, you can create a new deployment by either clicking on `New deployment` (if there are no existing deployments) or on `Create new deployment` it the top-right corner.
-Both options will open the deployment creation form.
+Once in the model deployments page, click on `New model deployment` at the top of the page to open the deployment creation form.
 
-### Step 2: Choose a backend
+### Step 2: Choose a model server
 
 A simplified creation form will appear, including the most common deployment fields from all available configurations.
-The first step is to choose a ==backend== for your model deployment.
-The backend will filter the models shown below according to the framework that the model was registered with in the model registry.
+The first step is to choose a ==model server== for your model deployment.
+The model server will filter the models shown below according to the framework that the model was registered with in the model registry.
 
-For example if you registered the model as a TensorFlow model using `ModelRegistry.tensorflow.create_model(...)` you select `TensorFlow Serving` in the dropdown.
+For example if you registered the model as a TensorFlow model using `ModelRegistry.tensorflow.create_model(...)` you select `Tensorflow Serving` in the dropdown.
+For a model registered with `ModelRegistry.triton.create_model(...)`, select `Triton Inference Server`, which is listed only when the administrator has enabled Triton on the cluster.
 
 <p align="center">
   <figure>
     <img style="max-width: 55%; margin: 0 auto" src="../../../../assets/images/guides/mlops/serving/deployment_simple_form_1.png" alt="Select the model server">
-    <figcaption>Select the backend</figcaption>
+    <figcaption>Select the model server</figcaption>
   </figure>
 </p>
 
-All models compatible with the selected backend will be listed in the model dropdown.
+All models compatible with the selected model server will be listed in the model dropdown.
 
 <p align="center">
   <figure>
@@ -73,11 +74,11 @@ All models compatible with the selected backend will be listed in the model drop
 
 After selecting a model from the dropdown, you can optionally choose a predictor script, modify the predictor environment, add a configuration file, or adjust other advanced settings as described in the optional steps below.
 
-Otherwise, click on `Create new deployment` to create the deployment for your model with default values.
+Otherwise, click on `Create` to create the deployment for your model with default values.
 
 ### Step 3 (Optional): Select a predictor script
 
-For python models, to select a [predictor script](#predictor-script) click on `From project` and navigate through the file system to find it, or click on `Upload new file` to upload a predictor script now.
+For python models, to select a [predictor script](#predictor-script) click on `From project` and navigate through the file system to find it, click on `Upload new file` to upload a predictor script now, or click on `Create new file` to write one in place.
 
 <p align="center">
   <figure>
@@ -106,7 +107,7 @@ To create your own it is recommended to [clone](../../projects/python/python_env
 
 You can select a configuration file to be added to the [artifact files](deployment.md#artifact-files).
 In Python model deployments, this configuration file will be available inside the model deployment at the local path stored in the `CONFIG_FILE_PATH` environment variable. In vLLM deployments, this configuration file will be directly passed to the vLLM server.
-You can find all configuration parameters supported by the vLLM server in the [vLLM documentation](https://docs.vllm.ai/en/v0.10.2/cli/serve.html).
+You can find all configuration parameters supported by the vLLM server in the [vLLM documentation](https://docs.vllm.ai/en/v0.28.0/cli/serve.html).
 
 !!! info
     Configuration files are required for vLLM deployments as they are used to define the configuration for the vLLM server.
@@ -120,7 +121,7 @@ You can find all configuration parameters supported by the vLLM server in the [v
 
 ### Step 6 (Optional): Other advanced options
 
-To access the advanced deployment configuration, click on `Advanced options`.
+To access the advanced deployment configuration, click on `advanced options`.
 
 <p align="center">
   <figure>
@@ -133,15 +134,16 @@ Here, you can further change the default values of the predictor:
 
 !!! info "Predictor configuration"
     1. [vLLM variant and image version](#vllm-variant-and-image-version)
-    2. [Transformer](#transformer-script)
-    3. [Inference logger](#inference-logger)
-    4. [Inference batcher](#inference-batcher)
-    5. [Resources](#resources)
-    6. [Autoscaling](#autoscaling)
-    7. [Scheduling](#scheduling)
-    8. [API protocol](#api-protocol)
+    2. [Triton image version](#triton-image-version)
+    3. [Transformer](#transformer-script)
+    4. [Inference logger](#inference-logger)
+    5. [Inference batcher](#inference-batcher)
+    6. [Resources](#resources)
+    7. [Autoscaling](#autoscaling)
+    8. [Scheduling](#scheduling)
+    9. [API protocol](#api-protocol)
 
-Once you are done with the changes, click on `Create new deployment` at the bottom of the page to create the deployment for your model.
+Once you are done with the changes, click on `Create new model deployment` at the bottom of the page to create the deployment for your model.
 
 ## Code
 
@@ -149,22 +151,79 @@ Once you are done with the changes, click on `Create new deployment` at the bott
 
 === "Python"
 
-  ```python
-  import hopsworks
+    ```python
+    import hopsworks
 
 
-  project = hopsworks.login()
+    project = hopsworks.login()
 
-  # get Hopsworks Model Registry handle
-  mr = project.get_model_registry()
+    # get Hopsworks Model Registry handle
+    mr = project.get_model_registry()
 
-  # get Hopsworks Model Serving handle
-  ms = project.get_model_serving()
-  ```
+    # get Hopsworks Model Serving handle
+    ms = project.get_model_serving()
+    ```
+
+### Step 2: Choose the predictor
+
+A Python model registered with `feature_view=` needs no predictor script when it takes a feature vector of the feature view and is stored as a single pickle or joblib file.
+The library's default predictor validates the request against the deployment schema, looks up and transforms the features, runs the model, and logs the request when the feature view has logging enabled.
+
+=== "Python"
+
+    ```python
+    my_model = mr.get_model("my_model", version=1)
+
+    my_deployment = my_model.deploy(passed_features=["amount"])
+    my_deployment.schema.describe()
+    ```
+
+To customise it, subclass it in your own script and deploy with `default_predictor=True`, so the schema is still inferred:
+
+=== "Python"
+
+    ```python
+    from hsml.default_predictor import DefaultPredict
+
+
+    class Predict(DefaultPredict):
+        def load_model(self, model_files_path):
+            # anything the default loader does not handle
+            ...
+
+        def model_predict(self, feature_vectors):
+            return self.model.predict_proba(feature_vectors[self.model_input_columns])
+    ```
+
+The serving wrapper imports a model deployment's script itself, so the script needs no `__main__` block.
+Only a [feature view deployment][feature-view-deployment] script, which may be started as a plain script, hands over to the wrapper.
+See the [Deployment Schema Guide][deployment-schema] for the request contract, the error codes, and the feature logging guarantees.
+
+!!! note "The default predictor's `predict` is a coroutine"
+    `DefaultPredict.predict` is `async def`, and it awaits the online store lookup rather than blocking on it.
+    The lookup is a round trip, so on a blocking predictor it held the server's event loop and stopped every other request in the deployment for its duration: measured, that capped a deployment at 218 requests per second where the same deployment with nothing to look up reached 310.
+    Awaiting it raised throughput by 23.6 percent and cut p99 latency by 72 percent.
+
+    A subclass overriding `model_predict` or `load_model` is unaffected, since neither is a coroutine.
+    A subclass overriding `predict` itself must declare it `async def` and `await super().predict(...)`.
+
+    To drive the predictor from a script or a notebook, where there is no event loop to hold up, call `predict_blocking` instead.
+    It serves the same request through the same body and returns the same value; called from inside a running loop it refuses rather than deadlocks.
+
+    ```python
+    predictor = Predict()
+    result = predictor.predict_blocking([{"cc_num": 1234}])
+    ```
+
+    Set `SERVING_PREDICTOR_ASYNC_LOOKUP=false` on the deployment to go back to the blocking lookup.
+    That is worth doing only when the deployment reads the online store through the REST client, where there is nothing to overlap.
+
+To serve the model with your own code instead, implement a predictor script (Steps 2.1 and 2.2).
 
 ### Step 2.1 (Optional): Implement a predictor script
 
-For Python model deployments, you need implement a predictor script that loads and serve your model.
+For Python model deployments that the default predictor does not cover, implement a predictor script that loads and serves your model.
+A script deployed with `schema=` or `passed_features=` still gets every request validated against the deployment schema by the serving wrapper before `predict()` is called.
 
 === "Predictor"
 
@@ -271,38 +330,47 @@ For Python model deployments, you need implement a predictor script that loads a
 
 === "Python"
 
-  ```python
-  uploaded_file_path = dataset_api.upload(
+    ```python
+    uploaded_file_path = dataset_api.upload(
       "my_predictor.py", "Resources", overwrite=True
-  )
-  predictor_script_path = os.path.join(
+    )
+    predictor_script_path = os.path.join(
       "/Projects", project.name, uploaded_file_path
-  )
-  ```
+    )
+    ```
 
 ### Step 3: Pass predictor configuration to model deployment
 
 You can customize the default predictor settings when creating a model deployment.
+The model server follows from the framework the model was registered with, see [Model Server](#model-server).
 
 === "Python"
 
-  ```python
-  my_model = mr.get_model("my_model", version=1)
+    ```python
+    my_model = mr.get_model("my_model", version=1)
 
-  my_deployment = my_model.deploy(
+    my_deployment = my_model.deploy(
       # predictor configuration
-      model_server="PYTHON",
       script_file=predictor_script_path,
-  )
-  ```
+    )
+    ```
 
-### API Reference
+!!! api "API reference"
 
-[`Predictor`][hsml.predictor.Predictor]
+    - <code class="doc-symbol doc-symbol-class"></code> [`Predictor`][hsml.predictor.Predictor]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Model.deploy`][hsml.model.Model.deploy]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Model.get_feature_view`][hsml.model.Model.get_feature_view]
+    - <code class="doc-symbol doc-symbol-class"></code> [`FeatureView`][hsfs.feature_view.FeatureView]
+        - <code class="doc-symbol doc-symbol-method"></code> [`init_feature_logger`][hsfs.feature_view.FeatureView.init_feature_logger]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_feature_vector`][hsfs.feature_view.FeatureView.get_feature_vector]
+        - <code class="doc-symbol doc-symbol-method"></code> [`log`][hsfs.feature_view.FeatureView.log]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ## Model Server
 
-Hopsworks Model Serving supports deploying models with a Python model server for python-based models (scikit-learn, XGBoost , pytorch...), TensorFlow Serving for TensorFlow / Keras models and vLLM for Large Language Models (LLMs).
+Hopsworks Model Serving supports deploying models with a Python model server for python-based models (scikit-learn, XGBoost , pytorch...), TensorFlow Serving for TensorFlow / Keras models, vLLM for Large Language Models (LLMs) and NVIDIA Triton Inference Server for models packaged as a Triton model directory.
+The model server follows from the framework the model was registered with: `mr.tensorflow` models run on TensorFlow Serving, `mr.llm` models on vLLM, `mr.triton` models on Triton, and all others on the Python model server.
 
 !!! info "Supported model servers"
 
@@ -311,10 +379,15 @@ Hopsworks Model Serving supports deploying models with a Python model server for
     | Python               | Any `*-inference-pipeline` Python environment | Python-based (scikit-learn, XGBoost , pytorch...)                                                |
     | KServe sklearnserver | Sklearn built-in KServe runtime               | Scikit-learn, XGBoost                                                                            |
     | TensorFlow Serving   | TensorFlow Serving runtime                    | Keras, TensorFlow                                                                                |
-    | vLLM                 | vLLM openai-compatible server                 | vLLM-supported models (see [list](https://docs.vllm.ai/en/v0.10.2/models/supported_models.html)) |
+    | vLLM                 | vLLM openai-compatible server                 | vLLM-supported models (see [list](https://docs.vllm.ai/en/v0.28.0/models/supported_models.html)) |
+    | Triton               | Triton image configured by the administrator  | Any backend in that image, such as ONNX Runtime, PyTorch, TensorRT, OpenVINO or Python           |
+
+!!! note "Triton is enabled per cluster"
+    The Triton model server is available only on clusters where the administrator has enabled it and configured the Triton image, see [Triton Inference Server][triton-admin].
+    See the [Triton guide][triton-model-guide] for packaging and deploying a Triton model.
 
 !!! note "vLLM variants"
-    The vLLM model server is available in two variants — standard **vLLM** and **vLLM-Omni** — and the image version can be pinned per deployment.
+    The vLLM model server is available in two variants, standard **vLLM** and **vLLM-Omni**, and the image version can be pinned per deployment.
     See [vLLM variant and image version](#vllm-variant-and-image-version).
 
 Each model server has specific requirements and supports different types of model artifacts, file formats, and configuration options. When deploying a model, ensure that your model files and configuration align with the expectations of the selected server.
@@ -327,18 +400,40 @@ Each model server has specific requirements and supports different types of mode
     | KServe sklearnserver | Files with extensions `.joblib`, `.pkl`, `.pickle`        |
     | TensorFlow Serving   | Model artifact needs `variables/` and `.pb` file          |
     | vLLM                 | Model files supported by vLLM engine (e.g., .safetensors) |
+    | Triton               | `config.pbtxt` and at least one numeric version folder    |
 
-All deployments use [KServe](https://kserve.github.io/website/latest/) as the serving platform, providing autoscaling (including scale-to-zero), fine-grained resource allocation, inference logging, inference batching, and transformers.
+All deployments use [KServe](https://kserve.github.io/website/latest/) as the serving platform, providing autoscaling, fine-grained resource allocation, inference logging, inference batching, and transformers.
+KServe runs a deployment in either Knative or Standard mode, see [Deployment mode](autoscaling.md#deployment-mode).
+
+!!! warning "Knative mode is deprecated"
+    Hopsworks 5.4 removes Knative mode.
+    [Convert existing Knative-mode deployments to Standard mode][knative-mode-deprecated].
 
 ## Predictor script
 
-For **Python model deployments** ==only==, you can provide a custom Python script—called a predictor script—to load your model and serve predictions. This script is included in the [artifact files](../serving/deployment.md#artifact-files) of the deployment. The script must follow a specific template, as shown in [Step 2](#step-21-optional-implement-a-predictor-script).
+For **Python model deployments** ==only==, you can provide a custom Python script, called a predictor script, to load your model and serve predictions. This script is included in the [artifact files](../serving/deployment.md#artifact-files) of the deployment. The script must follow a specific template, as shown in [Step 2](#step-21-optional-implement-a-predictor-script).
 
 ## Server configuration file
 
 For **Python model deployments**, you can provide a server configuration file to separate deployment-specific settings from the logic in your predictor or transformer scripts. This approach allows you to update configuration parameters without modifying the code. Within the deployment, the configuration file is accessible at the path specified by the `CONFIG_FILE_PATH` environment variable (see [environment variables](#environment-variables)).
 
-For **vLLM deployments**, the server configuration file is ==required== and is used to configure the vLLM server. For example, you can use this configuration file to specify the chat template or LoRA modules to be loaded by the vLLM server. See all available parameters in the [official documentation](https://docs.vllm.ai/en/v0.10.2/serving/openai_compatible_server.html).
+For **vLLM deployments**, the server configuration file is ==required== and is used to configure the vLLM server. For example, you can use this configuration file to specify the chat template or LoRA modules to be loaded by the vLLM server. See all available parameters in the [official documentation](https://docs.vllm.ai/en/v0.28.0/serving/openai_compatible_server.html).
+
+For **vLLM deployments** used by coding agents, the file also enables tool calling, with `enable_auto_tool_choice` and the `tool_call_parser` of the model family:
+
+```yaml
+enable_auto_tool_choice: true
+tool_call_parser: qwen3_coder
+```
+
+When Hopsworks generates the file, from a Hugging Face import or the configuration generator, it adds both keys for the model families it knows and keeps any value the file already sets.
+For an existing file or another model family, set them yourself; [Coding agents][coding-agents-deployment] lists the parser of each family.
+
+For vLLM deployments created in Hopsworks 5.3 or later, Hopsworks sets `--tensor-parallel-size` to the current GPU count when the deployment requests more than one GPU, unless the configuration file sets `tensor-parallel-size`, `pipeline-parallel-size` or `data-parallel-size`.
+Deployments created before the upgrade keep their previous parallelism settings across restarts, edits and version rollbacks.
+vLLM-Omni deployments place their stages on GPUs through their own deploy configuration and get no tensor parallel size from Hopsworks.
+vLLM pods get a memory-backed `/dev/shm`, which the model server uses to pass data between processes, for example with tensor parallelism.
+It counts against the pod's memory limit, and the predictor's `shmSize` setting does not size it, so leave room for it in the memory resources.
 
 !!! warning "Configuration file format"
     The configuration file can be of any format, except in **vLLM deployments** for which a YAML file (`.yml`/`.yaml`) is ==required==.
@@ -347,7 +442,8 @@ For **vLLM deployments**, the server configuration file is ==required== and is u
 ## vLLM variant and image version
 
 For **vLLM deployments**, you can choose which **variant** of vLLM to run and, optionally, which **image version** to use.
-Both settings are stored on the deployment and can be edited later — they are first-class fields on the predictor configuration.
+Both settings are stored on the deployment and can be edited later.
+They are first-class fields on the predictor configuration.
 
 ### Variant
 
@@ -358,18 +454,22 @@ Both settings are stored on the deployment and can be edited later — they are 
 
 Both the `VLLM` and `VLLM_OMNI` variants run the official upstream vLLM images published on [Docker Hub](https://hub.docker.com): [`vllm/vllm-openai`](https://hub.docker.com/r/vllm/vllm-openai) and [`vllm/vllm-omni`](https://hub.docker.com/r/vllm/vllm-omni) respectively.
 
+!!! note "vLLM-Omni can be disabled per cluster"
+    The `VLLM_OMNI` variant is offered only on clusters where the administrator has not disabled it, see [vLLM serving runtimes][vllm-disable-omni].
+    On a cluster where it is disabled, an existing vLLM-Omni deployment cannot be started or updated until you switch it to the `VLLM` variant; it can still be stopped and deleted.
+
 !!! tip "Python SDK"
     From the Python SDK, the variant is selected with the `vllm_variant` keyword
     argument. See [`Model.deploy()`][hsml.model.Model.deploy] in the API reference.
 
 ### Image version
 
-The image version is the runtime image tag (for example `v0.14.0`) used for the vLLM container.
+The image version is the runtime image tag (for example `v0.28.0`) used for the vLLM container.
 If not set, Hopsworks picks the **highest** image version advertised for the chosen variant at creation time.
-Set it explicitly to pin a deployment to a specific image — useful when you need a stable, reproducible runtime.
+Set it explicitly to pin a deployment to a specific image, which is useful when you need a stable, reproducible runtime.
 
 The list of available versions per variant is advertised by the cluster administrator through the
-`kube_serving_vllm_versions` and `kube_serving_vllm_omni_versions` Hopsworks variables.
+`kube_serving_vllm_versions` and `kube_serving_vllm_omni_versions` Hopsworks variables, see [vLLM serving runtimes][vllm-image-tags].
 
 Hopsworks ships exactly one default image version for each of the **vLLM** and **vLLM-Omni** variants.
 Any additional versions exposed in the **Version** dropdown are managed by the cluster administrator.
@@ -377,14 +477,39 @@ If a version you need is not listed, contact your administrator.
 
 !!! warning "Cluster registry access"
     For any additional image version advertised in the **Version** dropdown to actually start, the official `docker.io` registry and the `vllm/vllm-openai` / `vllm/vllm-omni` repositories must be pullable from inside the cluster.
-    If the cluster has no egress to Docker Hub, ask your administrator to either grant access or mirror the upstream tags into the cluster's internal registry under the same repository path — otherwise the deployment will fail to pull the image.
+    If the cluster has no egress to Docker Hub, ask your administrator to either grant access or mirror the upstream tags into the cluster's internal registry under the same repository path, otherwise the deployment will fail to pull the image.
 
 !!! note "Upstream tags"
-    Hopsworks does not repackage these images — the tag you select in the **Version** dropdown is the upstream ==Docker Hub tag==.
+    Hopsworks does not repackage these images: the tag you select in the **Version** dropdown is the upstream ==Docker Hub tag==.
 
 !!! tip "Python SDK"
     From the Python SDK, the image version is selected with the `vllm_image_tag`
     keyword argument. See [`Model.deploy()`][hsml.model.Model.deploy] in the API reference.
+
+## Triton image version
+
+For **Triton deployments**, the image version is the tag of the Triton image the deployment runs (for example `26.09-py3`).
+If not set, Hopsworks picks the **highest** tag the cluster advertises at creation time.
+The image repository is the one the cluster administrator configured; the deployment only chooses its tag.
+
+The tag is stored on the deployment.
+When the administrator moves the cluster to a new Triton image tag, existing deployments keep the tag they were created with, because a TensorRT plan only loads on the TensorRT version it was built with.
+Restarts and edits that leave the tag unchanged keep it, even after the administrator stops advertising it.
+Changing a deployment to another tag requires the new tag to be advertised.
+
+The tags are advertised by the cluster administrator through the `kube_serving_triton_versions` Hopsworks variable, see [Triton Inference Server][triton-admin].
+An empty list means Triton is not enabled on the cluster.
+
+=== "Python"
+
+    ```python
+    ms = project.get_model_serving()
+
+    # tags the cluster advertises, highest first
+    print(ms.get_triton_image_tags())
+
+    my_deployment = my_model.deploy(triton_image_tag="26.09-py3")
+    ```
 
 ## Environment variables
 
@@ -458,6 +583,7 @@ A number of different environment variables are available in the predictor to ea
 ## Python environments
 
 Based on the model server used in the model deployment, you can select the Python environment where the predictor and transformer scripts will run.
+The predictor and the transformer each run their own environment, selected independently.
 To create a new Python environment see [Python Environments](../../projects/python/python_env_overview.md).
 
 !!! info "Supported Python environments"
@@ -468,9 +594,32 @@ To create a new Python environment see [Python Environments](../../projects/pyth
     | KServe sklearnserver | `sklearnserver`                  | any `*-inference-pipeline` image |
     | TensorFlow Serving   | `tensorflow/serving`             | any `*-inference-pipeline` image |
     | vLLM                 | `vllm-openai`                    | Not supported                    |
+    | Triton               | the cluster's Triton image       | Not supported                    |
+
+A transformer that does not name an environment runs the predictor's.
+When the predictor runs a fixed runtime image, such as TensorFlow Serving or vLLM, it has no environment of its own and the transformer runs the one the deployment names.
+
+=== "Python"
+
+    ```python
+    ms = project.get_model_serving()
+
+    transformer = ms.create_transformer(
+        script_file="my_transformer.py",
+        environment="minimal-inference-pipeline",
+    )
+
+    deployment = my_model.deploy(
+        name="mydeployment",
+        script_file="my_predictor.py",
+        environment="pandas-inference-pipeline",
+        transformer=transformer,
+    )
+    ```
 
 !!! note
-    For **Python model deployments**, the same Python environment is used for both predictor and transformer.
+    Deployments created before Hopsworks 5.2 run both components on the environment they were configured with.
+    Change either one to move that component on its own.
 
 ## Transformer script
 
@@ -478,7 +627,9 @@ Transformer scripts are Python scripts used to apply transformations on the mode
 To learn more about transformers, see the [Transformer (KServe) Guide](transformer.md).
 
 !!! note
-    Transformer scripts are ==not== supported in **vLLM deployments**
+    Transformer scripts are ==not== supported in **vLLM** and **Triton deployments**.
+    Over REST, the transformer forwards requests to the predictor in the KServe v1 format, which Triton does not serve.
+    Pre-process in the Triton model directory instead, for example in a Python backend `model.py`.
 
 ## Inference logger
 
@@ -486,11 +637,19 @@ Inference loggers are deployment components that log inference requests into a K
 
 To learn about the different logging modes, see the [Inference Logger Guide](inference-logger.md)
 
+!!! note
+    Inference logging is ==not== supported in **vLLM** and **Triton deployments**.
+    The logger parses JSON bodies only, and Triton requests can carry binary tensors or arrive over gRPC.
+
 ## Inference batcher
 
 Inference batcher are deployment component that apply batching to the incoming inference requests for a better throughput-latency trade-off.
 
 To learn about the different configuration available for the inference batcher, see the [Inference Batcher Guide](inference-batcher.md).
+
+!!! note
+    **Triton deployments** batch requests in Triton's own scheduler, configured with `dynamic_batching` in `config.pbtxt`, and do not take the KServe inference batcher.
+    See [Dynamic batching](../registry/frameworks/triton.md#dynamic-batching).
 
 ## Resources
 
@@ -500,9 +659,8 @@ To learn about the different combinations available, see the [Resources Guide](r
 
 ## Autoscaling
 
-Deployments use Knative Pod Autoscaler (KPA) to automatically scale the number of replicas based on traffic, including scale-to-zero.
-
-To learn about the different autoscaling parameters, see the [Autoscaling Guide](autoscaling.md).
+Deployments can automatically scale the number of replicas, and how they scale depends on the [deployment mode](autoscaling.md#deployment-mode).
+To learn about the deployment modes and the different autoscaling parameters, see the [Autoscaling Guide](autoscaling.md).
 
 ## Scheduling
 

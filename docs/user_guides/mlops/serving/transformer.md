@@ -11,7 +11,9 @@ In this guide, you will learn how to configure a transformer script in a model d
 Transformer scripts are used to apply transformations on the model inputs before sending them to the predictor for making predictions using the model.
 They are user-provided Python scripts (`.py` or `.ipynb`) implementing the [Transformer class](#step-2-implement-transformer-script).
 
-!!! info "Transformer scripts are not supported in vLLM deployments."
+!!! info "Transformer scripts are not supported in vLLM and Triton deployments."
+    Over REST, the transformer forwards requests to the predictor in the KServe v1 format, which Triton does not serve.
+    In Triton deployments, pre-process in the Triton model directory instead, for example in a Python backend `model.py`.
 
 !!! tip "Independent scaling"
     The transformer has independent resources and autoscaling configuration from the predictor.
@@ -74,7 +76,8 @@ Otherwise, click on `Create new deployment` to create the deployment for your mo
 
 ### Step 4 (Optional): Other advanced options
 
-In this page, you can also configure the [resources](resources.md) to be allocated for the transformer, as well as the [autoscaling](autoscaling.md) parameters to control how the transformer scales based on traffic.
+In this page, you can also configure the [Python environment](#python-environments) the transformer runs in, the [resources](resources.md) to be allocated for the transformer, as well as the [autoscaling](autoscaling.md) parameters to control how the transformer scales based on traffic.
+The transformer has its own environment field, separate from the predictor's.
 
 <p align="center">
   <figure>
@@ -91,18 +94,18 @@ Once you are done with the changes, click on `Create new deployment` at the bott
 
 === "Python"
 
-  ```python
-  import hopsworks
+    ```python
+    import hopsworks
 
 
-  project = hopsworks.login()
+    project = hopsworks.login()
 
-  # get Dataset API instance
-  dataset_api = project.get_dataset_api()
+    # get Dataset API instance
+    dataset_api = project.get_dataset_api()
 
-  # get Hopsworks Model Registry handle
-  mr = project.get_model_registry()
-  ```
+    # get Hopsworks Model Registry handle
+    mr = project.get_model_registry()
+    ```
 
 ### Step 2: Implement transformer script
 
@@ -153,28 +156,28 @@ Once you are done with the changes, click on `Create new deployment` at the bott
 
 === "Python"
 
-  ```python
-  uploaded_file_path = dataset_api.upload(
+    ```python
+    uploaded_file_path = dataset_api.upload(
       "my_transformer.py", "Resources", overwrite=True
-  )
-  transformer_script_path = os.path.join(
+    )
+    transformer_script_path = os.path.join(
       "/Projects", project.name, uploaded_file_path
-  )
-  ```
+    )
+    ```
 
 ### Step 4: Define a transformer
 
 === "Python"
 
-  ```python
-  my_transformer = ms.create_transformer(script_file=uploaded_file_path)
+    ```python
+    my_transformer = ms.create_transformer(script_file=uploaded_file_path)
 
-  # or
+    # or
 
-  from hsml.transformer import Transformer
+    from hsml.transformer import Transformer
 
-  my_transformer = Transformer(script_file)
-  ```
+    my_transformer = Transformer(script_file)
+    ```
 
 ### Step 5: Create a deployment with the transformer
 
@@ -182,17 +185,22 @@ Use the `transformer` parameter to set the transformer configuration when creati
 
 === "Python"
 
-  ```python
-  my_model = mr.get_model("my_model", version=1)
+    ```python
+    my_model = mr.get_model("my_model", version=1)
 
-  my_deployment = my_model.deploy(
+    my_deployment = my_model.deploy(
       transformer=my_transformer
-  )
-  ```
+    )
+    ```
 
-### API Reference
+!!! api "API reference"
 
-[`Transformer`][hsml.transformer.Transformer]
+    - <code class="doc-symbol doc-symbol-class"></code> [`Transformer`][hsml.transformer.Transformer]
+    - <code class="doc-symbol doc-symbol-method"></code> [`ModelServing.create_transformer`][hsml.model_serving.ModelServing.create_transformer]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Model.deploy`][hsml.model.Model.deploy]
+    - <code class="doc-symbol doc-symbol-method"></code> [`DatasetApi.upload`][hopsworks_common.core.dataset_api.DatasetApi.upload]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ## Transformer script
 
@@ -200,7 +208,7 @@ A transformer script is a custom Python script to apply pre/post-processing on t
 This script is included in the [artifact files](../serving/deployment.md#artifact-files) of the deployment.
 The script must implement the `Transformer` class, as shown in [Step 2](#step-2-implement-transformer-script).
 
-!!! info "Transformer scripts are not supported in vLLM deployments."
+!!! info "Transformer scripts are not supported in vLLM and Triton deployments."
 
 ## Resources
 
@@ -211,7 +219,7 @@ To learn about the different combinations available, see the [Resources Guide](r
 ## Autoscaling
 
 The transformer has independent autoscaling from the predictor.
-Deployments use Knative Pod Autoscaler (KPA) to automatically scale the number of replicas based on traffic, including scale-to-zero.
+How it scales depends on the [deployment mode](autoscaling.md#deployment-mode) of the deployment: on request traffic including scale-to-zero in Knative mode, and on CPU or memory utilization with at least one instance running in Standard mode.
 
 To learn about the different autoscaling parameters, see the [Autoscaling Guide](autoscaling.md).
 
@@ -286,10 +294,21 @@ A number of different environment variables are available in the transformer to 
 ## Python environments
 
 Transformer scripts always run on `*-inference-pipeline` Python environments.
+The transformer's environment is selected independently of the predictor's, so the two components can run different sets of dependencies.
+A transformer that does not name one runs the predictor's environment.
+When the predictor runs a fixed runtime image, such as TensorFlow Serving or vLLM, it has no environment of its own and the transformer runs the one the deployment names.
 To create a new Python environment see [Python Environments](../../projects/python/python_env_overview.md).
 
-!!! note
-    For **Python model deployments**, the same Python environment is used for both predictor and transformer.
+=== "Python"
+
+    ```python
+    ms = project.get_model_serving()
+
+    transformer = ms.create_transformer(
+        script_file="my_transformer.py",
+        environment="minimal-inference-pipeline",
+    )
+    ```
 
 !!! info "Supported Python environments"
 
@@ -299,3 +318,4 @@ To create a new Python environment see [Python Environments](../../projects/pyth
     | KServe sklearnserver | `sklearnserver`                  | any `*-inference-pipeline` image |
     | TensorFlow Serving   | `tensorflow/serving`             | any `*-inference-pipeline` image |
     | vLLM                 | `vllm-openai`                    | Not supported                    |
+    | Triton               | the cluster's Triton image       | Not supported                    |

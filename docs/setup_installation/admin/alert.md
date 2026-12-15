@@ -13,9 +13,10 @@ Administrator account on a Hopsworks cluster.
 ### Step 1: Go to alerts configuration
 
 To configure the _Alert manager_ click on your name in the top right corner of the navigation bar and choose
-Cluster Settings from the dropdown menu.
-In the Cluster Settings' Alerts tab you can configure the alert
-manager to send alerts via email, slack or pagerduty.
+Cluster Settings from the dropdown menu, then choose **Alerts** under _Observability_ in the left sidebar
+(`/settings/alerts`).
+On the **Alert global channels** page you can configure the alert manager to send alerts via email, slack,
+pagerduty or webhook.
 
 <figure>
   <img src="../../../assets/images/alerts/configure-alerts.png" alt="Configure alerts"/>
@@ -25,8 +26,7 @@ manager to send alerts via email, slack or pagerduty.
 ### Step 2: Configure Email Alerts
 
 To send alerts via email you need to configure an SMTP server.
-Click on the _Configure_
-button on the left side of the **email** row and fill out the form that pops up.
+Click the pencil icon at the end of the **email** row and fill out the form that pops up.
 
 <figure>
   <img src="../../../assets/images/alerts/smtp-config.png" alt="Configure Email Alerts"/>
@@ -47,7 +47,7 @@ These receivers will be available to all users when they create event triggered 
 Alerts can also be sent via Slack messages.
 To be able to send Slack messages you first need to configure
 a Slack webhook.
-Click on the _Configure_ button on the left side of the **slack** row and past in your
+Click the pencil icon at the end of the **slack** row and paste in your
 [Slack webhook](https://api.slack.com/messaging/webhooks) in _Webhook_.
 
 <figure>
@@ -61,8 +61,7 @@ These receivers will be available to all users when they create event triggered 
 ### Step 4: Configure Pagerduty Alerts
 
 Pagerduty is another way you can send alerts from Hopsworks.
-Click on the _Configure_ button on the left side of
-the **pagerduty** row and fill out the form that pops up.
+Click the pencil icon at the end of the **pager duty** row and fill out the form that pops up.
 
 <figure>
   <img src="../../../assets/images/alerts/pagerduty-config.png" alt="Configure Pagerduty Alerts"/>
@@ -86,7 +85,7 @@ Prometheus' Alert manager.
 
 You can also use webhooks to send alerts.
 A Webhook Alert is sent as an HTTP POST command with a JSON-encoded parameter payload.
-Click on the _Configure_ button on the left side of the **webhook** row and fill out the form that pops up.
+Click the pencil icon at the end of the **webhook** row and fill out the form that pops up.
 
 <figure>
   <img src="../../../assets/images/alerts/webhook-config.png" alt="Configure Webhook Alerts"/>
@@ -97,20 +96,40 @@ Fill in the unique URL of your Webhook: the endpoint to send HTTP POST requests 
 
 A global receiver is created when a webhook is configured and can be used by any project in the cluster.
 
+To remove the webhook channel, open its form again, click _Delete_ and type `confirm`.
+The alert routes at the top level of the alert manager configuration that send to the webhook are removed with it, so those alerts are no longer delivered there.
+_Delete_ is disabled while the webhook is the default receiver of the configuration, or while a nested route sends to it, because the delete would leave that reference pointing at nothing.
+Choose another default receiver, or remove the nested route, in the _Advanced configuration_ of Step 6 first.
+
 ### Step 6: Advanced configuration
 
 If you are familiar with Prometheus' [Alert manager](https://prometheus.io/docs/alerting/latest/alertmanager/)
-you can also configure alerts by editing the _yaml/json_ file directly by going to the advaced page and clicking the edit button.
+you can also configure alerts by editing the _yaml/json_ file directly.
+Click on _Advanced configuration_ at the top right of the Alerts page, then on the _Edit_ button.
 
 The advanced page shows the configuration currently loaded on the alert manager.
 After editing the configuration it takes some time to propagate changes to the alertmanager.
+To get back to the channel list, choose **Alerts** again in the left sidebar.
 
-The reload button can be used to validate the changes made to the configuration.
+The _Reload_ button at the bottom of the page can be used to validate the changes made to the configuration.
 It will try to load the new configuration to the alertmanager and show any errors that might prevent the configuration from being loaded.
 
 <figure>
   <img src="../../../assets/images/alerts/advanced-config.png" alt="Advanced configuration"/>
   <figcaption>Advanced configuration</figcaption>
+</figure>
+
+A status indicator next to the _Advanced configuration_ heading shows whether the configuration Hopsworks has saved matches what the alert manager currently has loaded.
+
+- `loaded`: the alert manager has loaded the saved configuration.
+- `pending reload`: a change has been saved but the alert manager has not loaded it yet.
+  This is expected right after an edit, because changes take some time to propagate.
+- `not loaded`: the change has stayed unloaded past the timeout, which usually means the alert manager rejected the configuration.
+  The reason reported by the alert manager is shown, so you can find and fix the offending section.
+
+<figure>
+  <img src="../../../assets/images/alerts/advanced-config-status.png" alt="Advanced configuration load status"/>
+  <figcaption>Configuration load status next to the Advanced configuration heading</figcaption>
 </figure>
 
 !!!warning
@@ -130,7 +149,7 @@ global:
  ...
 ```
 
-To test the alerts by creating triggers from Jobs and Feature group validations see [Alerts](../../user_guides/fs/feature_group/data_validation_best_practices.md#setup-alerts).
+To manage a project's receivers and create alerts on Jobs and Feature group validations see [Alerts](../../user_guides/projects/alerts/index.md).
 
 The yaml syntax in the UI is slightly different in that it does not allow double quotes (it will ignore the values but give no error).
 Below is an example configuration, that can be used in the UI, with both email and slack receivers configured for system alerts.
@@ -144,7 +163,7 @@ global:
     smtp_auth_identity: hopsworks@gmail.com
     resolveTimeout: 5m
 templates:
-  - /srv/hops/alertmanager/alertmanager-0.17.0.linux-amd64/template/*.tmpl
+  - /etc/alertmanager-templates/*.tmpl
 route:
   receiver: default
   routes:

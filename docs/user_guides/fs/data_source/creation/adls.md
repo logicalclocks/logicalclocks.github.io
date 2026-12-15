@@ -11,8 +11,8 @@ When you're finished, you'll be able to read files using Spark through Hopsworks
 You can also use the connector to write out training data from the Feature Store, in order to make it accessible by third parties.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -30,7 +30,11 @@ Note that your storage account must belong to an Azure resource group.
 
 ### Step 1: Set up new Data Source
 
-Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
+Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
+The `Set up data source` form opens: pick `Azure Data Lake` under `Select data source`.
+ADLS data sources are off by default.
+While they are off, `Select data source` does not list `Azure Data Lake`, and its card in the `Add a data source` catalog below the list of data sources is greyed out, with `Not enabled on this feature store` on hover.
+An administrator turns them on with `hopsworks.variables.enable_adls_storage_connectors` in the Helm values.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -47,7 +51,8 @@ Start by giving it a **name** and an optional **description**.
   <figcaption>ADLS Connector Creation Form</figcaption>
 </figure>
 
-1. Select "Azure Data Lake" as the storage.
+1. The form opens with `Source` set to `Azure Data Lake`.
+   Click `Change source` to pick a different one.
 2. Set directory ID.
 3. Enter the Application ID.
 4. Paste the Service Credentials.
@@ -96,3 +101,8 @@ If you get an error "StatusCode=404 StatusDescription=The specified filesystem d
 ## Next Steps
 
 Move on to the [usage guide for data sources](../usage.md) to see how you can use your newly created ADLS connector.
+
+### Copy files into a dataset
+
+The same data source can also copy the files under a prefix of the container, whatever their format, into a dataset of the project, once or on a schedule, with optional mirroring of deletions and a file index feature group.
+See [Copy files from S3, GCS or ADLS into a dataset][files-ingestion].

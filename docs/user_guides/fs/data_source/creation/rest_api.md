@@ -8,8 +8,8 @@ You can use it to store the base connection details, optional headers, and the a
 In this guide, you will configure a REST API Data Source in the Hopsworks UI.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -24,7 +24,9 @@ Before you begin, make sure you have:
 
 ### Step 1: Set up new Data Source
 
-Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
+Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `REST API` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -33,8 +35,8 @@ Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
 
 ### Step 2: Enter REST API settings
 
-Select `REST API` as the storage type.
-Then provide the common connection settings shown in the form:
+The form opens with `Source` set to `REST API`, and `Change source` takes you back to the catalog.
+Provide the common connection settings shown in the form:
 
 1. **Name:** A unique name for the data source.
 2. **Description:** Optional description.

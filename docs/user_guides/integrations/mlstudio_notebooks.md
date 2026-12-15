@@ -12,16 +12,24 @@ This guide explains step by step how to connect to the Hopsworks from Azure Mach
 ## Install Hopsworks Python Library
 
 To be able to interact with Hopsworks from a Python environment you need to install the `Hopsworks` Python library.
-The library is available on [PyPi](https://pypi.org/project/hopsworks/) and can be installed using `pip`:
+The library is available on [PyPi](https://pypi.org/project/hopsworks/) and is installed with the `python` profile:
 
-```sh
-pip install hopsworks[python]~=[HOPSWORKS_VERSION]
-```
+=== "uv"
+
+    ```bash
+    uv pip install "hopsworks[python]~=[HOPSWORKS_VERSION]"
+    ```
+
+=== "pip"
+
+    ```bash
+    pip install "hopsworks[python]~=[HOPSWORKS_VERSION]"
+    ```
 
 !!! attention "Python Profile"
 
-    By default, `pip install hopsworks` does not install all the necessary dependencies required to use the Hopsworks library from a local Python environment.
-    To ensure that all the dependencies are installed, you should install the library using with the Python profile `pip install hopsworks[python]`.
+    A bare `hopsworks` install does not bring the dependencies needed to use the library from a local Python environment.
+    Always install with the `python` profile, `hopsworks[python]`.
 
 !!! attention "Matching Hopsworks version"
 
@@ -29,8 +37,8 @@ pip install hopsworks[python]~=[HOPSWORKS_VERSION]
 
     <p align="center">
         <figure>
-            <img src="../../../../assets/images/hopsworks-version.png" alt="The library version needs to match the major version of Hopsworks">
-            <figcaption>You find the Hopsworks version inside any of your Project's settings tab on Hopsworks</figcaption>
+            <img width="295px" src="../../../assets/images/hopsworks-version.png" alt="The library version needs to match the major version of Hopsworks">
+            <figcaption>You find the Hopsworks version at the bottom of the help menu in the top navigation bar</figcaption>
         </figure>
     </p>
 
@@ -50,7 +58,7 @@ To access Hopsworks from Azure Machine Learning, open a Python notebook and proc
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/integrations/azure/notebooks/step-1.png" alt="Connecting from an Azure Machine Learning Notebook">
+    <img src="../../../assets/images/guides/integrations/azure/notebooks/step-1.png" alt="Connecting from an Azure Machine Learning Notebook">
     <figcaption>Connecting from an Azure Machine Learning Notebook</figcaption>
   </figure>
 </p>

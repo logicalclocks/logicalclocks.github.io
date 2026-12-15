@@ -133,3 +133,10 @@ target/
 
 # Local agent settings, user-specific
 /.claude/settings.local.json
+
+# Local build stub for the CI-generated Java API dir
+docs/javadoc
+
+# Working files of the /release-notes and /release-blog skills
+.release-notes/
+.release-blog/

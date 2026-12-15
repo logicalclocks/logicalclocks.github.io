@@ -18,7 +18,7 @@ An administrator account on a Hopsworks cluster.
 You can find the configuration page by navigating in the UI:
 
 1. Click on your user name in the top right corner, then select *Cluster Settings*.
-2. Among the cluster settings, you will find a tab *Configuration*
+2. In the left sidebar of the cluster settings, under *Infrastructure*, select *Configuration*
 
 <figure>
   <img src="../../../assets/images/admin/variables/configuration.png" alt="Configuration Settings" />
@@ -29,6 +29,9 @@ You can find the configuration page by navigating in the UI:
 
 To edit an existing configuration, simply find the property using the search field, then click the *edit* button to change the value of the setting or its visibility.
 Once you have made the change, don't forget to click *save* to persist the changes.
+
+Many of these variables are also set by the Helm chart, which writes them from `hopsworks.variables.<name>` of the Helm values when Hopsworks is upgraded.
+For those, set the value in the Helm values, because a value changed only on this page goes back after an upgrade.
 
 #### Visibility
 

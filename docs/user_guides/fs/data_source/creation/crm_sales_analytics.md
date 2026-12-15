@@ -17,8 +17,8 @@ The following sources are available:
 In this guide, you will configure a Data Source in Hopsworks by saving the credentials required by the selected source.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -33,22 +33,19 @@ Before you begin, make sure you have:
 
 ### Step 1: Set up new Data Source
 
-Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
+Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Each platform has its own entry under `API & SaaS`, such as `HubSpot` or `Shopify`: pick yours there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
   <figcaption>The Data Source View in the User Interface</figcaption>
 </figure>
 
-### Step 2: Select storage and source
+### Step 2: Name the data source
 
-Choose `CRM, Sales & Analytics` as the storage type.
-Then enter a unique **Name**, an optional **Description**, and select the source you want to configure.
-
-<figure markdown>
-  ![CRM, Sales & Analytics - Facebook Ads](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_facebook_ads.png)
-  <figcaption>CRM, Sales & Analytics data source selection</figcaption>
-</figure>
+The form opens with `Source` set to the platform you picked, and `Change source` takes you back to the catalog.
+Enter a unique **Name**, which defaults to the platform in lower case, such as `hubspot`, and an optional **Description**.
 
 ### Step 3: Enter source-specific credentials
 
@@ -148,7 +145,9 @@ Required fields:
 Required fields:
 
 - **Shop URL**
-- **Private App Password**
+- Either a **Private App Password**, or the **Client ID** and **Client Secret** of an app.
+  With a client ID and secret, each run requests a new access token.
+  With a client ID and secret, the shop URL must be `https://<shop>.myshopify.com`.
 
 <figure markdown>
   ![Shopify Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_shopify.png)

@@ -3,53 +3,27 @@
 ## Introduction
 
 Audit logs can be exported to your storage of preference.
-In case audit logs have not been configured yet in your Hopsworks cluster, please see [Access Audit Logs](../audit/audit-logs.md).
-
-!!! note
-        As an example, in this guide we will show how to export audit logs to BigQuery using the ```bq``` command-line tool.
+See [Access Audit Logs](../audit/audit-logs.md) for what the audit logs contain.
 
 ## Prerequisites
 
-In order to export audit logs you need SSH access to the Hopsworks cluster.
+You need access to the Helm values of the Hopsworks installation.
 
-## Step 1: Create a BigQuery Table
+## Add an output
 
-Create a dataset and a table in [BigQuery](https://cloud.google.com/bigquery/docs/datasets#console).
+Logstash sends the audit logs to OpenSearch.
+To send them to your own storage as well, add a Logstash output to `olk.logstash.additional_audit_outputs` in the Helm values, for example:
 
-The table schema is shown below.
-
-```plaintext
-fullname        mode     type      description
-pathInfo        NULLABLE STRING
-methodName      NULLABLE STRING
-caller          NULLABLE RECORD
-dateTime        NULLABLE TIMESTAMP bq-datetime
-userAgent       NULLABLE STRING
-clientIp        NULLABLE STRING
-outcome         NULLABLE STRING
-parameters      NULLABLE STRING
-className       NULLABLE STRING
-caller.userId   NULLABLE STRING
-caller.email    NULLABLE STRING
-caller.username NULLABLE STRING
+```yaml
+olk:
+  logstash:
+    additional_audit_outputs: |
+      http {
+        url => "https://audit.example.com/hopsworks"
+        http_method => "post"
+        format => "json"
+      }
 ```
 
-## Step 2: Export Audit Logs to the BigQuery Table
-
-Audit logs can be exported in different formats.
-For instance, to export audit logs in JSON format set ```audit_log_file_type=io.hops.hopsworks.audit.helper.JSONLogFormatter```.
-
-!!! info
-        For more information on how to configure the audit log file type see the ```audit_log_file_type``` configuration variable in [Audit logs](../audit/audit-logs.md#step-1-configure-audit-logs).
-
-To export the audit logs to the BigQuery table created in the previous step, run the following command.
-
-```sh
-bq load --project_id <projectId> \
-        --source_format=NEWLINE_DELIMITED_JSON \
-        <DATASET.TABLE> \
-        /srv/hops/domains/domain1/logs/audit/server_audit_log0.log
-```
-
-!!! tip
-        This command can be configured to run periodically on a given schedule by setting up a cronjob.
+Then apply the values with `helm upgrade`.
+Logstash then sends every audit log entry, with the fields listed in [Access Audit Logs](../audit/audit-logs.md), to your output as well as to OpenSearch.

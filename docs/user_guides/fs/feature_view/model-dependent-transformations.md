@@ -5,7 +5,12 @@ Feature encoding is one example of such a transformations.
 Feature encoding is parameterized by statistics from the training dataset, and, as such, many model-dependent transformations require the training dataset statistics as a parameter.
 Hopsworks enhances the robustness of AI pipelines by preventing [training-inference skew](https://www.hopsworks.ai/dictionary/training-inference-skew) by ensuring that the same model-dependent transformations and statistical parameters are used during both training dataset generation and online inference.
 
-Additionally, Hopsworks offers built-in model-dependent transformation functions, such as `min_max_scaler`, `standard_scaler`, `robust_scaler`, `label_encoder`, and `one_hot_encoder`, which can be easily imported and declaratively applied to features in a feature view.
+Additionally, Hopsworks offers built-in model-dependent transformation functions, which can be easily imported and declaratively applied to features in a feature view:
+
+- Scaling: `min_max_scaler`, `standard_scaler`, `robust_scaler`, `log_transform`, `quantile_transformer`, `rank_normalizer`, and `winsorize`, which clips outliers.
+- Encoding: `label_encoder` and `one_hot_encoder`.
+- Binning: `equal_width_binner`, `equal_frequency_binner`, `quantile_binner`, and `top_k_categorical_binner`.
+- Imputation: `impute_mean`, `impute_median`, `impute_constant`, `impute_mode`, and `impute_category`.
 
 ## Model Dependent Transformation Function Creation
 
@@ -103,7 +108,7 @@ The only difference is that they can either be retrieved from the Hopsworks or i
         )
         ```
 
-To attach built-in transformation functions from the `hopsworks` module they can be directly imported into the code from `hopsworks.builtin_transformations`.
+To attach built-in transformation functions from the `hopsworks` module they can be directly imported into the code from `hopsworks.hsfs.builtin_transformations`.
 
 !!! example "Creating model-dependent transformation using built-in transformation functions imported from hopsworks"
     === "Python"

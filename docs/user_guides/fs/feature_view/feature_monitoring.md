@@ -16,8 +16,8 @@ Alternatively, you can get started quickly by running our [tutorial for feature 
 
 !!! info "Prerequisites"
     - A Hopsworks project.
-      If you don't have one yet, go to [app.hopsworks.ai](https://app.hopsworks.ai), sign up with your email and create your first project.
-    - An API key, which you can get from "Account Settings" on [app.hopsworks.ai](https://app.hopsworks.ai).
+      If you don't have one yet, go to [run.hopsworks.ai](https://run.hopsworks.ai), sign up with your email and create your first project.
+    - An API key, which you can get from "Account Settings" on [run.hopsworks.ai](https://run.hopsworks.ai).
     - The [Hopsworks Python library](https://pypi.org/project/hopsworks) installed in your client.
       See the [installation guide](../../client_installation/index.md).
     - A Feature View and a Training Dataset.
@@ -133,6 +133,32 @@ Additionally, you can specify the percentage of feature data on which statistics
 
 See the API reference for [`FeatureMonitoringConfig.with_detection_window`][hsfs.core.feature_monitoring_config.FeatureMonitoringConfig.with_detection_window].
 
+#### Time basis of the windows
+
+Rolling windows select rows by the event-time feature of the Feature View's left Feature Group when it declares one, and by commit time otherwise.
+The `event_time` parameter of `create_scheduled_statistics` and `create_feature_monitoring` overrides that default for the whole configuration, detection and reference windows alike.
+Pass the name, prefix included, of a timestamp, date or epoch feature that the Feature View selects, or `False` to select rows by commit time.
+The left Feature Group's event-time feature is also accepted when the Feature View does not select it.
+With event time the joined Feature Groups contribute their current rows, whereas with commit time the same commit interval is applied to every Feature Group in the query.
+
+=== "Python"
+
+    ```python
+    # windows over a time feature of a joined Feature Group
+    fm_monitoring_config = trans_fv.create_feature_monitoring(
+        name="trans_fv_amount_monitoring_by_event_time",
+        event_time="datetime",
+    )
+
+    # windows over the time the rows were written (commit time)
+    fm_monitoring_config = trans_fv.create_feature_monitoring(
+        name="trans_fv_amount_monitoring_by_commit",
+        event_time=False,
+    )
+    ```
+
+See [Time basis](../feature_monitoring/scheduled_statistics.md#time-basis) for how the two bases differ.
+
 ### Step 6: (Optional) Define a reference window
 
 When setting up feature monitoring for a Feature View, the reference can be either a reference window of feature data or a training dataset.
@@ -241,9 +267,19 @@ Once saved, you can retrieve your feature monitoring configurations and the resu
 
 See the API reference for [`FeatureView.get_feature_monitoring_configs`][hsfs.feature_view.FeatureView.get_feature_monitoring_configs] and [`FeatureView.get_feature_monitoring_history`][hsfs.feature_view.FeatureView.get_feature_monitoring_history].
 
-### API Reference
+!!! api "API reference"
 
-[`FeatureView`][hsfs.feature_view.FeatureView]
+    - <code class="doc-symbol doc-symbol-class"></code> [`FeatureView`][hsfs.feature_view.FeatureView]
+        - <code class="doc-symbol doc-symbol-method"></code> [`create_feature_monitoring`][hsfs.feature_view.FeatureView.create_feature_monitoring]
+        - <code class="doc-symbol doc-symbol-method"></code> [`create_scheduled_statistics`][hsfs.feature_view.FeatureView.create_scheduled_statistics]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_feature_monitoring_configs`][hsfs.feature_view.FeatureView.get_feature_monitoring_configs]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_feature_monitoring_history`][hsfs.feature_view.FeatureView.get_feature_monitoring_history]
+    - <code class="doc-symbol doc-symbol-class"></code> [`FeatureMonitoringConfig`][hsfs.core.feature_monitoring_config.FeatureMonitoringConfig]
+        - <code class="doc-symbol doc-symbol-method"></code> [`with_detection_window`][hsfs.core.feature_monitoring_config.FeatureMonitoringConfig.with_detection_window]
+        - <code class="doc-symbol doc-symbol-method"></code> [`with_reference_window`][hsfs.core.feature_monitoring_config.FeatureMonitoringConfig.with_reference_window]
+        - <code class="doc-symbol doc-symbol-method"></code> [`with_reference_training_dataset`][hsfs.core.feature_monitoring_config.FeatureMonitoringConfig.with_reference_training_dataset]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ## Monitor a model in production
 
@@ -251,6 +287,7 @@ A Feature View can also monitor the inference data of a model served in producti
 This is the feature-view entry point to [Model Monitoring](../../mlops/model_monitoring/index.md).
 
 It targets the feature view's logging feature group, so feature logging must be enabled with `feature_view.enable_logging()`, and filters the detection window by the given model name and version.
+The windows select inference rows by their `log_time`, the time the prediction was logged.
 The reference defaults to the training dataset version used to train the model.
 
 === "Python"

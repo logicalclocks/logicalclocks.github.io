@@ -1,0 +1,45 @@
+<figure class="hops-diagram hops-viz hops-viz-static">
+<svg viewBox="0 0 800 304" role="img" aria-label="How code in a workload reaches its LLM. The code calls the project's LLM Gateway with the model default, or with a model chosen for the workload. The LLM Gateway sends the call to the model: a vLLM deployment of the project, a deployment another project shares, or a model of an external provider outside the cluster." xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="lw-arrow" viewBox="0 0 11 11" refX="11" refY="5.5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="viz-edge-arrow" d="M0 0 L11 5.5 L0 11 z"/></marker>
+    <marker id="lw-knob" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><circle class="viz-edge-knob" cx="5" cy="5" r="3"/></marker>
+  </defs>
+
+  <!-- the Hopsworks cluster -->
+  <rect class="viz-zone" data-tone="accent" x="16" y="16" width="768" height="196" rx="6"/>
+  <path class="viz-kv-header" d="M16 22 a6 6 0 0 1 6 -6 h756 a6 6 0 0 1 6 6 v20 h-768 z"/>
+  <text class="viz-kv-title" x="32" y="35">Hopsworks cluster</text>
+
+  <!-- edges -->
+  <path class="viz-edge" d="M200 160 L264 160" marker-start="url(#lw-knob)" marker-end="url(#lw-arrow)"/>
+  <path class="viz-edge" d="M440 150 L488 150 Q504 150 504 134 L504 100 Q504 84 520 84 L568 84" marker-start="url(#lw-knob)" marker-end="url(#lw-arrow)"/>
+  <path class="viz-edge" d="M440 160 L568 160" marker-start="url(#lw-knob)" marker-end="url(#lw-arrow)"/>
+  <path class="viz-edge" d="M440 170 L488 170 Q504 170 504 186 L504 244 Q504 260 520 260 L568 260" marker-start="url(#lw-knob)" marker-end="url(#lw-arrow)"/>
+
+  <g>
+    <rect class="viz-node" x="40" y="134" width="160" height="52" rx="4"/>
+    <text class="viz-node-title" x="120" y="156" text-anchor="middle">Your code</text>
+    <text class="viz-node-subtitle" x="120" y="174" text-anchor="middle">model=default</text>
+  </g>
+  <g data-tone="data">
+    <rect class="viz-node" x="264" y="134" width="176" height="52" rx="4"/>
+    <text class="viz-node-title" x="352" y="156" text-anchor="middle">LLM Gateway</text>
+    <text class="viz-node-subtitle" x="352" y="174" text-anchor="middle">of the project</text>
+  </g>
+  <g>
+    <rect class="viz-node" x="568" y="58" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="664" y="80" text-anchor="middle">This project</text>
+    <text class="viz-node-subtitle" x="664" y="98" text-anchor="middle">vLLM deployment</text>
+  </g>
+  <g>
+    <rect class="viz-node" x="568" y="134" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="664" y="156" text-anchor="middle">Another project</text>
+    <text class="viz-node-subtitle" x="664" y="174" text-anchor="middle">shared deployment</text>
+  </g>
+  <g>
+    <rect class="viz-node" x="568" y="236" width="192" height="52" rx="4"/>
+    <text class="viz-node-title" x="664" y="258" text-anchor="middle">External provider</text>
+    <text class="viz-node-subtitle" x="664" y="276" text-anchor="middle">granted model</text>
+  </g>
+</svg>
+</figure>

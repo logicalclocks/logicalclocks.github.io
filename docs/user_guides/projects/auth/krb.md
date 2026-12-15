@@ -32,7 +32,7 @@ Click on
 To be able to authenticate with Kerberos you need to configure your browser to use Kerberos.
 Note that without a properly configured browser, the Kerberos token is not sent to the server and so SSO will not work.
 
-If Kerberos is not configured properly you will see **Wrong credentials** message when trying to log in.
+If Kerberos is not configured properly you will see an error such as **User Principal Name not set** when trying to log in.
 <figure>
   <img width="400px" src="../../../../assets/images/admin/ldap/no-ticket.png" alt="Browser not configured" />
   <figcaption>Missing Kerberos ticket</figcaption>
@@ -60,6 +60,4 @@ After clicking on **Register** you will be redirected to the landing page:
     <figcaption>Landing page</figcaption>
   </figure>
 
-In the landing page, you will find two buttons.
-Use these buttons to either create a
-_demo project_ or [a new project](../../projects/project/create_project.md).
+A user without projects lands on a page with a `Create a project to get started` button, which opens the [project creation form](../../projects/project/create_project.md).

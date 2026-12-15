@@ -47,20 +47,14 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-By default, the dialog will create a Spark job.
-To instead configure a Jupyter Notebook job, select `PYTHON`.
-
-<p align="center">
-  <figure>
-    <img src="../../../../assets/images/guides/jobs/jobs_select_python.gif" alt="Select Python job type">
-    <figcaption>Select Python job type</figcaption>
-  </figure>
-</p>
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
+Leave it on `PYTHON` to configure a Jupyter Notebook job.
 
 ### Step 4: Set the notebook
 
 Next step is to select the Jupyter Notebook to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor.
+The figure below uses `From project`.
 By default, the job name is the same as the file name, but you can customize it as shown.
 
 <p align="center">
@@ -88,33 +82,40 @@ The next step is to read the arguments in the notebook which is explained in thi
 
 ### Step 6 (optional): Additional configuration
 
-It is possible to also set following configuration settings for a `PYTHON` job.
+Click `Advanced options` in the dialog to open the full job configuration page.
+There you can also set the following configuration settings for a `PYTHON` job.
 
 - `Environment`: The python environment to use
 - `Container memory`: The amount of memory in MB to be allocated to the Jupyter Notebook script
 - `Container cores`: The number of cores to be allocated for the Jupyter Notebook script
+- `Container disk`: Local disk limit of the Jupyter Notebook script's container, in GB, for example for files under `/tmp`.
+  Empty means no limit; a job that writes more is evicted and the execution fails.
+  Files under `/hopsfs` don't count, though the mount keeps a file on the node's local disk while it is open for writing.
 - `Additional files`: List of files that will be locally accessible in the working directory of the application.
 Only recommended to use if project datasets are not mounted under `/hopsfs`.
 You can always modify the arguments in the job settings.
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs`.
+  Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
+  The mount's memory and cores count towards the project's resource quota, if it has one.
 
 <p align="center">
   <figure>
-    <img src="../../../../assets/images/guides/jobs/configure_py.png" alt="Set the job type">
-    <figcaption>Set the job type</figcaption>
+    <img src="../../../../assets/images/guides/jobs/configure_py.png" alt="Environment and resources of the job">
+    <figcaption>Environment and resources of the job</figcaption>
   </figure>
 </p>
 
 ### Step 7: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advance configuration -> Scheduler section`.
+Select it in the `Kubernetes scheduling constraints` card of the full job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
 ### Step 8: Execute the job
 
 Now click the `Run` button to start the execution of the job.
-You will be redirected to the `Executions` page where you can see the list of all executions.
+Then open the `Executions` tab to see the list of all executions.
 
 <p align="center">
   <figure>
@@ -125,7 +126,8 @@ You will be redirected to the `Executions` page where you can see the list of al
 
 ### Step 9: Visualize output notebook
 
-Once the execution is finished, click `Logs` and then `notebook out` to see the logs for the execution.
+Once the execution is finished, click `Logs`.
+The `notebook out` tab shows the output notebook, with the output of each cell.
 
 <p align="center">
   <figure>
@@ -134,7 +136,7 @@ Once the execution is finished, click `Logs` and then `notebook out` to see the 
   </figure>
 </p>
 
-You can directly edit and save the output notebook by clicking `Open Notebook`.
+Click `Download` to save the output notebook as an `.ipynb` file.
 
 ## Code
 
@@ -197,9 +199,11 @@ The following table describes the job configuration parameters for a PYTHON job.
 | <nobr>`conf['resourceConfig']['cores']`</nobr> | float | Number of CPU cores to be allocated | `1.0` |
 | <nobr>`conf['resourceConfig']['memory']`</nobr> | int | Number of MBs to be allocated | `2048` |
 | <nobr>`conf['resourceConfig']['gpus']`</nobr> | int | Number of GPUs to be allocated | `0` |
+| <nobr>`conf['resourceConfig']['diskGb']`</nobr> | int | Local disk limit of the container in GB, `1` to `16384`; not set means no limit | `null` |
 | <nobr>`conf['logRedirection']`</nobr> | boolean | Whether logs are redirected | `true` |
 | <nobr>`conf['jobType']`</nobr> | string | Type of job | `"PYTHON"` |
 | <nobr>`conf['files']`</nobr> | string | Comma-separated string of HDFS path(s) to files to be made available to the application. Example: `hdfs:///Project/<project>/Resources/file1.py,...` | `null` |
+| <nobr>`conf['hopsfsMountConfig']`</nobr> | dict | Resources of the `/hopsfs` mount container, each key optional and defaulting to the cluster's: `memory` (int, limit in MB, `512` to `1048576`), `cores` (float, request, `0.001` to `64` and at most the cluster's mount CPU limit) and `namenodeConnections` (int, `1` to `32`). `get_configuration` returns it only when the project default sets it, so assign the whole dict: `conf['hopsfsMountConfig'] = {"memory": 4096}` | `null` |
 
 ## Accessing project data
 
@@ -218,8 +222,14 @@ The notebook's working directory is the folder it is located in.
 For example, if it is located in the `Resources` dataset, and you have a file named `data.csv` in that dataset, you simply access it using `data.csv`.
 Also, if you write a local file, for example `output.txt`, it will be saved in the `Resources` dataset.
 
-## API Reference
+!!! api "API reference"
 
-[`Job`][hopsworks_common.job.Job]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Project.get_job_api`][hopsworks_common.project.Project.get_job_api]
+    - <code class="doc-symbol doc-symbol-class"></code> [`JobsApi`][hopsworks.core.job_api.JobsApi]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_configuration`][hopsworks.core.job_api.JobsApi.get_configuration]
+        - <code class="doc-symbol doc-symbol-method"></code> [`create_job`][hopsworks.core.job_api.JobsApi.create_job]
+    - <code class="doc-symbol doc-symbol-class"></code> [`Job`][hopsworks_common.job.Job]
+        - <code class="doc-symbol doc-symbol-method"></code> [`run`][hopsworks_common.job.Job.run]
+    - <code class="doc-symbol doc-symbol-method"></code> [`DatasetApi.upload`][hopsworks_common.core.dataset_api.DatasetApi.upload]
 
-[`Execution`][hopsworks_common.execution.Execution]
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

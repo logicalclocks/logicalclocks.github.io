@@ -5,7 +5,8 @@
 Inference batching can be enabled to increase inference request throughput at the cost of higher latencies.
 The configuration of the inference batcher depends on the model server used in the deployment.
 
-!!! warning "Inference batching is not supported for vLLM deployments."
+!!! warning "Inference batching is not supported for vLLM and Triton deployments."
+    Triton batches requests in its own scheduler, configured with `dynamic_batching` in `config.pbtxt`, see [Dynamic batching](../registry/frameworks/triton.md#dynamic-batching).
 
 ## Web UI
 
@@ -100,6 +101,9 @@ Once you are done with the changes, click on `Create new deployment` at the bott
   my_model.deploy(inference_batcher=my_batcher)
   ```
 
-### API Reference
+!!! api "API reference"
 
-[`InferenceBatcher`][hsml.inference_batcher.InferenceBatcher]
+    - <code class="doc-symbol doc-symbol-class"></code> [`InferenceBatcher`][hsml.inference_batcher.InferenceBatcher]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Model.deploy`][hsml.model.Model.deploy]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

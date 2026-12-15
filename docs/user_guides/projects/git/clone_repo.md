@@ -41,16 +41,17 @@ To clone a new repository, click on the `Clone repository` button on the Git ove
 </p>
 
 You should first choose the git provider e.g., GitHub, GitLab or BitBucket.
-If you are cloning a private repository, remember to configure the username and token for the provider first in [Git Provider](configure_git_provider.md).
+If you are cloning a private repository, remember to configure the host, username and token for the provider first in [Git Provider](configure_git_provider.md).
 The clone dialog also asks you to specify the URL of the repository to clone.
 The supported protocol is HTTPS.
 As an example, if the repository is hosted on GitHub, the URL should look like: `https://github.com/logicalclocks/hops-examples.git`.
 
 Then specify which branch you want to clone.
-By default the `main` branch will be used, however a different branch or commit can be specified by selecting `Clone from a specific branch`.
+`Clone from main branch`, the default, clones the repository's default branch, whatever its name.
+To clone another branch or a commit, select `Clone from a specific branch`.
 
 You can select the folder, within your project, in which the repository should be cloned.
-By default, the repository is going to be cloned within the `Jupyter` dataset.
+By default, the repository is cloned into your home folder, `Users/<username>`.
 However, by clicking on the location button, a different location can be selected.
 
 Finally, click on the `Clone repository` button to trigger the cloning of the repository.
@@ -68,8 +69,8 @@ The progress of the git clone can be tracked under `Git Executions`.
 
 ### Step 4: Browse repository files
 
-In the `File browser` page you can now browse the files of the cloned repository.
-In the figure below, the repository is located in `Jupyter/hops-examples` directory.
+In the `Files` page you can now browse the files of the cloned repository.
+In the figure below, the repository is in `Users/<username>/hops-examples`.
 
 <p align="center">
   <figure>
@@ -108,12 +109,15 @@ examples_repo = git_api.clone(
 )
 ```
 
-### API Reference
+!!! api "API reference"
 
-Api reference for git repositories is available here:
-[`GitRepo`][hopsworks_common.git_repo.GitRepo]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Project.get_git_api`][hopsworks_common.project.Project.get_git_api]
+    - <code class="doc-symbol doc-symbol-class"></code> [`GitApi`][hopsworks_common.core.git_api.GitApi]
+        - <code class="doc-symbol doc-symbol-method"></code> [`clone`][hopsworks_common.core.git_api.GitApi.clone]
+    - <code class="doc-symbol doc-symbol-class"></code> [`GitRepo`][hopsworks_common.git_repo.GitRepo]
+    - <code class="doc-symbol doc-symbol-docs"></code> [Git management notebook](https://github.com/logicalclocks/hops-examples/blob/master/notebooks/services/git.ipynb)
 
-A notebook for managing git can be found in the [Git Management Tutorial](https://github.com/logicalclocks/hops-examples/blob/master/notebooks/services/git.ipynb).
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ## Errors and Troubleshooting
 
@@ -123,7 +127,7 @@ This might happen when the credentials entered for the provider are incorrect.
 Try the following:
 
 - Confirm that the settings for the provider ( in Account Settings > Git providers) are correct.
-You must enter both your Git provider username and token.
+Each host row must carry the host, the username and the token.
 - Confirm that you have selected the correct Git provider when cloning the repository.
 - Ensure your personal access token has the correct repository access rights.
 - Ensure your personal access token has not expired.
@@ -137,6 +141,48 @@ You can try again later if the system was under heavy load at the time.
 
 Git repositories with symlinks are not yet supported, therefore cloning repositories with symlinks will fail.
 You can create a separate branch to remove the symlinks, and clone from this branch.
+
+### TLS certificate errors
+
+Cloning from a self-hosted GitLab, GitHub Enterprise or Bitbucket whose certificate is issued by a private certificate authority fails with `server certificate verification failed`.
+An administrator can configure the certificates to trust in [Cluster Configuration](../../../setup_installation/admin/variables.md):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `git_custom_ca_configmap` | `""` | Name of a Kubernetes ConfigMap holding PEM-encoded CA certificates to trust. It must exist in every project namespace. |
+| `git_custom_ca_configmap_key` | `ca-bundle.crt` | The key within that ConfigMap. A single key may hold several concatenated certificates. |
+| `git_disable_tls_verification` | `false` | Skips certificate verification for every Git remote. |
+
+The configured certificates are trusted in addition to the public certificate authorities, so public providers keep working.
+These settings apply to HTTPS remotes only and have no effect on SSH.
+They apply to Git operations started from the Hopsworks UI, to `git` run in Jupyter, in terminals (including by the Factory) and in agent jobs, and to the GitHub CLI `gh` in terminals.
+A Jupyter server, terminal or agent job reads them when it starts, so restart it after a change.
+`gh` uses them only with the terminal image of the same Hopsworks release, and it cannot skip certificate verification, so `git_disable_tls_verification` does not apply to it.
+Because of a security fix, the ConfigMap named by `git_custom_ca_configmap` must carry the label `hopsworks.ai/managed` in each project namespace.
+Add the label where you distribute the ConfigMap to the project namespaces.
+Without it, Git operations started from the UI fail with an error naming the ConfigMap, and Git in Jupyter, terminals and agent jobs trusts the public CAs only.
+The ConfigMap must not be named `hopsworks-git-ca`, the name Hopsworks writes the combined bundle to, and a `hopsworks-git-ca` ConfigMap that Hopsworks did not write is left as it is, with the same effect.
+
+!!! warning
+    `git_disable_tls_verification` disables verification for all Git remotes, leaving those connections open to interception.
+    Prefer `git_custom_ca_configmap`.
+
+### Proxy errors
+
+If the cluster reaches your Git provider through an HTTP proxy, an administrator can configure one per provider in [Cluster Configuration](../../../setup_installation/admin/variables.md):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `git_github_http_proxy`, `git_github_https_proxy` | `""` | Proxy for Git traffic to GitHub. |
+| `git_gitlab_http_proxy`, `git_gitlab_https_proxy` | `""` | Proxy for Git traffic to GitLab. |
+| `git_bitbucket_http_proxy`, `git_bitbucket_https_proxy` | `""` | Proxy for Git traffic to Bitbucket. |
+
+An empty value means a direct connection.
+In Jupyter, terminals and agent jobs, a provider's proxy is used for its public host (github.com, gitlab.com, bitbucket.org), the cluster's GitHub host and every host you have saved a credential for in Account Settings > Git providers, on the scheme's default port, and for the remotes of the project's repositories of that provider on any port.
+A remote on another port that no repository of the project uses, such as `https://git.example.com:8443`, is reached directly; once a repository with that remote is cloned or added in the UI, Jupyter servers, terminals and agent jobs started after that use the proxy for it.
+In terminals, `gh` also uses the GitHub HTTPS proxy.
+Other tools, such as `pip`, do not use these proxies.
+A proxy whose URL contains a user name or password is used only for Git operations started from the UI.
 
 ## Going Further
 

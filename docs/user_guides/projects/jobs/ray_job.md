@@ -23,7 +23,9 @@ checkout [our Scheduling guide](schedule_job.md).
 
 !!!warning "Enable Ray"
 
-    Support for Ray needs to be explicitly enabled by adding the following option in the `values.yaml` file for the deployment:
+    Ray is gated behind the `ray_enabled` [configuration variable](../../../setup_installation/admin/variables.md), which an administrator has to turn on.
+    Until it is enabled, `RAY` is not offered as a job type.
+    Support for Ray also needs to be explicitly enabled by adding the following option in the `values.yaml` file for the deployment:
 
     ```yaml
     global:
@@ -57,13 +59,13 @@ Click `New Job` and the following dialog will appear.
 
 ### Step 3: Set the job type
 
-By default, the dialog will create a Spark job.
-Make sure `RAY` is chosen.
+The `Type` radio offers `PYTHON`, `SPARK` and `AGENT TASK`, and `RAY` when Ray is enabled; `PYTHON` is selected by default.
+Select `RAY` to configure a Ray job.
 
 ### Step 4: Set the script
 
 Next step is to select the program to run.
-You can either select `From project`, if the file was previously uploaded to Hopsworks, or `Upload new file` which lets you select a file from your local filesystem as demonstrated below.
+Select `From project` if the file is already in Hopsworks, `Upload new file` to pick one from your computer, or `Create new file` to write one in an editor, as demonstrated below.
 After that set the name for the job.
 By default, the job name is the same as the file name, but you can customize it here.
 
@@ -87,9 +89,21 @@ Resource allocation for the Driver and Workers can be configured.
 
 - `Driver virtual cores`: Number of cores to allocate for the Driver
 
+- `Driver GPUs`: Number of GPUs to allocate for the Driver
+
+- `Driver disk`: Local disk limit of the Driver, in GB.
+  Empty means no limit; a Driver that writes more is evicted and the job fails.
+  Files under `/hopsfs` don't count, though the mount keeps a file on the node's local disk while it is open for writing.
+
 - `Worker memory`: Memory in MBs to allocate for each worker
 
-- `Worker cores`: Number of cores to allocate for each worker
+- `Worker virtual cores`: Number of cores to allocate for each worker
+
+- `Worker GPUs`: Number of GPUs to allocate for each worker
+
+- `Worker disk`: Local disk limit of each worker, in GB.
+  Empty means no limit; a worker that writes more is evicted.
+  Files under `/hopsfs` don't count.
 
 - `Min workers`: Minimum number of workers to start with
 
@@ -113,6 +127,9 @@ Runtime environment and Additional files required for the Ray job can also be pr
 - `Additional files`: List of other files required for the Ray job.
   These files will be placed in `/srv/hops/ray/job`.
 
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` in the head and in every worker, when HopsFS is mounted in the Ray containers.
+  Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
+
 <p align="center">
   <figure>
     <img src="../../../../assets/images/guides/jobs/ray_runtime_env_and_additional_files.png" alt="Runtime
@@ -124,7 +141,7 @@ environment and additional files">
 ### Step 6: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the job should run.
-This can be done from `Advance configuration -> Scheduler section`.
+Select it in the `Kubernetes scheduling constraints` card of the job configuration page.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -197,7 +214,7 @@ ray_config = jobs_api.get_configuration("RAY")
 ray_config["appPath"] = uploaded_file_path
 ray_config["environmentName"] = "ray-training-pipeline"
 ray_config["driverCores"] = 2
-ray_config["driverMemory"] = 2048
+ray_config["driverMemory"] = 4096
 ray_config["workerCores"] = 2
 ray_config["workerMemory"] = 4096
 ray_config["minWorkers"] = 1
@@ -235,11 +252,14 @@ The following table describes the job configuration parameters for a RAY job.
 | <nobr>`conf['defaultArgs']`</nobr> | string | Arguments to pass to the script. Will be overridden if arguments are passed explicitly via `Job.run(args="...")` | `null` |
 | <nobr>`conf['environmentName']`</nobr> | string | Name of the project Python environment to use | `"pandas-training-pipeline"` |
 | <nobr>`conf['driverCores']`</nobr> | float | Number of CPU cores to be allocated for the Ray head process | `1.0` |
-| <nobr>`conf['driverMemory']`</nobr> | int | Number of MBs to be allocated for the Ray head process | `2048` |
+| <nobr>`conf['driverMemory']`</nobr> | int | Number of MBs to be allocated for the Ray head process | `4096` |
 | <nobr>`conf['driverGpus']`</nobr> | int | Number of GPUs to be allocated for the Ray head process | `0` |
 | <nobr>`conf['workerCores']`</nobr> | float | Number of CPU cores to be allocated for each Ray worker process | `1.0` |
 | <nobr>`conf['workerMemory']`</nobr> | int | Number of MBs to be allocated for each Ray worker process | `4096` |
 | <nobr>`conf['workerGpus']`</nobr> | int | Number of GPUs to be allocated for each Ray worker process | `0` |
+| <nobr>`conf['driverDiskGb']`</nobr> | int | Local disk limit of the Ray head in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['workerDiskGb']`</nobr> | int | Local disk limit of each Ray worker in GB, `1` to `16384`; not set means no limit | `null` |
+| <nobr>`conf['hopsfsMountConfig']`</nobr> | dict | Resources of the `/hopsfs` mount container in the head and in every worker, each key optional and defaulting to the cluster's: `memory` (int, limit in MB, `512` to `1048576`), `cores` (float, request, `0.001` to `64` and at most the cluster's mount CPU limit) and `namenodeConnections` (int, `1` to `32`). `get_configuration` returns it only when the project default sets it, so assign the whole dict: `conf['hopsfsMountConfig'] = {"memory": 4096}` | `null` |
 | <nobr>`conf['workerMinInstances']`</nobr> | int | Minimum number of Ray workers | `1` |
 | <nobr>`conf['workerMaxInstances']`</nobr> | int | Maximum number of Ray workers | `1` |
 | <nobr>`conf['jobType']`</nobr> | string | Type of job | `"RAY"` |
@@ -250,8 +270,16 @@ The following table describes the job configuration parameters for a RAY job.
 If HopsFS is mounted, project datasets are available under `/hopsfs`, so you can access `data.csv` from the `Resources` dataset using `/hopsfs/Resources/data.csv` in your script.
 Shared datasets are accessible at `/hopsfs/shared-datasets/<source-project>/<dataset-name>`. The shared datasets directory is also available through the `SHARED_DATASETS_DIR` environment variable.
 
-## API Reference
+!!! api "API reference"
 
-[`Job`][hopsworks_common.job.Job]
+    - <code class="doc-symbol doc-symbol-method"></code> [`Project.get_job_api`][hopsworks_common.project.Project.get_job_api]
+    - <code class="doc-symbol doc-symbol-class"></code> [`JobsApi`][hopsworks.core.job_api.JobsApi]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_configuration`][hopsworks.core.job_api.JobsApi.get_configuration]
+        - <code class="doc-symbol doc-symbol-method"></code> [`create_job`][hopsworks.core.job_api.JobsApi.create_job]
+    - <code class="doc-symbol doc-symbol-class"></code> [`Job`][hopsworks_common.job.Job]
+        - <code class="doc-symbol doc-symbol-method"></code> [`run`][hopsworks_common.job.Job.run]
+    - <code class="doc-symbol doc-symbol-class"></code> [`Execution`][hopsworks_common.execution.Execution]
+        - <code class="doc-symbol doc-symbol-method"></code> [`download_logs`][hopsworks_common.execution.Execution.download_logs]
+    - <code class="doc-symbol doc-symbol-method"></code> [`DatasetApi.upload`][hopsworks_common.core.dataset_api.DatasetApi.upload]
 
-[`Execution`][hopsworks_common.execution.Execution]
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

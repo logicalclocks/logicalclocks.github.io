@@ -12,7 +12,9 @@ Jupyter is provided as a service in Hopsworks, providing the same user experienc
 
 !!!warning "Enable Ray"
 
-    Support for Ray needs to be explicitly enabled by adding the following option in the `values.yaml` file for the deployment:
+    Ray is gated behind the `ray_enabled` [configuration variable](../../../setup_installation/admin/variables.md), which an administrator has to turn on.
+    Until it is enabled, the Ray kernel and the Ray configuration are not offered in Jupyter.
+    Support for Ray also needs to be explicitly enabled by adding the following option in the `values.yaml` file for the deployment:
 
     ```yaml
     global:
@@ -33,10 +35,17 @@ The image below shows the Jupyter service page in Hopsworks and is accessed by c
 
 From this page, you can configure various options and settings to start Jupyter with as described in the sections below.
 
-## Step 2 (Optional): Configure Ray
+## Step 2: Select the environment
+
+Hopsworks provides a variety of environments to run Jupyter notebooks.
+Select the environment you want to use from the dropdown menu next to `Run Jupyter`.
+To run a Ray notebook, select an environment that has the Ray kernel installed: the Jupyter server card then shows `Ray kernel` with a check mark.
+Select the environment before you change the configuration, because the `Configuration` card follows the environment and is rebuilt when it changes.
+
+## Step 3 (Optional): Configure Ray
 
 Next step is to configure the Ray cluster configuration that will be created when you start Ray session later in Jupyter.
-Click `edit configuration` to get to the configuration page and select `Ray`.
+Set it in the `Configuration` card below the Jupyter server card, on its `Ray` tab.
 
 ### Resource and compute
 
@@ -50,9 +59,21 @@ Resource allocation for the Driver and Workers can be configured.
 
 - `Driver virtual cores`: Number of cores to allocate for the Driver
 
+- `Driver GPUs`: Number of GPUs to allocate for the Driver
+
+- `Driver disk`: Local disk limit of the Driver, in GB.
+  Empty means no limit; a Driver that writes more is evicted.
+  Files under `/hopsfs` don't count, though the mount keeps a file on the node's local disk while it is open for writing.
+
 - `Worker memory`: Memory in MBs to allocate for each worker
 
-- `Worker cores`: Number of cores to allocate for each worker
+- `Worker virtual cores`: Number of cores to allocate for each worker
+
+- `Worker GPUs`: Number of GPUs to allocate for each worker
+
+- `Worker disk`: Local disk limit of each worker, in GB.
+  Empty means no limit; a worker that writes more is evicted.
+  Files under `/hopsfs` don't count.
 
 - `Min workers`: Minimum number of workers to start with
 
@@ -76,6 +97,10 @@ Runtime environment and Additional files required for the Ray job can also be pr
 - `Additional files`: List of other files required for the Ray job.
   These files will be placed in `/srv/hops/ray/job`.
 
+- `HopsFS mount`: Memory (MB), cores and namenode connections of the container that serves `/hopsfs` in the Ray head and in every worker.
+  Prefilled with the cluster defaults; raise them for large datasets or many concurrent reads and writes on `/hopsfs`.
+  The Jupyter server's own mount is set on the Python or Spark tab.
+
 <p align="center">
   <figure>
     <img src="../../../../assets/images/guides/jobs/ray_runtime_env_and_additional_files.png" alt="Runtime
@@ -84,9 +109,9 @@ environment and additional files">
   </figure>
 </p>
 
-Click `Save` to save the new configuration.
+The configuration is saved when you click `Run Jupyter`.
 
-## Step 3 (Optional): Configure max runtime and root path
+## Step 4 (Optional): Configure max runtime and root path
 
 Before starting the server there are two additional configurations that can be set next to the `Run Jupyter` button.
 
@@ -101,7 +126,7 @@ If a limited runtime is not desirable, this can be disabled by setting `no limit
 </p>
 
 The root path from which to start the Jupyter instance can be configured.
-By default it starts by setting the `/Jupyter` folder as the root.
+By default it starts in your home folder, `/Users/<username>`.
 
 <p align="center">
   <figure>
@@ -110,17 +135,10 @@ By default it starts by setting the `/Jupyter` folder as the root.
   </figure>
 </p>
 
-## Step 4: Select the environment
-
-Hopsworks provides a variety of environments to run Jupyter notebooks.
-Select the environment you want to use by clicking on the dropdown menu.
-In order to be able to run a Ray notebook, you need to select the environment that has the Ray kernel installed.
-Environment with Ray kernel have a `Ray Enabled` label next to them.
-
 ## Step 5: (Kueue enabled) Select a Queue
 
 If the cluster is installed with Kueue enabled, you will need to select a queue in which the notebook should run.
-This can be done from `Advance configuration -> Scheduler section`.
+Select it in the `Kubernetes scheduling constraints` section of the `Configuration` card.
 
 ![Default queue for job](../../../assets/images/guides/project/scheduler/job_queue.png)
 
@@ -158,6 +176,22 @@ In the Ray Dashboard, you can monitor the resources used  by code you are runnin
     <figcaption>Access Ray Dashboard for Jupyter Ray session</figcaption>
   </figure>
 </p>
+
+<p align="center">
+  <figure>
+    <img src="../../../../assets/images/guides/jupyter/ray_dashboard.png" alt="Ray Dashboard cluster view">
+    <figcaption>The Ray Dashboard for the Jupyter Ray session, cluster view</figcaption>
+  </figure>
+</p>
+
+## Step 8: Saved application logs
+
+While the Ray session runs, the `Live Logs` button on its row streams the output of the notebook kernel and of the Ray head and worker pods.
+When the session ends, the driver and worker process logs of the Ray cluster are saved as `stdout.log` and `stderr.log` in the `Logs/Jupyter/<username>/ray/<application id>` directory of the project, the same two files a Ray job leaves in `Logs/Ray`.
+The Jupyter page lists the application under `Spark and Ray applications` in the `Saved Logs` card.
+Click `View` to read the files or delete the directory when it is no longer needed.
+
+The code you run in the notebook executes in the Jupyter server, so its output is part of the server log, which is saved to `Logs/Jupyter/<username>` when the server stops.
 
 ## Accessing project data
 

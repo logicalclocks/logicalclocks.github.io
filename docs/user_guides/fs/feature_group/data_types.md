@@ -78,13 +78,16 @@ Only a subset of the data types can be used as primary key, as indicated in the 
 | FLOAT                         | FLOAT                |             |                                                          |
 | DOUBLE                        | DOUBLE               |             |                                                          |
 | DECIMAL(PREC, SCALE)          | DECIMAL(PREC, SCALE) |             | e.g. DECIMAL(38, 18)                                     |
-| TIMESTAMP                     | TIMESTAMP            |             | s. [Timestamps and Timezones](#timestamps-and-timezones) |
+| TIMESTAMP                     | TIMESTAMP            | x           | s. [Timestamps and Timezones](#timestamps-and-timezones) |
 | DATE                          | DATE                 | x           |                                                          |
 | STRING                        | VARCHAR(100)         | x           | Also supports: TEXT                                      |
 | ARRAY&lt;TYPE&gt;             | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | STRUCT&lt;NAME: TYPE, ...&gt; | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | BINARY                        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
 | MAP&lt;String,TYPE&gt;        | VARBINARY(100)       | x           | Also supports: BLOB                                      |
+
+A TIMESTAMP feature can also be stored online as `TIMESTAMP(n)` or `DATETIME(n)`, with a fractional-second precision `n` from 0 to 6.
+Set it as the feature's `online_type` in an [explicit schema definition](#explicit-schema-definition).
 
 More on how Hopsworks handles [string types](#string-online-data-types),  [complex data types](#complex-online-data-types) and the online restrictions for [primary keys](#online-restrictions-for-primary-key-data-types) and [row size](#online-restrictions-for-row-size) in the following sections.
 
@@ -121,7 +124,7 @@ When in doubt, use the BLOB type instead, but note that it comes with a potentia
 #### Online restrictions for primary key data types
 
 When a feature is being used as a primary key, certain types are not allowed.
-Examples of such types are *FLOAT*, *DOUBLE*, *TEXT* and *BLOB*.
+Examples of such types are *FLOAT*, *DOUBLE*, *DATETIME*, *TEXT* and *BLOB*.
 Additionally, the size of the sum of the primary key online data types storage requirements **should not exceed 4KB**.
 
 #### Online restrictions for row size
@@ -177,66 +180,57 @@ The validation is enabled by default and can be disabled by setting below key wo
 
 The most important validation checks or error messages are mentioned below along with possible corrective actions.
 
-01. Primary key contains null values
+1. Primary key contains null values
 
     - **Rule** Primary key column should not contain any null values.
     - **Example correction** Drop the rows containing null primary keys.
       Alternatively, find the null values and assign them an unique value as per preferred strategy for data imputation.
 
-      === "Pandas"
+    ```python
+    # Drop rows: assuming 'id' is the primary key column
+    df = df.dropna(subset=["id"])
+    # For composite keys
+    df = df.dropna(subset=["id1", "id2"])
 
-          ```python
-          # Drop rows: assuming 'id' is the primary key column
-          df = df.dropna(subset=["id"])
-          # For composite keys
-          df = df.dropna(subset=["id1", "id2"])
+    # Data imputation: replace null values with incrementing last integer id
+    # existing max id
+    max_id = df["id"].max()
+    # counter to generate new id
+    next_id = max_id + 1
+    # for each null id, assign the next id incrementally
+    for idx in df[df["id"].isna()].index:
+        df.loc[idx, "id"] = next_id
+        next_id += 1
+    ```
 
-          # Data imputation: replace null values with incrementing last integer id
-          # existing max id
-          max_id = df["id"].max()
-          # counter to generate new id
-          next_id = max_id + 1
-          # for each null id, assign the next id incrementally
-          for idx in df[df["id"].isna()].index:
-              df.loc[idx, "id"] = next_id
-              next_id += 1
-          ```
-
-02. Primary key column missing
+2. Primary key column missing
 
     - **Rule** The dataframe to be inserted must contain all the columns defined as primary key(s) in the feature group.
     - **Example correction** Add all the primary key columns in the dataframe.
 
-      === "Pandas"
+    ```python
+    # incrementing primary key upto the length of dataframe
+    df["id"] = range(1, len(df) + 1)
+    ```
 
-          ```python
-          # incrementing primary key upto the length of dataframe
-          df["id"] = range(1, len(df) + 1)
-          ```
-
-03. String length exceeded
+3. String length exceeded
 
     - **Rule** The character length of a string should be within the maximum length capacity in the online schema type of a feature.
       If the feature group is not created and explicit feature schema was not provided, the limit will be auto-increased to the maximum length found in a string column in the dataframe.
     - **Example correction**
-
-      - Trim the string values to fit within maximum limit set during feature group creation.
-
-      === "Pandas"
+        - Trim the string values to fit within maximum limit set during feature group creation.
 
           ```python
           max_length = 100
           df["text_column"] = df["text_column"].str.slice(0, max_length)
           ```
 
-      - Another option is to simply [create new version of the feature group][hsfs.feature_store.FeatureStore.get_or_create_feature_group] and insert the dataframe.
+        - Another option is to simply [create new version of the feature group][hsfs.feature_store.FeatureStore.get_or_create_feature_group] and insert the dataframe.
 
-      !!! note
-          The total row size limit should be less than 30kb as per [row size restrictions](#online-restrictions-for-row-size).
-          In such cases it is possible to define the feature as **TEXT** or **BLOB**.
-          Below is an example of explicitly defining the string column as TEXT as online type.
-
-      === "Pandas"
+          !!! note
+              The total row size limit should be less than 30kb as per [row size restrictions](#online-restrictions-for-row-size).
+              In such cases it is possible to define the feature as **TEXT** or **BLOB**.
+              Below is an example of explicitly defining the string column as TEXT as online type.
 
           ```python
           import pandas as pd
@@ -328,3 +322,21 @@ Adding additional features to an existing feature group is not considered a brea
 
 When adding additional features to a feature group, you can provide a default values for existing entries in the feature group.
 You can also backfill the new features for existing entries by running an `insert()` operation and update all existing combinations of *primary key* - *event time*.
+
+### Appending features to an external feature group
+
+For an [external feature group](create_external.md), appending a feature only updates the Hopsworks-side metadata; it does not add a column to the external table itself.
+Reading online (`read(online=True)`) is unaffected, since Hopsworks owns the online table schema and can add the column there directly.
+Reading offline (`read()`) queries the external source directly, so it fails with a column-not-found error until the external table itself gains a matching column.
+Until then, exclude the appended feature from the offline read with `select_except`:
+
+=== "Python"
+
+    ```python
+    fg = fs.get_feature_group(name="example", version=1)
+
+    # "name" was appended but is not yet a column in the external table
+    df = fg.select_except(["name"]).read()
+    ```
+
+Update the external table's schema, or keep excluding the appended feature, then read offline again once the column is present.

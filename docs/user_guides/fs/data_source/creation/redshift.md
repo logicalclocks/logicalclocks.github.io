@@ -11,8 +11,8 @@ In this guide, you will configure a Data Source in Hopsworks to save all the aut
 When you're finished, you'll be able to query the database using Spark through Hopsworks APIs.
 
 !!! note
-    Currently, it is only possible to create data sources in the Hopsworks UI.
-    You cannot create a data source programmatically.
+    This guide creates the data source in the Hopsworks UI.
+    You can also create it with `fs.create_data_source(...)` in the Python library, or with `hops datasource create` in the `hops` CLI.
 
 ## Prerequisites
 
@@ -35,7 +35,9 @@ Before you begin this guide you'll need to retrieve the following information fr
 
 ### Step 1: Set up new Data Source
 
-Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
+Head to the `Data Sources` view on Hopsworks (1) and click `New data source` (2).
+The `Set up data source` form opens, and `Select data source` groups the sources under `Object storage`, `Data warehouse`, `Database`, `Streaming`, `API & SaaS` and `Files & documents`.
+Pick `Redshift` there.
 
 <figure markdown>
   ![Data Source Creation](../../../../assets/images/guides/fs/data_source/data_source_overview.png)
@@ -47,7 +49,8 @@ Head to the Data Source View on Hopsworks (1) and set up a new data source (2).
 Enter the details for your Redshift connector.
 Start by giving it a **name** and an optional **description**.
 
-01. Select "Redshift" as the storage.
+01. The form opens with `Source` set to `Redshift`.
+    Click `Change source` to pick a different one.
 02. The name of the cluster.
 03. The database endpoint.
     Should be in the format `[UUID].eu-west-1.redshift.amazonaws.com`.
@@ -97,17 +100,17 @@ This way, all jobs and Jupyter instances in the project will have the driver att
 </figure>
 
 Alternatively, you can choose the "From Project" option.
-You will first have to upload the jar file to the Project using the File Browser.
+You will first have to upload the jar file to the project in `Files`.
 After you have uploaded the jar file, you can select it using the "From Project" option.
-To upload the jar file to the Project through the File Browser, see the example below:
+To upload the jar file, see the example below:
 
-   1. Open File Browser
+   1. Open `Files`
    2. Navigate to "Resources" directory
    3. Upload the jar file
 
 <figure markdown>
   ![Redshift Driver Upload](../../../../assets/images/guides/fs/data_source/driver_upload.png)
-  <figcaption>Redshift Driver Upload in the File Browser</figcaption>
+  <figcaption>Redshift driver upload in Files</figcaption>
 </figure>
 
 !!! tip

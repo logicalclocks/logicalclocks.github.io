@@ -12,7 +12,9 @@ It provides an intuitive interface for creating interactive dashboards, running 
 To use Superset, you need:
 
 - Membership in a Hopsworks project with Superset enabled
-- Appropriate project role permissions (Data Owner or Data Scientist)
+- Appropriate project role permissions (Data Owner, Data Scientist or Feature Store Restricted)
+
+A Feature Store Restricted member reaches the Online Feature Store only once a Data owner grants them an online feature group, see [Sharing a feature group with selected features][sharing-a-feature-group-with-selected-features].
 
 ## Accessing Superset
 
@@ -23,7 +25,7 @@ Access Superset from your Hopsworks project:
 3. Click on **Superset**
 
 <figure>
-  <img src="../../../../assets/images/guides/superset/project-superset.png" alt="Superset in project menu" />
+  <img width="255px" src="../../../../assets/images/guides/superset/project-superset.png" alt="Superset in project menu" />
   <figcaption>Accessing Superset from a Hopsworks project</figcaption>
 </figure>
 
@@ -75,11 +77,21 @@ SQL Lab is an interactive SQL query interface for exploring your feature data.
 
 1. Click **SQL Lab** in the top navigation
 2. Select your database from the **Database** dropdown
-3. Select your project's Feature Store schema from the **Schema** dropdown
+3. For the Trino connection, select the catalog matching your table format (`hive`, `delta`, `iceberg`, or `hudi`) from the **Catalog** dropdown
+4. Select your project's Feature Store schema from the **Schema** dropdown
 
 <figure>
   <img src="../../../../assets/images/guides/superset/sql-lab.png" alt="SQL Lab interface" />
   <figcaption>SQL Lab for running queries</figcaption>
+</figure>
+
+For the Trino connection, SQL Lab shows a **Catalog** dropdown between **Database** and **Schema**.
+The dropdown appears because the connection has *Allow changing catalogs* enabled, and it lists every Trino catalog you can read (`hive`, `delta`, `iceberg`, `hudi`, your project's catalogs, and catalogs shared with your project).
+Selecting the catalog that matches your table format lets you query the table without prefixing the catalog in the SQL.
+
+<figure>
+  <img src="../../../../assets/images/guides/superset/sql-lab-catalog.png" alt="Trino catalog selector in SQL Lab" />
+  <figcaption>Selecting a Trino catalog from the Catalog dropdown in SQL Lab</figcaption>
 </figure>
 
 ### Running Queries
@@ -108,20 +120,23 @@ They typically map to Feature Groups in your Hopsworks project.
 1. Navigate to **Datasets**
 2. Click **+ Dataset** in the top right
 3. Select your database (e.g., `Trino__<project_name>__<username>_superset`)
-4. Select your schema (your project's Feature Store schema)
-5. Select the table (your Feature Group or Feature View)
-6. Click **Create Dataset and Create Chart**
+4. For the Trino connection, select the catalog matching your table format (`hive`, `delta`, `iceberg`, or `hudi`) from the **Catalog** dropdown
+5. Select your schema (your project's Feature Store schema)
+6. Select the table (your Feature Group or Feature View)
+7. Click **Create Dataset and Create Chart**
 
 !!! note "Using Different Table Formats"
-    If your Feature Store tables use a specific table format (Delta, Iceberg, or Hudi) and the Trino default catalog is not configured to match that format, you need to specify the catalog explicitly in your query.
+    The Trino connection has *Allow changing catalogs* enabled, so you switch table formats by picking the catalog from the **Catalog** dropdown rather than hardcoding it in the table name.
+    Each table format has its own catalog: `delta`, `iceberg`, `hudi`, and `hive`.
+    Select the catalog that matches your tables, then choose the schema and table as usual.
 
-    Click **Create dataset from SQL query** and specify the catalog name matching your table format:
+    If you prefer to define the dataset from SQL instead, click **Create dataset from SQL query** and prefix the table with the matching catalog:
 
     - For Delta format: `SELECT * FROM delta.<project_name>_featurestore.<table_name>`
     - For Iceberg format: `SELECT * FROM iceberg.<project_name>_featurestore.<table_name>`
     - For Hudi format: `SELECT * FROM hudi.<project_name>_featurestore.<table_name>`
-    
-    If you're unsure which format your tables use or what the default catalog is set to, contact your Hopsworks administrator.
+
+    If you're unsure which format your tables use, contact your Hopsworks administrator.
 
 ## Creating Charts
 
@@ -134,6 +149,8 @@ Charts are individual visualization components that can be added to dashboards.
 3. Select a dataset
 4. Choose a visualization type (e.g., Bar Chart, Line Chart, Pie Chart, Table)
 5. Click **Create new chart**
+
+With the semantic layer, a dataset on your semantic connection, in a semantic project's schema, charts the metrics of that semantic project; see [Dashboards in Superset][semantic-superset-charts].
 
 ### Configuring Charts
 
@@ -162,6 +179,49 @@ Dashboards combine multiple charts into interactive visualization reports.
 3. Drag and drop charts from the chart list onto the dashboard
 4. Resize and arrange charts as needed
 5. Click **Save** to publish the dashboard
+
+## Charts from the CLI { #superset-cli-mcp }
+
+The `hops` CLI creates charts through Superset's MCP service.
+Superset checks a chart's config against the dataset and runs its query before it saves the chart.
+The commands run inside the cluster, in a terminal, a Jupyter server or a job, as a Data Owner or Data Scientist of the project; observers cannot use them.
+Each call runs as your Superset user in the project, with its roles.
+
+List the chart types and the fields each one needs, then print one type's full config schema with examples:
+
+```bash
+hops superset chart types
+hops superset chart types xy
+```
+
+Create a chart from a dataset's id or UUID:
+
+```bash
+hops superset chart generate --dataset 12 --type xy --kind line \
+  --x day --y "SUM(amount)" --group-by category --name "Amount per day"
+```
+
+```text
+✓ Created Superset chart 31 "Amount per day": https://<hopsworks>/hopsworks-api/superset/explore/?slice_id=31
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--type` | `xy`, `table`, `pie`, `big_number`, `pivot_table`, `mixed_timeseries`, `gauge`, `treemap_v2`, `histogram`, `box_plot`, `waterfall` or `handlebars`. |
+| `--kind` | Kind of an `xy` chart: `line` (default), `bar`, `area` or `scatter`. |
+| `--x`, `--y`, `--group-by` | X-axis column, metrics and series columns of an `xy` chart. |
+| `--columns` | Columns of a `table` chart. |
+| `--metric`, `--dimension` | Metric of a `pie` or `big_number` chart, and slice column of a `pie` chart. |
+| `--time-grain` | Time grain of an `xy` chart: `P1D`, `P1W`, `P1M`, `PT1H`. |
+| `--filter` | A filter, repeatable: `'country = SE'`, `'amount > 100'`, `'region IN EU,US'`, `'email IS NULL'`. A quoted value stays a string, such as `"postal_code = '00123'"`; an unquoted one is a number when it reads as one. |
+| `--config` | The full config as JSON or `@file`; the options above override its fields. |
+| `--preview` | Leave the chart unsaved and print an Explore link to it. |
+
+A metric is an aggregate over a column (`SUM(amount)` with `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`, `COUNT_DISTINCT` or `MEDIAN`), a saved metric's name, or any other SQL expression.
+`--y`, `--columns`, `--group-by` and `IN` lists split on commas outside parentheses and quotes, so `--y 'SUM(COALESCE(amount, 0)),revenue'` is two metrics.
+A column the dataset does not have fails the command with an error that names it, and nothing is saved.
+
+The Python SDK has the same calls on `project.get_superset_api()`: `generate_chart(dataset_id, config, name=None, save=True)` and `chart_type_schema(chart_type)`.
 
 ## Sharing and Collaboration
 
@@ -374,7 +434,7 @@ LIMIT 100
 - Verify filter types match the chart data types
 - Check for filter conflicts or invalid filter combinations
 
-**Trino table type error:**
+### Trino table type error
 
 ```text
 trino error: TrinoExternalError(type=EXTERNAL, name=UNSUPPORTED_TABLE_TYPE,
@@ -384,10 +444,11 @@ This may be triggered by:
 Issue 1002 - The database returned an unexpected error.
 ```
 
-- This error occurs when querying tables without specifying the catalog name
-- Your Feature Store tables use a specific format (Delta, Iceberg, or Hudi) that requires an explicit catalog prefix
-- Solution: Specify the catalog name in your query (e.g., `delta.<project_name>_featurestore.<table_name>`)
-- See [Using Different Table Formats][adding-a-dataset] for detailed instructions on creating datasets with the correct catalog prefix
+- This error occurs when the selected catalog does not match your table's format (Delta, Iceberg, or Hudi)
+- Solution: Select the catalog matching your table format (`hive`, `delta`, `iceberg`, or `hudi`) from the **Catalog** dropdown in SQL Lab or when adding a dataset.
+  The Trino connection has *Allow changing catalogs* enabled, so the dropdown lets you switch catalogs without editing the query
+- Alternatively, prefix the table with the matching catalog in your query (e.g., `delta.<project_name>_featurestore.<table_name>`)
+- See [Using Different Table Formats][adding-a-dataset] for detailed instructions on creating datasets with the correct catalog
 - If you're unsure which catalog to use, contact your Hopsworks administrator
 
 ## Best Practices
