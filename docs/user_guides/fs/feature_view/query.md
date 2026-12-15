@@ -380,7 +380,8 @@ If the source feature group has time-to-live enabled, the aggregation window can
 
 For online feature groups, the primary key must contain the entity key followed by the event-time feature, exactly like `collect`, so the online store keeps per-entity history, and it needs the same ordered index.
 A collected or aggregated feature group must be the root of the query or joined directly to it, without joins of its own.
-When it is joined to a root with an event time, every other feature group joined to that root needs an event time as well.
+When it is joined to a root with an event time, it and every other feature group joined to that root need an event time as well.
+When it is the root of a query with point-in-time joins, the feature groups joined to it cannot have joins of their own, and a windowed aggregation cannot be joined to it.
 A windowed aggregation can be joined with an inner or left join.
 Query shapes that cannot be computed point-in-time correct are rejected with an error when the feature view is created, instead of silently producing training data with future leakage.
 
