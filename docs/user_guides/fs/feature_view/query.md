@@ -214,7 +214,7 @@ The Python SQL client executes each nested subtree as one SQL statement.
 The Python REST client pushes supported nested subtrees to RonDB through RonSQL, so callers provide the same root serving keys for either client.
 REST serving requires every nested join to cover the child feature group's complete primary key and all feature groups in the subtree to belong to the same feature store.
 Inner and left joins are supported, and all nested joins in a subtree must use the same join type, because a subtree mixing them cannot be split into independent REST queries without changing which rows an inner-join miss removes.
-Right joins, full joins, subtrees mixing inner and left joins, partial-primary-key hops, and cross-feature-store nested joins require the SQL client.
+Right joins, full joins, subtrees mixing inner and left joins, and cross-feature-store nested joins require the SQL client.
 
 #### Filter
 
@@ -327,14 +327,18 @@ Set `ascending=True` to return the same most recent N rows from oldest to newest
 For online feature groups, the primary key must contain the entity key followed by the ordering feature.
 For example, a per-user transaction history ordered by event time uses the primary key `(user_id, event_time)`.
 The ordering feature is not supplied as a serving key because the lookup identifies an entity rather than one event.
+The primary key also needs an ordered index, which a feature group with time-to-live has by default and any other gets with `online_config={"primary_key_index_type": "ORDERED"}` when it is created.
 
-Labels cannot be collected because a collected output is an input feature containing several historical rows.
+To attach the history to another feature group, such as one with labels, join the collected query directly to it on the entity key.
+The ordering feature is not part of that key.
+
+Labels and helper columns cannot be collected because a collected output is an input feature containing several historical rows.
 Complex-typed value features (arrays, maps, structs, and binary) cannot be collected on an online-enabled feature group, because the online clients cannot yet decode them inside the collected rows.
 The value of `n` must be a positive integer and cannot exceed the maximum configured by the Hopsworks administrator.
 The product of `n` and the number of selected features is also capped, because point-in-time training data materializes that many values for every source event.
 
 When time-to-live is enabled on the source feature group, offline training data uses the same lookback horizon as online serving.
-An explicit lookback can narrow that horizon but cannot make it wider than the feature group's time-to-live.
+An explicit event-time lookback can narrow that horizon but cannot make it wider than the feature group's time-to-live.
 
 #### Aggregate rows by entity
 
@@ -365,15 +369,19 @@ query = (
 Each feature and function pair creates one scalar output feature.
 For example, the query above creates `amount_count`, `amount_sum`, `amount_avg`, `count`, and `amount_fee_greatest`.
 The functions are type-checked when the feature view is created: `sum` and `avg` require numeric features, `min` and `max` accept any non-complex feature, and `greatest` and `least` require integer features.
-The output types are the same on every engine and path: `count` outputs are `bigint`; `sum` widens integer sources to `bigint`, float sources to `double`, and `decimal(p,s)` sources to `decimal(p+10,s)`; `avg` returns `double`, or `decimal(p+4,s+4)` for decimal sources; `min`, `max`, `greatest`, and `least` keep the source feature type.
+The event-time feature is consumed by the aggregation and is not an output, and labels and helper columns cannot be aggregated.
+The output types are the same on every engine and path: `count` outputs are `bigint`; `sum` widens integer sources to `bigint`, float sources to `double`, and `decimal(p,s)` sources to `decimal(p+10,s)`; `avg` returns `double`, or `decimal(p+4,s+4)` for decimal sources; `min` and `max` keep the source feature type, and `greatest` and `least` return the widest of their features' types.
+Decimal precision and scale are capped at 38.
 
 The optional `window` is a trailing event-time interval, given as a whole number of seconds or a timedelta.
 A windowed aggregation requires the feature group to declare a TIMESTAMP event-time feature.
 Online serving anchors the window at the read time, while point-in-time training data anchors it at each training row's own event time, so a training row never includes source events that had already expired at that row's time.
 If the source feature group has time-to-live enabled, the aggregation window cannot exceed the time-to-live period because older rows are unavailable during online serving.
 
-For online feature groups, the primary key must contain the entity key followed by the event-time feature, exactly like `collect`, so the online store keeps per-entity history.
-In a feature view with point-in-time joins, a windowed aggregation must be joined directly to the root feature group with an inner or left join.
+For online feature groups, the primary key must contain the entity key followed by the event-time feature, exactly like `collect`, so the online store keeps per-entity history, and it needs the same ordered index.
+A collected or aggregated feature group must be the root of the query or joined directly to it, without joins of its own.
+When it is joined to a root with an event time, every other feature group joined to that root needs an event time as well.
+A windowed aggregation can be joined with an inner or left join.
 Query shapes that cannot be computed point-in-time correct are rejected with an error when the feature view is created, instead of silently producing training data with future leakage.
 
 `aggregate` and `collect` are mutually exclusive on the same query node.

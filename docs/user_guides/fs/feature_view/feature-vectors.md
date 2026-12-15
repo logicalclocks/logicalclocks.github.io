@@ -56,7 +56,7 @@ Entity-key features remain scalar, and the collected ordering feature is include
 
 ```python
 vector = feature_view.get_feature_vector(
-    entry={"user_id": 7},
+    serving_keys={"user_id": 7},
     return_type="pandas",
 )
 transactions = vector["transactions_collect"].iloc[0]
@@ -73,7 +73,7 @@ Use `scan_vectors` when you need the collected source rows as a table instead of
 
 ```python
 recent_rows = feature_view.scan_vectors(
-    entry={"user_id": 7},
+    serving_keys={"user_id": 7},
     limit=10,
     return_type="pandas",
 )
@@ -88,7 +88,7 @@ A query that uses `aggregate` returns one scalar feature for each configured fea
 
 ```python
 vector = feature_view.get_feature_vector(
-    entry={"user_id": 7},
+    serving_keys={"user_id": 7},
     return_type="pandas",
 )
 
@@ -392,7 +392,7 @@ Perfect if you want to avoid exposing ports of your database cluster directly to
 This implementation is available as of Hopsworks 3.7.
 Collected rows use an ordered RonDB index scan, while aggregate and supported nested-join queries are pushed down through RonSQL.
 Snowflake feature views can use the REST client when every nested hop joins the complete primary key, all nested joins use the same join type (all inner or all left), and the subtree stays within one feature store.
-Use the SQL client for right or full joins, subtrees mixing inner and left joins, partial-primary-key hops, cross-feature-store nested joins, or another query shape that cannot be served through REST.
+Use the SQL client for right or full joins, subtrees mixing inner and left joins, cross-feature-store nested joins, or another query shape that cannot be served through REST.
 
 Initialise the client by calling the `init_serving` method on the Feature View object before starting to fetch feature vectors.
 This will initialise the chosen client, test the connection, and initialise the transformation functions registered with the Feature View.
