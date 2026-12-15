@@ -1309,6 +1309,8 @@ After the upgrade:
 - A feature group the project made itself under one of the four names, before the names were reserved, is not dropped, and the project's agents record no traces until it is removed.
 - A trace feature group that feature views read is not dropped either, and keeps its rows without expiry until the feature views are deleted and an agent is saved or started again.
 
+The `agent_trace_features` feature group is retired: Hopsworks drops it from a project the next time one of its agents is saved or started, unless feature views read it.
+
 New agents write their traces to the offline store as well, where they are kept; agents that exist keep the storage they have.
 
 ## 5.3.x to 5.4.x { #upgrade-53-to-54 }
