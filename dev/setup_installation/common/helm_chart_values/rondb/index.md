@@ -4,13 +4,13 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797360818` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797378601` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
 !!! info "Upstream charts"
 
-    - Values under `rondb.rondb` go to [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+    - Values under `rondb.rondb` go to [`rondb` 26.2.30](https://github.com/logicalclocks/rondb-helm/blob/v26.2.30/values.schema.json) from `https://logicalclocks.github.io/rondb-helm/`, and all of them are listed under [`rondb` chart values](#helm-values-rondb-rondb).
 
 ??? example "Defaults as YAML"
 
@@ -222,7 +222,7 @@ Always deployed.
         ```
 
 `rondb.rondb` <a class="headerlink" href="#helm.rondb.rondb" title="Permanent link">#</a> { #helm.rondb.rondb }
-:   Type `object`, passed to the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
+:   Type `object`, passed to the [`rondb` 26.2.30](https://github.com/logicalclocks/rondb-helm/blob/v26.2.30/values.schema.json) chart, whose values are listed under [`rondb` chart values](#helm-values-rondb-rondb).
     override rondb values
 
     ??? note "Default"
@@ -363,7 +363,7 @@ Always deployed.
 
 ## `rondb` chart values { #helm-values-rondb-rondb }
 
-These are the values of the [`rondb` 26.2.29](https://github.com/logicalclocks/rondb-helm/blob/v26.2.29/values.schema.json) chart, set under `rondb.rondb`.
+These are the values of the [`rondb` 26.2.30](https://github.com/logicalclocks/rondb-helm/blob/v26.2.30/values.schema.json) chart, set under `rondb.rondb`.
 The defaults are what Hopsworks deploys: the chart's own, with the `rondb` and `rondb.rondb` overrides above applied.
 Where Hopsworks overrides a value, the entry also gives the chart's own default.
 
@@ -2649,6 +2649,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
           FullRestartLogs: null
           HeartbeatIntervalDbApi: 5000
           HeartbeatIntervalDbDb: 5000
+          InitialTablespaceAdditionalDataFilesGiB: []
           InitialTablespaceExtentSizeMiB: 1
           InitialTablespaceSizeGiB: -1
           LongMessageBuffer: null
@@ -2718,13 +2719,17 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 :   Type `integer`, default `5000`.
     One of the primary methods of discovering failed nodes is by the use of heartbeats. This parameter states how often heartbeat signals are sent and how often to expect to receive them. Heartbeats cannot be disabled. After missing four heartbeat intervals in a row, the node is declared dead. Thus, the maximum time for discovering a failure through the heartbeat mechanism is five times the heartbeat interval.
 
+`rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB }
+:   Type `array`, default `[]`.
+    Sizes in GiB of data files added to ts_1 after ts_1_data_file_0.dat, named ts_1_data_file_1.dat and up in list order. ts_1_data_file_0.dat (InitialTablespaceSizeGiB, else diskColumnGiB) and these files must fit within resources.requests.storage.diskColumnGiB, which sizes the data node volumes. To grow an existing cluster, set InitialTablespaceSizeGiB to the size of ts_1_data_file_0.dat, raise diskColumnGiB by the added sizes unless it already leaves room for them, and grow the data node volumes to match (that is manual; with Helm or Flux an upgrade is refused while a data node volume is too small, under Argo CD a file that does not fit fails the post-upgrade Job), then append the sizes. An entry is at most 16383 GiB: with RonDB's header pages, a 16384 GiB file is larger than the 16 TiB ext4 holds with 4 KiB blocks. A new cluster, including a restore into a new cluster, creates the files at its initial start. On an upgrade, a change to this list restarts only the management server (MGMd), not the data nodes or MySQL servers, and a post-upgrade Job adds the missing files online, also on an upgrade that restarts the data nodes, such as one that changes the RonDB version. The Job retries an add that meets a restarting data node for up to timeoutsMinutes.tablespaceDataFiles and creates the files, which RonDB allocates and zeroes in full (quick where the filesystem can zero a range, as ext4 does; otherwise it writes every page), so give helm upgrade a --timeout (or a Flux HelmRelease timeout) that covers both; an upgrade that fails part way is completed by running it again with the same list. Only append: RonDB cannot resize or drop a data file in use, and the post-upgrade Job fails an upgrade that changes or leaves out the entry of a file that exists; an emptied list is not checked. At most 32 entries: MGMd refuses a config.ini line longer than 1023 characters, and the InitialTablespace line names every file; 32 entries stay under that at any size. Data files cannot be merged or dropped, so grow in few, large steps. The files count toward the DiskPageBufferMemory limit described for InitialTablespaceExtentSizeMiB.
+
 `rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB }
 :   Type `enum`, default `1`.
     Extent size in MiB of the initial tablespace (ts_1). An extent is the unit of tablespace that a table fragment takes with its first row on disk and keeps until the table is dropped or truncated. RonDB uses this value only when it creates the tablespace: at the initial start of a new cluster, a restore into a new cluster or an in-place restore. An existing tablespace keeps its extent size. A changed value still restarts the RonDB pods once, as any change to config.ini does, which interrupts RonDB on a cluster with one data node. Earlier charts used 16 MiB; set 16 when upgrading from one to keep config.ini unchanged, so that this value restarts nothing. Only powers of two up to 64 are accepted: they divide every whole-GiB data file, and larger extents save almost no memory. Each extent has a header kept in DiskPageBufferMemory, about 32 KiB per GiB of tablespace at 1 MiB and about 17 KiB at 16 MiB, which must fit in DiskPageBufferMemory / (LDM threads + 1) minus 1 MiB on each data node, or the data node cannot create the tablespace. One of: `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 
 `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.InitialTablespaceSizeGiB }
 :   Type `integer`, default `-1`.
-    InitialTableSpace size in GiB. By default, it is set to -1, which enforces the initial tablespace to use the entire diskColumnGiB space. If set to 0, the same behaviour applies and the diskColumnGiB is used.
+    InitialTableSpace size in GiB. By default, it is set to -1, which enforces the initial tablespace to use the entire diskColumnGiB space. If set to 0, the same behaviour applies and the diskColumnGiB is used. Set it below diskColumnGiB to leave room for InitialTablespaceAdditionalDataFilesGiB.
 
 `rondb.rondb.rondbConfig.LongMessageBuffer` <a class="headerlink" href="#helm.rondb.rondb.rondbConfig.LongMessageBuffer" title="Permanent link">#</a> { #helm.rondb.rondb.rondbConfig.LongMessageBuffer }
 :   Type `string|null`, default `null`, example `"64M"`.
@@ -2884,6 +2889,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
           ndbmtdStartupProbe: 240
           restoreNativeBackup: 120
           singleSetupMySQLds: 5
+          tablespaceDataFiles: 120
           waitAllDatanodes: 2
     ```
 
@@ -2908,6 +2914,10 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
 `rondb.rondb.timeoutsMinutes.singleSetupMySQLds` <a class="headerlink" href="#helm.rondb.rondb.timeoutsMinutes.singleSetupMySQLds" title="Permanent link">#</a> { #helm.rondb.rondb.timeoutsMinutes.singleSetupMySQLds }
 :   Type `integer`, default `5`.
     This includes the time to start a single MySQLd pod, restoring MySQL metadata and running user-defined MySQL init scripts.
+
+`rondb.rondb.timeoutsMinutes.tablespaceDataFiles` <a class="headerlink" href="#helm.rondb.rondb.timeoutsMinutes.tablespaceDataFiles" title="Permanent link">#</a> { #helm.rondb.rondb.timeoutsMinutes.tablespaceDataFiles }
+:   Type `integer`, default `120`, minimum `1`.
+    How long the post-upgrade Job that adds rondbConfig.InitialTablespaceAdditionalDataFilesGiB entries waits for its MySQL server to log in and retries an add that meets a restarting data node. Creating the files is not limited. A Helm --timeout or Flux HelmRelease timeout must cover this wait and the file creation.
 
 `rondb.rondb.timeoutsMinutes.waitAllDatanodes` <a class="headerlink" href="#helm.rondb.rondb.timeoutsMinutes.waitAllDatanodes" title="Permanent link">#</a> { #helm.rondb.rondb.timeoutsMinutes.waitAllDatanodes }
 :   Type `integer`, default `2`, minimum `0`.
