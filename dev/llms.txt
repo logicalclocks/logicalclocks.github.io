@@ -180,6 +180,7 @@
 #### Projects
 - [Create Project](https://docs.hopsworks.ai/latest/user_guides/projects/project/create_project/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/project/create_project/index.md))
 - [Manage Members](https://docs.hopsworks.ai/latest/user_guides/projects/project/manage_members/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/project/manage_members/index.md))
+- [Project Costs](https://docs.hopsworks.ai/latest/user_guides/projects/project/costs/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/project/costs/index.md))
 - [Search](https://docs.hopsworks.ai/latest/user_guides/projects/search/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/search/index.md))
 - [Dataset Sharing](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/index.md))
 
@@ -469,6 +470,7 @@
 
 #### Monitoring
 - [Services Dashboards](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/index.md))
+- [Costs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/costs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/costs/index.md))
 - [Export Metrics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/index.md))
 - [Services Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))
 - [Service Log Labels](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/index.md))

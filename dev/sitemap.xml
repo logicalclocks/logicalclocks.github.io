@@ -401,6 +401,10 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/costs/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
@@ -1402,6 +1406,10 @@
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/user_guides/projects/opensearch/knn/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/user_guides/projects/project/costs/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
