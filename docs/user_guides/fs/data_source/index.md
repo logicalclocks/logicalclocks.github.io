@@ -198,7 +198,7 @@ For AWS the following storage systems are supported:
 
     ---
 
-    Integrate with the Glue Data Catalog over S3, for Iceberg, Delta, Hudi and plain files.
+    Integrate with the Glue Data Catalog, for Iceberg, Delta, Hudi and plain files on S3, and as the catalog of feature groups on S3 and GCS data sources.
 
     [:octicons-arrow-right-24: Configure](creation/glue.md)
 
