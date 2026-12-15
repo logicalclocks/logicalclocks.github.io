@@ -275,11 +275,23 @@ Batch inference reads the latest data, also after `init_batch_scoring(training_d
 ### When the history has been removed
 
 Hopsworks does not stop table maintenance from removing history that a training dataset version reads: Delta `delta_vacuum` and log cleanup, Hudi cleaning and archival, and Iceberg snapshot expiry.
-Reading such a version then fails with `hopsworks.client.exceptions.MissingSnapshotError`, which names the snapshot:
+Compaction changes no rows, so on its own it does not cost a version its history.
+When `delta_optimize` rewrote the files of a recorded Delta version and `delta_vacuum` then deleted them, or an Iceberg compaction was followed by snapshot expiry, the version is read from the rewritten files.
+This holds for a new version too, which records the feature group's latest commit and not the compaction after it.
+It needs the table to still show that nothing but compaction came after the recorded snapshot:
+
+- no write, schema change or table property change in between;
+- for Delta, the log entries from the recorded version to the compaction, which log cleanup removes once a later checkpoint covers them and they are older than the log retention;
+- for Delta, a compaction that rewrote no file carrying a deletion vector, and at most 256 log entries of maintenance to follow;
+- for Iceberg, every compaction snapshot from the recorded one on, which a later snapshot expiry can remove.
+
+Reading a version whose snapshot cannot be read fails with `hopsworks.client.exceptions.MissingSnapshotError`, which names the snapshot:
 
 ```text
 Training dataset version 1 of feature view air_quality version 1 cannot be re-created exactly. Feature group sensors version 1 no longer has the snapshot it was read at (Delta version 3, committed 2026-01-09 08:00:00 UTC). Its history was removed by vacuum, log cleanup or snapshot expiry. Create a new training dataset version to read the current data.
 ```
+
+For a feature group on S3 or GCS, the Query Service reports a deleted data file as a failed read of that file instead.
 
 ### Engines and storage
 
