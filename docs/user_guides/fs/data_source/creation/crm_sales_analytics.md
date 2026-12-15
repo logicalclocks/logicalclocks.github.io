@@ -10,6 +10,7 @@ The following sources are available:
 - Google Ads
 - Google Analytics
 - HubSpot
+- Notion
 - Pipedrive
 - Salesforce
 - ServiceNow
@@ -123,11 +124,24 @@ Required fields:
   <figcaption>HubSpot data source form</figcaption>
 </figure>
 
+#### Notion
+
+Required fields:
+
+- **Integration secret**: the secret of an internal integration, created on Notion's integrations page.
+
+Share each database you want to ingest with the integration: in the database's **...** menu, add the integration under **Connections**.
+The resources are the databases shared with the integration, each named by its database id, the 32 hex digits in the database's URL.
+When you select resources, **Discover databases** lists them by title.
+Each row is a page of the database, and its properties arrive as one JSON column, `properties`.
+
 #### Pipedrive
 
 Required fields:
 
 - **API Key**
+
+Custom fields load under their names in snake case, such as `contract_value` for a field named Contract Value.
 
 <figure markdown>
   ![Pipedrive Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_pipedrive.png)
