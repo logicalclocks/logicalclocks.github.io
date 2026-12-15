@@ -87,6 +87,7 @@ nav:
                   - Unity Catalog: user_guides/fs/data_source/creation/unity_catalog.md
                   - SAP HANA: user_guides/fs/data_source/creation/sap_hana.md
                   - Hopsworks: user_guides/fs/data_source/creation/hopsworks.md
+                  - Google Sheets: user_guides/fs/data_source/creation/google_sheets.md
                   - Gmail: user_guides/fs/data_source/creation/gmail.md
                   - Outlook: user_guides/fs/data_source/creation/outlook.md
                   - SharePoint: user_guides/fs/data_source/creation/sharepoint.md
@@ -175,6 +176,7 @@ nav:
           - Projects:
               - Create Project: user_guides/projects/project/create_project.md
               - Manage Members: user_guides/projects/project/manage_members.md
+              - Project Costs: user_guides/projects/project/costs.md
           - Search: user_guides/projects/search.md
           - Dataset Sharing: user_guides/projects/datasets/sharing.md
           - Kafka:
@@ -424,6 +426,7 @@ nav:
           - Cluster Diagnostics: setup_installation/admin/monitoring/cluster-diagnostics.md
           - Monitoring:
               - Services Dashboards: setup_installation/admin/monitoring/grafana.md
+              - Costs: setup_installation/admin/monitoring/costs.md
               - Export Metrics: setup_installation/admin/monitoring/export-metrics.md
               - Services Logs: setup_installation/admin/monitoring/services-logs.md
               - Service Log Labels: setup_installation/admin/monitoring/services-logs-labels.md

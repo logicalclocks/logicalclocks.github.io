@@ -126,9 +126,12 @@ gcloud container clusters create $CLUSTER_NAME \
   --disk-size 250 \
   --num-nodes 6 \
   --enable-ip-alias \
+  --gateway-api=standard \
   --service-account hopsworks-ai-instances@$PROJECT_ID.iam.gserviceaccount.com \
   --scopes cloud-platform
 ```
+
+`--gateway-api=standard` makes GKE install the Gateway API CRDs, which [Envoy Gateway][envoy-gateway], on by default, uses; the chart does not install its own on GKE, as described in [CustomResourceDefinitions][envoy-gateway-crds].
 
 With `--scopes cloud-platform`, the roles of the service account decide what the nodes can access.
 The default scopes only allow reading from Cloud Storage, and Hopsworks writes its data to the bucket.
@@ -265,6 +268,11 @@ kserve:
     envoyFilter:
       corsAllowedOrigins:
         - https://HOST_DOMAIN
+
+# GKE owns the Gateway API CRDs: Envoy Gateway uses them instead of installing its own.
+hw-envoy-gateway:
+  gatewayApiCrds:
+    enabled: false
 ```
 
 During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
