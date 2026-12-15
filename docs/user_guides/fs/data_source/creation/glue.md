@@ -214,6 +214,7 @@ A `DELTA` feature group with a catalog can be read under Spark Connect, but writ
 
 Engines outside Hopsworks see the tables in the Glue Data Catalog.
 Engines without a GCS file system, such as Athena and Redshift Spectrum, cannot read a table whose location is `gs://`; a Spark cluster can once Google's GCS connector is installed.
+An `ICEBERG` table that Spark wrote on an S3 data source before it was put under the catalog names its files as `s3a://`, so an engine that reads it from Glue must accept that scheme.
 A Trino catalog created from the Glue data source reads S3 with the Glue credentials, so it cannot read the files of a catalog feature group on GCS, nor on S3 when the Glue credentials have no access to the bucket.
 The semantic layer does not mount feature groups with a catalog.
 
