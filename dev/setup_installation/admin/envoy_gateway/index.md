@@ -9,9 +9,10 @@ Knative-mode deployments keep running through Istio as before.
 
 --8<-- "setup_installation/admin/envoy_gateway/traffic.html"
 
-!!! info "Off by default"
+!!! info "On by default"
 
-    An upgrade to 5.3 that does not turn the feature on routes nothing differently.
+    An upgrade to 5.3 with the default values installs Envoy Gateway and moves each Standard-mode deployment to it once its new routes are accepted, without a restart; the move itself fails no request.
+    The authenticator's restart during that upgrade can still fail a few requests; see [Envoy Gateway][upgrade-envoy-gateway] in the upgrade guide.
     API keys are checked by `model-serving-authenticator` on both paths, so access rules stay the same.
 
 !!! warning "Required before 5.4"
@@ -21,21 +22,27 @@ Knative-mode deployments keep running through Istio as before.
 
 ## How to enable it { #envoy-gateway-enable }
 
-Two values in `global._hopsworks.envoyGateway` control the feature:
+Two values in `global._hopsworks.envoyGateway` control the feature, both `true` by default:
 
 - `enabled` installs Envoy Gateway and its Gateway.
 - `kserveStandardMode` moves the Standard-mode deployments to it.
-  It is `true` by default, so `enabled` alone does both; set it to `false` to install Envoy Gateway without moving any traffic.
+  Set it to `false` to install Envoy Gateway without moving any traffic.
+
+The [LLM Gateway][llm-gateway], also on by default, runs on both, and rendering fails while it is on without them.
+Set `aiGateway.enabled: false` whenever you set either of them to `false`.
 
 === "New installation"
 
-    Set `enabled`, and both steps happen in one install:
+    The default values do both steps in one install.
+    To install without Envoy Gateway:
 
     ```yaml
     global:
       _hopsworks:
         envoyGateway:
-          enabled: true
+          enabled: false
+          aiGateway:
+            enabled: false
     ```
 
 === "Cluster with running deployments"
@@ -46,8 +53,9 @@ Two values in `global._hopsworks.envoyGateway` control the feature:
     global:
       _hopsworks:
         envoyGateway:
-          enabled: true
-          kserveStandardMode: false # set to true in the second upgrade
+          kserveStandardMode: false # remove in the second upgrade
+          aiGateway:
+            enabled: false # remove in the second upgrade
     ```
 
     Follow [Envoy Gateway][upgrade-envoy-gateway] in the upgrade guide, which lists the checks before, between and after the two upgrades.
@@ -151,7 +159,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o jsonpath='{.metadata.annot
 
 To turn the feature off, upgrade twice in the reverse order.
 
-1. Set `kserveStandardMode: false`, which moves the deployments back to Istio without restarting them.
+1. Set `kserveStandardMode: false` and `aiGateway.enabled: false`, which moves the deployments back to Istio without restarting them.
    Hopsworks keeps each deployment's Gateway routes until its Istio route has been in place for 30 seconds.
 2. Wait until Hopsworks has moved every deployment back, which is when no Gateway route of Hopsworks is left:
 
@@ -159,12 +167,12 @@ To turn the feature off, upgrade twice in the reverse order.
    kubectl get httproutes.gateway.networking.k8s.io -n <namespace> -l serving.hops.works/gateway-route
    ```
 
-3. Set `enabled: false`, which removes Envoy Gateway.
+3. Set `enabled: false`, keeping `aiGateway.enabled: false`, which removes Envoy Gateway.
 
 !!! warning "Use `helm upgrade`, not `helm rollback`"
 
     The Gateway objects are created and removed by install and upgrade hooks, which `helm rollback` does not run, so a rollback would leave them and the Envoy proxies behind.
-    If that happened, upgrade with `enabled: true` and `kserveStandardMode: false`, which brings the Envoy Gateway controller back, and then turn the feature off as above, so the controller can remove the proxies.
+    If that happened, upgrade with `enabled: true`, `kserveStandardMode: false` and `aiGateway.enabled: false`, which brings the Envoy Gateway controller back, and then turn the feature off as above, so the controller can remove the proxies.
 
 Uninstalling Hopsworks with the feature on removes the Envoy proxies, the Gateway objects and the routes Hopsworks created.
 KServe's own routes live in the project namespaces and go when those are deleted.
