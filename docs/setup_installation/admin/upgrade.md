@@ -1352,6 +1352,15 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+7. **Check the OnlineFS JVM options.**
+    Because of a security fix, `onlinefs.deployment.env.JAVA_OPTS` is empty by default in 5.4.
+    An upgrade that takes the defaults of the new chart needs no step.
+
+    - With `--reuse-values`, the release keeps the earlier value, without the fix.
+      Add `--set onlinefs.deployment.env.JAVA_OPTS=""`, or your own JVM options in place of the empty string.
+      `--reset-then-reuse-values` takes the new default without it.
+    - If you set `onlinefs.deployment.env.JAVA_OPTS`, in a values file or with `--set` in an earlier install or upgrade, keep only the JVM options you added yourself.
+      Both flags above keep a value you set.
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
