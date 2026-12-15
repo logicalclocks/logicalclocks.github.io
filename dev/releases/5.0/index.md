@@ -2,6 +2,98 @@
 
 The releases of Hopsworks 5.0, newest first.
 
+## 5.0.16 { #hopsworks-5-0-16 }
+
+Helm chart 5.0.16 · Released on 2026-12-14 · Changes since [5.0.15][hopsworks-5-0-15] · Python client [5.0.11](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.0.11), unchanged
+
+### What's changed
+
+- [API] [FRONTEND] Fixed job starts and feature group commits waiting up to minutes behind the renewal of job tokens on clusters with many projects.
+- [API] [FRONTEND] Fixed failed metric pushes of Spark jobs writing an error with a stack trace to the run's `stdout.log` every interval; they now go to `stderr.log`.
+- [API] Fixed OnlineFS writing a project's topic to the online feature store again from its start when it couldn't read the project's saved Kafka offsets; it now stops and restarts instead, resuming from them once they can be read.
+- [API] Added a Trino reconcile, run a minute after Hopsworks starts, every 5 minutes and on `POST /admin/trino/reconcile`, that rebuilds the Trino users and groups of project members from the Hopsworks database, such as after a restore.
+  It also repairs the Trino password of a member that no longer matches the one Hopsworks stores, and moves the member's Superset Trino connection onto it, keeping its datasets and charts.
+- [API] Fixed reads through the ArrowFlight server failing with `Could not read data using Hopsworks Query Service` when they filter on a numeric partition column that has null values, such as reading the feature logs of a feature view filtered by model.
+- [FRONTEND] Changed the UI to show and take every date and time in the browser's time zone, where some screens used UTC; recurring job schedules are entered in local time and saved in UTC, so their local run time moves when the UTC offset changes.
+- [FRONTEND] Fixed the job schedule editor changing the weekdays of a schedule when it reopened, such as Monday and Wednesday as Tuesday and Thursday, and shifting dates across daylight saving changes.
+- [FRONTEND] Fixed the group mapping pages offering the **Feature store restricted** role, which a mapping can't have, finding no LDAP groups with the configured group filter, letting only one group be picked, and submitting the picked groups under another group source when that source was chosen.
+- [HELM] Fixed `helm upgrade` leaving a schema migration permanently failed when it ran during the RonDB rolling restart.
+  The Deployments that wait for that restart now get `global._hopsworks.rondbRolloutProgressDeadlineSeconds` (3600) as their progress deadline; raise it together with the `helm upgrade` timeout if your RonDB rolling restart takes longer.
+- [HELM] Fixed the RonDB MySQL servers staying in Init after a restart until a data node that was down came back, although its replica kept serving; they now wait for it at most `rondb.rondb.timeoutsMinutes.waitAllDatanodes` minutes (2).
+- [HELM] Fixed the RonDB data nodes filling their disk-column volume at the first start when `rondb.rondb.resources.requests.storage.classes.diskColumns` gives disk columns their own volume above about 60 GiB.
+- [HELM] Fixed a RonDB MySQL server aborting during an in-place restore, when the MySQL users Job ran alongside the setup Job.
+- [HELM] Fixed the Prometheus Pushgateway growing until it was OOM-killed, and the metrics of finished Spark runs staying in Prometheus: Hopsworks now deletes the groups that stopped pushing, after `hopsworks.variables.pushgateway_group_ttl_minutes` (15).
+- [HELM] Added `kafka.cluster.kafka.livenessProbe` and `readinessProbe`, and the same two under `kafka.cluster.zookeeper`, so that brokers that take longer to start than Strimzi's default probes allow aren't restarted in a loop.
+- [HELM] Added `rondb.rondb.mysql.config.disabledStorageEngines`, which makes the RonDB MySQL servers that serve queries refuse local storage engines such as InnoDB; it takes effect only with the DDL MySQL server enabled, which keeps them for the migrations.
+- [HELM] Changed the extent size of the initial RonDB tablespace from 16 MiB to 1 MiB (`rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB`), so that each table with on-disk columns takes less of it; it applies only where RonDB creates the tablespace, on a new cluster or a restore, and an existing tablespace keeps its extent size.
+- Addressed vulnerabilities in the Payara, Hopsworks, Hopsworks CA, Hopsworks database migration, MySQL Connector/J, base environment, storage initializer, ArrowFlight, Strimzi operator, Kafka, Spark operator, remote shuffle service, Consul, Hive Metastore, Trino, OpenSearch, OpenSearch Dashboards, OpenSearch metrics exporter, Filebeat, Logstash, Grafana, Superset, Prometheus, Prometheus config reloader, Prometheus node exporter, Alertmanager, Pushgateway, Prometheus adapter and kube-state-metrics images, and in the MySQL and Redis of Superset.
+
+### Breaking changes
+
+- [API] [FRONTEND] [HELM] Scheduled job runs, and runs started by hand of a job with an enabled schedule or a saved backfill window, no longer get the `-start_time` argument (`-p start_time` for a Python notebook) appended to their arguments.
+  Read `HOPS_END_TIME`, the value the argument carried when the schedule has no start offset, or `HOPS_START_TIME` for the start of the window, or set `hopsworks.variables.job_start_time_argument_enabled: true` for jobs that still parse the argument and on clusters that schedule Ray jobs ([scheduling jobs][docs-schedule-job-start-time]).
+- [HELM] If you install with Argo CD, or render the chart without cluster access, and set both `rondb.rondb.resources.requests.storage.classes.diskColumns` and a `rondb.rondb.resources.requests.storage.diskColumnGiB` of 34 or more, set `global._hopsworks.mode: upgrade` and set `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB` to the request of the `rondb-ndbmtd-dc` volume claim of the data node StatefulSets (`diskColumnGiB` + 2), or Kubernetes rejects the update of those StatefulSets.
+- [HELM] If your values set `kafka.cluster.kafka.version` to a value spanning several lines to pass probe settings, move them to `kafka.cluster.kafka.livenessProbe` and `kafka.cluster.kafka.readinessProbe`: the schema now rejects such a version, and `helm upgrade` fails before changing anything.
+- [HELM] If a Trino catalog's server certificate chains to a root that Mozilla no longer trusts for TLS, such as DigiCert Global Root CA or an Entrust root, add its CA to the catalog's own truststore: the Trino image no longer trusts those roots.
+
+### Deprecations
+
+- [API] [FRONTEND] Deprecated the `-start_time` argument of scheduled job runs; `HOPS_START_TIME` and `HOPS_END_TIME` carry the same window.
+
+### Upgraded components
+
+| Component | 5.0.15 | 5.0.16 |
+| --------- | ------ | ------ |
+| Alertmanager | 0.34.2-alpine-h2.0 | 0.34.2-alpine-h4.0 |
+| ArrowFlight server | 5.0.4 | 5.0.5 |
+| Base environment images | 5.0.12 | 5.0.13 |
+| Consul | 1.16.4-alpine-h1 | 1.16.4-alpine-h2 |
+| Filebeat | 8.19.23 | 8.19.26 |
+| Grafana | 12.4.14-h0.1 | 12.4.16-h0.1 |
+| Hive Metastore | 3.0.0.14.7-v2 | 3.0.0.14.7-v3 |
+| Kafka | 3.9.1 | 3.9.2 |
+| kube-state-metrics | 2.20.0-alpine-h2.1 | 2.20.0-alpine-h4.2 |
+| Logstash | 7.17.29.8 | 7.17.29.9 |
+| MySQL Connector/J | 8.0.21.2 | 8.0.21.3 |
+| OnlineFS | 2.3.5 | 2.3.7 |
+| OpenSearch | 1.3.6.3 | 1.3.6.5 |
+| OpenSearch Dashboards | 1.3.6.10 | 1.3.6.12 |
+| OpenSearch metrics exporter | 1.11.0-alpine-h2.1 | 1.11.0-alpine-h4.2 |
+| Payara | 6.2024.12-jdk17.8.3 | 6.2024.12-jdk17.8.5 |
+| Prometheus | 3.15.1-alpine-h2.0 | 3.15.1-alpine-h4.0 |
+| Prometheus adapter | 0.12.0-alpine-h2.1 | 0.12.0-alpine-h4.2 |
+| Prometheus config reloader | 0.93.1-alpine-h2.1 | 0.95.2-alpine-h4.0 |
+| Prometheus node exporter | 1.12.1-alpine-h2.1 | 1.12.1-alpine-h4.2 |
+| Pushgateway | 1.11.3-alpine-h2.1 | 1.11.3-alpine-h4.2 |
+| Remote shuffle service (Apache Uniffle) | 0.10.8.3 | 0.10.8.4 |
+| Remote shuffle service init image | 0.9.3 | 0.9.4 |
+| RonDB | 26.02.13 | 26.02.16 |
+| Spark operator | 2.2.1-h6 | 2.2.1-h7 |
+| Storage initializer | 5.0.0 | 5.0.4 |
+| Strimzi | 0.45.1-h5 | 0.45.2-h2 |
+| Superset | 6.0.0p4.7 | 6.0.0p4.9 |
+| Superset init image | 0.14.0-alpine-h2.1 | 0.14.0-alpine-h4.2 |
+| Superset MySQL | 8.4.13-ubuntu24.04-h1 | 8.4.13-ubuntu24.04-h2 |
+| Superset MySQL metrics exporter | 0.20.0-alpine-h2.1 | 0.20.0-alpine-h4.2 |
+| Superset MySQL volume permissions image | 12-alpine-h2.1 | 12-alpine-h4.1 |
+| Superset Redis | 7.4.11-alpine-h4 | 7.4.12-alpine-h0 |
+| Superset Redis metrics exporter | 1.90.0-alpine-h2.1 | 1.90.0-alpine-h4.1 |
+| Trino | 480.1-v3 | 480.1-v4 |
+
+### Configuration changes
+
+- [HELM] Added `rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB`, the extent size of the initial tablespace, default 1, where the chart used 16; RonDB reads it only when it creates the tablespace.
+- [HELM] Added `hopsworks.variables.job_start_time_argument_enabled`, default `false`, which appends the deprecated `-start_time` argument to scheduled job runs again.
+- [HELM] Fixed `kafka.cluster.kafka.services.pods.annotations` rejecting annotations other than the Prometheus scrape annotations; other annotations now reach the broker pods.
+- [HELM] Added `global._hopsworks.rondbRolloutProgressDeadlineSeconds`, the progress deadline of the Deployments that wait for the RonDB rolling restart.
+- [HELM] Added `kafka.cluster.kafka.livenessProbe`, `kafka.cluster.kafka.readinessProbe`, `kafka.cluster.zookeeper.livenessProbe` and `kafka.cluster.zookeeper.readinessProbe`; empty keeps Strimzi's defaults.
+- [HELM] Added `hopsworks.variables.pushgateway_group_ttl_minutes`, `hopsworks.variables.pushgateway_monitor_interval_ms` and `hopsworks.variables.pushgateway_cleaner_batch_size`: how long a Pushgateway group may stop pushing before Hopsworks deletes it, how often it checks, and how many groups one pass deletes.
+- [HELM] Added `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB`, the size of the disk-column volume where the chart can't read it from the cluster.
+- [HELM] Added `rondb.rondb.timeoutsMinutes.waitAllDatanodes`, how long the RonDB MySQL servers wait for a down data node at start.
+- [HELM] Added `rondb.rondb.mysql.config.disabledStorageEngines`, the local storage engines the serving RonDB MySQL servers refuse.
+- [HELM] Added `rondb.rondb.rdrs.internal.maxBytesPerNdbExecute`, `rondb.rondb.rdrs.featureStore.decodeThreads` and `rondb.rondb.rdrs.featureStore.nativeAvroDecoder`, RonDB REST server settings for batch reads and feature decoding.
+- [HELM] Changed the Consul image in `values.consul.yaml` and `values.airgap.yaml` to `1.16.4-alpine-h2`; upgrade a separately installed Consul with the 5.0.16 `values.consul.yaml` to get the new image.
+
 ## 5.0.15 { #hopsworks-5-0-15 }
 
 Helm chart 5.0.15 · Released on 2026-11-11 · Changes since [5.0.14][hopsworks-5-0-14] · Python client [5.0.11](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.0.11)
@@ -796,3 +888,4 @@ No upgrade steps are listed for this release.
 [docs-model-server]: https://docs.hopsworks.ai/5.0/user_guides/mlops/serving/predictor/#model-server
 [docs-values-kafka-broker-annotations]: https://docs.hopsworks.ai/5.0/setup_installation/common/helm_chart_values/kafka/#helm.kafka.cluster.kafka.externalLoadBalancer.brokerAnnotations
 [docs-values-olk-filebeat-namespace-selector]: https://docs.hopsworks.ai/5.0/setup_installation/common/helm_chart_values/olk/#helm.olk.filebeat.namespaceSelector
+[docs-schedule-job-start-time]: https://docs.hopsworks.ai/5.0/user_guides/projects/jobs/schedule_job/#legacy-start_time-argument
