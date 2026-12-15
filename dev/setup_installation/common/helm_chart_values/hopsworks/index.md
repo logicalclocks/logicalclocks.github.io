@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797291688` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797360818` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3071,6 +3071,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         agent_deployment_otel_enabled: 'true'
         agent_deployment_otel_image: otlp-sidecar
         agent_deployment_otel_memory_mb: '2048'
+        agent_deployment_otel_ttl_seconds: '604800'
         agent_deployment_push_allowed_hosts: ''
         agent_deployment_push_internal_allow: ''
         agent_deployment_task_drain_seconds: '600'
@@ -3681,6 +3682,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.agent_deployment_otel_memory_mb` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_otel_memory_mb" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_otel_memory_mb }
 :   Type `string`, default `"2048"`.
+
+`hopsworks.variables.agent_deployment_otel_ttl_seconds` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_otel_ttl_seconds" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_otel_ttl_seconds }
+:   Type `string`, default `"604800"`.
+    Seconds an agent deployment's traces are kept in the online feature store: the TTL of each project's otel_spans, otel_span_attributes, otel_events and otel_event_attributes feature groups, applied when they are created. At least 60: a smaller value, or one that is not a number, is ignored and seven days are used. The Traces tab, feedback and evaluation read only the online traces; the offline copy a deployment writes is kept.
 
 `hopsworks.variables.agent_deployment_push_allowed_hosts` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_push_allowed_hosts" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_push_allowed_hosts }
 :   Type `string`, default `""`.
