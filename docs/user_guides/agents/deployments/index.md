@@ -726,7 +726,7 @@ Hopsworks keeps these apart from the project's own feature groups, and deletes a
 - `online` writes them to the online store only, so nothing is kept of a trace once it has expired there.
 
 `offline` is no longer a choice of its own and means `both`.
-A deployment saved before 5.3 keeps the storage it was saved with, which is `online` unless it chose otherwise.
+An agent that already exists keeps the storage it has when it is saved or redeployed without naming one, so an agent created before 5.3 stays on `online` until it is set to `both`.
 
 ### How long traces are kept
 
@@ -735,7 +735,8 @@ The agent's page, feedback, evaluation and monitoring read the online store, so 
 
 - the trace is no longer listed on the agent's page, and a link to it from an older evaluation run or feedback entry opens nothing;
 - feedback can no longer be given on it, and feedback given earlier is still listed, without the question that was asked;
-- a task promoted from feedback on it carries no user or conversation.
+- feedback on it can no longer be promoted to a task, since the question is read from the trace;
+- a monitor asked to grade a window that ended more than seven days ago fails, and says the traces have expired.
 
 The windows the dashboards plot and the results of evaluation runs do not expire.
 
@@ -754,11 +755,13 @@ older = spans.filter(spans.deployment_id == agent.id).read()
 
 An administrator changes the seven days with the `agent_deployment_otel_ttl_seconds` setting of the Hopsworks Helm chart.
 The setting is applied when a project's trace feature groups are created, so it does not change the ones a project already has.
+It is at least 60 seconds; a smaller value is ignored and seven days are used.
 
 !!! warning "Upgrading to 5.3"
     Trace feature groups created before 5.3 kept their rows for ever, and cannot be made to expire them.
     The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four trace feature groups and creates them again, and the traces recorded until then are deleted, online and offline.
     Export the traces to keep before upgrading.
+    A feature group the project made itself under one of the four names, before the names were reserved, is not dropped; the project's agents record no traces until it is removed.
     Restart the project's other running agents after that first save or start: an agent started before it keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
 
 Set the model's prices so each trace carries its cost:
