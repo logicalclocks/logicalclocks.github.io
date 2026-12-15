@@ -722,9 +722,44 @@ Hopsworks keeps these apart from the project's own feature groups, and deletes a
 
 `otel_tracing_storage` chooses where traces are written:
 
-- `online`, the default, writes them to the online store, where the UI reads them;
-- `offline` writes them only offline, so the UI shows no trace summaries, but they can be read from the offline feature groups with the Python API;
-- `both` writes them to both, so they show in the UI and are kept cost-effectively for long-term retention, which is the recommended choice for a production agent.
+- `both`, the default, writes them to the online store, where the UI reads them, and to the offline store, where they are kept;
+- `online` writes them to the online store only, so nothing is kept of a trace once it has expired there.
+
+`offline` is no longer a choice of its own and means `both`.
+A deployment saved before 5.3 keeps the storage it was saved with, which is `online` unless it chose otherwise.
+
+### How long traces are kept
+
+A trace stays in the online store for seven days from when it was written, and is then deleted there.
+The agent's page, feedback, evaluation and monitoring read the online store, so after seven days:
+
+- the trace is no longer listed on the agent's page, and a link to it from an older evaluation run or feedback entry opens nothing;
+- feedback can no longer be given on it, and feedback given earlier is still listed, without the question that was asked;
+- a task promoted from feedback on it carries no user or conversation.
+
+The windows the dashboards plot and the results of evaluation runs do not expire.
+
+With `both`, the trace is still in the offline feature groups and can be read with the Python API:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+spans = fs.get_feature_group("otel_spans", version=1)
+older = spans.filter(spans.deployment_id == agent.id).read()
+```
+
+An administrator changes the seven days with the `agent_deployment_otel_ttl_seconds` setting of the Hopsworks Helm chart.
+The setting is applied when a project's trace feature groups are created, so it does not change the ones a project already has.
+
+!!! warning "Upgrading to 5.3"
+    Trace feature groups created before 5.3 kept their rows for ever, and cannot be made to expire them.
+    The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four trace feature groups and creates them again, and the traces recorded until then are deleted, online and offline.
+    Export the traces to keep before upgrading.
+    Restart the project's other running agents after that first save or start: an agent started before it keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
 
 Set the model's prices so each trace carries its cost:
 
