@@ -64,16 +64,16 @@ Argo CD skips the volume check before the change, so grow the volumes first: a f
 Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list and adds no data file.
 Sync the whole application: the data file Job is a hook, and a sync of selected resources runs no hooks, so it adds no data file.
 
-The upgrade restarts the RonDB pods once, which interrupts RonDB on a cluster with one data replica.
-Then the Job `rondb-tablespace-data-files` adds the missing data files online.
-Give `helm upgrade` a `--timeout` that covers the restart and the file writes, since Helm waits for the Job only that long.
+A change to the list restarts only the RonDB management server: the data nodes and MySQL servers keep running.
+The Job `rondb-tablespace-data-files` then adds the missing data files online.
+Give `helm upgrade` a `--timeout` that covers the file writes, since Helm waits for the Job only that long.
 When the timeout runs out first, Helm reports the upgrade as failed while the Job keeps running, which `kubectl get job rondb-tablespace-data-files` shows.
 Let the Job finish before upgrading again, because the next upgrade deletes it, even in the middle of a write.
 Running the upgrade again with the same values completes an upgrade that failed part way.
 The RonDB StatefulSets keep the volume size of the installation for data replicas added later: before adding one, recreate them with the grown size as the RonDB documentation describes.
 
 Data files added to `ts_1` by hand with `ALTER TABLESPACE ... ADD DATAFILE` must be the first entries of the list, in the order of their names and with their sizes, because the Job refuses data files the list does not name.
-A data file added by hand under another name than `ts_1_data_file_<n>.dat` blocks growth through these values: contact support for such a cluster.
+A data file added by hand under another name than `ts_1_data_file_<n>.dat`, or with a size that is not a whole number of GiB, blocks growth through these values: contact support for such a cluster.
 
 The chart manages only `ts_1`.
 Grow another tablespace, such as one created for `featurestore_online_tablespace`, from a MySQL server with `ALTER TABLESPACE <name> ADD DATAFILE '<file>' INITIAL_SIZE = <n>G ENGINE ndbcluster`, once the data node volumes have room for the file.
