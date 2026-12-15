@@ -108,6 +108,12 @@ header.md-header {
 .md-source__fact--stars, .md-source__fact--forks {
   display: none;
 }
+/* Material slides the version in on every page load, and every click here is
+   a page load. */
+.md-source__repository--active .md-source__facts,
+.md-source__repository--active .md-source__fact {
+  animation: none;
+}
 
 /*******************************************************/
 /* Hide empty backlinks. */
@@ -193,6 +199,12 @@ a.autorefs-external::after {
 .md-llm-copy:hover {
   color: var(--md-primary-bg-color, #fff);
   background: var(--md-primary-fg-color);
+}
+/* The row's height with the button (Material's 1.2rem above the path, then
+   the button's line height, padding and border), held until llm-copy.js adds
+   it so the title does not move. */
+.md-content .md-path:not(:has(.md-llm-copy)) {
+  min-height: calc(1.2rem + 0.62rem * 1.6 + 0.62rem * 0.5 + 2px);
 }
 
 /* Shared inline-SVG diagram kit. Used by concept diagrams that double as

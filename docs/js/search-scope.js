@@ -7,13 +7,20 @@
 // worker a second time (same script, same index, created on first use) and
 // renders a flat list of symbols in the same result markup while Material's
 // list is hidden.
-document.addEventListener("DOMContentLoaded", function () {
+// overrides/main.html calls it right after the header, when Material's
+// config and bundle are not parsed yet: the config is read on first use, and
+// the API list is attached on DOMContentLoaded because Material's bundle binds
+// the last child of the result as its own list.
+window.hopsSearchScope = function () {
   var form = document.querySelector(".md-search__form");
   var input = document.querySelector(".md-search__input");
   var result = document.querySelector(".md-search-result");
-  var configEl = document.getElementById("__config");
-  if (!form || !input || !result || !configEl) return;
-  var config = JSON.parse(configEl.textContent);
+  if (!form || !input || !result) return;
+  var cfg = null;
+  function config() {
+    if (!cfg) cfg = JSON.parse(document.getElementById("__config").textContent);
+    return cfg;
+  }
 
   var KEY = "hops-search-scope";
   var LIMIT = 60;
@@ -47,8 +54,6 @@ document.addEventListener("DOMContentLoaded", function () {
   apiMeta.className = "md-search-result__meta hops-api-meta";
   var apiList = document.createElement("ol");
   apiList.className = "md-search-result__list hops-api-list";
-  result.appendChild(apiMeta);
-  result.appendChild(apiList);
 
   var worker = null;
   var ready = false;
@@ -71,7 +76,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function ensureWorker() {
     if (worker) return;
-    worker = new Worker(config.search);
+    worker = new Worker(config().search);
     worker.addEventListener("message", function (ev) {
       var msg = ev.data;
       if (msg.type === 1) {
@@ -81,7 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
         show(msg.data.items || []);
       }
     });
-    fetch(config.base + "/search/search_index.json")
+    fetch(config().base + "/search/search_index.json")
       .then(function (r) { return r.json(); })
       .then(function (index) {
         // Same shape Material posts: the index plus the feature options.
@@ -120,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
       li.className = "md-search-result__item";
       var a = document.createElement("a");
       a.className = "md-search-result__link";
-      a.href = config.base + "/" + item.location;
+      a.href = config().base + "/" + item.location;
       a.tabIndex = -1;
       var article = document.createElement("article");
       article.className = "md-search-result__article md-typeset";
@@ -149,5 +154,9 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   render();
-  if (scope === "api") query(input.value);
-});
+  document.addEventListener("DOMContentLoaded", function () {
+    result.appendChild(apiMeta);
+    result.appendChild(apiList);
+    if (scope === "api") query(input.value);
+  });
+};

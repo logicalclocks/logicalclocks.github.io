@@ -54,10 +54,6 @@
     (path || title).appendChild(btn);
   }
 
-  // Material for MkDocs swaps content via instant navigation; rebuild each time.
-  if (window.document$ && typeof window.document$.subscribe === "function") {
-    window.document$.subscribe(build);
-  } else {
-    document.addEventListener("DOMContentLoaded", build);
-  }
+  // Called by overrides/main.html right after the content.
+  window.hopsLlmCopy = build;
 })();
