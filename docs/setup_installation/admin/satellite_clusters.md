@@ -208,7 +208,7 @@ rondb:
 ```
 
 - Central sets the RonDB quotas of the satellite's projects and reads the satellite's RonDB status through the management server, which admits only pods of the satellite's namespace.
-  Without the entry, setting a RonDB quota on a satellite project fails with error `150028`, and the RonDB page shows the satellite's node status as not available.
+  Without the entry, setting a RonDB quota on a satellite project fails with error `150028`, the satellite's projects show their RonDB quota as not available, and the RonDB page shows the satellite's node status as not available.
 - The list replaces that of the chart, so it repeats the chart's entry, which admits the satellite's own services.
 - The entry selects central's backend pods only, not the other services of central's namespace.
 

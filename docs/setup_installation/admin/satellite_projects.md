@@ -282,14 +282,16 @@ These features reach the online feature store through the Hopsworks cluster's ow
 
 ## Satellites in Cluster settings { #satellite-projects-admin }
 
-Cluster settings > Satellites lists each satellite that a project of this installation uses: the readiness of its services, the state of its OnlineFS, and its projects, with whether a RonDB quota is set and the state of their Kafka certificate.
-Its Show in projects button opens the Projects list filtered to that satellite.
+Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS and OpenSearch, and its projects.
+For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
+The RonDB button opens the satellite on the RonDB page, and the Projects button opens the Projects list filtered to that satellite.
 
 - A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
 - A satellite that no project uses is listed under Not attached, with its name only: it is new, or it belongs to another Hopsworks installation on the same Kubernetes cluster.
   Satellites of several installations on one Kubernetes cluster are not supported, because a satellite does not record which installation it serves.
 
-The RonDB, OnlineFS and TTL Purge pages of Cluster settings show the satellites in use next to the Hopsworks cluster.
+The RonDB and TTL Purge pages of Cluster settings show one cluster at a time: choose the Hopsworks cluster or a satellite in use in their Cluster list.
+The OnlineFS page shows the satellites in use next to the Hopsworks cluster.
 Restart on the OnlineFS page restarts the Hopsworks cluster's OnlineFS only.
 The OnlineFS settings saved there reach every satellite too, a Kafka connection included: a satellite's OnlineFS reads its settings from the Hopsworks cluster and loads them at its next restart.
 
