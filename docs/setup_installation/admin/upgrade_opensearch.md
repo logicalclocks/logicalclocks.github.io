@@ -372,7 +372,7 @@ If Helm timed out, the hook can still be running, so check `kubectl get jobs -n 
 
 ## If a rolling update waits for readiness { #opensearch-waiting-for-readiness }
 
-From chart 5.3, a rolling update pauses while shards recover or the next pod holds the only available copy of a replicated shard.
+Starting with chart 5.4, a multi-node rollout pauses while shards recover or the next pod holds the only copy of a replicated shard that can serve writes.
 Set `POD` to the waiting pod and compare its revision with the target revision.
 
 ```bash
