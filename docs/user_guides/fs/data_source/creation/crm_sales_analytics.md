@@ -98,7 +98,7 @@ Optional fields:
 A GitHub data source stores no token.
 Each run reads GitHub as the GitHub login of the member who runs it.
 Log in on the data source form, in **Account settings > Git providers**, or with `hops git provider login --host github.com`.
-A private repository needs a login that can read it.
+A login with the `Minimal` permissions reads public repositories; a private repository needs a login with `All repositories` (see [Permissions of the login](../../../projects/git/configure_git_provider.md#permissions-of-the-login)).
 An organization that restricts OAuth apps keeps its private repositories from the login until an owner of the organization approves the app.
 
 The resources are `issues`, `pull_requests`, `stargazers` and `repo_events`.
