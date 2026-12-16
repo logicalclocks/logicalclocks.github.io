@@ -71,6 +71,11 @@ Start by giving it a unique **name** and an optional **description**.
 Move on to the [usage guide for data sources](../usage.md) to see how you can use your newly created GCS
 connector.
 
+### Keep the tables in an AWS Glue catalog
+
+A feature group whose files are on this data source can have its table in the AWS Glue Data Catalog, where other engines find it.
+Create it with a Glue data source as its catalog, as described in [Glue catalog over another data source][data-source-glue-catalog], or [move an existing feature group under the catalog][data-source-glue-catalog-move].
+
 ### Copy files into a dataset
 
 The same data source can also copy the files under a prefix of the bucket, whatever their format, into a dataset of the project, once or on a schedule, with optional mirroring of deletions and a file index feature group.
