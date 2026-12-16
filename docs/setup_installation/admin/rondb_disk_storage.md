@@ -13,6 +13,8 @@ It holds the [query history of the semantic layer][semantic-admin-history-storag
 At install, `ts_1` gets `ts_1_data_file_0.dat` and one more data file per entry of `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB`, which is empty by default.
 File 0 has `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` GiB when that is above 0, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (16 GiB by default, and 2 GiB on a cluster installed before 5.3.1).
 RonDB cannot resize a data file in use, so `ts_1` grows by adding data files.
+Every data file of `ts_1` has the extent size `ts_1` was created with, `rondb.rondb.rondbConfig.InitialTablespaceExtentSizeMiB`: 1 MiB on a cluster installed with 5.3.0, 5.0.16 or later, and 16 MiB on one installed with an earlier release.
+A table with rows in disk columns takes at least one extent for each of its partitions.
 
 ## Watch the free space { #rondb-disk-storage-watch }
 
@@ -32,7 +34,7 @@ Deleted and expired rows free space only for later rows of the same table; dropp
 ## Grow the tablespace { #rondb-disk-storage-grow }
 
 Set the new data files in the values of the Hopsworks chart and upgrade.
-For example, a cluster installed before 5.3.1 with the 2 GiB default of those releases grows to the 16 GiB of a new cluster with:
+For example, a cluster installed with 2 GiB, the default before 5.3.1, grows by 14 GiB to 16 GiB with:
 
 ```yaml
 rondb:
