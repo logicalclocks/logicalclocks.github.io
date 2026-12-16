@@ -20,7 +20,7 @@ The built-in roles are Data owner, Data scientist, Observer and Feature store re
 | Save and delete definition files in the [editor][semantic-editor] | Yes | Yes | No | _Create & edit_ |
 | Create [Superset dashboards][semantic-superset-dashboards] from metrics | Yes | Yes | No | _Create & edit_ |
 | Delete a semantic project, whoever owns it | Yes | Yes | No | _Delete_ |
-| [Transfer ownership][semantic-builds-owner-transfer] of a semantic project | Yes | No | No | _Create & edit_ |
+| [Transfer ownership][semantic-builds-owner-transfer] of a semantic project | Yes | No | No | _Run exports_, with _Jobs_ |
 | [Run an export now][semantic-exports-run] | Yes | No | No | _Run exports_, with _Jobs_ |
 | Own a semantic project whose [exports][semantic-exports] run | Yes | No | No | _Run exports_, with _Jobs_ |
 | Attach and remove [tags][semantic-tags] | Yes | Yes | No | _Tags_ |
