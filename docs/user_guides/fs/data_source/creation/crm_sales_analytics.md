@@ -7,6 +7,7 @@ The following sources are available:
 
 - Facebook Ads
 - Freshdesk
+- GitHub
 - Google Ads
 - Google Analytics
 - HubSpot
@@ -35,7 +36,7 @@ Before you begin, make sure you have:
 - For Google Ads and Google Analytics, a service account JSON keyfile that can be uploaded to the Hopsworks project.
 
 These sources are ingested into feature groups; they cannot be mounted as external feature groups.
-Each ingestion run reads the selected resource in full.
+Each ingestion run reads the selected resource in full; a GitHub run reads the data source's period.
 
 ## Creation in the UI
 
@@ -82,6 +83,37 @@ Required fields:
   ![Freshdesk Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_freshdesk.png)
   <figcaption>Freshdesk data source form</figcaption>
 </figure>
+
+#### GitHub
+
+Required fields:
+
+- **Owner**: the user or organization that owns the repository, as in `github.com/<owner>/<repository>`.
+- **Repository**: the repository's name.
+
+Optional fields:
+
+- **Period**: which rows a run loads, by when they were created: the last 30, 90 or 180 days, the last year (the default), the previous calendar year, this and the previous calendar year, or the last 2, 5 or 10 years.
+
+A GitHub data source stores no token.
+Each run reads GitHub as the GitHub login of the member who runs it.
+Log in on the data source form, in **Account settings > Git providers**, or with `hops git provider login --host github.com`.
+A private repository needs a login that can read it.
+An organization that restricts OAuth apps keeps its private repositories from the login until an owner of the organization approves the app.
+
+The resources are `issues`, `pull_requests`, `stargazers` and `repo_events`.
+Nested values, such as authors, comments, reactions and event payloads, arrive as JSON text.
+Issues and pull requests carry at most 100 comments and 100 reactions each; `comments_total_count` and `reactions_total_count` give the full counts.
+GitHub lists a repository's stargazers only to its admins and collaborators, and keeps at most 300 events of a repository, from the past 30 days.
+
+Days count back from 00:00 UTC of the day a run starts, and calendar years are UTC years.
+Each run loads the period again, so rows that leave the period leave the feature group.
+A run that finds no rows in the period leaves the feature group as it was, and a preview of an empty period says so.
+
+An ingestion job reads GitHub with the login of the member who saved it last, and only in the runs that member starts.
+A scheduled run starts as the job's creator, so it reads GitHub only while the creator is the member who saved the job last.
+After another member saves the job, or when its environment, its transform script or the data source's repository changes, save the job again to run it with your login.
+An API key that starts such a run needs the `GIT` scope as well as `JOB`.
 
 #### Google Ads
 
