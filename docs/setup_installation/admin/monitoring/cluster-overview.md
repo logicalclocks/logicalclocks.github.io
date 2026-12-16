@@ -7,6 +7,7 @@ description: Inspect Hopsworks services, Kubernetes workloads, RonDB memory and 
 Sign in as a Hopsworks administrator, open your user menu, and select **Cluster Settings** > **Overview**.
 The overview shows platform service health and items that need attention.
 Use the overview tiles or its sidebar pages to investigate the affected service or resource.
+When projects use [satellites][satellite-projects-admin], the **Satellites** tiles show each satellite's workloads and open its namespace; a satellite does not change the overview's status or attention list.
 
 While a Helm release in the Hopsworks namespace has been pending for less than 30 minutes and a workload is rolling out a change, the overview shows **Upgrade in progress**.
 It then leaves the rolling workloads, their pods, the services they back, and the events out of the status and the attention list.
@@ -43,7 +44,7 @@ When Kubernetes does not answer in time, **Workloads**, **Pods**, **Events**, **
 The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, the [satellite][satellite-projects-admin] namespaces that projects use, and the project namespaces.
 Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
 Pod logs and resource recommendations are available for platform and satellite namespaces.
-The overview, alerts, and log bundles cover the platform namespaces only.
+The overview's status and counts, alerts, and log bundles cover the platform namespaces only.
 
 For a custom Kubernetes role, check the [cluster overview upgrade permissions][upgrade-cluster-overview-access].
 For indexed logs across services and time ranges, see [Services Logs][services-logs].
