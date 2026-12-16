@@ -22,7 +22,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -34,8 +34,9 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
 1. Take a backup and check that it completed, as described in [Disaster Recovery][disaster-recovery].
-2. Pass `helm upgrade --timeout` long enough for the hooks of that upgrade.
+2. Set `helm upgrade --timeout` long enough for the upgrade hooks.
    The upgrade from 5.1.x to 5.2.x has two that can run for hours: the [OpenSearch index pass][opensearch-set-the-timeout] and the [Kafka migration][kafka4-kraft-upgrade].
+   With `--wait` on chart 5.4 or later, also allow time for shard recovery after each OpenSearch pod restarts.
 3. If you run satellite clusters, read the order in which they upgrade relative to the central cluster, for [OpenSearch][opensearch-satellite-clusters], for [Kafka][kafka4-before-you-start] from 5.1.x to 5.2.x and for Strimzi [0.45.2][upgrade-strimzi-0452] and [1.3][upgrade-strimzi-13], and leave [KEDA][keda-satellite-clusters] out of them.
 4. If this is the first upgrade of the release with Helm 4, read [Upgrading with Helm 4][upgrading-with-helm-4] first.
 
@@ -235,6 +236,7 @@ An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-change
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Projects with traced agents lose the traces recorded so far, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -1275,6 +1277,43 @@ If your values set `grafana.grafana.extraSecretMounts`, add the chart's `asserti
 - **To allow new Knative-mode deployments until 5.4**, set `hopsworks.variables.kube_knative_mode_allowed: "true"` in your values file.
   The chart writes the value on every upgrade, so a change in the admin UI lasts only until the next one.
 
+### Agent trace feature groups { #upgrade-53-agent-trace-ttl }
+
+From 5.3 the traces of agent deployments expire in the online feature store, after seven days by default, see [how long traces are kept][how-long-traces-are-kept].
+The four trace feature groups a project created before 5.3, `otel_spans`, `otel_span_attributes`, `otel_events` and `otel_event_attributes`, kept their rows for ever and cannot be made to expire them.
+The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four and creates them again, and the traces recorded until then are deleted, online and offline.
+A project none of whose agents is saved or started keeps its feature groups as they are, without expiry, until one is.
+
+Before the upgrade, export the traces to keep, in each project with a traced agent.
+The online store has every trace; read the four feature groups from it with the Python API and write them where they should stay:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+for name in (
+    "otel_spans",
+    "otel_span_attributes",
+    "otel_events",
+    "otel_event_attributes",
+):
+    traces = fs.get_feature_group(name, version=1).read(online=True)
+    traces.to_parquet(f"{name}.parquet")
+```
+
+After the upgrade:
+
+- Restart the project's other running agents once the first one was saved or started: an agent started before that keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
+- A feature group the project made itself under one of the four names, before the names were reserved, is not dropped, and the project's agents record no traces until it is removed.
+- A trace feature group that feature views read is not dropped either, and keeps its rows without expiry until the feature views are deleted and an agent is saved or started again.
+
+The `agent_trace_features` feature group is retired: Hopsworks drops it from a project the next time one of its agents is saved or started, unless feature views read it.
+
+New agents write their traces to the offline store as well, where they are kept; agents that exist keep the storage they have.
+
 ## 5.3.x to 5.4.x { #upgrade-53-to-54 }
 
 !!! info "5.4 is not released yet"
@@ -1314,6 +1353,16 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+
+### OpenSearch rolling updates { #upgrade-54-opensearch }
+
+Before installing or upgrading a multi-node OpenSearch cluster with chart 5.4 or later, allow the OpenSearch pods to reach the Kubernetes API over HTTPS.
+The chart grants their service account permission to read the OpenSearch StatefulSet.
+If a network policy blocks that request, startup or the rolling update can stall.
+
+Before upgrading, check that all members have joined, cluster health is green and project reads and writes succeed.
+An index with no replicas can be unavailable while its primary restarts.
+If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
