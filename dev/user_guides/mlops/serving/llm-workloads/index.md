@@ -2,7 +2,7 @@
 
 Jobs, notebooks, apps and deployments can call an LLM with no setup.
 Hopsworks connects them to the project's [LLM Gateway][llm-gateway] and tells them which model to use.
-Unless you pick one, that is the project's default model, which a cluster administrator chooses.
+Unless you pick one, that is the project's default model, which a Data Owner or a cluster administrator chooses.
 
 --8<-- "user_guides/mlops/serving/llm-workloads/workload-to-model.html"
 
@@ -146,8 +146,8 @@ If the project loses the model later, for example because its access is revoked,
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `get_workload_llm_client()` says the variables are not set | The LLM Gateway is off for the cluster or the project | Ask a Data Owner to turn it on for the project, or a cluster administrator for the cluster |
-| "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a cluster administrator to set a [default model][llm-gateway-default-model] |
-| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped | Ask the deployment's owner to start it, or a cluster administrator to change the default |
+| "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a Data Owner of the project to set its [default model][llm-gateway-project-default] in *Project settings* > *LLM Gateway*. A cluster administrator can also set a [cluster default][llm-gateway-cluster-default] |
+| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped | Ask the deployment's owner to start it, or a Data Owner of your project to choose another default |
 
 !!! api "API reference"
 

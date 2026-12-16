@@ -40109,6 +40109,33 @@ Requests go to `<base URL>/v1/messages`, and Claude Code takes the base URL as `
 
     `Deployment.get_openai_client()` returns a client for one deployment's own path instead.
 
+#### Deployments shared by other projects { #rest-api-llm-gateway-shared }
+
+A deployment that another project [shares][serving-sharing] with yours is served by the LLM Gateway of the project that owns it, at `<inference endpoint>/v1/<owning project>/v1/`.
+Your project's own LLM Gateway doesn't serve it by its name, only as `default` when it is your project's default model.
+
+`ms.get_llm_models()` lists the models your project can use, each with the two values a request needs:
+
+- `gateway_url`, the URL of the LLM Gateway that serves the model.
+- `gateway_name`, the `model` to send.
+
+Pass a listed model as `llm` to get a client for the LLM Gateway that serves it:
+
+```python
+ms = project.get_model_serving()
+
+shared = [m for m in ms.get_llm_models()["models"] if m["source"] == "SHARED"]
+llm = shared[0]
+
+openai_client = ms.get_openai_client(llm=llm)
+response = openai_client.chat.completions.create(
+    model=llm["gateway_name"],
+    messages=[{"role": "user", "content": "Hello"}],
+)
+```
+
+The requests count in the owning project's rate limits and usage.
+
 #### Turning the LLM Gateway off
 
 The LLM Gateway is on for every project and deployment by default, and a Data Owner can take deployments off it:
@@ -40125,6 +40152,7 @@ A deployment's Overview shows whether the LLM Gateway serves it.
     - <code class="doc-symbol doc-symbol-class"></code> [`ModelServing`][hsml.model_serving.ModelServing]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_openai_url`][hsml.model_serving.ModelServing.get_openai_url]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_openai_client`][hsml.model_serving.ModelServing.get_openai_client]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_llm_models`][hsml.model_serving.ModelServing.get_llm_models]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_llm_gateway`][hsml.model_serving.ModelServing.get_llm_gateway]
         - <code class="doc-symbol doc-symbol-method"></code> [`set_llm_gateway`][hsml.model_serving.ModelServing.set_llm_gateway]
     - <code class="doc-symbol doc-symbol-class"></code> [`Deployment`][hsml.deployment.Deployment]
@@ -40332,7 +40360,7 @@ Source: https://docs.hopsworks.ai/latest/user_guides/mlops/serving/llm-workloads
 
 Jobs, notebooks, apps and deployments can call an LLM with no setup.
 Hopsworks connects them to the project's [LLM Gateway][llm-gateway] and tells them which model to use.
-Unless you pick one, that is the project's default model, which a cluster administrator chooses.
+Unless you pick one, that is the project's default model, which a Data Owner or a cluster administrator chooses.
 
 --8<-- "user_guides/mlops/serving/llm-workloads/workload-to-model.html"
 
@@ -40476,8 +40504,8 @@ If the project loses the model later, for example because its access is revoked,
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `get_workload_llm_client()` says the variables are not set | The LLM Gateway is off for the cluster or the project | Ask a Data Owner to turn it on for the project, or a cluster administrator for the cluster |
-| "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a cluster administrator to set a [default model][llm-gateway-default-model] |
-| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped | Ask the deployment's owner to start it, or a cluster administrator to change the default |
+| "No LLM is configured for this project" | The project has no default model | Choose a model for the workload, or ask a Data Owner of the project to set its [default model][llm-gateway-project-default] in *Project settings* > *LLM Gateway*. A cluster administrator can also set a [cluster default][llm-gateway-cluster-default] |
+| "The default LLM of this project is unavailable" | The default model is a deployment that is stopped | Ask the deployment's owner to start it, or a Data Owner of your project to choose another default |
 
 !!! api "API reference"
 
@@ -78773,6 +78801,9 @@ Hopsworks looks for the project's own default first, then the cluster default:
 --8<-- "setup_installation/admin/llm_gateway/default-model.html"
 
 ### Set a project's default model { #llm-gateway-project-default }
+
+A Data Owner sets it in the project settings, under *LLM Gateway*.
+As a cluster administrator, you can set it for any project:
 
 1. In the cluster settings, open *Projects* and edit the project.
 2. On the *LLM gateway* tab, pick a model under *Default model*.

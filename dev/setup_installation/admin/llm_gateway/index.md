@@ -196,6 +196,9 @@ Hopsworks looks for the project's own default first, then the cluster default:
 
 ### Set a project's default model { #llm-gateway-project-default }
 
+A Data Owner sets it in the project settings, under *LLM Gateway*.
+As a cluster administrator, you can set it for any project:
+
 1. In the cluster settings, open *Projects* and edit the project.
 2. On the *LLM gateway* tab, pick a model under *Default model*.
 3. Click **Save**.
