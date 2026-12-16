@@ -93,11 +93,11 @@ With the CLI, `hops git provider login` asks for the defaults; `--minimal`, `--p
 #### Logins that expire
 
 A login made through an OAuth app that issues expiring tokens lasts 8 hours, and GitHub hands out a refresh token with it.
-Hopsworks keeps such a login working without asking you: it renews the token before it expires, when something is about to use it and, while you have a terminal, a Jupyter server or a deployment from a Git repository running, in the background.
+Hopsworks keeps such a login working without asking you: it renews the token before it expires, when something is about to use it and, while you have a terminal, a Jupyter server, or an app or deployment from a Git repository running, in the background.
 A login through an app whose tokens do not expire, such as the default one, is never renewed and needs nothing of this.
 
-- Running terminals, Jupyter servers and deployments from a Git repository read the renewed token at their next Git operation. Stopping your Jupyter server leaves the token in place for your deployments that still use it.
-- Jobs and apps, and deployments that do not come from a Git repository, keep the token they started with. A renewal revokes it, so one that uses Git more than a few hours after it started can be refused: run it again.
+- Running terminals, Jupyter servers, and apps and deployments from a Git repository read the renewed token at their next Git operation. Stopping your Jupyter server leaves the token in place for your apps and deployments that still use it.
+- Jobs, including ingestion runs that read a GitHub data source, and apps and deployments that do not come from a Git repository, keep the token they started with. A run starts with a token that lasts at least 30 more minutes. A renewal, in the last 45 minutes of the token's 8 hours, revokes it, so a run that still uses it then is refused: run it again.
 - A Git command in a terminal that runs while the token is renewed can be refused once: run it again.
 - When a renewal cannot be made right now, because GitHub cannot be reached or another Hopsworks instance is renewing the login, it is retried, and a run that needs the token asks you to try again in a few minutes.
 - The login can no longer be renewed when it was revoked on GitHub, after 6 months without use, or when a renewal was interrupted. Account settings then says that GitHub refuses the saved login, and Git operations, data sources and the Factory ask you to log in again. A new login, in Account settings or with `hops git provider login --host github.com`, replaces the refused one.
