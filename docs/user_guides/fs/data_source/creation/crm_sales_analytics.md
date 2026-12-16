@@ -108,8 +108,9 @@ GitHub lists a repository's stargazers only to its admins and collaborators, and
 
 Days count back from 00:00 UTC of the day a run starts, and calendar years are UTC years.
 Each run loads the period again, so rows that leave the period leave the feature group.
-A run replaces the rows of an offline feature group in the Delta format where they are, in the default environment or in a custom environment built from Hopsworks 5.3 or later, and a run that finds no rows in the period leaves them as they were.
-Any other feature group, such as one with online storage enabled or in the Hudi format, is deleted and created again before each run, so a run that finds no rows leaves it empty.
+A run replaces the rows of an offline feature group in the Delta format where they are, in the default environment or in a custom environment built from Hopsworks 5.3 or later.
+Any other feature group, such as one with online storage enabled or in the Hudi format, is deleted and created again before each run.
+A run that finds no rows in the period leaves the feature group empty.
 A preview of an empty period says so.
 
 An ingestion job reads GitHub with the login of the member who saved it last, and only in the runs that member starts.
