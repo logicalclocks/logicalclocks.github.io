@@ -459,8 +459,8 @@ if "score" not in columns:
 | On disk, the default | Primary-key and other indexed columns in RonDB memory, the other columns in the RonDB tablespace | A table that grows: chat history, logs, job results |
 | In memory, `in_memory=True`, Hopsworks 5.3 or later | Every column in RonDB memory | A small operational table: settings, a lease, schema versions |
 
-An on-disk table holds a whole extent of the tablespace, 16 MiB in a default installation, for every partition that has a row.
-A table of a few rows can therefore take tens of megabytes of disk, and many small on-disk tables fill the tablespace.
+An on-disk table holds a whole extent of the tablespace for every partition that has a row: 1 MiB on a cluster installed with 5.3 or later, and 16 MiB on most clusters installed with an earlier release.
+A table of a few rows can therefore take megabytes of disk, and many small on-disk tables fill the tablespace.
 An in-memory table takes no tablespace, but RonDB memory is shared by every project and bounded by the project's RonDB quota where an administrator set one, so keep in memory only tables that stay small.
 
 A table keeps the storage it was created with.
