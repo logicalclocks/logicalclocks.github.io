@@ -744,6 +744,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
 | 240103 | `LLM_DEFAULT_NOT_VALID` | 400 BAD_REQUEST | The default LLM of the project is not valid |
 | 240105 | `LLM_PICK_NOT_VALID` | 400 BAD_REQUEST | The LLM chosen for the workload is not valid |
+| 240115 | `TRITON_SETTINGS_NOT_VALID` | 400 BAD_REQUEST | Triton settings not valid |
+| 240116 | `TRITON_MANAGED_BY_HELM` | 409 CONFLICT | Triton Inference Server is turned on by Helm |
 
 ## InferenceErrorCode
 

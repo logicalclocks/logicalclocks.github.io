@@ -497,7 +497,7 @@ When the administrator moves the cluster to a new Triton image tag, existing dep
 Restarts and edits that leave the tag unchanged keep it, even after the administrator stops advertising it.
 Changing a deployment to another tag requires the new tag to be advertised.
 
-The tags are advertised by the cluster administrator through the `kube_serving_triton_versions` Hopsworks variable, see [Triton Inference Server][triton-admin].
+The cluster administrator chooses the advertised tags, see [Triton Inference Server][triton-admin].
 An empty list means Triton is not enabled on the cluster.
 
 === "Python"

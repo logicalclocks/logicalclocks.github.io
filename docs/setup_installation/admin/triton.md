@@ -5,18 +5,92 @@ description: Enable NVIDIA Triton Inference Server as a model server for KServe 
 # Triton Inference Server { #triton-admin }
 
 Hopsworks can serve model deployments with NVIDIA Triton Inference Server on KServe.
-Triton is off by default and is enabled per cluster through the Hopsworks Helm chart.
-Hopsworks ships the Triton serving runtime but no Triton image, so the administrator configures the image the runtime starts.
-The image and its licence are the customer's responsibility.
+Triton is off by default.
+An administrator turns it on for the cluster in [Cluster Settings][triton-enable-ui] or in the [Helm values][triton-enable-helm].
+Both accept NVIDIA's terms for the cluster, because the image is NVIDIA's and is pulled from NVIDIA's registry.
 
-With Triton off, the chart renders no Triton runtime and the `kube_serving_triton_versions` variable is empty.
-The UI then does not offer the Triton model server, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
+With Triton off, the UI does not offer the Triton model server to users, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
 
 For packaging and deploying Triton models, see the [Triton guide][triton-model-guide].
 
-## Enable Triton
+## NVIDIA's terms { #triton-terms }
 
-Set these values on the Hopsworks chart and run `helm upgrade`:
+The image is licensed under the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/) and the [Product-Specific Terms for NVIDIA AI Products](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+Read both before turning Triton on.
+NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
+
+## Enable Triton in Cluster Settings { #triton-enable-ui }
+
+1. Click your name in the top right corner of the navigation bar, choose _Cluster Settings_, then choose _Triton_ under _Infrastructure_ in the left sidebar.
+2. Keep NVIDIA's image, or enter the registry and repository of another image that meets the [image contract][triton-image-contract], without a tag.
+   A cluster that cannot reach `nvcr.io` needs a copy of the image in a registry it can reach.
+3. Keep the tag, or add the tags users may choose, see [Image tags][triton-image-tags].
+4. Accept NVIDIA's terms and click _Enable_.
+
+Hopsworks first tests the image with the highest of the tags: it starts a pod in the Hopsworks namespace that pulls the image and looks for `tritonserver` in it.
+Triton is turned on when the test passes; otherwise the page shows why it failed and changes nothing.
+NVIDIA's image is about 8 GiB, so the first pull on a node can take several minutes.
+After 90 seconds the page offers to enable Triton without waiting for the test.
+
+The page then shows who accepted the terms and when.
+Changing the image or the tags asks for the acceptance again.
+Existing deployments move to a changed image when they are next updated or started, and keep their tag, so the new image needs the tags they use.
+
+_Disable_ turns Triton off.
+Running Triton deployments keep running, but cannot be updated until Triton is on again.
+A deployment that restarts, or that its owner stops and starts, stays on the image entered here.
+
+A `helm upgrade` keeps these settings.
+When the Helm values turn Triton on, they take precedence and the page is read-only.
+Existing deployments then move to the chart's image in the same way, and back to the image entered here when the Helm values no longer turn Triton on, so both images need the tags the deployments use.
+
+### REST API { #triton-rest-api }
+
+The page uses these endpoints, which an API key of an administrator with the `ADMIN` scope can call too.
+
+```bash
+curl -H "authorization: ApiKey <api_key>" \
+  "https://<HOPSWORKS_HOST>/hopsworks-api/api/admin/triton"
+```
+
+```json
+{
+  "enabled": false,
+  "managedByHelm": false,
+  "image": "nvcr.io/nvidia/tritonserver",
+  "tags": ["26.09-py3"],
+  "termsVersion": "2026-12-04",
+  "terms": [
+    {
+      "title": "NVIDIA Software License Agreement",
+      "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/"
+    },
+    {
+      "title": "Product-Specific Terms for NVIDIA AI Products",
+      "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/"
+    }
+  ]
+}
+```
+
+To turn Triton on, send the image, the tags and the `termsVersion` you accept:
+
+```bash
+curl -X PUT -H "authorization: ApiKey <api_key>" \
+  -H "content-type: application/json" \
+  -d '{"image": "nvcr.io/nvidia/tritonserver", "tags": ["26.09-py3"], "acceptedTermsVersion": "2026-12-04"}' \
+  "https://<HOPSWORKS_HOST>/hopsworks-api/api/admin/triton"
+```
+
+The `PUT` does not test the image.
+`POST /admin/triton/image-test` with the same body starts the test, and `GET /admin/triton/image-test` returns its `state`: `PENDING`, `PULLING`, `PASSED` or `FAILED`, or `NONE` when there is no test.
+There is one test for the cluster, so starting one replaces the previous one, also when another administrator started it.
+`DELETE /admin/triton` turns Triton off.
+
+## Enable Triton with Helm { #triton-enable-helm }
+
+Setting `enabled: true` accepts [NVIDIA's terms][triton-terms] for the cluster.
+Set it on the Hopsworks chart and run `helm upgrade`:
 
 ```yaml
 global:
@@ -24,31 +98,28 @@ global:
     servingruntime:
       tritonserver:
         enabled: true
-        imageRegistry: nvcr.io
-        image: nvidia/tritonserver
-        tag: "26.09-py3"
 ```
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `false` | Renders the `kserve-tritonserver` ClusterServingRuntime and advertises the image tags to Hopsworks |
-| `imageRegistry` | empty | Registry of the Triton image; required when enabled |
-| `image` | empty | Repository of the Triton image; required when enabled |
-| `tag` | empty | Tag of the Triton image; required when enabled |
+| `enabled` | `false` | Turns Triton on, with `tag` and `extraTags` as the tags users may choose |
+| `imageRegistry` | `nvcr.io` | Registry of the Triton image |
+| `image` | `nvidia/tritonserver` | Repository of the Triton image |
+| `tag` | `26.09-py3` | Tag of the Triton image |
 | `extraTags` | `[]` | Further tags deployments may use, see [Image tags][triton-image-tags] |
 | `imagePullSecrets` | `[]` | Pull secrets for the Triton runtime only; empty uses `global._hopsworks.imagePullSecrets` |
 | `env` | `[]` | Extra environment variables of the Triton container, as `name` and `value` pairs |
 
-With `enabled: true`, `helm upgrade` fails with a message naming the value when `imageRegistry`, `image` or `tag` is empty.
-There is no default image.
+The image values also apply when `enabled` is `false`: they are what the page in Cluster Settings offers.
+`helm upgrade` fails with a message naming the value when `imageRegistry`, `image` or `tag` is empty.
 
 The values are listed with the other global values in the [global Helm values][helm-values-global].
 
 ## Image tags { #triton-image-tags }
 
-The chart sets the `kube_serving_triton_versions` Hopsworks variable to `tag` plus `extraTags`, as a comma-separated list.
-These are the tags users can choose for a Triton deployment, in the UI and with `triton_image_tag` in the Python client.
+Users choose one of the cluster's tags for a Triton deployment, in the UI or with `triton_image_tag` in the Python client.
 A deployment that names no tag gets the highest of them.
+The tags are the ones on the Triton page in Cluster Settings or, when Helm turns Triton on, `tag` plus `extraTags`:
 
 ```yaml
 global:
@@ -71,20 +142,20 @@ curl -H "authorization: ApiKey <api_key>" \
 {"tags": ["26.09-py3", "26.06-py3"], "defaultTag": "26.09-py3"}
 ```
 
-Each deployment stores its tag and keeps it when `tag` changes, so changing `tag` never moves an existing deployment to another Triton release.
+Each deployment stores its tag and keeps it when the tags change, so changing the tags never moves an existing deployment to another Triton release.
 A deployment also keeps its stored tag after the tag is no longer advertised, through restarts and edits that leave the tag unchanged.
 Users must pick an advertised tag only when they create a deployment or change its tag.
 
-A deployment runs `<imageRegistry>/<image>:<deployment tag>`, so every tag that deployments use must exist in the configured repository.
-Keep the old tags in the repository when you change `imageRegistry` or `image`.
+A deployment runs its tag of the configured image, so every tag that deployments use must exist in the configured repository.
+Keep the old tags in the repository when you change the image.
 
-Triton images cannot be pinned by digest in `global.imageDigests`: KServe does not change the tag of an image that carries a digest, so every deployment would run the pinned image whatever its tag.
-`helm upgrade` fails when `global.imageDigests` names a Triton image.
+Triton images cannot be pinned by digest: KServe does not change the tag of an image that carries a digest, so every deployment would run the pinned image whatever its tag.
+The page in Cluster Settings refuses a digest, and with `enabled: true` `helm upgrade` fails when `global.imageDigests` names a Triton image.
 
 ## Pull secret { #triton-pull-secret }
 
 A registry that requires credentials needs an image pull secret, for example an NVIDIA AI Enterprise image on `nvcr.io`, which takes an NGC API key.
-Name the secret on the Triton runtime:
+Name the secret on the Triton runtime, also when Triton is turned on in Cluster Settings:
 
 ```yaml
 global:
@@ -114,6 +185,8 @@ hopsworks:
     docker_operations_image_pull_secrets: "ngc-pull"
 ```
 
+The image test in Cluster Settings uses the secrets of this variable too, so a secret named only on the runtime does not make it pass.
+
 Projects created before that do not get the secret.
 Create it in each of their namespaces with the same `kubectl` command and `-n <project namespace>`.
 
@@ -140,7 +213,8 @@ The exception applies to pods labelled `serving.hops.works/model-server: triton`
 In Knative mode, Knative resolves the image tag to a digest before it creates a revision.
 When the Knative controller cannot resolve the tag, for example because it cannot authenticate to the registry or verify its TLS certificate, the deployment fails before a pod is created.
 Registries listed in `registries-skipping-tag-resolving` of Knative's `config-deployment` ConfigMap skip this step.
-The chart adds the Triton `imageRegistry` to that list.
+The chart adds the Triton `imageRegistry` to that list, but not a different registry entered in Cluster Settings.
+When Knative cannot resolve tags in that registry, set `imageRegistry` to it.
 
 Check the list on a running cluster:
 
@@ -163,6 +237,9 @@ An image that meets these requirements needs no Hopsworks components: Hopsworks 
     ```
 
     An image whose entrypoint is `tritonserver` itself would receive `tritonserver` again as its first argument, so give such an image an entrypoint script that runs its arguments.
+
+    The image test that _Enable_ runs also needs `sh` on the `PATH`.
+    An image without it can be enabled with the [REST API][triton-rest-api], which does not test it.
 
 - **Ports.** HTTP on 8080 (Open Inference Protocol REST), gRPC on 9000 (Open Inference Protocol gRPC, served as h2c), and Prometheus metrics on 8002 at `/metrics`.
   In Standard mode, Prometheus scrapes port 8002.
