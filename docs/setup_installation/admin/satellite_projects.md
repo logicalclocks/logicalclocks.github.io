@@ -1,5 +1,5 @@
 ---
-description: "Connect a Hopsworks project to a satellite: its database in the satellite's RonDB, its online topic, and the data sources that point its online feature store at the satellite"
+description: "Connect a Hopsworks project to a satellite: its database in the satellite's RonDB, its online topic, the data sources that point its online feature store at the satellite, and what the project can use there"
 ---
 
 # Connecting a project to a satellite { #satellite-projects }
@@ -205,6 +205,59 @@ The rows are in the satellite's RonDB, in the table of the feature group's name 
 kubectl exec -n $SAT_NS mysqlds-0 -c mysqld -- \
   mysql -u "$ACCOUNT" -p"$ACCOUNT_PASSWORD" -e "SELECT COUNT(*) FROM \`$PROJECT\`.satellite_check_1"
 ```
+
+## Using the project { #satellite-projects-usage }
+
+Run the project's clients inside the Kubernetes cluster, in its Jupyter notebooks, jobs and deployments, because the data sources name the satellite's Services, which clients outside the cluster cannot resolve.
+Inside the cluster, online feature groups and feature vectors through the SQL client, the default of [`init_serving`][hsfs.feature_view.FeatureView.init_serving], work as in any project.
+The sections below cover what differs.
+
+### Feature vectors through the REST client { #satellite-projects-rest }
+
+Without a host, the REST client reads from the RonDB REST server of the Hopsworks cluster, which holds none of the satellite's tables and answers with no row, so `get_feature_vector` returns `None`.
+Give it the satellite's REST server under `rdrs-cluster-ip.<namespace>`, the name in that server's certificate:
+
+```python
+feature_view.init_serving(
+    init_rest_client=True,
+    config_rest_client={
+        "host": "rdrs-cluster-ip.onlinefs-sat1",
+        "api_key": "your_api_key",
+    },
+)
+```
+
+- The certificate holds no other name of that Service and no IP address, so another host, such as `rdrs.<namespace>.svc.cluster.local` or a load balancer's IP address, fails certificate verification.
+- Keep certificate verification on, because the client sends the API key over that connection.
+- The client keeps the configuration of the first `init_serving` in the process, so pass the host there, or pass `reset_rest_client=True` with it.
+
+The client warns when it would read a feature view of the project from the Hopsworks cluster's REST server.
+A feature group shared with the project from a project on the Hopsworks cluster is read with the default host, as its tables are in the Hopsworks cluster's RonDB; the SQL client cannot read it.
+
+### Embeddings { #satellite-projects-embeddings }
+
+An embedding feature group needs `opensearch_connector`, because the satellite's OnlineFS writes the embeddings to the satellite's OpenSearch, which Hopsworks reaches only through that data source.
+Without it, creating an embedding feature group fails with error `270389`.
+
+### Feature and inference logging { #satellite-projects-logging }
+
+A deployment's logging sidecar sends what it logs to the Kafka of the Hopsworks cluster, which has no topic for a satellite project, so those rows are dropped without an error.
+
+- Rows that a deployment logs on the `realtime` [transport][choosing-the-transport] of feature logging are lost.
+  Create the feature view with `logging_transport="job"`, which uploads the rows to HopsFS and commits them with a job; a deployment of the feature view with its default predictor delivers them.
+  A feature view that already logs on the `realtime` transport moves with `feature_view.delete_log(transport="job")`, which drops its log.
+  The client warns when a feature view of the project logs on the `realtime` transport.
+- Inference logging is not available: Hopsworks saves the project's deployments without a Kafka topic, so they log nothing, and the UI creates them without inference logging.
+  The client warns when a deployment it saves asked for inference logging that was not set up.
+
+### Features on the Hopsworks cluster's services { #satellite-projects-central-only }
+
+These features reach the online feature store through the Hopsworks cluster's own services, which hold none of the project's online data, so they do not work for a satellite project:
+
+- Python apps and agent deployments that read the online feature store, which connect to the Hopsworks cluster's MySQL servers.
+- App tables, which an app creates through the Hopsworks cluster's MySQL servers.
+- Superset dashboards on the online feature store, which query the Hopsworks cluster's MySQL servers.
+- The Kafka configuration of [`KafkaApi.get_default_config`][hopsworks_common.core.kafka_api.KafkaApi.get_default_config], which pairs the satellite's brokers with a certificate that the satellite's Kafka does not authorize; online feature groups write through `kafka_connector` instead.
 
 ## Rotate the account's password { #satellite-projects-rotate }
 
