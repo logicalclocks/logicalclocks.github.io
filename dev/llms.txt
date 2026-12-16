@@ -483,6 +483,7 @@
 - [Service Operations](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/operationLogs/index.md))
 - [Search Index](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/search_index/index.md))
 - [HopsFS DataNode Drain](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/hopsfs_datanode_drain/index.md))
+- [RonDB Disk Storage](https://docs.hopsworks.ai/latest/setup_installation/admin/rondb_disk_storage/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/rondb_disk_storage/index.md))
 
 #### HA and DR
 - [High Availability and Disaster Recovery](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/ha-dr/index.md))

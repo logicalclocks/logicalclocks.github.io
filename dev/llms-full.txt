@@ -38784,7 +38784,7 @@ At the cap, a predictor pod keeps at most `60 * 60 * 36` traces online, about 1.
 Hopsworks checks the tablespace and DataMemory every 5 minutes.
 A paused deployment reads `paused_reason == "DISK_NEARLY_FULL"` or `"MEMORY_NEARLY_FULL"` on `deployment.tracing`, and its page says tracing is paused.
 The pause lifts once both have at least 10 points more than the threshold free.
-Expired and deleted traces free space for later traces in the same table, not in the tablespace, so a disk pause lifts once an administrator adds a data file to the tablespace.
+Expired and deleted traces free space for later traces in the same table, not in the tablespace, so a disk pause lifts only once an administrator [grows the tablespace][rondb-disk-storage-grow], or a dropped or truncated table returns its space to it.
 The settings are Helm values under `hopsworks.variables`; a changed cap reaches running pods the next time their tracing is switched or they restart.
 Deleting a deployment deletes its traces.
 
@@ -79015,9 +79015,8 @@ Drop the table by hand when it is no longer wanted.
     - fails when `featurestore_online_tablespace` names a tablespace that does not exist, or contains characters other than letters, digits and underscores;
     - never drops or moves an existing table: changing the tablespace, or adding one after the table was created in memory, leaves the table where it is, with a warning in the Job's log, until it is dropped by hand.
 
-    The chart creates `ts_1` at install with the size of the disk-column volume, `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default), or `InitialTablespaceSizeGiB` when that is set.
+    The chart creates `ts_1` at install, 2 GiB by default, and grows it with more data files, as [RonDB disk storage][rondb-disk-storage] describes.
     Size it for the spans one TTL keeps, next to what feature groups and deployment traces store there.
-    On an installed cluster, a larger volume does not grow the tablespace: add a data file with `ALTER TABLESPACE ... ADD DATAFILE`.
 
     When the tablespace has no free extent left, inserts that need new space fail, and the collector logs the failure and drops those spans, which adding space later does not bring back.
     Spans the TTL purge has deleted free space for later spans in the same table, not in the tablespace.
@@ -80614,24 +80613,8 @@ Its keys, its indexed columns and the start time stay in memory; the request, th
 Disk columns have a fixed width, so each record reserves about 13,000 bytes of `ts_1`, and the default 2 GB data file holds about 150,000 records, next to the other tables that store columns on disk, such as feature groups with disk columns.
 
 A record expires 30 days after its query started, by a time to live in the table's definition: RonDB stops returning it, and purges it.
-At about 150,000 records per 2 GB, the history alone needs more than the default data file on a cluster that runs more than 5,000 metric queries a day: add room to `ts_1`, or shorten the time to live.
+At about 150,000 records per 2 GB, the history alone needs more than the default data file on a cluster that runs more than 5,000 metric queries a day: [grow `ts_1`][rondb-disk-storage-grow], or shorten the time to live.
 Every query is recorded, those answered from the result cache included, so count each chart refresh of a Superset dashboard.
-
-Check the free space from a MySQL server of RonDB:
-
-```sql
-SELECT FILE_NAME,
-       FREE_EXTENTS * EXTENT_SIZE / 1024 / 1024 AS free_mb,
-       TOTAL_EXTENTS * EXTENT_SIZE / 1024 / 1024 AS total_mb
-FROM INFORMATION_SCHEMA.FILES
-WHERE TABLESPACE_NAME = 'ts_1' AND FILE_TYPE = 'DATAFILE';
-```
-
-Add a data file to `ts_1`, with a name no other data file has:
-
-```sql
-ALTER TABLESPACE ts_1 ADD DATAFILE 'ts_1_data_file_1.dat' INITIAL_SIZE = 1G ENGINE ndbcluster;
-```
 
 Change the time to live, in seconds, such as 14 days:
 
@@ -80640,7 +80623,7 @@ ALTER TABLE hopsworks.semantic_query COMMENT = 'NDB_TABLE=TTL=1209600@started';
 ```
 
 When `ts_1` has no free extent, the history records that do not fit are lost, and the gateway counts them in `semantic_query_records_dropped_total`; queries keep running.
-The `LowDiskDataFileExtents` alert fires when less than 20% of `ts_1` has been free for 5 minutes.
+The `LowDiskDataFileExtents` alert fires when less than 20% of `ts_1` has been free for 5 minutes; [RonDB disk storage][rondb-disk-storage-watch] shows where to check the free space.
 
 ## Monitoring { #semantic-admin-monitoring }
 
@@ -82410,16 +82393,18 @@ Open **Changes** to correlate Kubernetes changes and Helm releases with the time
 Open **Certificates** to inspect expiry for certificates issued by the Hopsworks certificate operator.
 An expired certificate lowers the overall status to **Degraded** at most, because the register does not record whether a service still uses the certificate.
 
-## Interpret RonDB memory { #cluster-overview-rondb }
+## Interpret RonDB memory and disk { #cluster-overview-rondb }
 
-Open **RonDB** to compare data-node status and DataMemory usage and to search table allocations by database and table name.
+Open **RonDB** to compare data-node status and DataMemory usage, to check the space left in its tablespaces, and to search table allocations by database and table name.
 The overview tile reports the highest DataMemory utilization among data nodes with readings.
-The RonDB page reports node status, DataMemory, and table allocation independently, so available readings remain visible if one source is unavailable.
+The RonDB page reports node status, DataMemory, disk data, and table allocation independently, so available readings remain visible if one source is unavailable.
 
 - **DataMemory used** and **DataMemory total** describe the shared DataMemory pool on each node.
   Check individual nodes and whether all data nodes have a reading when assessing how much the cluster can grow.
-- **Allocated memory** and **Allocated disk** describe the space allocated to a table.
-  The **Free within** columns describe unused space within those allocations.
+- **Disk data** shows each tablespace with its used, free and total space and a row per data file, and the undo log space each data node uses.
+  [RonDB disk storage][rondb-disk-storage] describes how to grow the tablespace `ts_1`.
+- **Memory** and **Disk** under **Table allocation** describe the space allocated to a table, with the unused space within it underneath.
+  Select either header to order the tables by that allocation, largest first.
   Use per-node DataMemory for cluster capacity planning, since tables share that pool and can request further allocations.
   Table allocation alone cannot establish a row growth limit.
 
@@ -84439,6 +84424,91 @@ When two or more DataNodes are unavailable at once, a write that loses a member 
 The PodDisruptionBudget therefore applies whether asynchronous upload is on or off.
 
 With `datanode.count: 1`, the default, the chart renders no PodDisruptionBudget.
+
+================================================================================
+# RonDB Disk Storage
+Source: https://docs.hopsworks.ai/latest/setup_installation/admin/rondb_disk_storage/
+
+# RonDB disk storage { #rondb-disk-storage }
+
+## Introduction
+
+RonDB stores disk columns in tablespaces, in data files on the volume of each RonDB data node.
+The RonDB chart creates the tablespace `ts_1`.
+It holds the [query history of the semantic layer][semantic-admin-history-storage] and the traces of model deployments, and, unless the configuration variable `featurestore_online_tablespace` names another tablespace, the disk columns of online feature groups and the spans of the [LLM Gateway][llm-gateway].
+
+At install, `ts_1` gets `ts_1_data_file_0.dat` and one more data file per entry of `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB`, which is empty by default.
+File 0 has `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` GiB when that is above 0, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default).
+RonDB cannot resize a data file in use, so `ts_1` grows by adding data files.
+
+## Watch the free space { #rondb-disk-storage-watch }
+
+Under **Disk data**, the **RonDB** page of the [cluster overview][cluster-overview-rondb] shows each tablespace with its used, free and total space and a row per data file.
+Its **Alerts** page reports the known issue **RonDB tablespace below 20% free** while a tablespace has less than 20% free.
+
+Two alerts watch `ts_1`, summed over its data files:
+
+| Alert | Fires when |
+| ----- | ---------- |
+| `LowDiskDataFileExtents` | less than 20% of `ts_1` has been free for 5 minutes |
+| `OutOfDiskDataFileExtents` | less than 10% of `ts_1` has been free for 1 minute |
+
+When `ts_1` has no free extent left, inserts that need new space in it fail.
+Deleted and expired rows free space only for later rows of the same table; dropping or truncating a table returns its space to the tablespace.
+
+## Grow the tablespace { #rondb-disk-storage-grow }
+
+Set the new data files in the values of the Hopsworks chart and upgrade.
+For example, a cluster installed with the default 2 GiB grows by 8 GiB with:
+
+```yaml
+rondb:
+  rondb:
+    rondbConfig:
+      InitialTablespaceSizeGiB: 2
+      InitialTablespaceAdditionalDataFilesGiB: [8]
+    resources:
+      requests:
+        storage:
+          diskColumnGiB: 10
+```
+
+- `InitialTablespaceSizeGiB` is the size of `ts_1_data_file_0.dat` on the running cluster.
+- `InitialTablespaceAdditionalDataFilesGiB` lists one size in GiB per added data file, named `ts_1_data_file_1.dat` and up.
+  Later growth appends to the list.
+  The list takes at most 32 entries, because the RonDB management server refuses a configuration line longer than 1023 characters and the chart writes all data files on one line, so grow in few, large steps.
+  Past 32 files, `ts_1` grows only through a backup and a [restore into a new cluster][rondb-disk-storage-restore] whose values list fewer, larger files.
+  RonDB cannot remove or resize a data file in use, so the data file Job fails an upgrade that changes or leaves out the entry of an existing file: keep every entry.
+  An emptied list is not refused, because it runs no data file Job: `ts_1` keeps its files, and a restore from those values creates a smaller tablespace.
+- `diskColumnGiB` must hold `ts_1_data_file_0.dat` and every listed file, or the chart refuses to render.
+
+Before the upgrade, grow every RonDB data node volume to the size these values need, as the [RonDB documentation](https://docs.rondb.com/rondb_helm/#growing-the-disk-data-tablespace) describes.
+The data files share the volume `rondb-ndbmtd-node-group-<g>-<r>` with the other files of the data node, unless `rondb.rondb.resources.requests.storage.classes.diskColumns` gives them the volume `rondb-ndbmtd-dc-node-group-<g>-<r>`.
+With Helm, the upgrade refuses before any change while a volume is too small, and its message names the volume and the parts of the size it needs.
+Once the list is set, every upgrade runs this check, and the size of a shared volume also counts the local checkpoints and the redo, undo and log sizes, so an upgrade that raises `rondb.rondb.resources.limits.memory.ndbmtdsMiB` or a log size can be refused too until the volumes are grown.
+Under Argo CD, keep `rondb.rondb.resources.requests.storage.ndbmtdGiB` as installed and, when the data files have a volume of their own, set `diskColumnVolumeGiB` to that volume's installed size: Argo CD takes the volume claim templates of the RonDB StatefulSets from the values, and a sync fails when they change.
+Argo CD skips the volume check before the change, so grow the volumes first: a file that does not fit fails the data file Job after the sync with NDB error 1509, on a shared volume with free space it takes space the other data node files are sized for, and an in-place restore whose list does not fit stops at its initial start.
+Argo CD renders the RonDB chart as a new install unless `global._hopsworks.mode` is `upgrade`: set it once Hopsworks is installed, or a sync publishes the list and adds no data file.
+Sync the whole application: the data file Job is a hook, and a sync of selected resources runs no hooks, so it adds no data file.
+
+A change to the list restarts only the RonDB management server: the data nodes and MySQL servers keep running.
+The Job `rondb-tablespace-data-files` then adds the missing data files online.
+Give `helm upgrade` a `--timeout` that covers the file writes, since Helm waits for the Job only that long.
+When the timeout runs out first, Helm reports the upgrade as failed while the Job keeps running, which `kubectl get job rondb-tablespace-data-files` shows.
+Let the Job finish before upgrading again, because the next upgrade deletes it, even in the middle of a write.
+Running the upgrade again with the same values completes an upgrade that failed part way.
+The RonDB StatefulSets keep the volume size of the installation for data replicas added later: before adding one, recreate them with the grown size as the RonDB documentation describes.
+
+Data files added to `ts_1` by hand with `ALTER TABLESPACE ... ADD DATAFILE` must be the first entries of the list, in the order of their names and with their sizes, because the Job refuses data files the list does not name.
+A data file added by hand under another name than `ts_1_data_file_<n>.dat`, or with a size that is not a whole number of GiB, blocks growth through these values: contact support for such a cluster.
+
+The chart manages only `ts_1`.
+Grow another tablespace, such as one created for `featurestore_online_tablespace`, from a MySQL server with `ALTER TABLESPACE <name> ADD DATAFILE '<file>' INITIAL_SIZE = <n>G ENGINE ndbcluster`, once the data node volumes have room for the file.
+
+## Restore into a new cluster { #rondb-disk-storage-restore }
+
+A [restore into a new cluster][new-cluster-restore] creates `ts_1` from the values of the new cluster, not from the backup.
+Give it the same `InitialTablespaceSizeGiB`, `InitialTablespaceAdditionalDataFilesGiB`, `InitialTablespaceExtentSizeMiB` and `diskColumnGiB` as the backed-up cluster, or a `ts_1` at least as large with an extent size no larger, so that the restored disk columns fit: every table fragment with rows on disk takes at least one extent.
 
 ================================================================================
 # High Availability and Disaster Recovery
