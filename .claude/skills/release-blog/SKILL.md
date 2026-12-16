@@ -140,8 +140,10 @@ Take each visual from the first of these sources that has a fitting one:
    Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, such as `["to-gateway", "to-model"]`, so a dot carries the request along them before the step's change fades in; a leading `<`, as in `"<to-gateway"`, sends it back, for a response, and a list of ids in place of one, such as `[["to-a", "to-b"]]`, sends a dot along each of them at once, for work that runs in parallel.
    Give each hop its own step, so each node lights up as the request reaches it.
    When several users or clients send requests, use `"$traffic"` in place of `"$flow"`, because real requests don't leave or land in step: each sender starts at its own time, sends at its own pace and waits a random time for its answer, from a `seed`, so the GIF is the same on every render.
-   The `$traffic` section at the top of `render_figure.py` gives its format, with timed ops for a change a request makes when it lands, such as a usage bar that grows or a request refused at a limit.
-   Keep one step's traffic under about ten seconds: the renderer holds each frame of it in memory.
+   The `$traffic` section at the top of `render_figure.py` gives its format: a pause after a hop is work of the node it reached, drawn with a spinner and a glow, a request glides across a node it passes through, and timed ops change the figure where a request is, such as a usage bar that grows or a request refused at a limit.
+   Draw each request on the path it takes in reality, checked against the feature's docs page: through each component it passes, such as the gateway, to the model and back the same way, and with each change where it happens, such as usage counted at the gateway as the answer passes it.
+   A setting is not a hop: show it on the node that applies it, such as the gateway's route for `default`.
+   Keep it readable: a few senders with a few requests each, starting apart, so the reader can follow one request from start to end.
    Node subtitles and frame titles render in capitals, so keep code and file names out of them; node titles and `viz-meta` text keep their case.
    Run `python3 .claude/docs/viz_overlap_check.py .release-blog/<X.Y.Z>/figures/<name>.html` until it passes.
 3. A screenshot that the docs page shows, with `![...]` or `<img src>`, as of the release: `git show <C>:docs/assets/images/<path>.png > .release-blog/<X.Y.Z>/images/<name>.png`.
