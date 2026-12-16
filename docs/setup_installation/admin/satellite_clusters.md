@@ -186,6 +186,32 @@ Size RonDB, Kafka and the replicas of the topic as for any production online fea
 To run the satellite on its own nodes, apply [Dedicated node pools][dedicated-node-pools] to its values with node labels and taints of its own, such as `Sat1Head` and `Sat1RonDB` in place of `Head` and `RonDB`.
 With central's labels and taints, the satellite would run on central's nodes.
 
+### Network policies { #satellite-clusters-network-policy }
+
+On a Kubernetes cluster that enforces network policies, admit central's backend to the satellite's RonDB management server with this entry, added to the `rondb.rondb` block of `values.sat1.yaml`:
+
+```yaml
+rondb:
+  rondb:
+    networkPolicy:
+      mgmds:
+        ingressSelectors:
+          - podSelector:
+              matchLabels:
+                access: mgmd-and-ndbmtd
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: hopsworks
+            podSelector:
+              matchLabels:
+                app: hopsworks-instance
+```
+
+- Central sets the RonDB quotas of the satellite's projects and reads the satellite's RonDB status through the management server, which admits only pods of the satellite's namespace.
+  Without the entry, setting a RonDB quota on a satellite project fails with error `150028`, and the RonDB page shows the satellite's node status as not available.
+- The list replaces that of the chart, so it repeats the chart's entry, which admits the satellite's own services.
+- The entry selects central's backend pods only, not the other services of central's namespace.
+
 ### External access { #satellite-clusters-access }
 
 Decide how clients outside the Kubernetes cluster reach the satellite's MySQL server, REST server and Kafka before installing, because the satellite inherits the load balancer settings of the cloud values: with those of the AWS getting started guide it would get internet-facing load balancers of its own.

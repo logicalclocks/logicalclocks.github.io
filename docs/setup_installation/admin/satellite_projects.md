@@ -50,12 +50,14 @@ GRANT CREATE USER ON *.* TO '$ACCOUNT'@'%';
 GRANT ALL PRIVILEGES ON \`$PROJECT\`.* TO '$ACCOUNT'@'%' WITH GRANT OPTION;
 GRANT SELECT ON mysql.* TO '$ACCOUNT'@'%';
 GRANT SELECT ON onlinefs.kafka_offsets TO '$ACCOUNT'@'%';
+GRANT SELECT ON ndbinfo.* TO '$ACCOUNT'@'%';
 EOF
 ```
 
 - The name has a hyphen so that it never collides with the accounts Hopsworks creates, which it names `<project>_<user>`; MySQL allows 32 characters.
 - `NDB_STORED_USER`, `CREATE USER` and `SELECT` on `mysql` let Hopsworks create the members' accounts on every MySQL server of the satellite.
 - `SELECT` on `onlinefs.kafka_offsets` lets the [Kafka offsets][onlinefs-offsets-admin] card show the project's topic.
+- `SELECT` on `ndbinfo` lets Hopsworks read how much of the satellite's RonDB the project's database and tables use, for the project's quotas and metrics.
 - The password is letters and digits only, because Hopsworks passes it to the MySQL driver in a connection URL.
 
 Check that the account sees the project's database:
@@ -82,6 +84,10 @@ FS_ID=$(curl -sSf "$HOPSWORKS/project/$PROJECT_ID/featurestores" -H "$AUTH" \
 
 The feature store can take a few seconds to appear after the project is created; repeat the last command until `FS_ID` is set.
 Go on only once `PROJECT_ID` and `FS_ID` are both set, because the requests below put them in their paths.
+
+Create the data sources below before you add members to the project or create feature groups in it.
+Hopsworks creates a member's database account and data source when the member is added, in the RonDB that the project uses at that moment.
+A member added before `onlinefs_connector` exists keeps a data source for the Hopsworks cluster's RonDB, where the project has no database, and gets `Unknown database` errors.
 
 ## `onlinefs_connector` { #satellite-projects-onlinefs }
 
@@ -152,6 +158,15 @@ EOF
 Strimzi renews the user's certificate and password before the certificate expires.
 After a renewal, build the stores again in an empty directory, because `keytool` adds to existing stores instead of replacing them, then upload them and update the data source with the new password.
 Replacing the uploaded stores needs the `DATASET_VIEW` and `DATASET_DELETE` scopes as well; with only the scopes above, the upload fails with error `110012`, so delete the old stores in `Resources` first.
+
+The data source's page in the project shows the state of the certificate in the keystore and its expiry date:
+
+- Current: the satellite's Kafka user holds the certificate.
+- Replaced: Strimzi renewed the user's certificate.
+  The stores keep working until the old certificate expires, so build and upload them again before then.
+- Unknown: the satellite has no Kafka user of the certificate's name, or the satellite's clients certificate authority did not sign it.
+- Unreadable: Hopsworks cannot read the keystore, because it is missing, outside the project, larger than 1 MiB, or the keystore password does not open it.
+- Not available: Hopsworks could not read the satellite's Kafka users.
 
 ## `opensearch_connector` { #satellite-projects-opensearch }
 
@@ -250,6 +265,12 @@ A deployment's logging sidecar sends what it logs to the Kafka of the Hopsworks 
 - Inference logging is not available: Hopsworks saves the project's deployments without a Kafka topic, so they log nothing, and the UI creates them without inference logging.
   The client warns when a deployment it saves asked for inference logging that was not set up.
 
+### Quotas { #satellite-projects-quotas }
+
+A RonDB quota that an administrator sets on the project in Cluster settings > Projects applies in the satellite's RonDB, and the project's settings show the project's usage there.
+The default quotas of Cluster settings > Quotas and Rate Limits apply only to the Hopsworks cluster's RonDB, so a project on a satellite has no RonDB quota until one is set.
+Hopsworks sets the quota through the satellite's RonDB management server, which a Kubernetes cluster that enforces network policies admits only with the entry in [Satellite clusters][satellite-clusters-network-policy].
+
 ### Features on the Hopsworks cluster's services { #satellite-projects-central-only }
 
 These features reach the online feature store through the Hopsworks cluster's own services, which hold none of the project's online data, so they do not work for a satellite project:
@@ -258,6 +279,18 @@ These features reach the online feature store through the Hopsworks cluster's ow
 - App tables, which an app creates through the Hopsworks cluster's MySQL servers.
 - Superset dashboards on the online feature store, which query the Hopsworks cluster's MySQL servers.
 - The Kafka configuration of [`KafkaApi.get_default_config`][hopsworks_common.core.kafka_api.KafkaApi.get_default_config], which pairs the satellite's brokers with a certificate that the satellite's Kafka does not authorize; online feature groups write through `kafka_connector` instead.
+
+## Satellites in Cluster settings { #satellite-projects-admin }
+
+Cluster settings > Satellites lists each satellite that a project of this installation uses: the readiness of its services, the state of its OnlineFS, and its projects, with whether a RonDB quota is set and the state of their Kafka certificate.
+Its Show in projects button opens the Projects list filtered to that satellite.
+
+- A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
+- A satellite that no project uses is listed under Not attached, with its name only: it is new, or it belongs to another Hopsworks installation on the same Kubernetes cluster.
+  Satellites of several installations on one Kubernetes cluster are not supported, because a satellite does not record which installation it serves.
+
+The RonDB, OnlineFS and TTL Purge pages of Cluster settings show the satellites in use next to the Hopsworks cluster.
+The OnlineFS settings and Restart apply to the Hopsworks cluster's OnlineFS only; a satellite's OnlineFS keeps the configuration of its values.
 
 ## Rotate the account's password { #satellite-projects-rotate }
 
