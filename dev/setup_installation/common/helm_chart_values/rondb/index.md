@@ -4,7 +4,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797434955` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797445887` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -138,6 +138,8 @@ Always deployed.
                 binlogFiles: null
                 default: null
                 diskColumns: null
+              diskColumnGiB: 16
+              ndbmtdGiB: 50
         restoreFromBackup:
           backupId: null
           pathPrefix: rondb_backup
@@ -218,6 +220,8 @@ Always deployed.
                   binlogFiles: null
                   default: null
                   diskColumns: null
+                diskColumnGiB: 16
+                ndbmtdGiB: 50
           serviceAccountAnnotations: {}
         ```
 
@@ -338,6 +342,8 @@ Always deployed.
         resources:
           requests:
             storage:
+              diskColumnGiB: 16
+              ndbmtdGiB: 50
               classes:
                 default: null
                 diskColumns: null
@@ -354,10 +360,6 @@ Always deployed.
                 matchLabels:
                   access: mgmd-and-ndbmtd
         ```
-
-`rondb.rondb.mysql.config.disabledStorageEngines` <a class="headerlink" href="#helm.rondb.rondb.mysql.config.disabledStorageEngines" title="Permanent link">#</a> { #helm.rondb.rondb.mysql.config.disabledStorageEngines }
-:   Type `string`, default `"InnoDB,MyISAM,MEMORY,ARCHIVE,CSV,BLACKHOLE,MRG_MYISAM,FEDERATED"`.
-    Storage engines the SQL nodes behind mysql.service.consul refuse to create tables in. A table in a local engine lives on one SQL node only, where an app or a client behind the mysqld Service cannot rely on finding it again and cleanup through another node never sees it. Applied only with the DDL SQL node (meta.ddlMySQLd.enabled), which keeps them for the migrations. CREATE TEMPORARY TABLE then fails on these SQL nodes, and existing local tables are not converted to NDB; check the applications that run SQL on them before upgrading: <https://docs.hopsworks.ai/latest/setup_installation/admin/upgrade/#upgrade-serving-storage-engines>
 
 </div>
 
@@ -2361,11 +2363,11 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
                 default: null
                 diskColumns: null
                 mgmd: null
-              diskColumnGiB: 2
+              diskColumnGiB: 16
               diskColumnVolumeGiB: null
               logGiB: 2
               mgmdGiB: 1
-              ndbmtdGiB: 30
+              ndbmtdGiB: 50
               redoLogGiB: 4
               relayLogGiB: 2
               undoLogsGiB: 4
@@ -2496,7 +2498,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
     Storage class name for Management server
 
 `rondb.rondb.resources.requests.storage.diskColumnGiB` <a class="headerlink" href="#helm.rondb.rondb.resources.requests.storage.diskColumnGiB" title="Permanent link">#</a> { #helm.rondb.rondb.resources.requests.storage.diskColumnGiB }
-:   Type `integer`, default `2`, minimum `1`.
+:   Type `integer`, default `16`, Hopsworks overrides the `rondb` chart default `2`, minimum `1`.
     This depends on how much data the user is expecting to place on disk
 
 `rondb.rondb.resources.requests.storage.diskColumnVolumeGiB` <a class="headerlink" href="#helm.rondb.rondb.resources.requests.storage.diskColumnVolumeGiB" title="Permanent link">#</a> { #helm.rondb.rondb.resources.requests.storage.diskColumnVolumeGiB }
@@ -2511,7 +2513,7 @@ Where Hopsworks overrides a value, the entry also gives the chart's own default.
     The size of the statefulSet persistent volume for the RonDB management node. It will be used in new installations or in case of lookup function failing during upgrade in argo deployments.
 
 `rondb.rondb.resources.requests.storage.ndbmtdGiB` <a class="headerlink" href="#helm.rondb.rondb.resources.requests.storage.ndbmtdGiB" title="Permanent link">#</a> { #helm.rondb.rondb.resources.requests.storage.ndbmtdGiB }
-:   Type `integer`, default `30`, minimum `0`.
+:   Type `integer`, default `50`, Hopsworks overrides the `rondb` chart default `30`, minimum `0`.
     The size of the statefulSet persistent volume for the RonDB data nodes. It will be used in new installations or in case of lookup function failing during upgrade in argo deployments.
 
 `rondb.rondb.resources.requests.storage.redoLogGiB` <a class="headerlink" href="#helm.rondb.rondb.resources.requests.storage.redoLogGiB" title="Permanent link">#</a> { #helm.rondb.rondb.resources.requests.storage.redoLogGiB }
