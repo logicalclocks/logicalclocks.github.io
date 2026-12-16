@@ -172,7 +172,8 @@ hops semantic test sales
 
 `compile --fail-on-error` waits for the build and exits 1 when it is `INVALID` or `FAILED`.
 `test` compiles, then runs every metric once on Trino, limited to one row, and exits 1 when any metric fails.
-Each metric runs ungrouped, or grouped by `metric_time` when its queries [must be][semantic-metric-types-requirements]:
+The metrics run together in one ungrouped query, and those whose queries [must be][semantic-metric-types-requirements] grouped by `metric_time` in a second one, so each feature group is read once.
+When one of the two queries fails, its metrics run one by one, and the table names each metric that fails:
 
 ```text
 Build 1: VALID (0 errors, 0 warnings)
