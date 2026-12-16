@@ -90,6 +90,17 @@ Without `Actions workflows`, a push that changes `.github/workflows` is refused.
 
 With the CLI, `hops git provider login` asks for the defaults; `--minimal`, `--public-only`, `--no-workflow` and `--no-org` choose less.
 
+#### Logins that expire
+
+A login made through an OAuth app that issues expiring tokens lasts 8 hours, and GitHub hands out a refresh token with it.
+Hopsworks keeps such a login working without asking you: it renews the token before it expires, when something is about to use it and, while you have a terminal or Jupyter server running, in the background.
+A login through an app whose tokens do not expire, such as the default one, is never renewed and needs nothing of this.
+
+- Running terminals, Jupyter servers and the watchers of deployments that redeploy on new commits read the renewed token at their next Git operation.
+- Jobs, apps and deployments keep the token they started with. A renewal revokes it, so one that uses Git more than a few hours after it started can be refused: run it again.
+- A Git command in a terminal that runs while the token is renewed can be refused once: run it again.
+- The login can no longer be renewed when it was revoked on GitHub, after 6 months without use, or when a renewal was interrupted. Account settings then says that GitHub refuses the saved login, and Git operations, data sources and the Factory ask you to log in again.
+
 !!! warning "Organizations may need to approve the login"
     The login is an OAuth app token, not a personal access token.
     An organization that [restricts OAuth apps](https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions), which GitHub turns on by default for new organizations, keeps its private repositories out of the login's reach until one of its owners approves the app.
@@ -102,6 +113,7 @@ With the CLI, `hops git provider login` asks for the defaults; `--minimal`, `--p
     No client secret is needed.
     Set the variable to an empty value to turn the login off and leave only the token form.
     The login requests the scopes the user chooses (see [Permissions of the login](#permissions-of-the-login)); a client that names none, such as an older CLI, gets `repo` and `workflow`.
+    GitHub OAuth apps registered from 5 January 2027 on, and older ones with token expiration enabled, issue expiring tokens: Hopsworks renews them (see [Logins that expire](#logins-that-expire)).
     If GitHub is reached through the proxy set in `git_github_https_proxy`, the login uses that proxy too.
     The login supports an `http://` proxy, with or without a user name and password in the URL (percent-encode special characters); a proxy without a port is taken to listen on 1080, as git does.
     With an `https://` or SOCKS proxy the login fails and says so, while git itself keeps working: users then configure a token.
