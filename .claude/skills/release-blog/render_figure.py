@@ -26,7 +26,27 @@ states, at 25 frames a second:
   edge path in turn, a leading `<`, as in `"<to-gateway"`, moves it backwards,
   for a response, and the dot splashes where it lands; a list of path ids in
   place of one, such as `[["to-a", "to-b"]]`, moves a dot along each of them
-  at once.
+  at once;
+- a step can instead run traffic, requests that senders send at their own
+  times and paces, which overlap and land when they each arrive:
+
+      "$traffic": {"seed": 3, "senders": [
+        {"start": [0, 600], "pace": [200, 900], "requests": 3,
+         "route": ["to-gateway", "to-model", [300, 900], "<to-model", "<to-gateway"]}
+      ]}
+
+  A sender sends its first request at `start` ms into the step, and each next
+  one `pace` ms after the answer to the one before. A route lists path ids, as
+  `$flow` does, pauses in ms, such as the time the model takes to answer, and
+  `{"ops": {...}}`, scene ops applied at that moment. A pair `[low, high]` in
+  place of a number is drawn at random between the two, from `seed`, so the
+  same scene always draws the same GIF. `requests` is a count, or a list with
+  an object per request, which may give it its own `route` and `after`, ops
+  applied when its answer lands, such as growing a usage bar or marking a
+  refused request. The dot splashes where a hop ends unless another path
+  follows, and the figure cross-fades into the state each timed op makes. The
+  step's own ops are the state it settles on, so they repeat the final values
+  of its timed ops.
 
 A step that moves an element fades it from one place to the other instead of
 sliding it. Only this script draws the pulses, counts and dots; the docs player
@@ -39,7 +59,7 @@ its viewBox, so its text renders at the docs type size.
 --frames DIR writes the frames to check a GIF by into DIR, as PNGs in the
 GIF's colours: `00.png` is the figure before the first step, `NN.png` the
 state after step NN, and `NN-flow-K.png` the middle of the K-th hop of the
-dots of step NN.
+dots of step NN, or, for traffic, the traffic K quarters of the way through.
 --ref draws it with the diagram kit (`custom.css`, `diagram-edges.js` and
 `hops-viz.js`) as it was at a git ref, such as the release commit a docs diagram
 was taken from; the default is the kit of the working tree.
@@ -51,6 +71,7 @@ import html
 import json
 import math
 import os
+import random
 import re
 import subprocess
 import tempfile
@@ -73,6 +94,8 @@ DOT_RADIUS = 5  # radius of a request dot, in css pixels
 TRAIL = 8  # fading copies of the dot that trail behind it
 TRAIL_GAP = 3.5  # css pixels between them
 SPLASH_GROW = 16  # how far the ring around a landing dot grows, in css pixels
+
+TIMED_FADE_MS = 240  # how long the change of a timed op of traffic takes
 
 PULSE_MS = 720  # how long the pulse of a node that lights up lasts
 PULSE_GROW = 12  # how far it grows beyond the node, in css pixels
@@ -513,12 +536,20 @@ def draw_dot(
 
 
 def flow_ids(step: dict) -> list[str]:
-    """The path ids of a step's flow, each group of parallel dots flattened."""
-    return [
+    """The path ids of a step's flow, parallel dots flattened, or of its traffic."""
+    names = [
         name
         for item in step.get("$flow", [])
         for name in ([item] if isinstance(item, str) else item)
     ]
+    for sender in step.get("$traffic", {}).get("senders", []):
+        plan = sender.get("requests", 1)
+        routes = [sender.get("route", [])]
+        routes += (
+            [r["route"] for r in plan if "route" in r] if isinstance(plan, list) else []
+        )
+        names += [item for route in routes for item in route if isinstance(item, str)]
+    return names
 
 
 def walk(paths: dict, name: str):
@@ -572,15 +603,106 @@ def flow_frames(base, flows: list, paths: dict, dot) -> tuple[list, list, list]:
     return frames, heads, middles
 
 
-def step_frames(before, after, rolls: list, hold: int, step: dict, shapes: dict, dot):
+def pick(rng: random.Random, value) -> float:
+    """A number, or one drawn at random from a pair `[low, high]`."""
+    if isinstance(value, list):
+        return rng.uniform(*value)
+    return value or 0
+
+
+def traffic_frames(before, traffic: dict, paths: dict, dot, draw):
+    """The frames of a step's traffic, each request on its own clock, over `before`.
+
+    `draw` returns the figure with ops applied over the state before the step.
+    Returns the frames, the state the timed ops end on, and the traffic a
+    quarter, half and three quarters of the way through.
+    """
+    from PIL import Image
+
+    rng = random.Random(traffic.get("seed", 0))
+    segments, splashes, timed = [], [], []
+    for sender in traffic["senders"]:
+        plan = sender.get("requests", 1)
+        plan = [{}] * plan if isinstance(plan, int) else plan
+        t = pick(rng, sender.get("start", 0))
+        for request in plan:
+            route = list(request.get("route", sender.get("route", [])))
+            route += [{"ops": request["after"]}] if "after" in request else []
+            for k, item in enumerate(route):
+                if isinstance(item, dict):
+                    timed.append((t, item["ops"]))
+                elif not isinstance(item, str):
+                    t += pick(rng, item)
+                else:
+                    at, length = walk(paths, item)
+                    duration = max(FLOW_MIN_MS, length / SCALE / FLOW_SPEED)
+                    segments.append((t, t + duration, at, length))
+                    t += duration
+                    following = route[k + 1] if k + 1 < len(route) else None
+                    if not isinstance(following, str):
+                        splashes.append((t, at(length)))
+            t += pick(rng, sender.get("pace", 0))
+    timed.sort(key=lambda event: event[0])
+
+    states, ops = [(0.0, before)], {}
+    for when, change in timed:
+        ops = {s: dict(o) for s, o in ops.items()}
+        for selector, values in change.items():
+            ops.setdefault(selector, {}).update(values)
+        states.append((when, draw(ops)))
+
+    def backdrop(now: float):
+        current = max(k for k, (when, _) in enumerate(states) if when <= now)
+        when, image = states[current]
+        if current == 0 or now - when >= TIMED_FADE_MS:
+            return image.copy()
+        share = ease((now - when) / TIMED_FADE_MS)
+        return Image.blend(states[current - 1][1], image, share)
+
+    ends = [end for _, end, _, _ in segments]
+    ends += [when + FADE_MS for when, _ in splashes]
+    ends += [when + TIMED_FADE_MS for when, _ in timed]
+    gap = TRAIL_GAP * SCALE
+    frames = []
+    for i in range(1, math.ceil(max(ends, default=0) / FRAME_MS) + 1):
+        now = i * FRAME_MS
+        frame = backdrop(now)
+        for when, point in splashes:
+            if when <= now < when + FADE_MS:
+                progress = (now - when) / FADE_MS
+                splash(frame, point, dot, progress)
+                draw_dot(frame, [point], dot, fade=1 - progress)
+        for start, end, at, length in segments:
+            if start <= now < end:
+                travelled = ease((now - start) / (end - start)) * length
+                behind = min(TRAIL, int(travelled / gap))
+                draw_dot(
+                    frame, [at(travelled - g * gap) for g in range(behind + 1)], dot
+                )
+        frames.append(frame)
+    quarters = [frames[len(frames) * k // 4] for k in (1, 2, 3)] if frames else []
+    return frames, states[-1][1], quarters
+
+
+def step_frames(
+    before, after, rolls: list, hold: int, step: dict, shapes: dict, dot, draw=None
+):
     """The frames of a step, each with how long it shows.
 
     Returns the frames of its request dots, travelling over `before`, the
     frames of its change, drawn over by its effects and ending on `after`, which
     holds until the next step, and the frame in the middle of each hop of its
-    dots.
+    dots, or a quarter, half and three quarters through its traffic.
     """
     from PIL import Image
+
+    if "$traffic" in step:
+        frames, last, quarters = traffic_frames(
+            before, step["$traffic"], shapes["paths"], dot, draw
+        )
+        rest = {k: v for k, v in step.items() if k != "$traffic"}
+        _, change, _ = step_frames(last, after, rolls, hold, rest, shapes, dot)
+        return [(frame, FRAME_MS) for frame in frames], change, quarters
 
     flow = step.get("$flow", [])
     moving, landed, hops = flow_frames(before, flow, shapes["paths"], dot)
@@ -654,8 +776,13 @@ def write_gif(
     dot,
     out: Path,
     keep: Path | None,
+    draw=None,
 ) -> None:
-    """Write the GIF, and the frames to check it by into `keep`, if given."""
+    """Write the GIF, and the frames to check it by into `keep`, if given.
+
+    `draw(index, ops)` returns the figure after the steps before `index`, with
+    `ops` applied on top, for the timed ops of traffic.
+    """
     from PIL import Image
 
     holds = state_holds(scene)
@@ -667,7 +794,8 @@ def write_gif(
             rolls = [Image.open(p).convert("RGB") for p in counted.get(index, [])]
             before, after = images[index], images[index + 1]
             hold = holds[index + 1]
-            yield step_frames(before, after, rolls, hold, step, shapes[index], dot)
+            at = (lambda ops, index=index: draw(index, ops)) if draw else None
+            yield step_frames(before, after, rolls, hold, step, shapes[index], dot, at)
 
     # The palette comes from the states and from the middle of each step's dots
     # and of its change, so the frames are made twice and kept only quantized.
@@ -781,7 +909,22 @@ def main() -> None:
                 retext = RETEXT.replace("TEXTS", json.dumps(texts))
                 screenshot(with_script(page, retext), state, window)
                 counted[index].append(state)
-        write_gif(states, counted, scene, shapes, dot, out, a.frames)
+        drawn = {}
+
+        def draw(index: int, ops: dict):
+            """The figure after the steps before `index`, with `ops` on top."""
+            from PIL import Image
+
+            key = (index, json.dumps(ops, sort_keys=True))
+            if key not in drawn:
+                cut = dict(scene, steps=steps[:index] + [ops])
+                page = harness_page(with_steps(fragment, cut, index + 1), width, kit)
+                state = Path(tmp) / f"timed_{len(drawn):03d}.png"
+                screenshot(page, state, window)
+                drawn[key] = Image.open(state).convert("RGB")
+            return drawn[key]
+
+        write_gif(states, counted, scene, shapes, dot, out, a.frames, draw)
     print(out, f"{len(states)} states", f"{out.stat().st_size // 1024} KB")
 
 

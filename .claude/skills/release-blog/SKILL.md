@@ -139,6 +139,9 @@ Take each visual from the first of these sources that has a fitting one:
    A number in it comes from the release notes or the docs page as of the release, or counts objects the diagram draws, such as replicas or queued requests; no latency, throughput, cost or size figures, because a number in a visual reads as a measured result.
    Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, such as `["to-gateway", "to-model"]`, so a dot carries the request along them before the step's change fades in; a leading `<`, as in `"<to-gateway"`, sends it back, for a response, and a list of ids in place of one, such as `[["to-a", "to-b"]]`, sends a dot along each of them at once, for work that runs in parallel.
    Give each hop its own step, so each node lights up as the request reaches it.
+   When several users or clients send requests, use `"$traffic"` in place of `"$flow"`, because real requests don't leave or land in step: each sender starts at its own time, sends at its own pace and waits a random time for its answer, from a `seed`, so the GIF is the same on every render.
+   The `$traffic` section at the top of `render_figure.py` gives its format, with timed ops for a change a request makes when it lands, such as a usage bar that grows or a request refused at a limit.
+   Keep one step's traffic under about ten seconds: the renderer holds each frame of it in memory.
    Node subtitles and frame titles render in capitals, so keep code and file names out of them; node titles and `viz-meta` text keep their case.
    Run `python3 .claude/docs/viz_overlap_check.py .release-blog/<X.Y.Z>/figures/<name>.html` until it passes.
 3. A screenshot that the docs page shows, with `![...]` or `<img src>`, as of the release: `git show <C>:docs/assets/images/<path>.png > .release-blog/<X.Y.Z>/images/<name>.png`.
@@ -147,7 +150,7 @@ Take each visual from the first of these sources that has a fitting one:
    Note the cluster and the Hopsworks version it runs, for the check.
 
 Render a diagram to a GIF that plays its scene, holds the final frame for a moment and plays it again, or to a PNG of the final frame when it has no scene.
-The GIF runs at 25 frames a second: each change fades in eased, a node that a step lights up sends out a pulse, a number that a step changes in a text counts up to its new value, and the dots of `$flow` leave a glowing trail and splash where they land.
+The GIF runs at 25 frames a second: each change fades in eased, a node that a step lights up sends out a pulse, a number that a step changes in a text counts up to its new value, and the dots of `$flow` and `$traffic` leave a glowing trail and splash where they land.
 It needs Google Chrome, and Pillow for a GIF; set `CHROME` to Chrome's path when it isn't `google-chrome`:
 
 ```sh
@@ -158,7 +161,7 @@ Render a diagram taken from the docs with `--ref <C>`, so it is drawn with the d
 
 Never draw a mock-up of the UI, and never use an image generator: a picture of a screen that doesn't exist misleads the reader.
 
-Open every visual before you use it, and for a GIF rendered from a diagram look at the frames `--frames` wrote: `00.png` before the first step, `NN.png` after step NN, and `NN-flow-K.png` in the middle of the K-th hop of the dots of step NN.
+Open every visual before you use it, and for a GIF rendered from a diagram look at the frames `--frames` wrote: `00.png` before the first step, `NN.png` after step NN, and `NN-flow-K.png` in the middle of the K-th hop of the dots of step NN, or, for `$traffic`, K quarters of the way through it.
 Check that its text is readable at the width of a blog column, that nothing is cut off, and that it shows only the feature its paragraph describes.
 
 ## 5. Check
