@@ -21,7 +21,8 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], which under ArgoCD needs a step before the upgrade. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -232,6 +233,7 @@ To recover a cluster in that state, contact Hopsworks support.
 
 OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
+An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
@@ -1499,3 +1501,40 @@ Istio 1.30 supports Kubernetes 1.32 to 1.36, and Istio supports the 1.30 release
   Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.6 afterwards: its hook installs Istio 1.29 over 1.30, a downgrade Istio does not support.
   To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
   An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook installs Istio 1.29 over 1.30.
+
+## Changes from 5.3.1 { #upgrade-changes-from-531 }
+
+These changes ship in 5.3.1.
+They apply to an upgrade from 5.2.x to 5.3.1 or later, and from 5.3.0 to a later 5.3 release.
+
+### RonDB disk tablespace size { #upgrade-rondb-tablespace-size }
+
+A new cluster gets 16 GiB for RonDB's disk tablespace `ts_1`, where it got 2 GiB, and a 50 GiB volume for each RonDB data node, where it got 30 GiB.
+The values are `rondb.rondb.resources.requests.storage.diskColumnGiB` and `rondb.rondb.resources.requests.storage.ndbmtdGiB`.
+[RonDB disk storage][rondb-disk-storage] describes what `ts_1` holds.
+
+- **An existing cluster keeps its tablespace and its volumes.**
+  RonDB creates `ts_1` only at the first start of a cluster, and an upgrade with Helm keeps the size of the existing volume claims.
+  To give an existing cluster more room, [grow the tablespace][rondb-disk-storage-grow].
+- **The RonDB management server, data nodes, MySQL servers and REST API servers restart once**, because the RonDB configuration names the new size.
+  To keep them running, set `diskColumnGiB` to the size the cluster was installed with, 2 unless your values set it.
+- **Under ArgoCD, set both values to the sizes the cluster was installed with before the upgrade.**
+  ArgoCD cannot read the existing volume claims, so with the new defaults the sync fails: the RonDB chart refuses to render, or Kubernetes refuses the changed volume claims of the `node-group` StatefulSets.
+  Unless your values set them, the sizes are:
+
+    ```yaml
+    rondb:
+      rondb:
+        resources:
+          requests:
+            storage:
+              diskColumnGiB: 2
+              ndbmtdGiB: 30
+    ```
+
+  Read the size of the existing volume claim with:
+
+    ```sh
+    kubectl get statefulset node-group-0 -n hopsworks \
+      -o jsonpath='{.spec.volumeClaimTemplates[?(@.metadata.name=="rondb-ndbmtd")].spec.resources.requests.storage}'
+    ```

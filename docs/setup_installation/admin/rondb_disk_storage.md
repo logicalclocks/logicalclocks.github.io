@@ -11,7 +11,7 @@ The RonDB chart creates the tablespace `ts_1`.
 It holds the [query history of the semantic layer][semantic-admin-history-storage] and the traces of model deployments, and, unless the configuration variable `featurestore_online_tablespace` names another tablespace, the disk columns of online feature groups and the spans of the [LLM Gateway][llm-gateway].
 
 At install, `ts_1` gets `ts_1_data_file_0.dat` and one more data file per entry of `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB`, which is empty by default.
-File 0 has `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` GiB when that is above 0, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (2 GiB by default).
+File 0 has `rondb.rondb.rondbConfig.InitialTablespaceSizeGiB` GiB when that is above 0, else `rondb.rondb.resources.requests.storage.diskColumnGiB` (16 GiB by default, and 2 GiB on a cluster installed before 5.3.1).
 RonDB cannot resize a data file in use, so `ts_1` grows by adding data files.
 
 ## Watch the free space { #rondb-disk-storage-watch }
@@ -32,18 +32,18 @@ Deleted and expired rows free space only for later rows of the same table; dropp
 ## Grow the tablespace { #rondb-disk-storage-grow }
 
 Set the new data files in the values of the Hopsworks chart and upgrade.
-For example, a cluster installed with the default 2 GiB grows by 8 GiB with:
+For example, a cluster installed before 5.3.1 with the 2 GiB default of those releases grows to the 16 GiB of a new cluster with:
 
 ```yaml
 rondb:
   rondb:
     rondbConfig:
       InitialTablespaceSizeGiB: 2
-      InitialTablespaceAdditionalDataFilesGiB: [8]
+      InitialTablespaceAdditionalDataFilesGiB: [14]
     resources:
       requests:
         storage:
-          diskColumnGiB: 10
+          diskColumnGiB: 16
 ```
 
 - `InitialTablespaceSizeGiB` is the size of `ts_1_data_file_0.dat` on the running cluster.

@@ -189,10 +189,10 @@ The chart writes them on every install and upgrade, so a change made on the [Clu
 
 The [query history][semantic-query-history] is the table `hopsworks.semantic_query`, in RonDB's disk tablespace `ts_1`, so the history takes little DataMemory.
 Its keys, its indexed columns and the start time stay in memory; the request, the SQL and the error are on disk.
-Disk columns have a fixed width, so each record reserves about 13,000 bytes of `ts_1`, and the default 2 GB data file holds about 150,000 records, next to the other tables that store columns on disk, such as feature groups with disk columns.
+Disk columns have a fixed width, so each record reserves about 13,000 bytes of `ts_1`, and the default 16 GiB tablespace holds about 1.2 million records, or about 150,000 on a cluster installed before 5.3.1 with 2 GiB, next to the other tables that store columns on disk, such as feature groups with disk columns.
 
 A record expires 30 days after its query started, by a time to live in the table's definition: RonDB stops returning it, and purges it.
-At about 150,000 records per 2 GB, the history alone needs more than the default data file on a cluster that runs more than 5,000 metric queries a day: [grow `ts_1`][rondb-disk-storage-grow], or shorten the time to live.
+At about 75,000 records per GiB, the history alone needs more than the default 16 GiB on a cluster that runs more than 40,000 metric queries a day, or more than 2 GiB at 5,000 a day: [grow `ts_1`][rondb-disk-storage-grow], or shorten the time to live.
 Every query is recorded, those answered from the result cache included, so count each chart refresh of a Superset dashboard.
 
 Change the time to live, in seconds, such as 14 days:
