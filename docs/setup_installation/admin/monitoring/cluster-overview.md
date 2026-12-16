@@ -40,9 +40,10 @@ Check the snapshot time and any unavailable-data notices before acting on a read
 
 When Kubernetes does not answer in time, **Workloads**, **Pods**, **Events**, **Storage**, and **Nodes** show the last list Hopsworks read, with the time it was read and a notice that Kubernetes is not responding.
 
-The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, and the project namespaces.
+The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, the [satellite][satellite-projects-admin] namespaces that projects use, and the project namespaces.
 Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
-Pod logs and resource recommendations are available for platform namespaces.
+Pod logs and resource recommendations are available for platform and satellite namespaces.
+The overview, alerts, and log bundles cover the platform namespaces only.
 
 For a custom Kubernetes role, check the [cluster overview upgrade permissions][upgrade-cluster-overview-access].
 For indexed logs across services and time ranges, see [Services Logs][services-logs].

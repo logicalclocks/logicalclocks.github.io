@@ -284,6 +284,7 @@ These features reach the online feature store through the Hopsworks cluster's ow
 
 Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS and OpenSearch, and its projects.
 For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
+The Workloads button opens the satellite's namespace in the [cluster overview][cluster-overview-kubernetes], with its workloads, pods, events, storage, and pod logs.
 The RonDB button opens the satellite on the RonDB page, and the Projects button opens the Projects list filtered to that satellite.
 
 - A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
