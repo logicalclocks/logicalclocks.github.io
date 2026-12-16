@@ -231,6 +231,7 @@ An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-change
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Projects with traced agents lose the traces recorded so far, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -1270,6 +1271,43 @@ If your values set `grafana.grafana.extraSecretMounts`, add the chart's `asserti
   `helm upgrade` prints how many of them are running.
 - **To allow new Knative-mode deployments until 5.4**, set `hopsworks.variables.kube_knative_mode_allowed: "true"` in your values file.
   The chart writes the value on every upgrade, so a change in the admin UI lasts only until the next one.
+
+### Agent trace feature groups { #upgrade-53-agent-trace-ttl }
+
+From 5.3 the traces of agent deployments expire in the online feature store, after seven days by default, see [how long traces are kept][how-long-traces-are-kept].
+The four trace feature groups a project created before 5.3, `otel_spans`, `otel_span_attributes`, `otel_events` and `otel_event_attributes`, kept their rows for ever and cannot be made to expire them.
+The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four and creates them again, and the traces recorded until then are deleted, online and offline.
+A project none of whose agents is saved or started keeps its feature groups as they are, without expiry, until one is.
+
+Before the upgrade, export the traces to keep, in each project with a traced agent.
+The online store has every trace; read the four feature groups from it with the Python API and write them where they should stay:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+for name in (
+    "otel_spans",
+    "otel_span_attributes",
+    "otel_events",
+    "otel_event_attributes",
+):
+    traces = fs.get_feature_group(name, version=1).read(online=True)
+    traces.to_parquet(f"{name}.parquet")
+```
+
+After the upgrade:
+
+- Restart the project's other running agents once the first one was saved or started: an agent started before that keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
+- A feature group the project made itself under one of the four names, before the names were reserved, is not dropped, and the project's agents record no traces until it is removed.
+- A trace feature group that feature views read is not dropped either, and keeps its rows without expiry until the feature views are deleted and an agent is saved or started again.
+
+The `agent_trace_features` feature group is retired: Hopsworks drops it from a project the next time one of its agents is saved or started, unless feature views read it.
+
+New agents write their traces to the offline store as well, where they are kept; agents that exist keep the storage they have.
 
 ## 5.3.x to 5.4.x { #upgrade-53-to-54 }
 

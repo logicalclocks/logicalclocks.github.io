@@ -42543,9 +42543,11 @@ Hopsworks keeps these apart from the project's own feature groups, and deletes a
 
 `otel_tracing_storage` chooses where traces are written:
 
-- `online`, the default, writes them to the online store, where the UI reads them;
-- `offline` writes them only offline, so the UI shows no trace summaries, but they can be read from the offline feature groups with the Python API;
-- `both` writes them to both, so they show in the UI and are kept cost-effectively for long-term retention, which is the recommended choice for a production agent.
+- `both`, the default, writes them to the online store, where the UI reads them, and to the offline store, where they are kept;
+- `online` writes them to the online store only, so nothing is kept of a trace once it has expired there.
+
+`offline` is no longer a choice of its own and means `both`.
+An agent that already exists keeps the storage it has when it is saved or redeployed without naming one, so an agent created before 5.3 stays on `online` until it is set to `both`.
 
 Set the model's prices so each trace carries its cost:
 
@@ -42563,6 +42565,40 @@ agent = agents.deploy_agent(
 ```
 
 Without prices every turn reports a cost of zero.
+
+### How long traces are kept
+
+A trace stays in the online store for seven days from when it was written, and is then deleted there.
+The agent's page, feedback, evaluation and monitoring read the online store, so after seven days:
+
+- the trace is no longer listed on the agent's page, and a link to it from an older evaluation run or feedback entry opens nothing;
+- feedback can no longer be given on it, and feedback given earlier is still listed, without the question that was asked;
+- feedback on it can no longer be promoted to a task, since the question is read from the trace;
+- a monitor run asked for a window that reaches back more than seven days grades what is left of it, and fails, saying the traces have expired, when nothing is left;
+- a scheduled monitor that did not run for more than seven days continues from the oldest trace still kept.
+
+The windows the dashboards plot and the results of evaluation runs do not expire.
+
+With `both`, the trace is still in the offline feature groups and can be read with the Python API:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+spans = fs.get_feature_group("otel_spans", version=1)
+older = spans.filter(spans.deployment_id == agent.id).read()
+```
+
+An administrator changes the seven days with the `agent_deployment_otel_ttl_seconds` setting of the Hopsworks Helm chart.
+The setting is applied when a project's trace feature groups are created, so it does not change the ones a project already has.
+It is at least 60 seconds; a smaller value is ignored and seven days are used.
+
+The offline copy is not expired, and forgetting a trace for a deletion request does not remove it: it is deleted when the agent deployment itself is deleted.
+
+Trace feature groups created before 5.3 are dropped and created again after the upgrade, with the traces they hold, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Finding a trace
 
@@ -45061,9 +45097,12 @@ A row carries the id of the deployment it belongs to, or of the evaluation run i
 | `otel_trace_metrics`, `otel_llm_metrics`, `otel_tool_metrics` | The windows the dashboards plot | A deployment has tracing on |
 | `agent_memory_messages`, `agent_memory_conversations`, `agent_memory_facts`, `agent_conversation_subjects` | Conversations, summaries, facts, and who a conversation belongs to | An agent has memory on, see [Agent Memory][agent-memory] |
 | `agent_memory_<deployment id>` | The embeddings of one agent's messages | That agent has semantic search on |
-| `agent_trace_feedback`, `agent_feedback_triage`, `agent_feedback_clusters`, `agent_trace_features` | Feedback on traces and what the review made of it | Feedback is given or reviewed |
+| `agent_trace_feedback`, `agent_feedback_triage`, `agent_feedback_clusters` | Feedback on traces and what the review made of it | Feedback is given or reviewed |
 | `agent_eval_trials`, `agent_eval_evaluator_results`, `agent_eval_run_metrics` | The results of evaluation runs | A suite or a monitor runs |
 | `serving_traces` | Sampled request traces of model and feature view deployments | A model or feature view deployment has transformation tracing on, see [Transformation Tracing][how-to-trace-feature-view-transformations-in-a-deployment] |
+
+The rows of the four trace feature groups expire in the online feature store, see [how long traces are kept][how-long-traces-are-kept].
+The other agent feature groups keep their rows until their agent is deleted.
 
 `agent_memory_<deployment id>` is the only one that belongs to a single deployment: the agent creates it itself on its first write.
 `serving_traces` is not agent data: no agent writes it, and its rows expire on their own and are deleted with their deployment.
@@ -75264,7 +75303,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_input_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
-| `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_otel_ttl_seconds` | Integer | `604800` | Settings.java |
 | `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
 | `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
 | `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |
@@ -85566,6 +85605,7 @@ An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-change
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Projects with traced agents lose the traces recorded so far, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -86605,6 +86645,43 @@ If your values set `grafana.grafana.extraSecretMounts`, add the chart's `asserti
   `helm upgrade` prints how many of them are running.
 - **To allow new Knative-mode deployments until 5.4**, set `hopsworks.variables.kube_knative_mode_allowed: "true"` in your values file.
   The chart writes the value on every upgrade, so a change in the admin UI lasts only until the next one.
+
+### Agent trace feature groups { #upgrade-53-agent-trace-ttl }
+
+From 5.3 the traces of agent deployments expire in the online feature store, after seven days by default, see [how long traces are kept][how-long-traces-are-kept].
+The four trace feature groups a project created before 5.3, `otel_spans`, `otel_span_attributes`, `otel_events` and `otel_event_attributes`, kept their rows for ever and cannot be made to expire them.
+The first time an agent of the project is saved or started after the upgrade, Hopsworks drops the four and creates them again, and the traces recorded until then are deleted, online and offline.
+A project none of whose agents is saved or started keeps its feature groups as they are, without expiry, until one is.
+
+Before the upgrade, export the traces to keep, in each project with a traced agent.
+The online store has every trace; read the four feature groups from it with the Python API and write them where they should stay:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+for name in (
+    "otel_spans",
+    "otel_span_attributes",
+    "otel_events",
+    "otel_event_attributes",
+):
+    traces = fs.get_feature_group(name, version=1).read(online=True)
+    traces.to_parquet(f"{name}.parquet")
+```
+
+After the upgrade:
+
+- Restart the project's other running agents once the first one was saved or started: an agent started before that keeps writing to the dropped feature groups, and its traces are lost until it is restarted.
+- A feature group the project made itself under one of the four names, before the names were reserved, is not dropped, and the project's agents record no traces until it is removed.
+- A trace feature group that feature views read is not dropped either, and keeps its rows without expiry until the feature views are deleted and an agent is saved or started again.
+
+The `agent_trace_features` feature group is retired: Hopsworks drops it from a project the next time one of its agents is saved or started, unless feature views read it.
+
+New agents write their traces to the offline store as well, where they are kept; agents that exist keep the storage they have.
 
 ## 5.3.x to 5.4.x { #upgrade-53-to-54 }
 

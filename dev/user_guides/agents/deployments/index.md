@@ -718,9 +718,11 @@ Hopsworks keeps these apart from the project's own feature groups, and deletes a
 
 `otel_tracing_storage` chooses where traces are written:
 
-- `online`, the default, writes them to the online store, where the UI reads them;
-- `offline` writes them only offline, so the UI shows no trace summaries, but they can be read from the offline feature groups with the Python API;
-- `both` writes them to both, so they show in the UI and are kept cost-effectively for long-term retention, which is the recommended choice for a production agent.
+- `both`, the default, writes them to the online store, where the UI reads them, and to the offline store, where they are kept;
+- `online` writes them to the online store only, so nothing is kept of a trace once it has expired there.
+
+`offline` is no longer a choice of its own and means `both`.
+An agent that already exists keeps the storage it has when it is saved or redeployed without naming one, so an agent created before 5.3 stays on `online` until it is set to `both`.
 
 Set the model's prices so each trace carries its cost:
 
@@ -738,6 +740,40 @@ agent = agents.deploy_agent(
 ```
 
 Without prices every turn reports a cost of zero.
+
+### How long traces are kept
+
+A trace stays in the online store for seven days from when it was written, and is then deleted there.
+The agent's page, feedback, evaluation and monitoring read the online store, so after seven days:
+
+- the trace is no longer listed on the agent's page, and a link to it from an older evaluation run or feedback entry opens nothing;
+- feedback can no longer be given on it, and feedback given earlier is still listed, without the question that was asked;
+- feedback on it can no longer be promoted to a task, since the question is read from the trace;
+- a monitor run asked for a window that reaches back more than seven days grades what is left of it, and fails, saying the traces have expired, when nothing is left;
+- a scheduled monitor that did not run for more than seven days continues from the oldest trace still kept.
+
+The windows the dashboards plot and the results of evaluation runs do not expire.
+
+With `both`, the trace is still in the offline feature groups and can be read with the Python API:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+fs = project.get_feature_store()
+
+spans = fs.get_feature_group("otel_spans", version=1)
+older = spans.filter(spans.deployment_id == agent.id).read()
+```
+
+An administrator changes the seven days with the `agent_deployment_otel_ttl_seconds` setting of the Hopsworks Helm chart.
+The setting is applied when a project's trace feature groups are created, so it does not change the ones a project already has.
+It is at least 60 seconds; a smaller value is ignored and seven days are used.
+
+The offline copy is not expired, and forgetting a trace for a deletion request does not remove it: it is deleted when the agent deployment itself is deleted.
+
+Trace feature groups created before 5.3 are dropped and created again after the upgrade, with the traces they hold, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Finding a trace
 

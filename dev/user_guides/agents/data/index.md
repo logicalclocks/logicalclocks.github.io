@@ -16,9 +16,12 @@ A row carries the id of the deployment it belongs to, or of the evaluation run i
 | `otel_trace_metrics`, `otel_llm_metrics`, `otel_tool_metrics` | The windows the dashboards plot | A deployment has tracing on |
 | `agent_memory_messages`, `agent_memory_conversations`, `agent_memory_facts`, `agent_conversation_subjects` | Conversations, summaries, facts, and who a conversation belongs to | An agent has memory on, see [Agent Memory][agent-memory] |
 | `agent_memory_<deployment id>` | The embeddings of one agent's messages | That agent has semantic search on |
-| `agent_trace_feedback`, `agent_feedback_triage`, `agent_feedback_clusters`, `agent_trace_features` | Feedback on traces and what the review made of it | Feedback is given or reviewed |
+| `agent_trace_feedback`, `agent_feedback_triage`, `agent_feedback_clusters` | Feedback on traces and what the review made of it | Feedback is given or reviewed |
 | `agent_eval_trials`, `agent_eval_evaluator_results`, `agent_eval_run_metrics` | The results of evaluation runs | A suite or a monitor runs |
 | `serving_traces` | Sampled request traces of model and feature view deployments | A model or feature view deployment has transformation tracing on, see [Transformation Tracing][how-to-trace-feature-view-transformations-in-a-deployment] |
+
+The rows of the four trace feature groups expire in the online feature store, see [how long traces are kept][how-long-traces-are-kept].
+The other agent feature groups keep their rows until their agent is deleted.
 
 `agent_memory_<deployment id>` is the only one that belongs to a single deployment: the agent creates it itself on its first write.
 `serving_traces` is not agent data: no agent writes it, and its rows expire on their own and are deleted with their deployment.
