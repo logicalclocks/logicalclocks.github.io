@@ -188,6 +188,33 @@ Requests go to `<base URL>/v1/messages`, and Claude Code takes the base URL as `
 
     `Deployment.get_openai_client()` returns a client for one deployment's own path instead.
 
+#### Deployments shared by other projects { #rest-api-llm-gateway-shared }
+
+A deployment that another project [shares][serving-sharing] with yours is served by the LLM Gateway of the project that owns it, at `<inference endpoint>/v1/<owning project>/v1/`.
+Your project's own LLM Gateway doesn't serve it by its name, only as `default` when it is your project's default model.
+
+`ms.get_llm_models()` lists the models your project can use, each with the two values a request needs:
+
+- `gateway_url`, the URL of the LLM Gateway that serves the model.
+- `gateway_name`, the `model` to send.
+
+Pass a listed model as `llm` to get a client for the LLM Gateway that serves it:
+
+```python
+ms = project.get_model_serving()
+
+shared = [m for m in ms.get_llm_models()["models"] if m["source"] == "SHARED"]
+llm = shared[0]
+
+openai_client = ms.get_openai_client(llm=llm)
+response = openai_client.chat.completions.create(
+    model=llm["gateway_name"],
+    messages=[{"role": "user", "content": "Hello"}],
+)
+```
+
+The requests count in the owning project's rate limits and usage.
+
 #### Turning the LLM Gateway off
 
 The LLM Gateway is on for every project and deployment by default, and a Data Owner can take deployments off it:
@@ -204,6 +231,7 @@ A deployment's Overview shows whether the LLM Gateway serves it.
     - <code class="doc-symbol doc-symbol-class"></code> [`ModelServing`][hsml.model_serving.ModelServing]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_openai_url`][hsml.model_serving.ModelServing.get_openai_url]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_openai_client`][hsml.model_serving.ModelServing.get_openai_client]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_llm_models`][hsml.model_serving.ModelServing.get_llm_models]
         - <code class="doc-symbol doc-symbol-method"></code> [`get_llm_gateway`][hsml.model_serving.ModelServing.get_llm_gateway]
         - <code class="doc-symbol doc-symbol-method"></code> [`set_llm_gateway`][hsml.model_serving.ModelServing.set_llm_gateway]
     - <code class="doc-symbol doc-symbol-class"></code> [`Deployment`][hsml.deployment.Deployment]

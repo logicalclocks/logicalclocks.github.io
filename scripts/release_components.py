@@ -19,6 +19,7 @@ from hopsworks_docs.scripts.shared.docs_root import _DOCS_ROOT
 
 HOPSWORKS = "charts/hopsworks/values.yaml"
 KSERVE = "charts/kserve/values.yaml"
+ENVOY_GATEWAY = "charts/hw-envoy-gateway/values.yaml"
 PROMETHEUS = "charts/prometheus/values.yaml"
 SUPERSET = "charts/superset/values.yaml"
 SUBSECTION = "### Upgraded components"
@@ -30,7 +31,9 @@ SUBSECTION = "### Upgraded components"
 # or the component's other images, whose rebuild the table shows when the version
 # stays the same.
 COMPONENTS = {
+    "Admin debug image": [f"{HOPSWORKS}:adminDebug.tag"],
     "Airflow image": ["charts/airflow/Chart.yaml:appVersion"],
+    "Airflow StatsD exporter": ["charts/airflow/values.yaml:statsd.image.tag"],
     "Alertmanager": [
         f"{PROMETHEUS}:prometheus.alertmanager.image.tag",
         "upstream:charts/prometheus/Chart.yaml:prometheus",
@@ -54,6 +57,23 @@ COMPONENTS = {
     ],
     "consul-k8s": ["charts/consul/values.yaml:consul.global.imageK8S"],
     "Docker registry": ["charts/docker-registry/values.yaml:image.tag"],
+    "Envoy AI Gateway": [
+        f"{ENVOY_GATEWAY}:aiGateway.controller.image.tag",
+        f"{ENVOY_GATEWAY}:aiGateway.extProc.image.tag",
+        f"{ENVOY_GATEWAY}:aiGateway.crdImage.tag",
+    ],
+    "Envoy AI Gateway rate limit Redis": [
+        f"{ENVOY_GATEWAY}:aiGateway.rateLimit.redis.image.tag"
+    ],
+    "Envoy AI Gateway rate limit service": [
+        f"{ENVOY_GATEWAY}:aiGateway.rateLimit.image.tag"
+    ],
+    "Envoy Gateway": [
+        f"{ENVOY_GATEWAY}:controller.image.tag",
+        "charts/hw-envoy-gateway/Chart.yaml:appVersion",
+        f"{ENVOY_GATEWAY}:crdImage.tag",
+    ],
+    "Envoy Gateway proxy": [f"{ENVOY_GATEWAY}:envoyProxy.image.tag"],
     "Envoy of Python apps": [f"{HOPSWORKS}:variables.python_app_envoy_image_version"],
     "Filebeat": [
         f"{HOPSWORKS}:image.filebeat.tag",
@@ -120,7 +140,11 @@ COMPONENTS = {
         f"{PROMETHEUS}:prometheus.kube-state-metrics.image.tag",
         "upstream:charts/prometheus/Chart.yaml:prometheus",
     ],
-    "KubeRay operator": ["charts/ray/values.yaml:kuberay-operator.image.tag"],
+    "KubeRay operator": [
+        "charts/ray/values.yaml:kuberay-operator.image.tag",
+        "charts/ray/Chart.yaml:appVersion",
+        "charts/ray/values.yaml:crdUpgradeJob.image.tag",
+    ],
     "Logstash": ["charts/olk/values.yaml:logstash.version"],
     "Model serving authenticator": [f"{KSERVE}:servingAuthenticator.tag"],
     "Model serving webhook": [f"{KSERVE}:servingWebhook.tag"],
@@ -170,6 +194,10 @@ COMPONENTS = {
     "RonDB": ["rondb:images.rondb.tag"],
     "RonDB MySQL metrics exporter": ["rondb:images.mysqldExporter.tag"],
     "scikit-learn model server": [f"{KSERVE}:kserve.servingruntime.sklearnserver.tag"],
+    "Semantic gateway": [
+        "charts/semantic-gateway/values.yaml:image.tag",
+        "charts/semantic-gateway/Chart.yaml:appVersion",
+    ],
     "Spark": [f"{HOPSWORKS}:variables.spark_version"],
     "Storage connector test image": [
         f"{HOPSWORKS}:variables.testconnector_image_version"
@@ -183,6 +211,7 @@ COMPONENTS = {
         "charts/spark/values.yaml:spark-operator.image.tag",
         "charts/spark/values.yaml:spark-operator.hook.image.tag",
         "charts/spark/values.yaml:sparkOperatorUpgradeJob.crdImage.tag",
+        "charts/spark/values.yaml:crdInstallJob.crdImage.tag",
     ],
     "Strimzi": [
         "charts/kafka/values.yaml:strimzi-kafka-operator.defaultImageTag",
@@ -242,6 +271,8 @@ IMAGES = {
     "charts/spark/values.yaml:spark-operator.hook.image.tag",
     "charts/spark/values.yaml:sparkOperatorUpgradeJob.crdImage.tag",
     "charts/kafka/values.yaml:crdUpgradeJob.image.tag",
+    "charts/ray/values.yaml:crdUpgradeJob.image.tag",
+    "charts/spark/values.yaml:crdInstallJob.crdImage.tag",
 }
 
 # The image tag an upstream chart deploys when the chart doesn't set one, by
@@ -268,12 +299,16 @@ STALE = {("v4.8.2", f"{HOPSWORKS}:variables.ray_version"): "2.39.0"}
 # Version-like values that aren't a component's version: the chart versions, the
 # application version, which the line under the page title gives, and settings whose
 # name only looks like a version, such as the tag history variables and the Kueue API
-# version.
+# version, the Envoy AI Gateway release that its image tags already give, and
+# settings that only match VERSION_KEY by a "Percentage" or "Version" in their name.
 IGNORED = re.compile(
     r"(^|.*/)Chart\.yaml:(version|apiVersion|kubeVersion|dependencies\[.*\]\.version)"
     r"|(charts/hopsworks/)?Chart\.yaml:appVersion"
     r"|charts/hopsworks/values\.yaml:variables\.tag_history_\w+"
     r"|charts/hw-kueue/values\.yaml:kueueApiVersion"
+    r"|charts/hw-envoy-gateway/Chart\.yaml:annotations\.hopsworks\.ai/agent-router-version"
+    r"|.*:[\w.]*Percentage"
+    r"|charts/semantic-gateway/values\.yaml:cache\.dataVersionSeconds"
 )
 VERSION_KEY = re.compile(r"tag|version|image|digest", re.IGNORECASE)
 RELEASE = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
