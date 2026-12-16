@@ -138,8 +138,8 @@ Take each visual from the first of these sources that has a fitting one:
    Show only what the post describes, and end the scene on the state the post's paragraph describes.
    A number in it comes from the release notes or the docs page as of the release, or counts objects the diagram draws, such as replicas or queued requests; no latency, throughput, cost or size figures, because a number in a visual reads as a measured result.
    Make it flow: give each edge a request travels along an `id`, and list those edges in a step's `"$flow"`, such as `["to-gateway", "to-model"]`, so a dot carries the request along them before the step's change fades in; a leading `<`, as in `"<to-gateway"`, sends it back, for a response, and a list of ids in place of one, such as `[["to-a", "to-b"]]`, sends a dot along each of them at once, for work that runs in parallel.
-   Give each hop its own step, so each node lights up as the request reaches it.
-   When several users or clients send requests, use `"$traffic"` in place of `"$flow"`, because real requests don't leave or land in step: each sender starts at its own time, sends at its own pace and waits a random time for its answer, from a `seed`, so the GIF is the same on every render.
+   With `$flow`, give each hop its own step, so each node lights up as the request reaches it.
+   When several users or clients send requests, use `"$traffic"` in place of `"$flow"`, in one step for the whole exchange, because real requests don't leave or land in step: each sender starts at its own time, sends at its own pace and waits a random time for its answer, from a `seed`, so the GIF is the same on every render.
    The `$traffic` section at the top of `render_figure.py` gives its format: a pause after a hop is work of the node it reached, drawn with a spinner and a glow, a request glides across a node it passes through, and timed ops change the figure where a request is, such as a usage bar that grows or a request refused at a limit.
    Draw each request on the path it takes in reality, checked against the feature's docs page: through each component it passes, such as the gateway, to the model and back the same way, and with each change where it happens, such as usage counted at the gateway as the answer passes it.
    A setting is not a hop: show it on the node that applies it, such as the gateway's route for `default`.
@@ -152,7 +152,7 @@ Take each visual from the first of these sources that has a fitting one:
    Note the cluster and the Hopsworks version it runs, for the check.
 
 Render a diagram to a GIF that plays its scene, holds the final frame for a moment and plays it again, or to a PNG of the final frame when it has no scene.
-The GIF runs at 25 frames a second: each change fades in eased, a node that a step lights up sends out a pulse, a number that a step changes in a text counts up to its new value, and the dots of `$flow` and `$traffic` leave a glowing trail and splash where they land.
+The GIF runs at 25 frames a second: each change fades in eased, a node that a step lights up sends out a pulse, a number that a step changes in a text counts up to its new value, and the dots of `$flow` and `$traffic` leave a glowing trail and splash where they land, except a request of `$traffic` that ends waiting on a node, which fades out there.
 It needs Google Chrome, and Pillow for a GIF; set `CHROME` to Chrome's path when it isn't `google-chrome`:
 
 ```sh
