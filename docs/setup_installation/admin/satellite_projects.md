@@ -290,7 +290,8 @@ Its Show in projects button opens the Projects list filtered to that satellite.
   Satellites of several installations on one Kubernetes cluster are not supported, because a satellite does not record which installation it serves.
 
 The RonDB, OnlineFS and TTL Purge pages of Cluster settings show the satellites in use next to the Hopsworks cluster.
-The OnlineFS settings and Restart apply to the Hopsworks cluster's OnlineFS only; a satellite's OnlineFS keeps the configuration of its values.
+Restart on the OnlineFS page restarts the Hopsworks cluster's OnlineFS only.
+The OnlineFS settings saved there reach every satellite too, a Kafka connection included: a satellite's OnlineFS reads its settings from the Hopsworks cluster and loads them at its next restart.
 
 ## Rotate the account's password { #satellite-projects-rotate }
 
