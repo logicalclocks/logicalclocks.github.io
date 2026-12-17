@@ -17,7 +17,7 @@ The build creates:
 
 === "UI"
 
-    In the project's **Factory**, open **New > Analytics > Blueprints** and pick **Ecommerce orders semantic layer**.
+    In the project's **Factory**, pick **Start from a blueprint** and then the **Ecommerce orders semantic layer** card.
     The form asks for the name (`ecommerce-semantic` by default), the repository, and the LLM of the chat app.
     **Create** starts the build in the Terminal, where Claude Code runs `/hops-semantic-layer <name>`, and the Factory shows its phases.
 

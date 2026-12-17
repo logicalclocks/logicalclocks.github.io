@@ -158,19 +158,28 @@ Pass `--no-launch` to record the system only.
 `hops factory run` registers each system with the project, by the HopsFS directory of its code, or by its GitHub repository when you build from an external client.
 A GitHub repository the build creates, an example's included, is named `hops-<slug>`. When you already have a repository of that name, it is `hops-<slug>-<project>`, and when that is taken too, `hops-<slug>-<project>-2`, `hops-<slug>-<project>-3` and so on.
 **Factory** comes right after **Model Registry** in the project menu, or after **Feature Views** when the Data Science profile is off.
-It opens on a box: describe the system you want, and Platform Intelligence finds the project's factories that could build it, up to five.
-They show as buttons below the box, the most likely highlighted in the middle; a box above them says why the selected factory fits and what it would build, and picking another factory explains that one.
-The green **Build** button opens the selected factory's form, at its blueprint when the description is one, filled in with what the description says, for you to check and press **Create**.
-This needs [Platform Intelligence][llm-gateway-platform-intelligence], which calls the project's default model through the LLM Gateway; without it the box is not shown, and you pick a factory from **From Template**.
-When the project cannot call its default model, the box says what to change.
+It opens on a gallery of cards, one for each factory and one for each blueprint, a ready-made example of a factory.
+A card shows what it builds, **AI System** or **Analytics**, and the tools and programming languages it uses.
+Two options above the cards pick a path: **Build your own** lists only the factories, which build a system from your data and requirements, and **Start from a blueprint** lists only the blueprints, which are built as they are; pick the selected one again to list both.
+**Filters** narrows the cards by **Category**, **Tools** and **Languages**: within a group a card needs one of the values picked, and across groups one of each, so **Spark** with **SQL** lists what uses both.
+The search box narrows them by the words typed, and **Clear** resets the filters, the path included.
+A card opens its factory's form, a blueprint's filled in, for you to check and press **Create**.
+
+![The Factory page: two paths above the search box, the filters by category, tool and language on the left, and the cards of the factories.](../../assets/images/guides/factory/factory_gallery.png)
+
+When a search of at least eight characters matches no card, the page takes it for a description of the system you want, such as "an agent that answers questions from my documents", and Platform Intelligence suggests the factories and blueprints that could build it, up to five, above the cards.
+Each suggestion says why it fits and what it would build, the most likely marked **Best match**, and its **Build** button opens the form filled in with what the description says.
+This needs [Platform Intelligence][llm-gateway-platform-intelligence], which calls the project's default model through the LLM Gateway; without it the box only searches.
+When the project cannot call its default model, the page says what to change in place of the suggestions.
 A factory's form has a chat beside it for settling the requirements, and it starts on its own when the form opens.
 It writes a draft `system.yaml` in `factory-drafts/<factory>` of your HopsFS home, with the form's answers, and starts Claude Code there, which says in a few lines what will be built and asks only the few questions that change it: the data, what it produces and for whom, how often and how much history, a dashboard or app, and who hears about failures; technical details are left to the build.
 It writes your answers into the draft, which the form shows as it changes, and notes what the form has no field for, which the build receives too; then it summarizes again and asks whether to create the system or change something.
 What you type in the form goes to Claude Code with your next message.
 Say in the chat that you want to create the system, and Claude Code checks the required answers and the page creates it, as **Create** does; **Back** and **Create** are at the top right of the page.
 The form's chat tab in the Terminal closes once the system is created.
-**From Template** lists the factories without the description: **AI System** holds **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**, **Analytics** the analytics layer factories and **Auto Ontology for Text2SQL/Search**, and each has a **Blueprints** submenu of its examples, each opening its factory's form filled in.
-**Analytics > Blueprints** also lists **Text to SQL: a small model that writes SQL from questions**, an example of the fine-tuning factory.
+The factories under **AI System** are **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**; **Analytics** holds the analytics layer factories and **Auto Ontology for Text2SQL/Search**.
+**Text to SQL: a small model that writes SQL from questions**, a blueprint of the fine-tuning factory, is under **Analytics** too.
+**Design your own**, at the top right, starts a factory of your own.
 The cogwheel opens **Manage factories**.
 **Existing Systems**, shown once a factory has built a system, lists the project's systems for every member: each with its factory, type, status, phases done, owner and last update, and an open folder for the ones whose code you can open, a lock for the ones you cannot, and a link for the ones in a Git repository; the box above it filters the list.
 **Login to GitHub** runs `github-login` in a Terminal tab; the page shows whether the terminal's GitHub CLI is logged in, which the build needs to create the repository.
@@ -240,10 +249,12 @@ An analytics layer organizes tables as bronze (raw data as it arrived), silver (
 Hopsworks installs an archived schematized tag, `analytics_table`, whose `layer` is `bronze`, `silver` or `gold` and whose `lifecycle` is `dev`, `staging` or `prod`; every change of a table's value is kept in the tag history.
 When you ingest data with a dltHub data source, **Tag as bronze tables** in the review, off by default, tags every feature group it creates as bronze.
 
-**From Template > Analytics**, in the Factory, lists **Silver layer**, **Data Mart**, **Data pipeline** and **Data ingestion**; the bronze layer is built from its blueprint. **Silver layer** builds a silver layer from the project's bronze feature groups.
+The **Analytics** category of the Factory lists **Silver layer**, **Data Mart**, **Data pipeline** and **Data ingestion**; the bronze layer is built from its blueprint.
+**Silver layer** builds a silver layer from the project's bronze feature groups.
 A project without feature groups has nothing to build from: ingest raw data as bronze tables first, or build the example bronze layer.
 
-**Blueprints** in the same menu lists example layers. **Synthetic clickstream (bronze)** builds a bronze layer of generated web shop data with `hops factory run analytics-bronze --preset clickstream-example`, which copies the generator into `clickstream-bronze/` and starts Claude Code on `/hops-bronze clickstream-bronze`.
+**Start from a blueprint** lists example layers.
+**Synthetic clickstream (bronze)** builds a bronze layer of generated web shop data with `hops factory run analytics-bronze --preset clickstream-example`, which copies the generator into `clickstream-bronze/` and starts Claude Code on `/hops-bronze clickstream-bronze`.
 It writes four offline Delta feature groups tagged `layer: bronze`: `clickstream_customers`, `clickstream_products`, `clickstream_orders` and `clickstream_clicks`.
 A backfill job writes the 30 days up to the last midnight: 10,000 customers, 1,000 products, 20,000 orders and 1,000,000 clicks.
 An hourly job writes each hour's clicks at the history's rate, about 1,400 an hour and more in the evening than at night, and a daily job writes the day's new customers, products and orders and its changes: profile updates, price changes, discontinued products and order status changes.
@@ -272,7 +283,7 @@ Every job has a delete icon that asks whether to also delete the feature groups 
 
 ### Build a gold analytics layer of data marts
 
-**From Template > Analytics > Data Mart** builds a gold layer from silver tables: a Kimball dimensional model, a star or snowflake schema, for the queries the layer will serve.
+The **Data Mart** factory builds a gold layer from silver tables: a Kimball dimensional model, a star or snowflake schema, for the queries the layer will serve.
 The page asks for those queries, the model, the first data mart's refresh and freshness target, and the silver tables to read.
 On a cluster with Platform Intelligence, **Suggest** selects the silver tables the answers so far call for, and drafts answers to the folded questions below that are still blank; change any of them as you like.
 The standards every data mart follows (naming, modeling, documentation and quality, proposed and editable) and the first data mart's requirements below are folded away: anything left blank is drafted by the build from the layer's questions and the silver tables, for you to confirm, and recorded in `system.yaml`, where you can edit it later.
@@ -314,7 +325,7 @@ A table with several versions needs `NAME:VERSION`.
 
 ### Build a data pipeline
 
-**From Template > Analytics > Data pipeline** builds one scheduled pipeline that reads data sources, transforms them and writes the results to feature groups or files.
+The **Data pipeline** factory builds one scheduled pipeline that reads data sources, transforms them and writes the results to feature groups or files.
 The form asks for its name, the repository, the engine (PySpark, DuckDB, Polars, or dbt on Trino), and in your own words its data sources, its transformations and its outputs, with how often it runs.
 **Create** runs `hops factory run analytics-pipeline --answers` in a Terminal tab named after the pipeline and starts Claude Code on `/hops-factory-analytics-pipeline <name>`; the page opens the pipeline with the chat beside it.
 
@@ -343,7 +354,7 @@ A Polars or DuckDB pipeline is a Python job that never starts a Spark job: the f
 
 ### Ingest data with dlt
 
-**From Template > Analytics > Data ingestion** copies data from databases, warehouses, object stores, SaaS apps and REST APIs into feature groups with dlt (DLTHub), on a schedule.
+The **Data ingestion** factory copies data from databases, warehouses, object stores, SaaS apps and REST APIs into feature groups with dlt (DLTHub), on a schedule.
 Its chat settles the ingestion with you in rounds until you say it is final.
 Say where your data is and what should land in Hopsworks, and the chat fills in the data sources: each with its name, its kind, where it is, the tables to ingest, and whether it is available for real-time ML, which also loads the online feature store.
 For a data source the project already has, the chat lists its tables and asks which to ingest; a new one is created.
@@ -394,7 +405,7 @@ Members review and edit the terms in the app, and its chat answers a question wi
 A question no metric answers gets a drafted metric, which the member who asked confirms to add it to the semantic project.
 The ontology is a [relate](https://github.com/relatedb/relate) graph store, which jobs, apps, agents and terminals also read with Cypher.
 
-**From Template > Analytics > Auto Ontology for Text2SQL/Search** opens the factory's form, and **From Template > Analytics > Blueprints > Example: sales database** opens it filled in for the sales example.
+The **Auto Ontology for Text2SQL/Search** card opens the factory's form, and the **Example: sales database** blueprint opens it filled in for the sales example.
 The factory needs [Platform Intelligence][llm-gateway-platform-intelligence] in the project: where the project cannot use it, for example because it has no default LLM, the factory and its blueprints are greyed out, its form says why instead of opening, `hops factory run ontology` stops before asking anything with the same reason, and Hopsworks refuses to register a new system of it with error code `150132`.
 From a terminal:
 
@@ -554,7 +565,7 @@ The build runs these phases, and records what each one checked and made in the s
 
 Compiling sends many LLM calls to both LLMs: with OpenAI's `gpt-5.4-mini` as both it takes about a minute for the sales example's six tables, and on one GPU tens of minutes for a few dozen tables.
 
-`--preset wwi-example`, or **Blueprints > Example: sales database**, builds the system `sales-ontology` over generated data.
+`--preset wwi-example`, or the **Example: sales database** blueprint, builds the system `sales-ontology` over generated data.
 Its first phase runs a script that creates six tables, `sales_state_provinces`, `sales_cities`, `sales_customers`, `sales_products`, `sales_orders` and `sales_order_lines`, in the project's online database, fills them from a fixed seed, and creates the MySQL data source `sales_mysql` over them with SHARED credentials, the system's only source, with the six tables named.
 The tables carry the `sales_` prefix because a member can create tables only in the project's online database, not in a database of their own.
 Its last phase asks five questions and compares each answer with the one the data gives:
@@ -1641,7 +1652,7 @@ hops factory system delete sales-ontology --assets   # the app and its tables, t
 ### Create your own factory
 
 A factory is a YAML definition: the questions of its creation form, the phases of its build, and the instructions Claude Code follows to build what the answers describe.
-The project's own factories are listed under **From Template** with the built-in ones of their kind, each opening the form it generates.
+The project's own factories have cards on the Factory page beside the built-in ones, marked **Project factory**, each opening the form it generates.
 The ten built-in factories, `ml-batch`, `ml-realtime`, `ml-streaming`, `ml-agent`, `ontology`, `analytics-bronze`, `analytics-silver`, `analytics-gold`, `analytics-pipeline` and `analytics-ingestion`, are read-only; clone one to change it.
 A form has no conditions: every question of a section is shown, and a section with defaults can be collapsed to a summary of its answers with **Edit**.
 
@@ -1651,13 +1662,16 @@ The editor changes the questions, phases and build instructions as a form or as 
 Importing shows the factory's build instructions in full first: Claude Code follows them in your Terminal, with your credentials.
 
 A clone of a built-in keeps the built-in's questions and build; answers the built-in build does not read are recorded in `requirements.extra` and the clone's instructions in `factory.instructions` of each system's `system.yaml`, which the built-in build follows too.
-A definition's questions can be text, numbers, dates and times in UTC, checkboxes, one or some of a list of options, one or several feature groups, a list of entries each with its own questions, account variables, which are saved in your account and never in `system.yaml`, and credentials, named secrets saved the same way whose names alone reach `system.yaml`; presets are named sets of starting answers, listed as the factory's **Blueprints**.
+A definition's questions can be text, numbers, dates and times in UTC, checkboxes, one or some of a list of options, one or several feature groups, a list of entries each with its own questions, account variables, which are saved in your account and never in `system.yaml`, and credentials, named secrets saved the same way whose names alone reach `system.yaml`; presets are named sets of starting answers, each a blueprint card of the Factory page.
+`tags` names the tools a factory's systems use and `languages` their programming languages, at most 8 labels of at most 32 characters each: the Factory page shows both on the card and filters by them, and a preset can have its own.
 
 ```yaml
 apiVersion: hopsworks.ai/factory/v1
 kind: Factory
 name: churn-review
 title: Churn review
+tags: [Superset]
+languages: [SQL]
 form:
   sections:
     - id: basics
