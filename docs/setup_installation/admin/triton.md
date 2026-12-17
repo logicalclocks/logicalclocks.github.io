@@ -46,7 +46,9 @@ A deployment that restarts, or that its owner stops and starts, stays on the ima
 
 What an administrator saves here replaces the Helm values, and a `helm upgrade` does not change it.
 The cluster then also keeps its tags when an upgrade brings a newer one.
-To follow the Helm values again, click _Use the defaults_ and save.
+To follow the Helm values again, click _Use the defaults_ and confirm.
+This drops the saved settings without an image test, and Triton is then on or off as the Helm values say.
+The page offers it only while saved settings are in use.
 
 Without KServe the page is read-only, and its settings apply once KServe is installed.
 
@@ -65,12 +67,15 @@ curl -H "authorization: ApiKey <api_key>" \
   "kserveInstalled": true,
   "image": "nvcr.io/nvidia/tritonserver",
   "tags": ["26.09-py3"],
+  "overridden": false,
+  "defaultEnabled": true,
   "defaultImage": "nvcr.io/nvidia/tritonserver",
   "defaultTags": ["26.09-py3"]
 }
 ```
 
-`defaultImage` and `defaultTags` are the Helm values.
+`defaultEnabled`, `defaultImage` and `defaultTags` are the Helm values.
+`overridden` is `true` while settings an administrator saved are in use instead, also when they are the same.
 To turn Triton on, or to change its image or tags, send both:
 
 ```bash
@@ -85,6 +90,8 @@ The `PUT` does not test the image.
 There is one test for the cluster, so starting one replaces the previous one, also when another administrator started it.
 Each test has its own `id`, which both calls return.
 `DELETE /admin/triton` turns Triton off.
+`DELETE /admin/triton/override` drops the saved settings, so the cluster follows the Helm values again.
+A `PUT` of the image and tags of the Helm values does the same when those values have Triton on.
 
 The variables that hold these settings, `kube_serving_triton_admin_settings`, `kube_serving_triton_default_image` and `kube_serving_triton_versions`, are read-only in [Cluster Configuration][cluster-configuration].
 
@@ -113,7 +120,7 @@ global:
 | `env` | `[]` | Extra environment variables of the Triton container, as `name` and `value` pairs |
 
 With `enabled: false`, an administrator can still turn Triton on in Cluster Settings.
-`helm upgrade` fails with a message naming the value when `imageRegistry`, `image` or `tag` is empty.
+An empty `imageRegistry`, `image` or `tag` means its default, so the empty values of the 5.3 chart can stay in a values file.
 
 The values are listed with the other global values in the [global Helm values][helm-values-global].
 

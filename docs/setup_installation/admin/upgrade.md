@@ -1414,7 +1414,8 @@ Agree with its owner on when to move it, then:
     ```bash
     kubectl get inferenceservice -A -o json | jq -r '.items[]
       | select(.status.servingRuntimeName == null
-          and (.status.clusterServingRuntimeName // .spec.predictor.model.runtime) == "kserve-tritonserver")
+          and ([.spec.predictor.model.runtime, .status.clusterServingRuntimeName] | map(values) | unique)
+            == ["kserve-tritonserver"])
       | .metadata.namespace + "/" + .metadata.name'
     ```
 
@@ -1425,9 +1426,24 @@ Agree with its owner on when to move it, then:
       -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
     ```
 
-    Services that name another runtime are not listed and need no change.
+    Services that name another runtime are not listed.
 
-3. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+3. List the InferenceServices whose `spec` names another runtime than the one KServe has recorded, when one of the two is `kserve-tritonserver`:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | .spec.predictor.model.runtime as $spec
+      | (.status.clusterServingRuntimeName // .status.servingRuntimeName) as $recorded
+      | select($spec != null and $recorded != null and $spec != $recorded
+          and ($spec == "kserve-tritonserver" or $recorded == "kserve-tritonserver"))
+      | "\(.metadata.namespace)/\(.metadata.name) spec=\($spec) recorded=\($recorded)"'
+    ```
+
+    KServe records the runtime once it has validated a change, so these services have a change that is pending or that failed.
+    Do not patch them from this list.
+    Settle each one with its owner, and repeat steps 2 and 3 until this step lists none, before you remove the runtime in step 5.
+
+4. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
 
     ```bash
     kubectl get inferenceservice -A -o json | jq -r '.items[]
@@ -1445,7 +1461,7 @@ Agree with its owner on when to move it, then:
       -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
     ```
 
-4. Remove `kserve-tritonserver`.
+5. Remove `kserve-tritonserver`.
     When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
     Without a release, delete it:
 
