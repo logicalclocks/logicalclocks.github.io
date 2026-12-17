@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.1` (Hopsworks `5.3.1`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3071,6 +3071,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         agent_deployment_otel_enabled: 'true'
         agent_deployment_otel_image: otlp-sidecar
         agent_deployment_otel_memory_mb: '2048'
+        agent_deployment_otel_ttl_seconds: '604800'
         agent_deployment_push_allowed_hosts: ''
         agent_deployment_push_internal_allow: ''
         agent_deployment_task_drain_seconds: '600'
@@ -3102,7 +3103,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         audit_log_size_limit: '256000000'
         base_buildkit_image: docker.hops.works/hopsworks/moby/buildkit:v0.35.1-rootless
         base_image_name: hopsworks-base
-        base_image_version: 5.3.0
+        base_image_version: 5.3.1
         cert_mater_delay: 3m
         certs_dir: /srv/hops/certs-dir
         check_nodemanagers_status: ''
@@ -3682,6 +3683,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.agent_deployment_otel_memory_mb` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_otel_memory_mb" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_otel_memory_mb }
 :   Type `string`, default `"2048"`.
 
+`hopsworks.variables.agent_deployment_otel_ttl_seconds` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_otel_ttl_seconds" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_otel_ttl_seconds }
+:   Type `string`, default `"604800"`.
+    Seconds an agent deployment's traces are kept in the online feature store: the TTL of each project's otel_spans, otel_span_attributes, otel_events and otel_event_attributes feature groups, applied when they are created. At least 60: a smaller value, or one that is not a number, is ignored and seven days are used. The Traces tab, feedback and evaluation read only the online traces; the offline copy a deployment writes is kept.
+
 `hopsworks.variables.agent_deployment_push_allowed_hosts` <a class="headerlink" href="#helm.hopsworks.variables.agent_deployment_push_allowed_hosts" title="Permanent link">#</a> { #helm.hopsworks.variables.agent_deployment_push_allowed_hosts }
 :   Type `string`, default `""`.
     Comma-separated hosts. When set, they are the only hosts an A2A push notification of an agent deployment may be sent to. Empty allows any public https destination and the internal ones of agent_deployment_push_internal_allow.
@@ -3784,7 +3789,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"hopsworks-base"`.
 
 `hopsworks.variables.base_image_version` <a class="headerlink" href="#helm.hopsworks.variables.base_image_version" title="Permanent link">#</a> { #helm.hopsworks.variables.base_image_version }
-:   Type `string`, default `"5.3.0"`.
+:   Type `string`, default `"5.3.1"`.
 
 `hopsworks.variables.cert_mater_delay` <a class="headerlink" href="#helm.hopsworks.variables.cert_mater_delay" title="Permanent link">#</a> { #helm.hopsworks.variables.cert_mater_delay }
 :   Type `string`, default `"3m"`.
