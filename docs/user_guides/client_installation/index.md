@@ -158,18 +158,25 @@ Pass `--no-launch` to record the system only.
 `hops factory run` registers each system with the project, by the HopsFS directory of its code, or by its GitHub repository when you build from an external client.
 A GitHub repository the build creates, an example's included, is named `hops-<slug>`. When you already have a repository of that name, it is `hops-<slug>-<project>`, and when that is taken too, `hops-<slug>-<project>-2`, `hops-<slug>-<project>-3` and so on.
 **Factory** comes right after **Model Registry** in the project menu, or after **Feature Views** when the Data Science profile is off.
-It opens on a gallery of cards, one for each factory and one for each blueprint, a ready-made example of a factory.
-A card shows what it builds, **AI System** or **Analytics**, and the tools and programming languages it uses.
-Two options above the cards pick a path: **Build your own** lists only the factories, which build a system from your data and requirements, and **Start from a blueprint** lists only the blueprints, which are built as they are; pick the selected one again to list both.
-**Filters** narrows the cards by **Category**, **Tools** and **Languages**: within a group a card needs one of the values picked, and across groups one of each, so **Spark** with **SQL** lists what uses both.
-The search box narrows them by the words typed, and **Clear** resets the filters, the path included.
-A card opens its factory's form, a blueprint's filled in, for you to check and press **Create**.
+The gallery shows a card for each factory and blueprint, with its category, tools and programming languages.
+Choose **Build your own** to see factories you can use with your data and requirements, or **Start from a blueprint** to see ready-made examples.
+Select the same option again to see both.
+
+Search by name, description, tool or language.
+On smaller screens, open **Filters** to see **Category**, **Languages** and **Tools**.
+Cards match any selected value within a group and at least one value from every group you use.
+For example, selecting **Python** and **SQL** under **Languages** and **Spark** under **Tools** finds cards that use Spark with either language.
+Choose **Clear** to reset the search, filters and path.
+Open a card to review the form and select **Create**.
+Blueprints come with the answers filled in.
 
 ![The Factory page: two paths above the search box, the filters by category, tool and language on the left, and the cards of the factories.](../../assets/images/guides/factory/factory_gallery.png)
 
-When a search of at least eight characters matches no card, the page takes it for a description of the system you want, such as "an agent that answers questions from my documents", and Platform Intelligence suggests the factories and blueprints that could build it, up to five, above the cards.
-Each suggestion says why it fits and what it would build, the most likely marked **Best match**, and its **Build** button opens the form filled in with what the description says.
-This needs [Platform Intelligence][llm-gateway-platform-intelligence], which calls the project's default model through the LLM Gateway; without it the box only searches.
+With [Platform Intelligence][llm-gateway-platform-intelligence] enabled, you can also describe what you want to build, such as "an agent that answers questions from my documents".
+If you enter at least eight characters and no card on the selected path matches the text, the page automatically sends it to the project's default model through the LLM Gateway when you pause typing.
+The page shows up to five suggestions that match your filters and marks the first as **Best match**.
+Each suggestion explains why it fits and what it would build.
+Select **Build** to open the form with answers from your description.
 When the project cannot call its default model, the page says what to change in place of the suggestions.
 A factory's form has a chat beside it for settling the requirements, and it starts on its own when the form opens.
 It writes a draft `system.yaml` in `factory-drafts/<factory>` of your HopsFS home, with the form's answers, and starts Claude Code there, which says in a few lines what will be built and asks only the few questions that change it: the data, what it produces and for whom, how often and how much history, a dashboard or app, and who hears about failures; technical details are left to the build.
@@ -179,7 +186,7 @@ Say in the chat that you want to create the system, and Claude Code checks the r
 The form's chat tab in the Terminal closes once the system is created.
 The factories under **AI System** are **Batch ML system**, **Real-time ML system**, **Batch and streaming ML system**, **Agentic system**, **LLM fine-tuning (LoRA)** and **RAG over your documents**; **Analytics** holds the analytics layer factories and **Auto Ontology for Text2SQL/Search**.
 **Text to SQL: a small model that writes SQL from questions**, a blueprint of the fine-tuning factory, is under **Analytics** too.
-**Design your own**, at the top right, starts a factory of your own.
+Data owners can select **Design your own** at the top right to create a factory.
 The cogwheel opens **Manage factories**.
 **Existing Systems**, shown once a factory has built a system, lists the project's systems for every member: each with its factory, type, status, phases done, owner and last update, and an open folder for the ones whose code you can open, a lock for the ones you cannot, and a link for the ones in a Git repository; the box above it filters the list.
 **Login to GitHub** runs `github-login` in a Terminal tab; the page shows whether the terminal's GitHub CLI is logged in, which the build needs to create the repository.
@@ -1653,7 +1660,8 @@ hops factory system delete sales-ontology --assets   # the app and its tables, t
 
 A factory is a YAML definition: the questions of its creation form, the phases of its build, and the instructions Claude Code follows to build what the answers describe.
 The project's own factories have cards on the Factory page beside the built-in ones, marked **Project factory**, each opening the form it generates.
-The ten built-in factories, `ml-batch`, `ml-realtime`, `ml-streaming`, `ml-agent`, `ontology`, `analytics-bronze`, `analytics-silver`, `analytics-gold`, `analytics-pipeline` and `analytics-ingestion`, are read-only; clone one to change it.
+Built-in factories are read-only.
+To change one, clone it and edit the copy.
 A form has no conditions: every question of a section is shown, and a section with defaults can be collapsed to a summary of its answers with **Edit**.
 
 **Factory > Manage factories** lists every factory with its version and how many systems it built.
@@ -1663,7 +1671,10 @@ Importing shows the factory's build instructions in full first: Claude Code foll
 
 A clone of a built-in keeps the built-in's questions and build; answers the built-in build does not read are recorded in `requirements.extra` and the clone's instructions in `factory.instructions` of each system's `system.yaml`, which the built-in build follows too.
 A definition's questions can be text, numbers, dates and times in UTC, checkboxes, one or some of a list of options, one or several feature groups, a list of entries each with its own questions, account variables, which are saved in your account and never in `system.yaml`, and credentials, named secrets saved the same way whose names alone reach `system.yaml`; presets are named sets of starting answers, each a blueprint card of the Factory page.
-`tags` names the tools a factory's systems use and `languages` their programming languages, at most 8 labels of at most 32 characters each: the Factory page shows both on the card and filters by them, and a preset can have its own.
+Use `tags` for tools and `languages` for programming languages.
+Each list accepts up to 8 nonblank labels of at most 32 characters each.
+The gallery shows both lists on the card and uses them for filtering.
+A preset can override either list and inherits the factory's labels for any list it leaves empty.
 
 ```yaml
 apiVersion: hopsworks.ai/factory/v1

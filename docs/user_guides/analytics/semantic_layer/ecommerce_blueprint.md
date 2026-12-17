@@ -4,7 +4,7 @@ description: The ecommerce semantic layer blueprint of the Hopsworks Factory, wh
 
 # Ecommerce Blueprint { #semantic-ecommerce-blueprint }
 
-The Factory's **Analytics > Blueprints > Ecommerce orders semantic layer** builds a complete semantic layer for an online shop's sales, from generated data to a chat app.
+The **Ecommerce orders semantic layer** blueprint in **Factory** builds a complete semantic layer for an online shop's sales, from generated data to a chat app.
 It is the canonical example of a semantic layer on Hopsworks: metrics defined once over feature groups and sliced by any time range, region, customer group, product or channel.
 
 The build creates:
