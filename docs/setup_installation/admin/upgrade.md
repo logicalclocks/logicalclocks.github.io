@@ -22,7 +22,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]. |
-| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -234,7 +234,7 @@ To recover a cluster in that state, contact Hopsworks support.
 
 OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
-An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531].
+An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531], and to 5.3.2 or later the [changes from 5.3.2][upgrade-changes-from-532].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], the [RonDB disk tablespace][upgrade-53-rondb-tablespace] of a cluster installed before 5.3.0, and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
@@ -1258,27 +1258,6 @@ After the upgrade, to address a vulnerability, rotate the passwords that these t
 - Rotate the satellite's OpenSearch `admin` password and update the `opensearch_connector` of each satellite project, as described in [Rotate the OpenSearch password][satellite-projects-rotate-opensearch].
 - Contact Hopsworks support to rotate the password of the satellite's `hopsworksroot` account, which the satellite's own services use.
 
-### Project Observers { #upgrade-53-project-observers }
-
-This section applies only if `enable_project_observer_role` is `true` and projects have [Observers][observer-role].
-
-From 5.3, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
-Members who are Observers already get the same access with the upgrade.
-Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
-
-After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
-To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
-
-```bash
-curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
-  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
-```
-
-It answers HTTP 204 when every member of the project has the access their role gives.
-
-The same task ends the online database access of a Python app that an Observer was the last to start.
-Have a Data owner or a Data scientist start the app again, which gives it access.
-
 ### Grafana sign-in { #upgrade-grafana-sign-in }
 
 5.3 addresses vulnerabilities in Grafana.
@@ -1588,3 +1567,29 @@ rondb:
 
 - **To give an existing cluster more room**, grow its data node volumes and then [grow the tablespace][rondb-disk-storage-grow].
   A cluster installed before 5.3.0 keeps its extents of 16 MiB, see [RonDB disk tablespace][upgrade-53-rondb-tablespace].
+
+## Changes from 5.3.2 { #upgrade-changes-from-532 }
+
+These changes ship in 5.3.2.
+They apply to an upgrade from 5.2.x to 5.3.2 or later, and from 5.3.0 or 5.3.1 to a later 5.3 release.
+
+### Project Observers { #upgrade-project-observers }
+
+This section applies only if `enable_project_observer_role` is `true` and projects have [Observers][observer-role].
+
+From 5.3.2, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
