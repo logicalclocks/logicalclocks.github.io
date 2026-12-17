@@ -66,12 +66,10 @@ Observers cannot:
 
 - Create, change or delete feature store resources
 - Start jobs, Jupyter servers or deployments
-- Query project data with Trino or Superset: both run queries, which is compute, so Observers cannot use them even though they can read feature groups
+- Query the project's data with Trino, or open Superset: both run queries, which is compute
 - See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials
 
 Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
-
-Before you change a member to Observer, stop their running jobs and their Jupyter server.
 
 ### Feature store restricted
 
