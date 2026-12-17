@@ -260,7 +260,7 @@ A feature group shared with the project from a project on central is read with t
 ### Embeddings { #satellite-projects-embeddings }
 
 An embedding feature group needs `opensearch_connector`, because the satellite's OnlineFS writes the embeddings to the satellite's OpenSearch, which Hopsworks reaches only through that data source.
-Without it, creating an embedding feature group fails with error `270389`.
+Without it, creating an embedding feature group fails with error `270390`.
 
 ### Feature and inference logging { #satellite-projects-logging }
 
