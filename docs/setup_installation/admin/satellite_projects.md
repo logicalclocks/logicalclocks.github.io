@@ -285,13 +285,15 @@ These features reach the online feature store through the Hopsworks cluster's ow
 Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS and OpenSearch, and its projects.
 For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
 The Workloads button opens the satellite's namespace in the [cluster overview][cluster-overview-kubernetes], with its workloads, pods, events, storage, and pod logs.
-The RonDB button opens the satellite on the RonDB page, and the Projects button opens the Projects list filtered to that satellite.
+The RonDB button opens the satellite on the RonDB page, the Projects button opens the Projects list filtered to that satellite, and the Backups button opens the satellite on the Backup page.
 
 - A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
 - A satellite that no project uses is listed under Not attached, with its name only: it is new, or it belongs to another Hopsworks installation on the same Kubernetes cluster.
   Satellites of several installations on one Kubernetes cluster are not supported, because a satellite does not record which installation it serves.
 
-The RonDB and TTL Purge pages of Cluster settings show one cluster at a time: choose the Hopsworks cluster or a satellite in use in their Cluster list.
+The RonDB, TTL Purge and Backup pages of Cluster settings show one cluster at a time: choose **Central** or a satellite in use in their Cluster list.
+A satellite's backups are its RonDB backups, and its OpenSearch snapshots when it runs OpenSearch, as described in [Backup][dr-backup].
+**Collect logs** in the Overview header collects a satellite's namespace with its RonDB logs when you choose the satellite, as described in [Cluster diagnostics][hopsworks-collect-logs].
 The OnlineFS page shows the satellites in use next to the Hopsworks cluster.
 Restart on the OnlineFS page restarts the Hopsworks cluster's OnlineFS only.
 The OnlineFS settings saved there reach every satellite too, a Kafka connection included: a satellite's OnlineFS reads its settings from the Hopsworks cluster and loads them at its next restart.

@@ -10,11 +10,13 @@ Use **Collect logs** for a support archive and **Debug terminal** for an interac
 ## Collect a support archive { #hopsworks-collect-logs }
 
 1. Choose **Collect logs** in the Overview header.
-2. Select the time window and enable **RonDB logs** if the investigation needs them and the option is available.
-3. Choose **Collect** and review the collection status.
+2. When [satellite clusters][satellite-clusters] are in use, choose **Central** or a satellite that a project uses under **Cluster**.
+   A satellite's bundle holds the logs, descriptions, events and volumes of the satellite's namespace and always its RonDB logs, since the satellite runs no Hopsworks services.
+3. Select the time window and enable **RonDB logs** if the investigation needs them and the option is available.
+4. Choose **Collect** and review the collection status.
    While it runs, the sheet shows the collector's current step and, during pod logs and pod descriptions, how many pods it has done.
    The progress bar is an estimate from the files the collector has written so far.
-4. Choose **Download** when the archive is ready.
+5. Choose **Download** when the archive is ready.
    If the bundle is partial, review the reads the collector could not perform.
 
 The cluster shares one bundle across administrators.
@@ -38,6 +40,7 @@ The debug terminal pods take theirs from `hopsworks.adminDebug.resources`, with 
 
 Collection runs in a dedicated pod using the Hopsworks service account.
 For a custom role, check that the account can list and create pods, `get`, `watch` and `delete` the `admin-log-bundle` pod, read pod logs, and use the `pods/exec` subresource for archive status and download.
+The collection pod runs in the install namespace for a satellite's bundle too; collecting a satellite also needs the account to list pods, read pod logs and use `pods/exec` in the satellite's namespace.
 The collector's permissions determine which additional Kubernetes objects it can include.
 
 Treat the archive as sensitive.
