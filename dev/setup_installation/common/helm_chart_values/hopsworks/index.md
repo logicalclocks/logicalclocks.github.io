@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797512191` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797519931` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -3287,6 +3287,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         hopsfsmount_apparmor_profile: ''
         hopsfsmount_log_level: warn
         hopsfsmount_nn_connections: '4'
+        hopsfsmount_read_ahead_bytes: '0'
         hopsworks_analytics: false
         hopsworks_analytics_coding_agent: claude
         hopsworks_analytics_ro_user: hopsworks_ro
@@ -4383,6 +4384,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `hopsworks.variables.hopsfsmount_nn_connections` <a class="headerlink" href="#helm.hopsworks.variables.hopsfsmount_nn_connections" title="Permanent link">#</a> { #helm.hopsworks.variables.hopsfsmount_nn_connections }
 :   Type `string`, default `"4"`.
+
+`hopsworks.variables.hopsfsmount_read_ahead_bytes` <a class="headerlink" href="#helm.hopsworks.variables.hopsfsmount_read_ahead_bytes" title="Permanent link">#</a> { #helm.hopsworks.variables.hopsfsmount_read_ahead_bytes }
+:   Type `string`, default `"0"`.
+    Kernel readahead in bytes (4096 to 8388608) of the HopsFS mounts in the pods Hopsworks starts. 0 keeps the default of 64 KiB
 
 `hopsworks.variables.hopsworks_analytics` <a class="headerlink" href="#helm.hopsworks.variables.hopsworks_analytics" title="Permanent link">#</a> { #helm.hopsworks.variables.hopsworks_analytics }
 :   Type `bool`, default `false`.
