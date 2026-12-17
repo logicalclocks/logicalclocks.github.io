@@ -166,7 +166,8 @@ Required fields:
 
 - **Subdomain**: the `<subdomain>` of `<subdomain>.atlassian.net`.
 - **Email**: the email of the Atlassian account to read as.
-- **API token**: an API token of that account, created in the account's Atlassian settings under **Security**.
+- **API token**: an API token of that account, created in the account's Atlassian settings under **Security** with **Create API token**.
+  A token with scopes is not supported, because it is used with another API address.
 
 Optional fields:
 
@@ -174,9 +175,12 @@ Optional fields:
 - **JQL**: a query that selects the issues, such as `project = KAN`.
   Left empty, every issue the account can see is selected.
   It cannot contain `ORDER BY`, in a quoted text either, because a run orders the issues itself.
+  It is at most 2,000 characters long.
 
 The data source reads a Jira Cloud site, not Jira Data Center.
 Every run reads Jira as the account of the API token and loads what that account can see, so use an account that can read only the projects you ingest.
+Two resources need more than read access to projects: `users` needs the **Browse users and groups** global permission, and `workflows` and `workflow_statuses` need Jira administration permission.
+Without them, a job loading one of those resources fails, and the other resources still load.
 
 The resources are `issues`, `issue_comments`, `issue_changelogs`, `worklogs`, `issue_fields`, `users`, `workflows`, `workflow_statuses` and `projects`.
 A run loads the issues the JQL selects that were last updated in the period, and every comment and changelog entry of those issues.
