@@ -290,6 +290,7 @@ These features reach the online feature store through central's own services, wh
 ## Satellites in Cluster settings { #satellite-projects-admin }
 
 Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS, OpenSearch and any other workload, under Other, and its projects.
+A service is **Ready** when all its workloads are, **Partly ready** when some are, **Not ready** when none is, and **Stopped** when all are scaled to 0; the tooltip lists the workloads, and for OnlineFS the state of its Deployment.
 For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
 A project whose feature store has no `kafka_connector` is marked **No kafka_connector**, since its inserts go to central's Kafka and never reach the satellite.
 The Workloads button opens the satellite's namespace in the [cluster overview][cluster-overview-kubernetes], with its workloads, pods, events, storage, and pod logs.
