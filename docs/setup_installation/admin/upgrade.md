@@ -1256,6 +1256,27 @@ After the upgrade, to address a vulnerability, rotate the passwords that these t
 - Rotate the satellite's OpenSearch `admin` password and update the `opensearch_connector` of each satellite project, as described in [Rotate the OpenSearch password][satellite-projects-rotate-opensearch].
 - Contact Hopsworks support to rotate the password of the satellite's `hopsworksroot` account, which the satellite's own services use.
 
+### Project Observers { #upgrade-53-project-observers }
+
+This section applies only if `enable_project_observer_role` is `true` and projects have [Observers][observer-role].
+
+From 5.3, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
+
 ### Grafana sign-in { #upgrade-grafana-sign-in }
 
 5.3 addresses vulnerabilities in Grafana.
