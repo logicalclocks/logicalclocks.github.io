@@ -158,6 +158,7 @@ Pass `--no-launch` to record the system only.
 `hops factory run` registers each system with the project, by the HopsFS directory of its code, or by its GitHub repository when you build from an external client.
 A GitHub repository the build creates, an example's included, is named `hops-<slug>`. When you already have a repository of that name, it is `hops-<slug>-<project>`, and when that is taken too, `hops-<slug>-<project>-2`, `hops-<slug>-<project>-3` and so on.
 **Factory** comes right after **Model Registry** in the project menu, or after **Feature Views** when the Data Science profile is off.
+**Factory** opens on the **Templates** tab.
 The gallery shows a card for each factory and blueprint, with its category, tools and programming languages.
 Choose **Build your own** to see factories you can use with your data and requirements, or **Start from a blueprint** to see ready-made examples.
 Select the same option again to see both.
@@ -188,7 +189,11 @@ The factories under **AI System** are **Batch ML system**, **Real-time ML system
 **Text to SQL: a small model that writes SQL from questions**, a blueprint of the fine-tuning factory, is under **Analytics** too.
 Data owners can select **Design your own** at the top right to create a factory.
 The cogwheel opens **Manage factories**.
-**Existing Systems**, shown once a factory has built a system, lists the project's systems for every member: each with its factory, type, status, phases done, owner and last update, and an open folder for the ones whose code you can open, a lock for the ones you cannot, and a link for the ones in a Git repository; the box above it filters the list.
+Open the **Systems** tab to resume a draft or browse the project's existing systems.
+Returning to **Templates** keeps your search and filters.
+**Existing Systems** lists each system's factory, type, status, completed phases, owner and last update.
+Use the search box above the list to filter it.
+An open folder means you can open the code, a lock means you cannot, and a link opens the Git repository when there is one.
 **Login to GitHub** runs `github-login` in a Terminal tab; the page shows whether the terminal's GitHub CLI is logged in, which the build needs to create the repository.
 With the chat on, the tab stays hidden and the chat shows GitHub's one-time code with **Open GitHub's device page**, which copies the code and opens the page, and **Copy code**; without the chat, the device page opens on the click and the Terminal tab shows the code.
 The tab closes once the login succeeds.
