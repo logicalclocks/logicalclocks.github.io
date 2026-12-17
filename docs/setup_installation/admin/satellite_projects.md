@@ -168,6 +168,11 @@ The data source's page in the project shows the state of the certificate in the 
 - Unreadable: Hopsworks cannot read the keystore, because it is missing, outside the project, larger than 1 MiB, or the keystore password does not open it.
 - Not available: Hopsworks could not read the satellite's Kafka users.
 
+<figure>
+  <img src="../../../assets/images/admin/satellites/kafka_certificate.png" alt="Client certificate card of a satellite's kafka_connector, with a current certificate and its expiry date" />
+  <figcaption>Client certificate of kafka_connector</figcaption>
+</figure>
+
 ## `opensearch_connector` { #satellite-projects-opensearch }
 
 Create it only when the satellite runs OpenSearch, which `global._hopsworks.opensearch.enabled` turns on in its values.
@@ -299,6 +304,11 @@ The RonDB button opens the satellite on the RonDB page, the Projects button open
 - A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
 - A satellite that no project uses is listed under Not attached, with its name only: it is new, or it belongs to another Hopsworks installation on the same Kubernetes cluster.
   Satellites of several installations on one Kubernetes cluster are not supported, because a satellite does not record which installation it serves.
+
+<figure>
+  <img src="../../../assets/images/admin/satellites/satellites_page.png" alt="Satellites page with a satellite running OpenSearch and one without, each with its service states and its project" />
+  <figcaption>Satellites in Cluster settings</figcaption>
+</figure>
 
 The RonDB, TTL Purge and Backup pages of Cluster settings show one cluster at a time: choose **Central** or a satellite in use in their Cluster list.
 A satellite's backups are its RonDB backups, and its OpenSearch snapshots when it runs OpenSearch, as described in [Backup][dr-backup].
