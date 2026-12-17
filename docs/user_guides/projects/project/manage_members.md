@@ -85,7 +85,7 @@ Observers cannot:
 - Get an OpenSearch token, so they cannot read a feature group with embeddings online, or run a similarity search on it
 
 In the UI, Observers open the `SQL` page but cannot run queries there, and open `Superset` to the dashboards members made public to the project.
-Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning instead.
+Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
 An inference spine cannot be used with the Python engine, since the client uploads the spine to the project first.
 
 Adding a member as Observer creates their Trino login in no Trino group, and their Superset account with only the project's public role.
@@ -177,6 +177,7 @@ A member who owns semantic projects and leaves the project themselves names a da
 ### What happens to a member's Superset content { #member-superset-content }
 
 Each member except an Observer reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+A Feature store restricted member has the online feature store connection only while they hold a grant on an online feature group.
 When the member loses the access a connection relies on, Hopsworks deletes it.
 Superset deletes the saved queries and SQL Lab tabs on the connection with it, so copy the SQL you want to keep before the change.
 Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks first deletes the datasets on the connection, the charts built on them, and the alerts and reports on those charts or on the connection.
