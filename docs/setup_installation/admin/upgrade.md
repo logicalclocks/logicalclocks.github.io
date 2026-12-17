@@ -1221,7 +1221,10 @@ Their defaults keep the behaviour of 5.2, so a cluster that changes none of them
 
 ### Existing Triton runtime { #upgrade-triton-runtime }
 
-With KServe, 5.3 installs a `ClusterServingRuntime` named `kserve-tritonserver`, also while [Triton][triton-admin] is off.
+With KServe, 5.3 offers [Triton Inference Server][triton-admin] for model deployments, on an image that NVIDIA licenses under [its own terms][triton-terms].
+Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
+
+5.3 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.
 `helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
 Before the upgrade, print the owner as `<namespace>/<release>`:
 
