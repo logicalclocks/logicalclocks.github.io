@@ -4,7 +4,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797498667` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797512191` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -68,6 +68,7 @@ Always deployed.
 
 `onlinefs.debug` <a class="headerlink" href="#helm.onlinefs.debug" title="Permanent link">#</a> { #helm.onlinefs.debug }
 :   Type `bool`, default `false`.
+    Development only. Starts OnlineFS with the JVM remote debug agent on deployment.ports.debug and exposes that port through the service.debug LoadBalancer Service
 
 `onlinefs.hopsworkslib` <a class="headerlink" href="#helm.onlinefs.hopsworkslib" title="Permanent link">#</a> { #helm.onlinefs.hopsworkslib }
 :   Type `object`, default `{}`.
@@ -371,7 +372,7 @@ Always deployed.
     onlinefs:
       deployment:
         env:
-          JAVA_OPTS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:9029
+          JAVA_OPTS: ''
         name: onlinefs-deployment
         ports:
           debug: 9029
@@ -392,7 +393,8 @@ Always deployed.
 <div class="hops-values" markdown>
 
 `onlinefs.deployment.env.JAVA_OPTS` <a class="headerlink" href="#helm.onlinefs.deployment.env.JAVA_OPTS" title="Permanent link">#</a> { #helm.onlinefs.deployment.env.JAVA_OPTS }
-:   Type `string`, default `"-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:9029"`.
+:   Type `string`, default `""`.
+    Extra JVM options for OnlineFS. The debug agent is added by debug, not here
 
 `onlinefs.deployment.name` <a class="headerlink" href="#helm.onlinefs.deployment.name" title="Permanent link">#</a> { #helm.onlinefs.deployment.name }
 :   Type `string`, default `"onlinefs-deployment"`.
