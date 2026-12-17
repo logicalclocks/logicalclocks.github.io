@@ -33,6 +33,8 @@ Every listener is TCP except the one for direct inference.
 | Prometheus, when exposed | 9089 | `prometheus` |
 | Hive metastore, when exposed | 9083 | `metastore` |
 | Kafka, one listener per broker | 9093 and upward | `kafka` |
+| HopsFS NameNodes, one listener per NameNode, from 5.4 | 8020 and upward | `hopsfs.namenode` |
+| HopsFS DataNodes, one listener per DataNode, from 5.4 | 50010 and upward | `hopsfs.datanode` |
 
 Kafka clients connect to each broker directly, so every broker needs a listener and a target group of its own: broker 0 on port 9093, broker 1 on 9094, and so on.
 
@@ -125,7 +127,40 @@ hopsfs:
 - `kafka.cluster.kafka.externalLoadBalancer.dns` is the address the brokers advertise to clients: the DNS name of the NLB.
   Broker 0 advertises port 9093, broker 1 port 9094, matching the listeners above.
 - `finalizers: []` removes the finalizer that the AWS getting started guide sets on Kafka's load balancers, which applies only to load balancers the chart creates.
-- The chart has no binding for the HopsFS NameNode and DataNode, so their load balancers are turned off, and clients outside the cluster cannot reach HopsFS directly with this setup.
+- The values above turn the HopsFS load balancers off, so clients outside the cluster cannot reach HopsFS directly.
+  Up to 5.3 the chart has no binding for HopsFS; from 5.4, see [HopsFS][shared-load-balancers-hopsfs].
+
+## HopsFS { #shared-load-balancers-hopsfs }
+
+From 5.4, HopsFS can sit behind the NLB too.
+Clients connect to each NameNode and DataNode directly, as with the Kafka brokers, so every pod needs a listener and a target group of its own: NameNode 0 on port 8020, NameNode 1 on 8021, DataNode 0 on 50010, DataNode 1 on 50011, and so on.
+
+In place of the `hopsfs` lines above, name the NLB and list one target group per pod, in pod order:
+
+```yaml
+global:
+  unmanagedLoadBalancers:
+    hopsfs:
+      namenode:
+        targetGroupIds:
+          - TARGET_GROUP_ARN_OF_NAMENODE_0
+      datanode:
+        targetGroupIds:
+          - TARGET_GROUP_ARN_OF_DATANODE_0
+
+hopsfs:
+  namenode:
+    loadBalancer:
+      hostname: NLB_DNS_NAME
+```
+
+- The chart fails to render with fewer target groups than pods.
+  To add a NameNode or a DataNode, create its target group and listener first, then add its ARN and raise the count.
+- A Network Load Balancer has at most 50 listeners.
+  A cluster that needs more can put HopsFS on an NLB of its own: `hostname` and the target groups then point at that one, and `datanode.loadBalancer.hostname` names another one for the DataNodes.
+- Hopsworks gives `hostname` to clients, so HopsFS needs no `loadbalancer_external_domain_*` variable.
+
+[External access to HopsFS][hopsfs-external-access] describes the other settings.
 
 ## Addresses that Hopsworks gives to clients { #shared-load-balancers-addresses }
 

@@ -535,7 +535,7 @@ Enabling the external load balancers in the values file provisions a load balanc
 - rdrs: queries online feature store data using the REST APIs.
 - mysql: queries online feature store data using the MySQL APIs.
 - opensearch: queries the Hopsworks vector database.
-- namenode and datanode: external access to the HopsFS file system.
+- namenode and datanode: external access to the HopsFS file system, from 5.4 with one load balancer per NameNode and per DataNode pod; see [External access to HopsFS][hopsfs-external-access].
 - trino: runs SQL queries from external clients on Trino (when Trino is enabled, the default).
 
 On EKS, the AWS Load Balancer Controller installed above is responsible for provisioning these load balancers.

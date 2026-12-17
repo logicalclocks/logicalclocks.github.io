@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and [HopsFS NameNodes and external access][upgrade-54-hopsfs-external-access], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1383,6 +1383,33 @@ Before upgrading, check that all members have joined, cluster health is green an
 An index with no replicas can be unavailable while its primary restarts.
 If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
 
+### HopsFS NameNodes and external access { #upgrade-54-hopsfs-external-access }
+
+From 5.4, every NameNode and DataNode pod has its own external address, so a cluster with clients outside it can run more than one of each; see [External access to HopsFS][hopsfs-external-access].
+
+- **Before the upgrade, with load balancers the chart creates.**
+  Every NameNode and DataNode pod gets a load balancer of its own, where each role had one.
+  Where addresses are assigned on request, as with MetalLB, reserve one per pod: a pod does not start until its Service has an address.
+  Pod 0 of each role keeps the existing load balancer and its address.
+  Move an annotation that pins an address from `annotations` to `podAnnotations` when the role has more than one pod, because the upgrade refuses to start otherwise.
+- **Before the upgrade, with `managed: false` for HopsFS.**
+  Set `hopsfs.namenode.loadBalancer.hostname` to the name or address clients reach your load balancer at.
+  The upgrade refuses to start without it.
+  Your load balancer keeps its listeners on 8020 and 50010 and the node ports it forwards to.
+- **During the upgrade.**
+  The NameNodes move from the Deployment `namenode` to a StatefulSet of the same name, with pods `namenode-0`, `namenode-1` and so on.
+  The existing NameNodes keep serving until the new ones are ready, which is after the RonDB restart, and are then removed.
+  Clients outside the cluster cannot reach the NameNode from the moment the upgrade is applied until `namenode-0` is ready.
+  The external Services keep their names, addresses and node ports.
+- **After the upgrade.**
+  Commands that named `deploy/namenode` use `statefulset/namenode`, such as the two in [The extended attributes endpoint is removed][upgrade-xattrs-endpoint].
+  On a later upgrade, a cluster with one NameNode has HopsFS unavailable while that NameNode is replaced, which includes the wait for the RonDB restart; run two NameNodes to keep HopsFS available.
+- **More NameNodes or DataNodes.**
+  Each one needs a load balancer address or a listener of its own; see [External access to HopsFS][hopsfs-external-access].
+- **Clients outside the cluster.**
+  A client older than 5.4 keeps working with one NameNode, and sends all its DataNode traffic to DataNode 0.
+  Upgrade the clients together with a cluster that has more than one DataNode, and before you add a NameNode.
+
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
 These changes ship in 5.0.16 and 5.1.4.
@@ -1483,6 +1510,7 @@ The pods that run schema migrations, of the HopsFS namenode, the Hopsworks CA an
 
 - **Availability.**
   The Hopsworks CA is unavailable from the moment the upgrade replaces its pod until the RonDB restart has finished, and so is the Hopsworks admin server when the release changes the Hopsworks schema.
+  From 5.4, so is HopsFS on a cluster with one NameNode; see [HopsFS NameNodes and external access][upgrade-54-hopsfs-external-access].
 - **Time.**
   On a cluster whose RonDB restart takes longer than an hour, raise `global._hopsworks.rondbRolloutProgressDeadlineSeconds` (3600 seconds) together with `helm upgrade --timeout`.
   Past that deadline, Helm 4 and ArgoCD report the upgrade as failed although the rollout continues.
