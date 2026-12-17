@@ -158,7 +158,9 @@ Pass `--no-launch` to record the system only.
 `hops factory run` registers each system with the project, by the HopsFS directory of its code, or by its GitHub repository when you build from an external client.
 A GitHub repository the build creates, an example's included, is named `hops-<slug>`. When you already have a repository of that name, it is `hops-<slug>-<project>`, and when that is taken too, `hops-<slug>-<project>-2`, `hops-<slug>-<project>-3` and so on.
 **Factory** comes right after **Model Registry** in the project menu, or after **Feature Views** when the Data Science profile is off.
-**Factory** opens on the **Templates** tab.
+**Factory** opens on **Systems** if the project has a built system or you have a draft to resume.
+Otherwise, it opens on **Templates**.
+Select **Templates** to browse the gallery at any time.
 The gallery shows a card for each factory and blueprint, with its category, tools and programming languages.
 Choose **Build your own** to see factories you can use with your data and requirements, or **Start from a blueprint** to see ready-made examples.
 Select the same option again to see both.
