@@ -73,6 +73,11 @@ rondb:
 - The lists replace those of the chart, so they repeat the chart's entry, which admits central's own services.
 - EKS enforces network policies only when they are turned on in the Amazon VPC CNI add-on, which the AWS getting started guide does not do.
 
+Each replica of a satellite's REST server also takes a RonDB API slot in central's RonDB.
+The slots come from the pool that central's HopsFS NameNodes and OnlineFS connections use, `rondb.rondb.rondbConfig.EmptyApiSlots`, 8 by default.
+Raise it on central by the REST server replicas of every satellite.
+A replica that finds no free slot waits at `Connecting to mgmds-0` and fails its startup probe, with no message about slots.
+
 ## Satellite { #satellite-clusters-values }
 
 A satellite is installed from the same chart and version as central, in its own namespace.

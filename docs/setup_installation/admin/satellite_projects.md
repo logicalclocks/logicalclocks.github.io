@@ -284,6 +284,11 @@ A RonDB quota that an administrator sets on the project in Cluster settings > Pr
 The default quotas of Cluster settings > Quotas and Rate Limits apply only to central's RonDB, so a project on a satellite has no RonDB quota until one is set.
 Hopsworks sets the quota through the satellite's RonDB management server, which a Kubernetes cluster that enforces network policies admits only with the entry in [Satellite clusters][satellite-clusters-network-policy].
 
+RonDB enforces the rate limit, _Operations per second_ in the project's quotas, only when its data nodes run with `ActivateRateLimits` set to 1.
+It is 0 by default, in central's RonDB and in every satellite's, and RonDB then stores and shows the limit without applying it.
+To apply it, set `rondb.rondb.rondbConfig.ActivateRateLimits: 1` in the values of the release whose RonDB holds the project.
+The memory, disk, transaction size and parallel transactions limits apply either way, and RonDB does not apply the parallel complex queries limit yet, as the [RonDB documentation](https://docs.rondb.com/rondb_rate_limits_quotas/) describes.
+
 A project with `opensearch_connector` keeps its vector indices in the satellite's OpenSearch, so its vector index quotas, the size of each vector index and the number of vector indices, apply there, and the project's settings count and list the satellite's vector indices.
 Its other OpenSearch indices, and their quota, stay on central.
 A project on a satellite without `opensearch_connector` has no vector database, and its settings say so.

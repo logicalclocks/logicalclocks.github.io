@@ -15,6 +15,8 @@ A satellite does not change the overview's status, but it adds items to the atte
 - A satellite that is Down or Stopped is critical; one that is Degraded or Not available is a warning.
 - A project's `kafka_connector` certificate that has expired is critical, since the project's inserts no longer reach the satellite.
 - A certificate that expires within 30 days, or that the satellite has replaced, is a warning; see [`kafka_connector`][satellite-projects-kafka].
+- A project on a satellite without `kafka_connector` is critical, since its inserts go to Central's Kafka and never reach the satellite.
+- Projects whose `onlinefs_connector` names no satellite namespace are one warning that lists them: their satellite was removed, its namespace lost its label, or Hopsworks could not read the labels.
 
 These items open the Satellites page.
 Hopsworks reads the satellites at most once every 10 seconds, however many administrators have the overview open.
