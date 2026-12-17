@@ -21,7 +21,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9], an existing [Triton runtime][upgrade-triton-runtime] and [Jupyter servers][upgrade-53-jupyter-servers]. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -234,7 +234,7 @@ OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage], and an existing [Triton runtime][upgrade-triton-runtime].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
 
@@ -1218,6 +1218,52 @@ Their defaults keep the behaviour of 5.2, so a cluster that changes none of them
     The Hopsworks workers are replaced one at a time, and statistics written in the new format are incomplete when a worker still on 5.2 reads them.
     A feature monitoring run during the rollout can therefore fail, miss a shift or report one that is not there.
     After the upgrade, run again every feature monitoring configuration that ran during the rollout.
+
+### Existing Triton runtime { #upgrade-triton-runtime }
+
+With KServe, 5.3 installs a `ClusterServingRuntime` named `kserve-tritonserver`, also while [Triton][triton-admin] is off.
+`helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
+Before the upgrade, print the owner as `<namespace>/<release>`:
+
+```bash
+kubectl get clusterservingruntime kserve-tritonserver --ignore-not-found \
+  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}/{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+```
+
+No output, or this release, needs no action.
+Another name is the release that owns the runtime; a single `/` means that it was created without Helm.
+Agree with its owner on when to move it, then:
+
+1. Save the runtime under another name:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o json \
+      | jq '.metadata = {name: "custom-tritonserver"}' > custom-tritonserver.json
+    kubectl apply -f custom-tritonserver.json
+    ```
+
+2. List the InferenceServices that use it:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.runtime == "kserve-tritonserver" or .spec.predictor.model.modelFormat.name == "triton")
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    Move each one to the copy, which can restart its pods:
+
+    ```bash
+    kubectl patch inferenceservice <name> -n <namespace> --type merge \
+      -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
+    ```
+
+3. Remove `kserve-tritonserver`.
+    When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
+    Without a release, delete it:
+
+    ```bash
+    kubectl delete clusterservingruntime kserve-tritonserver
+    ```
 
 ### Storage initializer of model deployments { #upgrade-storage-initializer }
 

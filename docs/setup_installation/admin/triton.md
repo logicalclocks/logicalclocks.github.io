@@ -9,6 +9,9 @@ Triton is off by default.
 An administrator turns it on for the cluster in [Cluster Settings][triton-enable-ui] or in the [Helm values][triton-enable-helm].
 Both accept NVIDIA's terms for the cluster, because the image is NVIDIA's and is pulled from NVIDIA's registry.
 
+Triton needs KServe, which the chart installs unless `hopsworks.variables.kube_kserve_installed` is `false`.
+Before an upgrade to 5.3 on a cluster that already has its own `kserve-tritonserver` runtime, see [Existing Triton runtime][upgrade-triton-runtime].
+
 With Triton off, the UI does not offer the Triton model server to users, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
 
 For packaging and deploying Triton models, see the [Triton guide][triton-model-guide].
@@ -44,6 +47,8 @@ A `helm upgrade` keeps these settings.
 When the Helm values turn Triton on, they take precedence and the page is read-only.
 Existing deployments then move to the chart's image in the same way, and back to the image entered here when the Helm values no longer turn Triton on, so both images need the tags the deployments use.
 
+Without KServe the page is read-only, and its settings apply once KServe is installed.
+
 ### REST API { #triton-rest-api }
 
 The page uses these endpoints, which an API key of an administrator with the `ADMIN` scope can call too.
@@ -57,6 +62,7 @@ curl -H "authorization: ApiKey <api_key>" \
 {
   "enabled": false,
   "managedByHelm": false,
+  "kserveInstalled": true,
   "image": "nvcr.io/nvidia/tritonserver",
   "tags": ["26.09-py3"],
   "termsVersion": "2026-12-04",
@@ -85,7 +91,10 @@ curl -X PUT -H "authorization: ApiKey <api_key>" \
 The `PUT` does not test the image.
 `POST /admin/triton/image-test` with the same body starts the test, and `GET /admin/triton/image-test` returns its `state`: `PENDING`, `PULLING`, `PASSED` or `FAILED`, or `NONE` when there is no test.
 There is one test for the cluster, so starting one replaces the previous one, also when another administrator started it.
+Each test has its own `id`, which both calls return.
 `DELETE /admin/triton` turns Triton off.
+
+The variables that hold these settings, `kube_serving_triton_admin_settings`, `kube_serving_triton_default_image` and `kube_serving_triton_versions`, are read-only in [Cluster Configuration][cluster-configuration].
 
 ## Enable Triton with Helm { #triton-enable-helm }
 
@@ -150,7 +159,8 @@ A deployment runs its tag of the configured image, so every tag that deployments
 Keep the old tags in the repository when you change the image.
 
 Triton images cannot be pinned by digest: KServe does not change the tag of an image that carries a digest, so every deployment would run the pinned image whatever its tag.
-The page in Cluster Settings refuses a digest, and with `enabled: true` `helm upgrade` fails when `global.imageDigests` names a Triton image.
+The page in Cluster Settings refuses a digest.
+`helm upgrade` fails when `tag` or `extraTags` contains one and, with `enabled: true`, when `global.imageDigests` names a Triton image.
 
 ## Pull secret { #triton-pull-secret }
 
