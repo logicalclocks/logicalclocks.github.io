@@ -26,7 +26,7 @@ Click `Add members` to open a dialog where you can invite users. Select one or m
   </figure>
 </p>
 
-Each member can be assigned one of three roles, depending on the level of access they need.
+Each member is assigned one role, depending on the level of access they need.
 
 ### Data owner
 
@@ -50,6 +50,28 @@ They can:
 - Create feature views and training datasets using existing feature groups
 - Manage the feature views and training datasets they have created
 - Read feature groups created by Data owners
+
+### Observer { #observer-role }
+
+Observers can look at the project, but cannot change it or run anything in it.
+The role is off by default: a cluster administrator turns it on with the `enable_project_observer_role` [configuration variable](../../../setup_installation/admin/variables.md).
+
+From their own machine, Observers can:
+
+- Download their project certificates
+- Read feature groups and feature views, offline and online, with the Python client or the REST API
+- Read online data, with SELECT-only access to the project's online database
+
+Observers cannot:
+
+- Create, change or delete feature store resources
+- Start jobs, Jupyter servers or deployments
+- Query project data with Trino or Superset: both run queries, which is compute, so Observers cannot use them even though they can read feature groups
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials
+
+Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
+
+Before you change a member to Observer, stop their running jobs and their Jupyter server.
 
 ### Feature store restricted
 
