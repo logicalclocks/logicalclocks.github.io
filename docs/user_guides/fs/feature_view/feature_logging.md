@@ -21,7 +21,7 @@ feature_view = fs.create_feature_view("name", query, logging_enabled=True)
 Alternatively, you can enable logging on an existing feature view by calling `feature_view.enable_logging()`.
 Also, calling `feature_view.log()` will implicitly enable logging if it has not already been enabled.
 
-### Choosing the Transport
+### Choosing the Transport { #choosing-the-transport }
 
 A feature view logs through one of two transports, and the layout of its logging feature group follows from the choice.
 

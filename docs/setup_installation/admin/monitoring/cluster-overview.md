@@ -7,6 +7,19 @@ description: Inspect Hopsworks services, Kubernetes workloads, RonDB memory and 
 Sign in as a Hopsworks administrator, open your user menu, and select **Cluster Settings** > **Overview**.
 The overview shows platform service health and items that need attention.
 Use the overview tiles or its sidebar pages to investigate the affected service or resource.
+When projects use [satellites][satellite-projects-admin], the tiles of the installation are grouped under **Central**, and the **Satellites** tiles show the state of each satellite and open its namespace.
+A satellite is **Ready** when every service is ready, **Degraded** when some service is not, **Down** when no service is ready, **Stopped** when every service is scaled to 0, and **Not available** when Hopsworks cannot read its namespace.
+The tile names each service that is not ready, as the Satellites page reads it.
+A satellite does not change the overview's status, but it adds items to the attention list:
+
+- A satellite that is Down or Stopped is critical; one that is Degraded or Not available is a warning.
+- A project's `kafka_connector` certificate that has expired is critical, since the project's inserts no longer reach the satellite.
+- A certificate that expires within 30 days, or that the satellite has replaced, is a warning; see [`kafka_connector`][satellite-projects-kafka].
+- A project on a satellite without `kafka_connector` is critical, since its inserts go to Central's Kafka and never reach the satellite.
+- Projects whose `onlinefs_connector` names no satellite namespace are one warning that lists them: their satellite was removed, its namespace lost its label, or Hopsworks could not read the labels.
+
+These items open the Satellites page.
+Hopsworks reads the satellites at most once every 10 seconds, however many administrators have the overview open.
 
 While a Helm release in the Hopsworks namespace has been pending for less than 30 minutes and a workload is rolling out a change, the overview shows **Upgrade in progress**.
 It then leaves the rolling workloads, their pods, the services they back, and the events out of the status and the attention list.
@@ -40,9 +53,11 @@ Check the snapshot time and any unavailable-data notices before acting on a read
 
 When Kubernetes does not answer in time, **Workloads**, **Pods**, **Events**, **Storage**, and **Nodes** show the last list Hopsworks read, with the time it was read and a notice that Kubernetes is not responding.
 
-The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, and the project namespaces.
+The namespace selector lists the platform namespace, the namespaces set in `hopsworks.adminCluster.namespaces` in the Hopsworks Helm values, the [satellite][satellite-projects-admin] namespaces that projects use, and the project namespaces.
 Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage** to inspect that project's Kubernetes objects.
-Pod logs and resource recommendations are available for platform namespaces.
+Pod logs and resource recommendations are available for platform and satellite namespaces.
+The overview's status, counts and alerts cover the platform namespaces only.
+A log bundle collects the platform namespaces or the namespace of one satellite, as described in [Collect a support archive][hopsworks-collect-logs].
 
 For a custom Kubernetes role, check the [cluster overview upgrade permissions][upgrade-cluster-overview-access].
 For indexed logs across services and time ranges, see [Services Logs][services-logs].

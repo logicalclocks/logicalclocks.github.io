@@ -73,6 +73,11 @@ rondb:
 - The lists replace those of the chart, so they repeat the chart's entry, which admits central's own services.
 - EKS enforces network policies only when they are turned on in the Amazon VPC CNI add-on, which the AWS getting started guide does not do.
 
+Each replica of a satellite's REST server also takes a RonDB API slot in central's RonDB.
+The slots come from the pool that central's HopsFS NameNodes and OnlineFS connections use, `rondb.rondb.rondbConfig.EmptyApiSlots`, 8 by default.
+Raise it on central by the REST server replicas of every satellite.
+A replica that finds no free slot waits at `Connecting to mgmds-0` and fails its startup probe, with no message about slots.
+
 ## Satellite { #satellite-clusters-values }
 
 A satellite is installed from the same chart and version as central, in its own namespace.
@@ -185,6 +190,32 @@ olk:
 Size RonDB, Kafka and the replicas of the topic as for any production online feature store.
 To run the satellite on its own nodes, apply [Dedicated node pools][dedicated-node-pools] to its values with node labels and taints of its own, such as `Sat1Head` and `Sat1RonDB` in place of `Head` and `RonDB`.
 With central's labels and taints, the satellite would run on central's nodes.
+
+### Network policies { #satellite-clusters-network-policy }
+
+On a Kubernetes cluster that enforces network policies, admit central's backend to the satellite's RonDB management server with this entry, added to the `rondb.rondb` block of `values.sat1.yaml`:
+
+```yaml
+rondb:
+  rondb:
+    networkPolicy:
+      mgmds:
+        ingressSelectors:
+          - podSelector:
+              matchLabels:
+                access: mgmd-and-ndbmtd
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: hopsworks
+            podSelector:
+              matchLabels:
+                app: hopsworks-instance
+```
+
+- Central sets the RonDB quotas of the satellite's projects and reads the satellite's RonDB status through the management server, which admits only pods of the satellite's namespace.
+  Without the entry, setting a RonDB quota on a satellite project fails with error `150028`, the satellite's projects show their RonDB quota as not available, and the RonDB page shows **Data-node status unavailable** for the satellite.
+- The list replaces that of the chart, so it repeats the chart's entry, which admits the satellite's own services.
+- The entry selects central's backend pods only, not the other services of central's namespace.
 
 ### External access { #satellite-clusters-access }
 

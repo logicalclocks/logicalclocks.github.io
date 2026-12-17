@@ -87,6 +87,11 @@ If any service is misconfigured, the backup status shows as `partial`.
 In the example below, the Kubernetes backup (Velero) is disabled because it was not configured correctly.
 Fix partial backups before relying on them for recovery.
 
+With [satellite clusters][satellite-clusters] in use, the page shows one cluster at a time: choose **Central** or a satellite that a project uses in its Cluster list.
+A satellite backs up its RonDB, and its OpenSearch when it runs OpenSearch; HopsFS and Kubernetes resources are backed up on central only.
+**Trigger Backup** backs up the cluster shown.
+**All clusters**, in the menu next to it, backs up central and every satellite that a project uses.
+
 <figure>
   <img width="800px" src="../../../../assets/images/admin/ha_dr/backup_partial.png" alt="Backup overview page (partial setup)"/>
   <figcaption>Backup overview page (partial setup)</figcaption>
