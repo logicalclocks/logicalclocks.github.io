@@ -10,7 +10,7 @@ The image is not downloaded until someone deploys a model on Triton.
 An administrator can change the image and its tags, or turn Triton off, in [Cluster Settings][triton-enable-ui] or in the [Helm values][triton-enable-helm].
 
 Triton needs KServe, which the chart installs unless `hopsworks.variables.kube_kserve_installed` is `false`.
-Before an upgrade to 5.3 on a cluster that already has its own `kserve-tritonserver` runtime, see [Existing Triton runtime][upgrade-triton-runtime].
+Before an upgrade to 5.4 on a cluster that already has its own `kserve-tritonserver` runtime, see [Existing Triton runtime][upgrade-triton-runtime].
 
 With Triton off, the UI does not offer the Triton model server to users, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
 
