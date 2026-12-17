@@ -70,6 +70,7 @@ Administrators can increase the number of Kafka topics a project is allowed to c
 ### OpenSearch
 
 A project stores its vector (embedding) indices, and any indices its data owners create, in the cluster's OpenSearch.
+A project on a [satellite][satellite-projects-quotas] with a vector database there keeps its vector indices in the satellite's OpenSearch, where the vector quotas below apply.
 Three quotas limit what it can store there:
 
 - **Max vector index size**: the size, in MB of primary store, each of the project's vector indices may reach.

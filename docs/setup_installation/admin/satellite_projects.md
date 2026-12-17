@@ -87,7 +87,7 @@ Go on only once `PROJECT_ID` and `FS_ID` are both set, because the requests belo
 
 Create the data sources below before you add members to the project or create feature groups in it.
 Hopsworks creates a member's database account and data source when the member is added, in the RonDB that the project uses at that moment.
-A member added before `onlinefs_connector` exists keeps a data source for the Hopsworks cluster's RonDB, where the project has no database, and gets `Unknown database` errors.
+A member added before `onlinefs_connector` exists keeps a data source for central's RonDB, where the project has no database, and gets `Unknown database` errors.
 
 ## `onlinefs_connector` { #satellite-projects-onlinefs }
 
@@ -192,6 +192,9 @@ curl -sSf -o /dev/null -X POST "$HOPSWORKS/project/$PROJECT_ID/featurestores/$FS
 EOF
 ```
 
+Hopsworks also enforces the project's [vector index quotas][satellite-projects-quotas] through this account, with OpenSearch's Index State Management: it creates, updates and deletes the policy `hopsworks_vector_quota_<project id>`, attaches the project's vector indices (`<project id>__embedding*`) to it, and reads their size.
+The `admin` account has these permissions; an account of your own needs the role `index_management_full_access` and, on `<project id>__embedding*`, the action group `manage`.
+
 If you supply the Secret yourself, with `olk.opensearch.security.create_secret: false`, keep its `admin` password to letters and digits, as the chart's is, because the requests on this page put it into JSON as it is.
 
 ## Check the connection { #satellite-projects-check }
@@ -229,7 +232,7 @@ The sections below cover what differs.
 
 ### Feature vectors through the REST client { #satellite-projects-rest }
 
-Without a host, the REST client reads from the RonDB REST server of the Hopsworks cluster, which holds none of the satellite's tables and answers with no row, so `get_feature_vector` returns `None`.
+Without a host, the REST client reads from central's RonDB REST server, which holds none of the satellite's tables and answers with no row, so `get_feature_vector` returns `None`.
 Give it the satellite's REST server under `rdrs-cluster-ip.<namespace>`, the name in that server's certificate:
 
 ```python
@@ -246,8 +249,8 @@ feature_view.init_serving(
 - Keep certificate verification on, because the client sends the API key over that connection.
 - The client keeps the configuration of the first `init_serving` in the process, so pass the host there, or pass `reset_rest_client=True` with it.
 
-The client warns when it would read a feature view of the project from the Hopsworks cluster's REST server.
-A feature group shared with the project from a project on the Hopsworks cluster is read with the default host, as its tables are in the Hopsworks cluster's RonDB; the SQL client cannot read it.
+The client warns when it would read a feature view of the project from central's REST server.
+A feature group shared with the project from a project on central is read with the default host, as its tables are in central's RonDB; the SQL client cannot read it.
 
 ### Embeddings { #satellite-projects-embeddings }
 
@@ -256,7 +259,7 @@ Without it, creating an embedding feature group fails with error `270389`.
 
 ### Feature and inference logging { #satellite-projects-logging }
 
-A deployment's logging sidecar sends what it logs to the Kafka of the Hopsworks cluster, which has no topic for a satellite project, so those rows are dropped without an error.
+A deployment's logging sidecar sends what it logs to central's Kafka, which has no topic for a satellite project, so those rows are dropped without an error.
 
 - Rows that a deployment logs on the `realtime` [transport][choosing-the-transport] of feature logging are lost.
   Create the feature view with `logging_transport="job"`, which uploads the rows to HopsFS and commits them with a job; a deployment of the feature view with its default predictor delivers them.
@@ -268,22 +271,27 @@ A deployment's logging sidecar sends what it logs to the Kafka of the Hopsworks 
 ### Quotas { #satellite-projects-quotas }
 
 A RonDB quota that an administrator sets on the project in Cluster settings > Projects applies in the satellite's RonDB, and the project's settings show the project's usage there.
-The default quotas of Cluster settings > Quotas and Rate Limits apply only to the Hopsworks cluster's RonDB, so a project on a satellite has no RonDB quota until one is set.
+The default quotas of Cluster settings > Quotas and Rate Limits apply only to central's RonDB, so a project on a satellite has no RonDB quota until one is set.
 Hopsworks sets the quota through the satellite's RonDB management server, which a Kubernetes cluster that enforces network policies admits only with the entry in [Satellite clusters][satellite-clusters-network-policy].
 
-### Features on the Hopsworks cluster's services { #satellite-projects-central-only }
+A project with `opensearch_connector` keeps its vector indices in the satellite's OpenSearch, so its vector index quotas, the size of each vector index and the number of vector indices, apply there, and the project's settings count and list the satellite's vector indices.
+Its other OpenSearch indices, and their quota, stay on central.
+A project on a satellite without `opensearch_connector` has no vector database, and its settings say so.
 
-These features reach the online feature store through the Hopsworks cluster's own services, which hold none of the project's online data, so they do not work for a satellite project:
+### Features on central's services { #satellite-projects-central-only }
 
-- Python apps and agent deployments that read the online feature store, which connect to the Hopsworks cluster's MySQL servers.
-- App tables, which an app creates through the Hopsworks cluster's MySQL servers.
-- Superset dashboards on the online feature store, which query the Hopsworks cluster's MySQL servers.
+These features reach the online feature store through central's own services, which hold none of the project's online data, so they do not work for a satellite project:
+
+- Python apps and agent deployments that read the online feature store, which connect to central's MySQL servers.
+- App tables, which an app creates through central's MySQL servers.
+- Superset dashboards on the online feature store, which query central's MySQL servers.
 - The Kafka configuration of [`KafkaApi.get_default_config`][hopsworks_common.core.kafka_api.KafkaApi.get_default_config], which pairs the satellite's brokers with a certificate that the satellite's Kafka does not authorize; online feature groups write through `kafka_connector` instead.
 
 ## Satellites in Cluster settings { #satellite-projects-admin }
 
-Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS and OpenSearch, and its projects.
+Cluster settings > Satellites lists each satellite that a project of this installation uses, with the readiness of its RonDB, REST server, Kafka, OnlineFS, OpenSearch and any other workload, under Other, and its projects.
 For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
+A project whose feature store has no `kafka_connector` is marked **No kafka_connector**, since its inserts go to central's Kafka and never reach the satellite.
 The Workloads button opens the satellite's namespace in the [cluster overview][cluster-overview-kubernetes], with its workloads, pods, events, storage, and pod logs.
 The RonDB button opens the satellite on the RonDB page, the Projects button opens the Projects list filtered to that satellite, and the Backups button opens the satellite on the Backup page.
 
@@ -294,9 +302,9 @@ The RonDB button opens the satellite on the RonDB page, the Projects button open
 The RonDB, TTL Purge and Backup pages of Cluster settings show one cluster at a time: choose **Central** or a satellite in use in their Cluster list.
 A satellite's backups are its RonDB backups, and its OpenSearch snapshots when it runs OpenSearch, as described in [Backup][dr-backup].
 **Collect logs** in the Overview header collects a satellite's namespace with its RonDB logs when you choose the satellite, as described in [Cluster diagnostics][hopsworks-collect-logs].
-The OnlineFS page shows the satellites in use next to the Hopsworks cluster.
-Restart on the OnlineFS page restarts the Hopsworks cluster's OnlineFS only.
-The OnlineFS settings saved there reach every satellite too, a Kafka connection included: a satellite's OnlineFS reads its settings from the Hopsworks cluster and loads them at its next restart.
+The OnlineFS page shows the satellites in use next to central.
+**Restart Central** on the OnlineFS page restarts central's OnlineFS only.
+The OnlineFS settings saved there reach every satellite too, a Kafka connection included: a satellite's OnlineFS reads its settings from central and loads them at its next restart.
 
 ## Rotate the account's password { #satellite-projects-rotate }
 
