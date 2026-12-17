@@ -29,7 +29,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_input_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
-| `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_otel_ttl_seconds` | Integer | `604800` | Settings.java |
 | `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
 | `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
 | `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |

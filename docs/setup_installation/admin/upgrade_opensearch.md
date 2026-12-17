@@ -144,7 +144,7 @@ The other configuration types are still applied from the chart's files.
 - Give a restricted project member that reads the project's embedding indices a grant or a share; without one it gets HTTP 403 on those indices.
   Read access comes only from a grant or a share, limited to the granted features.
 - At pod start nothing is applied until every OpenSearch node has joined and runs the same version, so the last pod of a rolling upgrade, or the last to start, applies it.
-  A pod started while another is down logs a warning and skips it, and a skip is not retried before the next pod start.
+  If a pod logs `Not applying the security configuration`, check that another pod applied it once all members joined.
   On the upgrade to 5.1.2 or 5.2.1 this step applies the vulnerability fix, so check after the roll that one pod applied it:
 
     ```bash
@@ -369,6 +369,41 @@ If Helm timed out, the hook can still be running, so check `kubectl get jobs -n 
 - **No answer from the cluster:** the hook prints the address and the last HTTP code.
   `000` is a DNS or connection failure, or a rejected admin certificate.
   `401` or `403` means the certificate's distinguished name is not in `plugins.security.authcz.admin_dn`.
+
+## If a rolling update waits for readiness { #opensearch-waiting-for-readiness }
+
+Starting with chart 5.4, a multi-node rollout pauses while shards recover or the next pod holds the only copy of a replicated shard that can serve writes.
+Set `POD` to the waiting pod and compare its revision with the target revision.
+
+```bash
+kubectl describe pod -n hopsworks "$POD"
+kubectl logs -n hopsworks "$POD" -c opensearch | grep -E 'Waiting:|Failed:|Security configuration applied'
+kubectl get pods -n hopsworks -l app=opensearch -L controller-revision-hash
+kubectl get sts -n hopsworks opensearch -o jsonpath='{.status.updateRevision}{"\n"}'
+```
+
+`Failed:` means the security configuration failed and OpenSearch is still running.
+Correct the reported problem and reapply the chart.
+If the waiting pod still has the old revision, replace only that pod after verifying quorum and project reads and writes on the remaining nodes.
+If either check fails, contact support.
+On a single node, schedule a maintenance window.
+
+### If shard recovery stalls
+
+`OpenSearchShardRecoveryStalled` means a multi-node cluster has had unassigned or initializing shards for 30 minutes.
+If `OpenSearchShardMetricsMissing` fires, check the exporter first.
+Run these requests with an authorized OpenSearch client.
+
+```text
+GET /_cluster/health
+GET /_cat/shards?v
+GET /_cat/recovery?v&active_only=true
+GET /_cluster/allocation/explain
+```
+
+Compare recovered bytes or files across two samples.
+If a primary is started but writes fail and recovery is idle, send the samples, affected shard IDs and OpenSearch version to support.
+After the rollout, verify green health and repeat the project read and write checks.
 
 ## If an OpenSearch pod stays Pending during the roll
 
