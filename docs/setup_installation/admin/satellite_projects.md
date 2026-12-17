@@ -173,6 +173,9 @@ The data source's page in the project shows the state of the certificate in the 
   <figcaption>Client certificate of kafka_connector</figcaption>
 </figure>
 
+The Kafka Topics list in Project settings > Kafka shows the project's online topic read-only, since the satellite's values declare it.
+The project's topic quota does not count it.
+
 ## `opensearch_connector` { #satellite-projects-opensearch }
 
 Create it only when the satellite runs OpenSearch, which `global._hopsworks.opensearch.enabled` turns on in its values.
