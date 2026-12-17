@@ -1249,11 +1249,12 @@ Agree with its owner on when to move it, then:
     kubectl apply -f custom-tritonserver.json
     ```
 
-2. List the InferenceServices that use it:
+2. List the InferenceServices that run on it:
 
     ```bash
     kubectl get inferenceservice -A -o json | jq -r '.items[]
-      | select(.spec.predictor.model.runtime == "kserve-tritonserver" or .spec.predictor.model.modelFormat.name == "triton")
+      | select(.status.servingRuntimeName == null
+          and (.status.clusterServingRuntimeName // .spec.predictor.model.runtime) == "kserve-tritonserver")
       | .metadata.namespace + "/" + .metadata.name'
     ```
 
@@ -1264,7 +1265,27 @@ Agree with its owner on when to move it, then:
       -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
     ```
 
-3. Remove `kserve-tritonserver`.
+    Services that name another runtime are not listed and need no change.
+
+3. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.modelFormat.name == "triton" and .spec.predictor.model.runtime == null
+          and .status.clusterServingRuntimeName == null and .status.servingRuntimeName == null)
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    KServe chose a runtime for each of them, which can be another one.
+    Compare the image of each service with the image of `kserve-tritonserver`, and move only the services that run it, with the `kubectl patch` of step 2:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o jsonpath='{.spec.containers[0].image}{"\n"}'
+    kubectl get deployment -n <namespace> -l serving.kserve.io/inferenceservice=<name> \
+      -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
+    ```
+
+4. Remove `kserve-tritonserver`.
     When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
     Without a release, delete it:
 
