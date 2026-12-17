@@ -11,6 +11,7 @@ The following sources are available:
 - Google Ads
 - Google Analytics
 - HubSpot
+- Jira
 - Notion
 - Pipedrive
 - Salesforce
@@ -36,7 +37,7 @@ Before you begin, make sure you have:
 - For Google Ads and Google Analytics, a service account JSON keyfile that can be uploaded to the Hopsworks project.
 
 These sources are ingested into feature groups; they cannot be mounted as external feature groups.
-Each ingestion run reads the selected resource in full; a GitHub run reads the data source's period.
+Each ingestion run reads the selected resource in full; a GitHub or Jira run reads the data source's period.
 
 ## Creation in the UI
 
@@ -158,6 +159,43 @@ Required fields:
   ![HubSpot Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_hubspot.png)
   <figcaption>HubSpot data source form</figcaption>
 </figure>
+
+#### Jira
+
+Required fields:
+
+- **Subdomain**: the `<subdomain>` of `<subdomain>.atlassian.net`.
+- **Email**: the email of the Atlassian account to read as.
+- **API token**: an API token of that account, created in the account's Atlassian settings under **Security**.
+
+Optional fields:
+
+- **Period**: which issues and worklogs a run loads, by when they were last updated: the last 30, 90 or 180 days, the last year (the default), the previous calendar year, this and the previous calendar year, or the last 2, 5 or 10 years.
+- **JQL**: a query that selects the issues, such as `project = KAN`.
+  Left empty, every issue the account can see is selected.
+  It cannot contain `ORDER BY`, in a quoted text either, because a run orders the issues itself.
+
+The data source reads a Jira Cloud site, not Jira Data Center.
+Every run reads Jira as the account of the API token and loads what that account can see, so use an account that can read only the projects you ingest.
+
+The resources are `issues`, `issue_comments`, `issue_changelogs`, `worklogs`, `issue_fields`, `users`, `workflows`, `workflow_statuses` and `projects`.
+A run loads the issues the JQL selects that were last updated in the period, and every comment and changelog entry of those issues.
+Worklogs last updated in the period are loaded for the whole site, whatever the JQL selects.
+The other five resources are loaded whole.
+
+An issue has a column for each of Jira's system fields with a single value, such as `summary`, `created`, `updated` and `duedate`.
+Its objects and lists, such as `status`, `assignee`, `labels` and `fix_versions`, arrive as JSON text.
+All custom fields arrive in one JSON column, `custom_fields`, keyed by field id, such as `customfield_10016`; the `issue_fields` resource names each id.
+Any other system field arrives in the JSON column `other_fields`.
+A field added in Jira therefore does not change the schema of the feature group.
+Nested values of the other resources arrive as JSON text too.
+
+The period is counted as for [GitHub](#github), and a run replaces the rows of the feature group in the same way.
+An issue or worklog updated after the period has ended leaves a feature group that loads the previous calendar year.
+A run that finds no rows in the period leaves the feature group empty.
+
+A run writes the JQL it searches with to the job's log.
+A transform script of an ingestion job runs in the pod that holds the API token, so review a script as you would review access to the token.
 
 #### Notion
 
