@@ -1,5 +1,5 @@
 ---
-description: Inspect Hopsworks services, Kubernetes workloads, RonDB memory, HopsFS, alerts, and resource recommendations from Cluster Settings.
+description: Inspect Hopsworks services, Kubernetes workloads, RonDB memory and disk, HopsFS, alerts, and resource recommendations from Cluster Settings.
 ---
 
 # Cluster overview { #hopsworks-cluster-overview }
@@ -59,16 +59,18 @@ Open **Changes** to correlate Kubernetes changes and Helm releases with the time
 Open **Certificates** to inspect expiry for certificates issued by the Hopsworks certificate operator.
 An expired certificate lowers the overall status to **Degraded** at most, because the register does not record whether a service still uses the certificate.
 
-## Interpret RonDB memory { #cluster-overview-rondb }
+## Interpret RonDB memory and disk { #cluster-overview-rondb }
 
-Open **RonDB** to compare data-node status and DataMemory usage and to search table allocations by database and table name.
+Open **RonDB** to compare data-node status and DataMemory usage, to check the space left in its tablespaces, and to search table allocations by database and table name.
 The overview tile reports the highest DataMemory utilization among data nodes with readings.
-The RonDB page reports node status, DataMemory, and table allocation independently, so available readings remain visible if one source is unavailable.
+The RonDB page reports node status, DataMemory, disk data, and table allocation independently, so available readings remain visible if one source is unavailable.
 
 - **DataMemory used** and **DataMemory total** describe the shared DataMemory pool on each node.
   Check individual nodes and whether all data nodes have a reading when assessing how much the cluster can grow.
-- **Allocated memory** and **Allocated disk** describe the space allocated to a table.
-  The **Free within** columns describe unused space within those allocations.
+- **Disk data** shows each tablespace with its used, free and total space and a row per data file, and the undo log space each data node uses.
+  [RonDB disk storage][rondb-disk-storage] describes how to grow the tablespace `ts_1`.
+- **Memory** and **Disk** under **Table allocation** describe the space allocated to a table, with the unused space within it underneath.
+  Select either header to order the tables by that allocation, largest first.
   Use per-node DataMemory for cluster capacity planning, since tables share that pool and can request further allocations.
   Table allocation alone cannot establish a row growth limit.
 
