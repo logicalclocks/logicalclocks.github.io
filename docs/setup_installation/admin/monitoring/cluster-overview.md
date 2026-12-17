@@ -10,7 +10,14 @@ Use the overview tiles or its sidebar pages to investigate the affected service 
 When projects use [satellites][satellite-projects-admin], the tiles of the installation are grouped under **Central**, and the **Satellites** tiles show the state of each satellite and open its namespace.
 A satellite is **Ready** when every service is ready, **Degraded** when some service is not, **Down** when no service is ready, **Stopped** when every service is scaled to 0, and **Not available** when Hopsworks cannot read its namespace.
 The tile names each service that is not ready, as the Satellites page reads it.
-A satellite does not change the overview's status or attention list.
+A satellite does not change the overview's status, but it adds items to the attention list:
+
+- A satellite that is Down or Stopped is critical; one that is Degraded or Not available is a warning.
+- A project's `kafka_connector` certificate that has expired is critical, since the project's inserts no longer reach the satellite.
+- A certificate that expires within 30 days, or that the satellite has replaced, is a warning; see [`kafka_connector`][satellite-projects-kafka].
+
+These items open the Satellites page.
+Hopsworks reads the satellites at most once every 10 seconds, however many administrators have the overview open.
 
 While a Helm release in the Hopsworks namespace has been pending for less than 30 minutes and a workload is rolling out a change, the overview shows **Upgrade in progress**.
 It then leaves the rolling workloads, their pods, the services they back, and the events out of the status and the attention list.

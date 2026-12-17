@@ -168,6 +168,8 @@ The data source's page in the project shows the state of the certificate in the 
 - Unreadable: Hopsworks cannot read the keystore, because it is missing, outside the project, larger than 1 MiB, or the keystore password does not open it.
 - Not available: Hopsworks could not read the satellite's Kafka users.
 
+The [cluster overview][hopsworks-cluster-overview] lists a certificate that has expired, expires within 30 days or was replaced under the items that need attention.
+
 <figure>
   <img src="../../../assets/images/admin/satellites/kafka_certificate.png" alt="Client certificate card of a satellite's kafka_connector, with a current certificate and its expiry date" />
   <figcaption>Client certificate of kafka_connector</figcaption>
@@ -302,6 +304,7 @@ A service is **Ready** when all its workloads are, **Partly ready** when some ar
 For each project it shows the RonDB memory and disk in use against the project's limits on the satellite, its limit of operations per second, and the state of its Kafka certificate.
 A project whose feature store has no `kafka_connector` is marked **No kafka_connector**, since its inserts go to central's Kafka and never reach the satellite.
 The Workloads button opens the satellite's namespace in the [cluster overview][cluster-overview-kubernetes], with its workloads, pods, events, storage, and pod logs.
+The cluster overview shows the same state for each satellite in use, and lists a satellite that is not ready under the items that need attention.
 The RonDB button opens the satellite on the RonDB page, the Projects button opens the Projects list filtered to that satellite, and the Backups button opens the satellite on the Backup page.
 
 - A project whose `onlinefs_connector` names no satellite on the Kubernetes cluster is listed under External online store; Hopsworks reads nothing from it.
