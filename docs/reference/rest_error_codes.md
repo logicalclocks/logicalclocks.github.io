@@ -458,6 +458,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 150131 | `MEMBER_OWNS_SEMANTIC_PROJECTS` | 409 CONFLICT | The member owns semantic projects, which must be transferred to another data owner first. |
 | 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which this project cannot use. |
 | 150133 | `PROJECT_OWNS_LLM_PROVIDERS` | 409 CONFLICT | The project still owns external LLM providers, which must be deleted before the project is. |
+| 150134 | `PROJECT_PERMISSIONS_NOT_FIXED` | 500 INTERNAL_SERVER_ERROR | Some of the project's permissions could not be fixed. |
 
 ## UserErrorCode
 
@@ -1165,6 +1166,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270387 | `FEATUREGROUP_NAME_RESERVED` | 400 BAD_REQUEST | The feature group name is reserved for the feature groups Hopsworks keeps for deployments. Pick another name. |
 | 270388 | `INVALID_EMBEDDING_INDEX_OPTIONS` | 400 BAD_REQUEST | The index options of the embedding feature are not valid. |
 | 270389 | `PARTITION_KEY_INVALID` | 400 BAD_REQUEST | partition_key must name each partition feature exactly once, and its order cannot change after the feature group is created. |
+| 270390 | `QUERY_NEEDS_SOURCE_CREDENTIALS` | 403 FORBIDDEN | The query reads a feature group stored in a data source whose credentials your project role does not get. |
 
 ## AirflowErrorCode
 
