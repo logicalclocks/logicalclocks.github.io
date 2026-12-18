@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1383,6 +1383,92 @@ If a network policy blocks that request, startup or the rolling update can stall
 Before upgrading, check that all members have joined, cluster health is green and project reads and writes succeed.
 An index with no replicas can be unavailable while its primary restarts.
 If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
+
+### Existing Triton runtime { #upgrade-triton-runtime }
+
+With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on NVIDIA's image.
+Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
+
+5.4 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.
+`helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
+Before the upgrade, print the owner as `<namespace>/<release>`:
+
+```bash
+kubectl get clusterservingruntime kserve-tritonserver --ignore-not-found \
+  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}/{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+```
+
+No output, or this release, needs no action.
+Another name is the release that owns the runtime; a single `/` means that it was created without Helm.
+Agree with its owner on when to move it, then:
+
+1. Save the runtime under another name:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o json \
+      | jq '.metadata = {name: "custom-tritonserver"}' > custom-tritonserver.json
+    kubectl apply -f custom-tritonserver.json
+    ```
+
+2. List the InferenceServices that run on it:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.status.servingRuntimeName == null
+          and ([.spec.predictor.model.runtime, .status.clusterServingRuntimeName] | map(values) | unique)
+            == ["kserve-tritonserver"])
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    Move each one to the copy, which can restart its pods:
+
+    ```bash
+    kubectl patch inferenceservice <name> -n <namespace> --type merge \
+      -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
+    ```
+
+    Services that name another runtime are not listed.
+
+3. List the InferenceServices whose `spec` names another runtime than the one KServe has recorded, when one of the two is `kserve-tritonserver`:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | .spec.predictor.model.runtime as $spec
+      | (.status.clusterServingRuntimeName // .status.servingRuntimeName) as $recorded
+      | select($spec != null and $recorded != null and $spec != $recorded
+          and ($spec == "kserve-tritonserver" or $recorded == "kserve-tritonserver"))
+      | "\(.metadata.namespace)/\(.metadata.name) spec=\($spec) recorded=\($recorded)"'
+    ```
+
+    KServe records the runtime once it has validated a change, so these services have a change that is pending or that failed.
+    Do not patch them from this list.
+    Settle each one with its owner, and repeat steps 2 and 3 until this step lists none, before you remove the runtime in step 5.
+
+4. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.modelFormat.name == "triton" and .spec.predictor.model.runtime == null
+          and .status.clusterServingRuntimeName == null and .status.servingRuntimeName == null)
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    KServe chose a runtime for each of them, which can be another one.
+    Compare the image of each service with the image of `kserve-tritonserver`, and move only the services that run it, with the `kubectl patch` of step 2:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o jsonpath='{.spec.containers[0].image}{"\n"}'
+    kubectl get deployment -n <namespace> -l serving.kserve.io/inferenceservice=<name> \
+      -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
+    ```
+
+5. Remove `kserve-tritonserver`.
+    When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
+    Without a release, delete it:
+
+    ```bash
+    kubectl delete clusterservingruntime kserve-tritonserver
+    ```
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
