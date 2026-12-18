@@ -190,7 +190,7 @@ Hopsworks keeps these per member and project:
 | API key | `superset-semantic-<project>` | An API key of the member, with the `FEATURESTORE` and `TRINO` scopes, kept as the member's secret `superset_semantic_<project>`. The member's semantic connection sends its queries with it, and Superset stores it encrypted. |
 
 Feature store restricted members keep their Superset account and Trino connection, and have no semantic connection.
-Observers have no Superset account.
+Observers have a Superset account with no connections, so no semantic connection either.
 
 Hopsworks brings the connections in line with the project when a member is added, removed or changes role, when the project's first semantic project is created or its last one deleted, and every ten minutes.
 Creating a dashboard or an Explore link creates the caller's connection first when it is missing.

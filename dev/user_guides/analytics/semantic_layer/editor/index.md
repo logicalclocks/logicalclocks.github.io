@@ -55,7 +55,9 @@ In the last it lists none, and says that definitions are validated as they are e
 
 ## Over REST { #semantic-editor-rest }
 
-The editor's endpoints are under `/hopsworks-api/api/project/<project id>/semantic/projects/<semantic project id>/`. The GET endpoints, which list and read the files, admit Data Owners, Data Scientists and Observers; the others admit Data Owners and Data Scientists. An API key needs the `FEATURESTORE` scope.
+The editor's endpoints are under `/hopsworks-api/api/project/<project id>/semantic/projects/<semantic project id>/`.
+The GET endpoints, which list and read the files, and `validate` admit Data Owners, Data Scientists and Observers; the others admit Data Owners and Data Scientists.
+An API key needs the `FEATURESTORE` scope.
 
 | Method | Path | Does |
 | --- | --- | --- |

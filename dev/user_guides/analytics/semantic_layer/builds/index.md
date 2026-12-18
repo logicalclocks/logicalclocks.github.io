@@ -210,7 +210,7 @@ While the owner is not, or has left the project, the exports have no jobs and th
 
 ### Transfer ownership { #semantic-builds-owner-transfer }
 
-A Data owner whose project role allows _Semantic layer: Create & edit_ hands a semantic project to another Data owner of the project, whose role allows _Semantic layer: Run exports_.
+A Data owner whose project role allows _Semantic layer: Run exports_ hands a semantic project to a Data owner of the project whose role allows it too.
 The current owner is not asked, so a semantic project whose owner has left can be handed over too.
 Hopsworks recreates the export jobs as the new owner at once, with their schedules.
 
@@ -266,7 +266,7 @@ A refused transfer changes nothing:
 | Error | Status | Meaning |
 | --- | --- | --- |
 | `SEMANTIC_LAYER_ILLEGAL_ARGUMENT` | 400 | The new owner is not a Data owner of the project whose role allows _Semantic layer: Run exports_: `carol@example.com cannot own semantic project sales: the owner must be a data owner of project demo whose project role allows Semantic layer: Run exports.` |
-| `PROJECT_ROLE_FORBIDDEN` | 403 | The caller is not a Data owner of the project. A custom role that removes _Semantic layer: Create & edit_ is refused with a message that names the permission. |
+| `PROJECT_ROLE_FORBIDDEN` | 403 | The caller is not a Data owner of the project. A custom role that removes _Semantic layer: Run exports_ is refused with a message that names the permission. |
 
 ### When the owner leaves the project { #semantic-builds-owner-removal }
 
