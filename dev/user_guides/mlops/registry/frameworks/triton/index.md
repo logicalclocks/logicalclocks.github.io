@@ -4,9 +4,10 @@
 
 In this guide you will learn how to package a model for [NVIDIA Triton Inference Server](https://github.com/triton-inference-server/server), register it in the Model Registry, deploy it and send it inference requests.
 
-!!! info "Triton is enabled per cluster"
-    Triton deployments are available only on clusters where the administrator has enabled Triton and configured its image, see [Triton Inference Server][triton-admin].
-    On other clusters `ms.get_triton_image_tags()` returns an empty list, the UI does not offer the Triton model server, and the API rejects Triton deployments.
+!!! info "Triton's image"
+    Triton deployments run the Triton image of the cluster, by default NVIDIA's.
+    The administrator can change the image or turn Triton off, see [Triton Inference Server][triton-admin].
+    With Triton off, `ms.get_triton_image_tags()` returns an empty list, the UI does not offer the Triton model server, and the API rejects Triton deployments.
 
 !!! warning "Python client 5.3 or later"
     Triton models need the Hopsworks Python client 5.3 or later, in the jobs and notebooks that read the model registry too.

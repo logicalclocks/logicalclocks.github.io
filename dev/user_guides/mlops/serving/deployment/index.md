@@ -70,7 +70,7 @@ After selecting the model, select a model version and give your model deployment
 
 !!! info "Triton models"
     Triton models take no predictor script, and Triton reads its configuration from `config.pbtxt` in the model files rather than from a server configuration file.
-    The Triton model server is listed only on clusters where the administrator has enabled Triton.
+    The Triton model server is not listed when the administrator has turned Triton off.
     See the [Triton guide][triton-model-guide].
 
 Lastly, click on `Create` to create the deployment for your model.

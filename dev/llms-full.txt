@@ -1630,7 +1630,7 @@ A KServe model deployment can include the following components:
 **`Predictor (KServe component)`**
 
 :   A predictor runs a model server (Python, TensorFlow Serving, vLLM, or NVIDIA Triton Inference Server) that loads a trained model, handles inference requests and returns predictions.
-    Triton is available on clusters where the administrator has enabled it with a Triton image.
+    Triton is available unless the administrator has turned it off.
 
 **`Transformer (KServe component)`**
 
@@ -35520,9 +35520,10 @@ Source: https://docs.hopsworks.ai/latest/user_guides/mlops/registry/frameworks/t
 
 In this guide you will learn how to package a model for [NVIDIA Triton Inference Server](https://github.com/triton-inference-server/server), register it in the Model Registry, deploy it and send it inference requests.
 
-!!! info "Triton is enabled per cluster"
-    Triton deployments are available only on clusters where the administrator has enabled Triton and configured its image, see [Triton Inference Server][triton-admin].
-    On other clusters `ms.get_triton_image_tags()` returns an empty list, the UI does not offer the Triton model server, and the API rejects Triton deployments.
+!!! info "Triton's image"
+    Triton deployments run the Triton image of the cluster, by default NVIDIA's.
+    The administrator can change the image or turn Triton off, see [Triton Inference Server][triton-admin].
+    With Triton off, `ms.get_triton_image_tags()` returns an empty list, the UI does not offer the Triton model server, and the API rejects Triton deployments.
 
 !!! warning "Python client 5.3 or later"
     Triton models need the Hopsworks Python client 5.3 or later, in the jobs and notebooks that read the model registry too.
@@ -36460,7 +36461,7 @@ After selecting the model, select a model version and give your model deployment
 
 !!! info "Triton models"
     Triton models take no predictor script, and Triton reads its configuration from `config.pbtxt` in the model files rather than from a server configuration file.
-    The Triton model server is listed only on clusters where the administrator has enabled Triton.
+    The Triton model server is not listed when the administrator has turned Triton off.
     See the [Triton guide][triton-model-guide].
 
 Lastly, click on `Create` to create the deployment for your model.
@@ -37482,7 +37483,7 @@ The first step is to choose a ==model server== for your model deployment.
 The model server will filter the models shown below according to the framework that the model was registered with in the model registry.
 
 For example if you registered the model as a TensorFlow model using `ModelRegistry.tensorflow.create_model(...)` you select `Tensorflow Serving` in the dropdown.
-For a model registered with `ModelRegistry.triton.create_model(...)`, select `Triton Inference Server`, which is listed only when the administrator has enabled Triton on the cluster.
+For a model registered with `ModelRegistry.triton.create_model(...)`, select `Triton Inference Server`, which is not listed when the administrator has turned Triton off.
 
 <p align="center">
   <figure>
@@ -37810,8 +37811,8 @@ The model server follows from the framework the model was registered with: `mr.t
     | vLLM                 | vLLM openai-compatible server                 | vLLM-supported models (see [list](https://docs.vllm.ai/en/v0.28.0/models/supported_models.html)) |
     | Triton               | Triton image configured by the administrator  | Any backend in that image, such as ONNX Runtime, PyTorch, TensorRT, OpenVINO or Python           |
 
-!!! note "Triton is enabled per cluster"
-    The Triton model server is available only on clusters where the administrator has enabled it and configured the Triton image, see [Triton Inference Server][triton-admin].
+!!! note "Triton's image"
+    The administrator can change the Triton image of the cluster or turn Triton off, see [Triton Inference Server][triton-admin].
     See the [Triton guide][triton-model-guide] for packaging and deploying a Triton model.
 
 !!! note "vLLM variants"
@@ -37925,8 +37926,8 @@ When the administrator moves the cluster to a new Triton image tag, existing dep
 Restarts and edits that leave the tag unchanged keep it, even after the administrator stops advertising it.
 Changing a deployment to another tag requires the new tag to be advertised.
 
-The tags are advertised by the cluster administrator through the `kube_serving_triton_versions` Hopsworks variable, see [Triton Inference Server][triton-admin].
-An empty list means Triton is not enabled on the cluster.
+The cluster administrator chooses the advertised tags, see [Triton Inference Server][triton-admin].
+An empty list means Triton is turned off, or that the cluster has no KServe.
 
 === "Python"
 
@@ -75756,6 +75757,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_serving_apikey_reaper_interval_minutes` | Integer | `15` | Settings.java |
 | `kube_serving_max_num_instances` | Integer | `-1` | Settings.java |
 | `kube_serving_min_num_instances` | Integer | `-1` | Settings.java |
+| `kube_serving_triton_admin_settings` | String | *(empty string)* | Settings.java |
+| `kube_serving_triton_default_image` | String | *(empty string)* | Settings.java |
 | `kube_serving_triton_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_omni_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_versions` | String | *(empty string)* | Settings.java |
@@ -79411,50 +79414,132 @@ Source: https://docs.hopsworks.ai/latest/setup_installation/admin/triton/
 # Triton Inference Server { #triton-admin }
 
 Hopsworks can serve model deployments with NVIDIA Triton Inference Server on KServe.
-Triton is off by default and is enabled per cluster through the Hopsworks Helm chart.
-Hopsworks ships the Triton serving runtime but no Triton image, so the administrator configures the image the runtime starts.
-The image and its licence are the customer's responsibility.
+Triton is on by default wherever KServe is installed, with NVIDIA's public image.
+The image is not downloaded until someone deploys a model on Triton.
+An administrator can change the image and its tags, or turn Triton off, in [Cluster Settings][triton-enable-ui] or in the [Helm values][triton-enable-helm].
 
-With Triton off, the chart renders no Triton runtime and the `kube_serving_triton_versions` variable is empty.
-The UI then does not offer the Triton model server, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
+Triton needs KServe, which the chart installs unless `hopsworks.variables.kube_kserve_installed` is `false`.
+Before an upgrade to 5.4 on a cluster that already has its own `kserve-tritonserver` runtime, see [Existing Triton runtime][upgrade-triton-runtime].
+
+With Triton off, the UI does not offer the Triton model server to users, `ms.get_triton_image_tags()` returns an empty list, and the API rejects Triton deployments.
 
 For packaging and deploying Triton models, see the [Triton guide][triton-model-guide].
 
-## Enable Triton
+## NVIDIA's terms { #triton-terms }
 
-Set these values on the Hopsworks chart and run `helm upgrade`:
+Hopsworks references NVIDIA's official image on NGC, `nvcr.io/nvidia/tritonserver`, and does not build, modify or distribute it: the cluster pulls it from NVIDIA's registry.
+It is licensed under the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/) and the [Product-Specific Terms for NVIDIA AI Products](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/), and using it means agreeing to both.
+The Triton page in Cluster Settings links them.
+If your organization does not agree to them, turn Triton off.
+NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
+
+## Change Triton in Cluster Settings { #triton-enable-ui }
+
+1. Click your name in the top right corner of the navigation bar, choose _Cluster Settings_, then choose _Triton_ under _Services_ in the _Configuration_ menu of the left sidebar.
+2. To use another image, enter its registry and repository, without a tag.
+   It has to meet the [image contract][triton-image-contract].
+   A cluster that cannot reach `nvcr.io` needs a copy of the image in a registry it can reach.
+   An air-gapped installation with `values.airgap.yaml` starts with Triton off: enter the copy here and click _Enable_.
+3. Add or remove the tags users may choose, see [Image tags][triton-image-tags].
+4. Click _Save_, or _Enable_ when Triton is off.
+
+Hopsworks first tests the image with the highest of the tags: it starts a pod in the Hopsworks namespace that pulls the image and looks for `tritonserver` in it.
+The pod tolerates the same taints as model deployments (`kube_user_workload_tolerations`), so it can also run on tainted GPU nodes.
+The settings are saved when the test passes; otherwise the page shows why it failed and changes nothing.
+NVIDIA's image is about 8 GiB, so the first pull on a node can take several minutes.
+After 90 seconds the page offers to continue without waiting for the test.
+
+Existing deployments move to a changed image when they are next updated or started, and keep their tag, so the new image needs the tags they use.
+
+_Disable_ turns Triton off.
+Running Triton deployments keep running, but cannot be updated until Triton is on again.
+A deployment that restarts, or that its owner stops and starts, stays on the image entered here.
+
+What an administrator saves here replaces the Helm values, and a `helm upgrade` does not change it.
+The cluster then also keeps its tags when an upgrade brings a newer one.
+To follow the Helm values again, click _Use the defaults_ and confirm.
+This drops the saved settings without an image test, and Triton is then on or off as the Helm values say.
+The page offers it only while saved settings are in use.
+
+Without KServe the page is read-only, and its settings apply once KServe is installed.
+
+### REST API { #triton-rest-api }
+
+The page uses these endpoints, which an API key of an administrator with the `ADMIN` scope can call too.
+
+```bash
+curl -H "authorization: ApiKey <api_key>" \
+  "https://<HOPSWORKS_HOST>/hopsworks-api/api/admin/triton"
+```
+
+```json
+{
+  "enabled": true,
+  "kserveInstalled": true,
+  "image": "nvcr.io/nvidia/tritonserver",
+  "tags": ["26.09-py3"],
+  "overridden": false,
+  "defaultEnabled": true,
+  "defaultImage": "nvcr.io/nvidia/tritonserver",
+  "defaultTags": ["26.09-py3"]
+}
+```
+
+`defaultEnabled`, `defaultImage` and `defaultTags` are the Helm values.
+`overridden` is `true` while settings an administrator saved are in use instead, also when they are the same.
+To turn Triton on, or to change its image or tags, send both:
+
+```bash
+curl -X PUT -H "authorization: ApiKey <api_key>" \
+  -H "content-type: application/json" \
+  -d '{"image": "nvcr.io/nvidia/tritonserver", "tags": ["26.09-py3", "26.06-py3"]}' \
+  "https://<HOPSWORKS_HOST>/hopsworks-api/api/admin/triton"
+```
+
+The `PUT` does not test the image.
+`POST /admin/triton/image-test` with the same body starts the test, and `GET /admin/triton/image-test` returns its `state`: `PENDING`, `PULLING`, `PASSED` or `FAILED`, or `NONE` when there is no test.
+There is one test for the cluster, so starting one replaces the previous one, also when another administrator started it.
+Each test has its own `id`, which both calls return.
+`DELETE /admin/triton` turns Triton off.
+`DELETE /admin/triton/override` drops the saved settings, so the cluster follows the Helm values again.
+A `PUT` of the image and tags of the Helm values does the same when those values have Triton on.
+
+The variables that hold these settings, `kube_serving_triton_admin_settings`, `kube_serving_triton_default_image` and `kube_serving_triton_versions`, are read-only in [Cluster Configuration][cluster-configuration].
+
+## Change Triton with Helm { #triton-enable-helm }
+
+Set the values on the Hopsworks chart and run `helm upgrade`.
+They apply until an administrator saves other settings in Cluster Settings.
+To not offer Triton:
 
 ```yaml
 global:
   _kserve:
     servingruntime:
       tritonserver:
-        enabled: true
-        imageRegistry: nvcr.io
-        image: nvidia/tritonserver
-        tag: "26.09-py3"
+        enabled: false
 ```
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `false` | Renders the `kserve-tritonserver` ClusterServingRuntime and advertises the image tags to Hopsworks |
-| `imageRegistry` | empty | Registry of the Triton image; required when enabled |
-| `image` | empty | Repository of the Triton image; required when enabled |
-| `tag` | empty | Tag of the Triton image; required when enabled |
+| `enabled` | `true` | Offers Triton to users, with `tag` and `extraTags` as the tags they may choose |
+| `imageRegistry` | `nvcr.io` | Registry of the Triton image |
+| `image` | `nvidia/tritonserver` | Repository of the Triton image |
+| `tag` | `26.09-py3` | Tag of the Triton image |
 | `extraTags` | `[]` | Further tags deployments may use, see [Image tags][triton-image-tags] |
 | `imagePullSecrets` | `[]` | Pull secrets for the Triton runtime only; empty uses `global._hopsworks.imagePullSecrets` |
 | `env` | `[]` | Extra environment variables of the Triton container, as `name` and `value` pairs |
 
-With `enabled: true`, `helm upgrade` fails with a message naming the value when `imageRegistry`, `image` or `tag` is empty.
-There is no default image.
+With `enabled: false`, an administrator can still turn Triton on in Cluster Settings.
+An empty `imageRegistry`, `image` or `tag` means its default, so the empty values of the 5.3 chart can stay in a values file.
 
 The values are listed with the other global values in the [global Helm values][helm-values-global].
 
 ## Image tags { #triton-image-tags }
 
-The chart sets the `kube_serving_triton_versions` Hopsworks variable to `tag` plus `extraTags`, as a comma-separated list.
-These are the tags users can choose for a Triton deployment, in the UI and with `triton_image_tag` in the Python client.
+Users choose one of the cluster's tags for a Triton deployment, in the UI or with `triton_image_tag` in the Python client.
 A deployment that names no tag gets the highest of them.
+The tags are `tag` plus `extraTags` of the Helm values, unless an administrator saved others in Cluster Settings:
 
 ```yaml
 global:
@@ -79477,20 +79562,21 @@ curl -H "authorization: ApiKey <api_key>" \
 {"tags": ["26.09-py3", "26.06-py3"], "defaultTag": "26.09-py3"}
 ```
 
-Each deployment stores its tag and keeps it when `tag` changes, so changing `tag` never moves an existing deployment to another Triton release.
+Each deployment stores its tag and keeps it when the tags change, so changing the tags never moves an existing deployment to another Triton release.
 A deployment also keeps its stored tag after the tag is no longer advertised, through restarts and edits that leave the tag unchanged.
 Users must pick an advertised tag only when they create a deployment or change its tag.
 
-A deployment runs `<imageRegistry>/<image>:<deployment tag>`, so every tag that deployments use must exist in the configured repository.
-Keep the old tags in the repository when you change `imageRegistry` or `image`.
+A deployment runs its tag of the configured image, so every tag that deployments use must exist in the configured repository.
+Keep the old tags in the repository when you change the image.
 
-Triton images cannot be pinned by digest in `global.imageDigests`: KServe does not change the tag of an image that carries a digest, so every deployment would run the pinned image whatever its tag.
-`helm upgrade` fails when `global.imageDigests` names a Triton image.
+Triton images cannot be pinned by digest: KServe does not change the tag of an image that carries a digest, so every deployment would run the pinned image whatever its tag.
+The page in Cluster Settings refuses a digest.
+`helm upgrade` fails when `tag` or `extraTags` contains one and, unless `enabled` is `false`, when `global.imageDigests` names a Triton image.
 
 ## Pull secret { #triton-pull-secret }
 
 A registry that requires credentials needs an image pull secret, for example an NVIDIA AI Enterprise image on `nvcr.io`, which takes an NGC API key.
-Name the secret on the Triton runtime:
+Name the secret on the Triton runtime, also when the image is set in Cluster Settings:
 
 ```yaml
 global:
@@ -79520,6 +79606,8 @@ hopsworks:
     docker_operations_image_pull_secrets: "ngc-pull"
 ```
 
+The image test in Cluster Settings uses the secrets of this variable too, so a secret named only on the runtime does not make it pass.
+
 Projects created before that do not get the secret.
 Create it in each of their namespaces with the same `kubectl` command and `-n <project namespace>`.
 
@@ -79546,7 +79634,8 @@ The exception applies to pods labelled `serving.hops.works/model-server: triton`
 In Knative mode, Knative resolves the image tag to a digest before it creates a revision.
 When the Knative controller cannot resolve the tag, for example because it cannot authenticate to the registry or verify its TLS certificate, the deployment fails before a pod is created.
 Registries listed in `registries-skipping-tag-resolving` of Knative's `config-deployment` ConfigMap skip this step.
-The chart adds the Triton `imageRegistry` to that list.
+The chart adds the Triton `imageRegistry` to that list, but not a different registry entered in Cluster Settings.
+When Knative cannot resolve tags in that registry, set `imageRegistry` to it.
 
 Check the list on a running cluster:
 
@@ -79569,6 +79658,9 @@ An image that meets these requirements needs no Hopsworks components: Hopsworks 
     ```
 
     An image whose entrypoint is `tritonserver` itself would receive `tritonserver` again as its first argument, so give such an image an entrypoint script that runs its arguments.
+
+    The image test that _Save_ and _Enable_ run also needs `sh` on the `PATH`.
+    An image without it can be saved with the [REST API][triton-rest-api], which does not test it.
 
 - **Ports.** HTTP on 8080 (Open Inference Protocol REST), gRPC on 9000 (Open Inference Protocol gRPC, served as h2c), and Prometheus metrics on 8002 at `/metrics`.
   In Standard mode, Prometheus scrapes port 8002.
@@ -85494,7 +85586,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -86854,6 +86946,92 @@ If a network policy blocks that request, startup or the rolling update can stall
 Before upgrading, check that all members have joined, cluster health is green and project reads and writes succeed.
 An index with no replicas can be unavailable while its primary restarts.
 If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
+
+### Existing Triton runtime { #upgrade-triton-runtime }
+
+With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on NVIDIA's image.
+Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
+
+5.4 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.
+`helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
+Before the upgrade, print the owner as `<namespace>/<release>`:
+
+```bash
+kubectl get clusterservingruntime kserve-tritonserver --ignore-not-found \
+  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}/{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+```
+
+No output, or this release, needs no action.
+Another name is the release that owns the runtime; a single `/` means that it was created without Helm.
+Agree with its owner on when to move it, then:
+
+1. Save the runtime under another name:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o json \
+      | jq '.metadata = {name: "custom-tritonserver"}' > custom-tritonserver.json
+    kubectl apply -f custom-tritonserver.json
+    ```
+
+2. List the InferenceServices that run on it:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.status.servingRuntimeName == null
+          and ([.spec.predictor.model.runtime, .status.clusterServingRuntimeName] | map(values) | unique)
+            == ["kserve-tritonserver"])
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    Move each one to the copy, which can restart its pods:
+
+    ```bash
+    kubectl patch inferenceservice <name> -n <namespace> --type merge \
+      -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
+    ```
+
+    Services that name another runtime are not listed.
+
+3. List the InferenceServices whose `spec` names another runtime than the one KServe has recorded, when one of the two is `kserve-tritonserver`:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | .spec.predictor.model.runtime as $spec
+      | (.status.clusterServingRuntimeName // .status.servingRuntimeName) as $recorded
+      | select($spec != null and $recorded != null and $spec != $recorded
+          and ($spec == "kserve-tritonserver" or $recorded == "kserve-tritonserver"))
+      | "\(.metadata.namespace)/\(.metadata.name) spec=\($spec) recorded=\($recorded)"'
+    ```
+
+    KServe records the runtime once it has validated a change, so these services have a change that is pending or that failed.
+    Do not patch them from this list.
+    Settle each one with its owner, and repeat steps 2 and 3 until this step lists none, before you remove the runtime in step 5.
+
+4. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.modelFormat.name == "triton" and .spec.predictor.model.runtime == null
+          and .status.clusterServingRuntimeName == null and .status.servingRuntimeName == null)
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    KServe chose a runtime for each of them, which can be another one.
+    Compare the image of each service with the image of `kserve-tritonserver`, and move only the services that run it, with the `kubectl patch` of step 2:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o jsonpath='{.spec.containers[0].image}{"\n"}'
+    kubectl get deployment -n <namespace> -l serving.kserve.io/inferenceservice=<name> \
+      -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
+    ```
+
+5. Remove `kserve-tritonserver`.
+    When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
+    Without a release, delete it:
+
+    ```bash
+    kubectl delete clusterservingruntime kserve-tritonserver
+    ```
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
@@ -91791,6 +91969,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130102 | `DLT_JOB_FILES_INDEX_CREATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not create the index feature group of the files ingestion job. |
 | 130103 | `EXECUTION_RESOURCES_INVALID` | 400 BAD_REQUEST | The resources given for the execution are not valid. |
 | 130104 | `EXECUTION_RESOURCES_NOT_FOUND` | 404 NOT_FOUND | The job has no saved execution resources with this id. |
+| 130105 | `JOB_SCHEDULE_ALREADY_EXISTS` | 409 CONFLICT | The job already has a schedule. Update it instead. |
+| 130106 | `JOB_NAME_IN_USE` | 412 PRECONDITION_FAILED | A job with this name already exists. |
 
 ## RequestErrorCode
 
@@ -91934,6 +92114,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 150130 | `ROLE_NOT_ASSIGNABLE` | 403 FORBIDDEN | Your role cannot give this role, or change this member's role: it has permissions your role does not. |
 | 150131 | `MEMBER_OWNS_SEMANTIC_PROJECTS` | 409 CONFLICT | The member owns semantic projects, which must be transferred to another data owner first. |
 | 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which this project cannot use. |
+| 150133 | `PROJECT_OWNS_LLM_PROVIDERS` | 409 CONFLICT | The project still owns external LLM providers, which must be deleted before the project is. |
+| 150134 | `PROJECT_PERMISSIONS_NOT_FIXED` | 500 INTERNAL_SERVER_ERROR | Some of the project's permissions could not be fixed. |
 
 ## UserErrorCode
 
@@ -92014,6 +92196,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 160077 | `RATE_LIMIT_OUT_OF_RANGE` | 400 BAD_REQUEST | The user's REST API rate limit is out of range. |
 | 160078 | `LLM_PROVIDER_HAS_NO_KEY` | 400 BAD_REQUEST | This LLM provider has no API key to save or test. |
 | 160079 | `LLM_MODEL_NOT_AVAILABLE` | 400 BAD_REQUEST | There is no running vLLM deployment available to use as the LLM. |
+| 160080 | `SECRET_TRINO_PASSWORD_INVALID` | 400 BAD_REQUEST | Secret value is not a valid Trino password. |
 
 ## MetadataErrorCode
 
@@ -92221,8 +92404,21 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240097 | `LLM_EXTERNAL_PROVIDERS_DISABLED` | 400 BAD_REQUEST | External LLM providers are disabled on this cluster |
 | 240098 | `LLM_GATEWAY_USAGE_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | LLM gateway usage is unavailable: Prometheus did not answer |
 | 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
+| 240100 | `AGENT_PUBLIC_CARD_NOT_ALLOWED` | 400 BAD_REQUEST | This cluster does not allow public Agent Cards |
+| 240101 | `AGENT_HOSTNAME_TAKEN` | 409 CONFLICT | Another agent deployment already has this hostname |
+| 240102 | `AGENT_EVAL_DELEGATION_REFUSED` | 400 BAD_REQUEST | The evaluation could not be passed on to that agent |
 | 240103 | `LLM_DEFAULT_NOT_VALID` | 400 BAD_REQUEST | The default LLM of the project is not valid |
 | 240105 | `LLM_PICK_NOT_VALID` | 400 BAD_REQUEST | The LLM chosen for the workload is not valid |
+| 240106 | `LLM_PROJECT_PROVIDERS_NOT_ALLOWED` | 403 FORBIDDEN | This project may not own external LLM providers |
+| 240107 | `LLM_PROJECT_PROVIDER_DESTINATION_NOT_ALLOWED` | 400 BAD_REQUEST | A project's external LLM provider may only use the catalog's URLs or a host a cluster admin allowed |
+| 240108 | `LLM_PROJECT_PROVIDER_POLICY_CONFLICT` | 409 CONFLICT | The external LLM providers this change deletes are not the ones expected |
+| 240109 | `LLM_PROJECT_PROVIDERS_BEING_DELETED` | 409 CONFLICT | The project's external LLM providers are still being deleted |
+| 240110 | `LLM_ALLOWED_HOST_IN_USE` | 409 CONFLICT | A project's external LLM provider uses this host |
+| 240111 | `LLM_EXTERNAL_PROVIDER_TOO_MANY_MODELS` | 400 BAD_REQUEST | An external LLM provider owned by a project has too many models |
+| 240112 | `LLM_EXTERNAL_PROVIDER_OWNED_BY_PROJECT` | 400 BAD_REQUEST | The external LLM provider is owned by a project and cannot be given to others or changed by an admin |
+| 240113 | `LLM_PROJECT_PROVIDER_TYPE_NOT_ALLOWED` | 403 FORBIDDEN | A cluster admin does not allow projects to create providers of this type |
+| 240114 | `LLM_PROVIDER_TYPE_IN_USE` | 409 CONFLICT | A project's external LLM provider is of this provider type |
+| 240115 | `TRITON_SETTINGS_NOT_VALID` | 400 BAD_REQUEST | Triton settings not valid |
 
 ## InferenceErrorCode
 
@@ -92241,6 +92437,11 @@ Do not hand-edit the tables below; regenerate them instead.
 | 250010 | `UNAUTHORIZED` | 401 UNAUTHORIZED | Unauthorized request |
 | 250011 | `FORBIDDEN` | 403 FORBIDDEN | Forbidden request |
 | 250012 | `ENDPOINT_NOT_FOUND` | 500 INTERNAL_SERVER_ERROR | Inference endpoint not found |
+| 250013 | `GATEWAY_NOT_AVAILABLE` | 501 NOT_IMPLEMENTED | The inference gateway is not available on this cluster |
+| 250014 | `PROXY_UPSTREAM_REDIRECT` | 502 BAD_GATEWAY | The serving instance answered with a redirect the proxy does not follow |
+| 250015 | `PROXY_UPSTREAM_UNREACHABLE` | 502 BAD_GATEWAY | The serving instance could not be reached |
+| 250016 | `PROXY_BUSY` | 503 SERVICE_UNAVAILABLE | Too many proxied requests are open, try again shortly |
+| 250017 | `PROXY_UPSTREAM_TIMEOUT` | 504 GATEWAY_TIMEOUT | The serving instance did not start its answer in time |
 
 ## ActivitiesErrorCode
 
@@ -92613,10 +92814,16 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270378 | `ONLINEFS_OFFSET_CHANGE_INVALID` | 400 BAD_REQUEST | Invalid OnlineFS offset change. |
 | 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
 | 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
+| 270381 | `FEATURE_GROUP_DATA_NOT_ON_DATA_SOURCE` | 400 BAD_REQUEST | Only a feature group whose offline data is on an S3, GCS or Glue data source can keep its data when it is deleted. |
+| 270382 | `DELETE_DATA_PARAMETER_UNSUPPORTED` | 400 BAD_REQUEST | Keep the data with the keepdata path of the delete; the deleteData parameter is not supported. |
 | 270383 | `CONFLUENCE_ACCESS_ERROR` | 400 BAD_REQUEST | Confluence could not be read with the data source's URL and credentials. |
 | 270384 | `CONFLUENCE_CONNECTOR_PINNED` | 400 BAD_REQUEST | The deployment and URL of a Confluence data source cannot change while it has sync jobs. |
 | 270385 | `SOURCE_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The sync job could not be set up. |
 | 270386 | `SOURCE_SYNC_JOB_EXISTS` | 409 CONFLICT | A sync job of that name already exists. |
+| 270387 | `FEATUREGROUP_NAME_RESERVED` | 400 BAD_REQUEST | The feature group name is reserved for the feature groups Hopsworks keeps for deployments. Pick another name. |
+| 270388 | `INVALID_EMBEDDING_INDEX_OPTIONS` | 400 BAD_REQUEST | The index options of the embedding feature are not valid. |
+| 270389 | `PARTITION_KEY_INVALID` | 400 BAD_REQUEST | partition_key must name each partition feature exactly once, and its order cannot change after the feature group is created. |
+| 270390 | `QUERY_NEEDS_SOURCE_CREDENTIALS` | 403 FORBIDDEN | The query reads a feature group stored in a data source whose credentials your project role does not get. |
 
 ## AirflowErrorCode
 
@@ -92858,6 +93065,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 500039 | `INVALID_HOSTNAME` | 400 BAD_REQUEST | Hostname provided is not valid |
 | 500040 | `TOKEN_NOT_PROVIDED` | 400 BAD_REQUEST | Token not provided |
 | 500041 | `DUPLICATE_HOSTS` | 400 BAD_REQUEST | Duplicate hosts provided |
+| 500042 | `GITHUB_DEVICE_LOGIN_NOT_CONFIGURED` | 400 BAD_REQUEST | The GitHub login is not configured on this cluster |
+| 500043 | `GITHUB_DEVICE_LOGIN_FAILED` | 400 BAD_REQUEST | The GitHub login failed |
 
 ## KubeErrorCode
 
@@ -93033,6 +93242,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 600013 | `SEMANTIC_LAYER_NO_VALID_BUILD` | 409 CONFLICT | The semantic project has no valid build |
 | 600014 | `SEMANTIC_LAYER_DASHBOARDS_DISABLED` | 503 SERVICE_UNAVAILABLE | Superset dashboards from the semantic layer are not enabled |
 | 600015 | `SEMANTIC_LAYER_SUPERSET_ERROR` | 503 SERVICE_UNAVAILABLE | Superset did not answer |
+| 600016 | `SEMANTIC_LAYER_PROJECT_NAME_BUSY` | 409 CONFLICT | A deleted project of this name is still being cleaned up; try again shortly |
 | 600020 | `SEMANTIC_LAYER_EXPORT_NOT_FOUND` | 404 NOT_FOUND | Export not found in the semantic project's current build |
 | 600021 | `SEMANTIC_LAYER_EXPORT_NOT_RUNNABLE` | 409 CONFLICT | The export has no job that can run |
 | 600022 | `SEMANTIC_LAYER_EXPORT_STATUS_REFUSED` | 403 FORBIDDEN | Only the running execution of the export's job reports its status |
@@ -93041,6 +93251,33 @@ Do not hand-edit the tables below; regenerate them instead.
 | 600062 | `SEMANTIC_LAYER_PRECONDITION_REQUIRED` | 428 PRECONDITION_REQUIRED | A write of a definition file needs If-Match or If-None-Match: * |
 | 600063 | `SEMANTIC_LAYER_READ_ONLY` | 409 CONFLICT | The semantic project's files cannot be edited here |
 | 600064 | `SEMANTIC_LAYER_VALIDATION_BUSY` | 429 TOO_MANY_REQUESTS | Too many validations are running; try again shortly |
+
+## ClusterErrorCode
+
+| Code | Name | HTTP status | Message |
+| --- | --- | --- | --- |
+| 610000 | `CLUSTER_NAMESPACE_NOT_ALLOWED` | 400 BAD_REQUEST | The namespace is not in the admin cluster namespace allowlist |
+| 610001 | `CLUSTER_KIND_INVALID` | 400 BAD_REQUEST | Unknown workload kind |
+| 610002 | `CLUSTER_RESOURCE_NOT_FOUND` | 404 NOT_FOUND | Kubernetes resource not found |
+| 610003 | `CLUSTER_KUBERNETES_NOT_AVAILABLE` | 404 NOT_FOUND | Kubernetes is not available on this installation |
+| 610004 | `CLUSTER_LOG_DOWNLOAD_BUSY` | 429 TOO_MANY_REQUESTS | Too many concurrent log downloads, try again later |
+| 610005 | `CLUSTER_KUBERNETES_ERROR` | 500 INTERNAL_SERVER_ERROR | Failed to read from Kubernetes |
+| 610006 | `CLUSTER_ILLEGAL_ARGUMENT` | 400 BAD_REQUEST | Illegal argument provided |
+| 610007 | `CLUSTER_KIND_FORBIDDEN` | 403 FORBIDDEN | The Hopsworks service account may not read this kind of Kubernetes resource |
+| 610008 | `CLUSTER_DEBUG_DISABLED` | 404 NOT_FOUND | The admin debug terminal is not enabled on this installation |
+| 610010 | `CLUSTER_DEBUG_ERROR` | 500 INTERNAL_SERVER_ERROR | Failed to manage the debug terminal pod |
+| 610011 | `CLUSTER_LOG_BUNDLE_BUSY` | 409 CONFLICT | A log bundle collection or download is already in progress |
+| 610012 | `CLUSTER_LOG_BUNDLE_UNAVAILABLE` | 412 PRECONDITION_FAILED | The log bundle cannot be collected on this installation |
+| 610013 | `CLUSTER_LOG_BUNDLE_NOT_FOUND` | 404 NOT_FOUND | There is no finished log bundle |
+| 610014 | `CLUSTER_CERTIFICATE_NOT_FOUND` | 404 NOT_FOUND | The Hopsworks CA holds no valid certificate with this subject |
+| 610015 | `CLUSTER_PROJECT_NAMESPACE_NOT_SUPPORTED` | 403 FORBIDDEN | Logs and recommendations are not available for project namespaces |
+| 610016 | `CLUSTER_HOPSFS_PATH_NOT_FOUND` | 404 NOT_FOUND | No such HopsFS path |
+| 610017 | `CLUSTER_HOPSFS_LOOKUP_TIMEOUT` | 504 GATEWAY_TIMEOUT | The HopsFS content summary did not finish in time |
+| 610018 | `CLUSTER_HOPSFS_LOOKUP_BUSY` | 429 TOO_MANY_REQUESTS | Too many concurrent HopsFS usage lookups, try again later |
+| 610019 | `CLUSTER_HOPSFS_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | HopsFS could not be read |
+| 610020 | `CLUSTER_DEBUG_POD_TERMINATING` | 409 CONFLICT | The previous debug terminal pod is still being deleted |
+| 610021 | `CLUSTER_CONTAINER_NOT_STARTED` | 409 CONFLICT | The container has not started, so it has no logs |
+| 610022 | `CLUSTER_BUNDLED_SERVICES_NOT_FOUND` | 404 NOT_FOUND | The list of the services Hopsworks installs is missing or cannot be read |
 
 ## SchemaRegistryErrorCode
 
