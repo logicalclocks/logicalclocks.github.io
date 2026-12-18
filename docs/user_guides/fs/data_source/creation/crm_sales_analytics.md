@@ -10,9 +10,14 @@ The following sources are available:
 - Google Ads
 - Google Analytics
 - HubSpot
+- Notion
 - Pipedrive
 - Salesforce
+- ServiceNow
 - Shopify
+- Slack
+- Stripe
+- Zendesk
 
 In this guide, you will configure a Data Source in Hopsworks by saving the credentials required by the selected source.
 
@@ -28,6 +33,9 @@ Before you begin, make sure you have:
 - Read credentials for the external system you want to connect.
 - Any source-specific identifiers required by that system, such as account, customer, property, or domain identifiers.
 - For Google Ads and Google Analytics, a service account JSON keyfile that can be uploaded to the Hopsworks project.
+
+These sources are ingested into feature groups; they cannot be mounted as external feature groups.
+Each ingestion run reads the selected resource in full.
 
 ## Creation in the UI
 
@@ -116,11 +124,24 @@ Required fields:
   <figcaption>HubSpot data source form</figcaption>
 </figure>
 
+#### Notion
+
+Required fields:
+
+- **Integration secret**: the secret of an internal integration, created on Notion's integrations page.
+
+Share each database you want to ingest with the integration: in the database's **...** menu, add the integration under **Connections**.
+The resources are the databases shared with the integration, each named by its database id, the 32 hex digits in the database's URL.
+When you select resources, **Discover databases** lists them by title.
+Each row is a page of the database, and its properties arrive as one JSON column, `properties`.
+
 #### Pipedrive
 
 Required fields:
 
 - **API Key**
+
+Custom fields load under their names in snake case, such as `contract_value` for a field named Contract Value.
 
 <figure markdown>
   ![Pipedrive Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_pipedrive.png)
@@ -131,13 +152,41 @@ Required fields:
 
 Required fields:
 
-- **Security Token**
-- **Username**
-- **Password**
+- **Authentication**, and the fields of the chosen method.
+
+The authentication methods take these fields:
+
+- **Password**: the **Username** and **Password** of the user to log in as, and the user's **Security Token**.
+- **OAuth client credentials**: the org's **My Domain**, such as `acme.my.salesforce.com`, and the **Client ID** and **Client secret** (the consumer key and secret) of a connected app with the client credentials flow enabled and a run-as user.
+  Each run mints an access token at the My Domain, valid for the connected app's session timeout.
 
 <figure markdown>
   ![Salesforce Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_salesforce.png)
   <figcaption>Salesforce data source form</figcaption>
+</figure>
+
+#### ServiceNow
+
+Required fields:
+
+- **Instance**: the instance name, such as `dev12345`, its host, or `https://` and the host, without a path.
+- **Authentication**, and the fields of the chosen method.
+
+The authentication methods take these fields:
+
+- **Basic**: **Username** and **Password**.
+  If the instance restricts basic authentication, the user needs the `snc_basic_auth_api_access` role.
+- **OAuth client credentials**: **Client ID** and **Client Secret** of an OAuth application registry entry.
+  The instance must allow the client credentials grant (Washington DC release or later, with `glide.oauth.inbound.client.credential.grant_type.enabled` set to `true`).
+- **OAuth password grant**: **Client ID**, **Client Secret**, **Username** and **Password**.
+- **API key**: a REST **API key** (Washington DC release or later).
+
+The resources list the most common tables, such as `incident`, `change_request` and `sys_user`.
+From the Python library or the `hops` CLI, any other table can be ingested by its name, such as a custom `u_` table.
+
+<figure markdown>
+  ![ServiceNow Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_servicenow.png)
+  <figcaption>ServiceNow data source form</figcaption>
 </figure>
 
 #### Shopify
@@ -152,6 +201,58 @@ Required fields:
 <figure markdown>
   ![Shopify Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_shopify.png)
   <figcaption>Shopify data source form</figcaption>
+</figure>
+
+#### Slack
+
+Required fields:
+
+- **Token**: a bot token (`xoxb-`) or a user token (`xoxp-`) with the `channels:read`, `channels:history` and `users:read` scopes.
+
+Optional fields:
+
+- **Channels**: comma-separated channel names or IDs whose messages are loaded.
+  Left empty, every public channel the token can read is loaded.
+  A bot token reads only the channels it was added to, so with a bot token list those channels.
+
+The resources are `channels`, `users` and `messages`; messages of all selected channels go to one feature group.
+
+<figure markdown>
+  ![Slack Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_slack.png)
+  <figcaption>Slack data source form</figcaption>
+</figure>
+
+#### Stripe
+
+Required fields:
+
+- **Secret key**: a secret key, or a restricted key with read access to the resources you ingest.
+
+<figure markdown>
+  ![Stripe Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_stripe.png)
+  <figcaption>Stripe data source form</figcaption>
+</figure>
+
+#### Zendesk
+
+Required fields:
+
+- **Subdomain**: the `<subdomain>` of `<subdomain>.zendesk.com`.
+- **Authentication**, and the fields of the chosen method.
+
+The authentication methods take these fields:
+
+- **API token**: the **Email** of the agent to authenticate as, and the **API token**.
+- **OAuth token**: an OAuth access token.
+- **OAuth client credentials**: the **Client ID** and **Client secret** of an OAuth client in Zendesk Admin Center, and optionally **Scopes**.
+  Each run mints an access token valid 24 hours with the client credentials grant.
+  The scopes are read scopes separated by spaces, such as `tickets:read users:read`, and must be allowed for the client; left empty, the token asks for `read`.
+
+The `tickets` resource keeps ticket custom fields in its `custom_fields` column, so adding a field in Zendesk does not change the schema of the feature group.
+
+<figure markdown>
+  ![Zendesk Data Source](../../../../assets/images/guides/fs/data_source/crm_sales_analytics_zendesk.png)
+  <figcaption>Zendesk data source form</figcaption>
 </figure>
 
 ### Step 4: Save the credentials
