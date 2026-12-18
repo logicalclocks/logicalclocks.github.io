@@ -9,7 +9,7 @@ description: Documentation on how to register a Triton Inference Server model di
 In this guide you will learn how to package a model for [NVIDIA Triton Inference Server](https://github.com/triton-inference-server/server), register it in the Model Registry, deploy it and send it inference requests.
 
 !!! info "Triton's image"
-    Triton deployments run the Triton image of the cluster, by default NVIDIA's, which is used under [NVIDIA's terms][triton-terms].
+    Triton deployments run the Triton image of the cluster, by default NVIDIA's.
     The administrator can change the image or turn Triton off, see [Triton Inference Server][triton-admin].
     With Triton off, `ms.get_triton_image_tags()` returns an empty list, the UI does not offer the Triton model server, and the API rejects Triton deployments.
 

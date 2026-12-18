@@ -1385,7 +1385,7 @@ If the rollout stops, see [If a rolling update waits for readiness][opensearch-w
 
 ### Existing Triton runtime { #upgrade-triton-runtime }
 
-With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on an image that NVIDIA licenses under [its own terms][triton-terms].
+With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on NVIDIA's image.
 Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
 
 5.4 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.

@@ -384,7 +384,6 @@ The model server follows from the framework the model was registered with: `mr.t
 
 !!! note "Triton's image"
     The administrator can change the Triton image of the cluster or turn Triton off, see [Triton Inference Server][triton-admin].
-    The default image is NVIDIA's and is used under [NVIDIA's terms][triton-terms].
     See the [Triton guide][triton-model-guide] for packaging and deploying a Triton model.
 
 !!! note "vLLM variants"
