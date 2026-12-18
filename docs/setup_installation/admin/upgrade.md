@@ -532,7 +532,8 @@ They apply to an upgrade from 5.1.x to 5.2.10 or later, and from an earlier 5.2 
 
 ### Project Observers { #upgrade-project-observers }
 
-This section applies only if `enable_project_observer_role` is `true` and projects have [Observers][observer-role].
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
 
 From 5.2.10, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
 Members who are Observers already get the same access with the upgrade.

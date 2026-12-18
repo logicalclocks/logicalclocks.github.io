@@ -67,7 +67,10 @@ Observers cannot:
 - Create, change or delete feature store resources
 - Start jobs, Jupyter servers or deployments
 - Query the project's data with Trino, or open Superset: both run queries, which is compute
-- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials.
+  Files uploaded with a data source, such as a key file or an Oracle wallet, are an exception: they are stored in the `storage_connector_resources` directory of the project's feature store dataset, which Observers read like the project's other files
+
+Their own home directory, and the files they created before their role changed to Observer, stay theirs: they can still change them.
 
 Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
 
