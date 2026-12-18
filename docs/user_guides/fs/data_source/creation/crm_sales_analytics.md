@@ -179,7 +179,7 @@ Optional fields:
 
 The data source reads a Jira Cloud site, not Jira Data Center.
 Every run reads Jira as the account of the API token and loads what that account can see, so use an account that can read only the projects you ingest.
-Two resources need more than read access to projects: `users` needs the **Browse users and groups** global permission, and `workflows` and `workflow_statuses` need Jira administration permission.
+Three resources need more than read access to projects: `users` needs the **Browse users and groups** global permission, and `workflows` and `workflow_statuses` need Jira administration permission.
 Without them, a job loading one of those resources fails, and the other resources still load.
 
 The resources are `issues`, `issue_comments`, `issue_changelogs`, `worklogs`, `issue_fields`, `users`, `workflows`, `workflow_statuses` and `projects`.
