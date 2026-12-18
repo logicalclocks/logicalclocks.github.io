@@ -26,7 +26,7 @@ Click `Add members` to open a dialog where you can invite users. Select one or m
   </figure>
 </p>
 
-Each member can be assigned one of three roles, depending on the level of access they need.
+Each member is assigned one role, depending on the level of access they need.
 
 ### Data owner
 
@@ -50,6 +50,29 @@ They can:
 - Create feature views and training datasets using existing feature groups
 - Manage the feature views and training datasets they have created
 - Read feature groups created by Data owners
+
+### Observer { #observer-role }
+
+Observers can look at the project, but cannot change it or run anything in it.
+The role is off by default: a cluster administrator turns it on with the `enable_project_observer_role` [configuration variable](../../../setup_installation/admin/variables.md).
+
+From their own machine, Observers can:
+
+- Download their project certificates
+- Read feature groups and feature views, offline and online, with the Python client or the REST API
+- Read online data, with SELECT-only access to the project's online database
+
+Observers cannot:
+
+- Create, change or delete feature store resources
+- Start jobs, Jupyter servers or deployments
+- Query the project's data with Trino, or open Superset: both run queries, which is compute
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials.
+  Files uploaded with a data source, such as a key file or an Oracle wallet, are an exception: they are stored in the `storage_connector_resources` directory of the project's feature store dataset, which Observers read like the project's other files
+
+Their own home directory, and the files they created before their role changed to Observer, stay theirs: they can still change them.
+
+Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
 
 ### Feature store restricted
 
