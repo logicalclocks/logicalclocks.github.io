@@ -26,7 +26,7 @@ NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
 
 ## Change Triton in Cluster Settings { #triton-enable-ui }
 
-1. Click your name in the top right corner of the navigation bar, choose _Cluster Settings_, then choose _Triton_ under _Infrastructure_ in the left sidebar.
+1. Click your name in the top right corner of the navigation bar, choose _Cluster Settings_, then choose _Triton_ under _Services_ in the _Configuration_ menu of the left sidebar.
 2. To use another image, enter its registry and repository, without a tag.
    It has to meet the [image contract][triton-image-contract].
    A cluster that cannot reach `nvcr.io` needs a copy of the image in a registry it can reach.
