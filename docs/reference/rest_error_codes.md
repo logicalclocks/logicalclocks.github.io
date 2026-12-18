@@ -238,9 +238,6 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130028 | `JOB_PROGRAM_VERSIONING_FAILED` | 500 INTERNAL_SERVER_ERROR | Failed to version application program |
 | 130029 | `INSUFFICIENT_EXECUTOR_MEMORY` | 400 BAD_REQUEST | Insufficient executor memory provided. |
 | 130030 | `NODEMANAGERS_OFFLINE` | 503 SERVICE_UNAVAILABLE | Nodemanagers are offline |
-| 130031 | `DOCKER_MOUNT_NOT_ALLOWED` | 400 BAD_REQUEST | It is not allowed to mount volumes. |
-| 130032 | `DOCKER_MOUNT_DIR_NOT_ALLOWED` | 400 BAD_REQUEST | It is not allowed to mount this directory. |
-| 130033 | `DOCKER_UID_GID_STRICT` | 400 BAD_REQUEST | Docker jobs run in uid/gid strict mode. It it now allowed to set uid/gid. If you remove the uid/gid, the job will run with a default user. Please ask an administrator to update the setting if necessary. |
 | 130034 | `JOB_ALERT_NOT_FOUND` | 404 NOT_FOUND | Job alert not found |
 | 130035 | `JOB_ALERT_ILLEGAL_ARGUMENT` | 400 BAD_REQUEST | Job alert missing argument. |
 | 130036 | `JOB_ALERT_ALREADY_EXISTS` | 400 BAD_REQUEST | Job alert with the same status already exists. |
