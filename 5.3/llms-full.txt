@@ -18835,8 +18835,9 @@ There are two main use cases for sharing features:
 
 Open the project that owns the feature store.
 In `Project Settings`, the `Feature store sharing` section lists everything the feature store shares, and a sentence at the top summarizes it.
-Only data owners can share, unshare and revoke, so only they get the `Share` button and the trash icons.
-Observers see the same lists read-only, and other members see a note instead, because only data owners and observers can read a project's sharing.
+Only data owners can share, unshare and revoke, so the `Share` button and the trash icons are enabled only for them.
+Data scientists and observers see the same lists read-only.
+Feature store restricted members see a note instead, because the lists name features they have no grant for.
 
 The `Projects` tab lists every project the feature store is shared with.
 A project marked `Entire feature store` can read every feature group, including feature groups created after the share.
@@ -21183,6 +21184,46 @@ They can:
 - Manage the feature views and training datasets they have created
 - Read feature groups created by Data owners
 
+### Observer { #observer-role }
+
+Observers can look at the project, but cannot change it or run anything in it.
+The role is off by default: a cluster administrator turns it on with the `enable_project_observer_role` variable in the Helm values, the same way as [custom project roles][enable-custom-project-roles].
+
+From their own machine, Observers can:
+
+- Download their project certificates
+- Read feature groups and feature views, offline and online, with the Python client, the `hops` CLI or the REST API
+- Read online data, with SELECT-only access to the project's online database
+
+In the browser, they can open the project's apps, dashboards marked public from their public link, see [Making Dashboards Public][making-dashboards-public], and in Superset the dashboards members made public to the project.
+
+They can leave the project by removing themselves with the Python client, unless a [group mapping][group-to-project-mapping] manages the project's members:
+
+```python
+project.get_members_api().remove_member("observer@example.com")
+```
+
+Observers cannot:
+
+- Create, change or delete anything in the project, except in their own home directory and in files they created before their role changed to Observer, which stay theirs
+- Run anything: start, re-run or redeploy jobs, apps, Jupyter servers, deployments or the terminal; a schedule an Observer created starts no runs
+- Query project data with Trino or Superset: both run queries, which is compute, so Observers cannot use them even though they can read feature groups.
+  An Observer's Trino login reads no project data, only Trino's sample catalogs and the private catalogs they own, and their Superset account has only the project's public role and no connections.
+  They still see the project's Trino catalogs, catalog shares, received shares, egress addresses, connector properties and query history
+- Query through the semantic layer gateway, see [Roles and Permissions][semantic-roles]
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials.
+  Files uploaded with a data source, such as a key file or an Oracle wallet, are an exception: they are stored in the `storage_connector_resources` directory of the project's feature store dataset, which Observers read like the project's other files
+- Get an OpenSearch token, so they cannot read a feature group with embeddings online, or run a similarity search on it
+
+In the UI, Observers open the `SQL` page but cannot run queries there, and open `Superset` to the dashboards members made public to the project.
+Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
+An inference spine cannot be used with the Python engine, since the client uploads the spine to the project first.
+
+Adding a member as Observer creates their Trino login in no Trino group, and their Superset account with only the project's public role.
+Changing a member to Observer takes their Trino login out of every Trino group, gives their Superset account only the project's public role and, as removing a member does, stops their running jobs and their Jupyter server and deletes their Superset connections, see [What happens to a member's Superset content][member-superset-content].
+For OpenSearch, a role change applies once the member's current token expires, within 10 minutes.
+For Kafka, it applies once the brokers reload their access lists, within 10 seconds.
+
 ### Feature store restricted
 
 Feature store restricted users function similarly to Data scientists but with tighter restrictions on what data they can access.
@@ -21266,16 +21307,18 @@ A member who owns semantic projects and leaves the project themselves names a da
 
 ### What happens to a member's Superset content { #member-superset-content }
 
-Each member reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+Each member except an Observer reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+A Feature store restricted member has the online feature store connection only while they hold a grant on an online feature group.
 When the member loses the access a connection relies on, Hopsworks deletes it.
 Superset deletes the saved queries and SQL Lab tabs on the connection with it, so copy the SQL you want to keep before the change.
 Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks first deletes the datasets on the connection, the charts built on them, and the alerts and reports on those charts or on the connection.
 Dashboards keep their other charts.
 
-| Change | Connections deleted |
+| Change | Deleted |
 | --- | --- |
-| The member is removed | The online feature store and Trino connections |
-| The member's role changes to Observer, or to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since these roles hold no privilege in the project's online database |
+| The member is removed | Their Superset account and their connections |
+| The member's role changes to Observer | Their connections |
+| The member's role changes to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since this role holds no privilege in the project's online database without a grant |
 | A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing], or that feature group is deleted or stops serving online | The online feature store connection |
 
 Clearing a feature group, and each full load of a DLT ingestion job, deletes the feature group and creates it again.
@@ -29572,14 +29615,14 @@ These answers are not computed for the member who asks:
 | A query answered from an export | As the owner, when the export last ran. The read of the export's feature group runs on Trino as the member who asks, and an export answers only while no Trino row filter, column mask or denied column applies to its sources or its feature group, see [When an export answers][semantic-exports-serving-rules]. |
 | A query answered from the result cache | Earlier, by the same member's own query over the same feature group commits and Trino rules; nothing runs, see [Result cache][semantic-result-cache]. |
 
-The names, labels, descriptions and definitions of metrics, dimensions and saved queries come from the build, without Trino, for every member who may read the semantic project.
+The names, labels, descriptions and definitions of metrics, dimensions and saved queries come from the build, without Trino, for every member who may query through the gateway.
 
 ## Prerequisites { #semantic-overview-prerequisites }
 
 - The semantic layer is installed: the Helm value `global._hopsworks.semanticLayer.enabled`, `true` by default, installs the semantic gateway and adds **Semantic Layer** to the project sidebar, see [Semantic Layer administration][semantic-admin].
   While an administrator has it off, the semantic layer endpoints answer 404 `SEMANTIC_LAYER_DISABLED`.
 - Data owners and data scientists of a project create, compile, promote and delete semantic projects, edit their definitions and tags, and query their metrics.
-  Observers list and read semantic projects and their definitions; Trino gives an Observer no access to the project's feature groups, so their metric queries fail on Trino.
+  Observers view semantic projects and validate their definitions, and cannot query through the semantic gateway, since the gateway runs queries on Trino as the member, which is compute.
   Feature store restricted members are refused every semantic layer request with 403 `SEMANTIC_LAYER_FORBIDDEN`, since a semantic project reads every feature of a feature group.
 - Only data owners run [metric exports][semantic-exports] by hand, and an export's job runs as the semantic project's [owner][semantic-builds-owner], who must be a data owner.
 - [Roles and Permissions][semantic-roles] lists each action with the roles that may take it and the custom role permission it needs.
@@ -29599,24 +29642,28 @@ The built-in roles are Data owner, Data scientist, Observer and Feature store re
 
 | Action | Data owner | Data scientist | Observer | Permission |
 | --- | --- | --- | --- | --- |
-| List semantic projects, open their overview, builds, metrics, saved queries, dimensions and tags, and read the definition files | Yes | Yes | Yes | _View & query_ |
-| [Query metrics][semantic-query-metrics] from the UI, Python, the CLI, [dbt clients][semantic-connect-clients] and [BI tools][semantic-bi-tools] | Yes | Yes | Refused by Trino | _View & query_ |
-| Read the [connection details][semantic-connect-details] | Yes | Yes | Yes | _View & query_ |
-| Read the [query history][semantic-query-history] | Every member's | Their own | Their own | _View & query_ |
+| List semantic projects, open their overview, builds and tags, and read and validate the definition files | Yes | Yes | Yes | _View_ |
+| List metrics, dimensions and saved queries, and [query metrics][semantic-query-metrics] from the UI, Python, the CLI, [dbt clients][semantic-connect-clients] and [BI tools][semantic-bi-tools]: everything through the semantic layer gateway | Yes | Yes | No | _SQL queries: Run SQL_ |
+| Read the [connection details][semantic-connect-details] | Yes | Yes | Yes | _View_ |
+| Read the [query history][semantic-query-history] | Every member's | Their own | Their own | _View_ |
 | [Register][semantic-builds-register] a semantic project and change its root path, format and deployment mode | Yes | Yes | No | _Create & edit_ |
 | [Compile][semantic-builds-compile] and promote builds | Yes | Yes | No | _Create & edit_ |
 | Save and delete definition files in the [editor][semantic-editor] | Yes | Yes | No | _Create & edit_ |
 | Create [Superset dashboards][semantic-superset-dashboards] from metrics | Yes | Yes | No | _Create & edit_ |
 | Delete a semantic project, whoever owns it | Yes | Yes | No | _Delete_ |
-| [Transfer ownership][semantic-builds-owner-transfer] of a semantic project | Yes | No | No | _Create & edit_ |
+| [Transfer ownership][semantic-builds-owner-transfer] of a semantic project | Yes | No | No | _Run exports_, with _Jobs_ |
 | [Run an export now][semantic-exports-run] | Yes | No | No | _Run exports_, with _Jobs_ |
 | Own a semantic project whose [exports][semantic-exports] run | Yes | No | No | _Run exports_, with _Jobs_ |
 | Attach and remove [tags][semantic-tags] | Yes | Yes | No | _Tags_ |
 
-- The Permission column names the _Semantic layer_ permission of a [custom project role][custom-project-roles] that the action needs, except _Jobs_ and _Tags_, which are permissions of their own.
+- The Permission column names the _Semantic layer_ permission of a [custom project role][custom-project-roles] that the action needs, except _Jobs_, _Tags_ and _SQL queries: Run SQL_, which are permissions of their own.
   A custom role that removes the permission is refused with 403, in the UI and over REST, and the UI hides the buttons for it.
-- An Observer reads the semantic project, but their metric queries fail, since Trino gives an Observer no access to the project's feature groups.
-  Observers have no Superset account, so they get no [semantic connection][semantic-superset-connections] in Superset.
+  _SQL queries: Run SQL_ follows the base role, so a custom role cannot remove it.
+- Everything through the semantic layer gateway needs _SQL queries: Run SQL_: metric queries, explore, SQL, Flight SQL, ODBC, and GraphQL including metadata.
+  The gateway runs queries on Trino as the member who asks, which is compute.
+  So Observers view semantic projects and validate their definitions, but cannot query through the gateway.
+- An Observer's Superset account has no connections, so they get no [semantic connection][semantic-superset-connections] in Superset.
+- The gateway keeps a member's session for up to about a minute, so a role change applies to queries through the gateway within about a minute.
 - Feature store restricted members are refused every semantic layer request with 403 `SEMANTIC_LAYER_FORBIDDEN`, since a semantic project reads every feature of a feature group.
 - A metric query runs on Trino as the member who asks, so each member sees only the rows and columns their own Trino rules allow, see [Who a query runs as][semantic-overview-identity].
 
@@ -31207,7 +31254,9 @@ In the last it lists none, and says that definitions are validated as they are e
 
 ## Over REST { #semantic-editor-rest }
 
-The editor's endpoints are under `/hopsworks-api/api/project/<project id>/semantic/projects/<semantic project id>/`. The GET endpoints, which list and read the files, admit Data Owners, Data Scientists and Observers; the others admit Data Owners and Data Scientists. An API key needs the `FEATURESTORE` scope.
+The editor's endpoints are under `/hopsworks-api/api/project/<project id>/semantic/projects/<semantic project id>/`.
+The GET endpoints, which list and read the files, and `validate` admit Data Owners, Data Scientists and Observers; the others admit Data Owners and Data Scientists.
+An API key needs the `FEATURESTORE` scope.
 
 | Method | Path | Does |
 | --- | --- | --- |
@@ -31499,7 +31548,7 @@ While the owner is not, or has left the project, the exports have no jobs and th
 
 ### Transfer ownership { #semantic-builds-owner-transfer }
 
-A Data owner whose project role allows _Semantic layer: Create & edit_ hands a semantic project to another Data owner of the project, whose role allows _Semantic layer: Run exports_.
+A Data owner whose project role allows _Semantic layer: Run exports_ hands a semantic project to a Data owner of the project whose role allows it too.
 The current owner is not asked, so a semantic project whose owner has left can be handed over too.
 Hopsworks recreates the export jobs as the new owner at once, with their schedules.
 
@@ -31555,7 +31604,7 @@ A refused transfer changes nothing:
 | Error | Status | Meaning |
 | --- | --- | --- |
 | `SEMANTIC_LAYER_ILLEGAL_ARGUMENT` | 400 | The new owner is not a Data owner of the project whose role allows _Semantic layer: Run exports_: `carol@example.com cannot own semantic project sales: the owner must be a data owner of project demo whose project role allows Semantic layer: Run exports.` |
-| `PROJECT_ROLE_FORBIDDEN` | 403 | The caller is not a Data owner of the project. A custom role that removes _Semantic layer: Create & edit_ is refused with a message that names the permission. |
+| `PROJECT_ROLE_FORBIDDEN` | 403 | The caller is not a Data owner of the project. A custom role that removes _Semantic layer: Run exports_ is refused with a message that names the permission. |
 
 ### When the owner leaves the project { #semantic-builds-owner-removal }
 
@@ -34293,7 +34342,7 @@ Hopsworks keeps these per member and project:
 | API key | `superset-semantic-<project>` | An API key of the member, with the `FEATURESTORE` and `TRINO` scopes, kept as the member's secret `superset_semantic_<project>`. The member's semantic connection sends its queries with it, and Superset stores it encrypted. |
 
 Feature store restricted members keep their Superset account and Trino connection, and have no semantic connection.
-Observers have no Superset account.
+Observers have a Superset account with no connections, so no semantic connection either.
 
 Hopsworks brings the connections in line with the project when a member is added, removed or changes role, when the project's first semantic project is created or its last one deleted, and every ten minutes.
 Creating a dashboard or an Explore link creates the caller's connection first when it is missing.
@@ -80273,6 +80322,9 @@ The users list displays:
 
 Superset users are automatically synchronized with Hopsworks project members.
 When users are added to a project, their accounts are created automatically with appropriate permissions.
+Superset runs queries, which is compute, so Observers cannot query project data in it even though they can read feature groups.
+An Observer's Superset account has only the project's public role, which shows the dashboards members made public to the project, and no connections.
+Changing a member to Observer deletes their connections, with the datasets and charts built on them, as removing the member does, and keeps their account with only that role.
 
 For each Hopsworks user in a project, a corresponding Superset user is created with the naming pattern `<project_name>__<username>_superset`.
 This per-user-per-project mapping ensures proper data isolation and access control between projects.
@@ -80301,7 +80353,7 @@ Superset in Hopsworks includes several pre-configured roles:
 
 ### Project- and User-Specific Roles
 
-Each Hopsworks project user has a dedicated Superset role with the naming pattern `HW_role_<project_name>__<username>_superset` that controls access to that project's data sources.
+Each Hopsworks project user, except Observers, has a dedicated Superset role with the naming pattern `HW_role_<project_name>__<username>_superset` that controls access to that project's data sources.
 These roles are automatically created and managed by Hopsworks to maintain proper access control and data isolation.
 
 With the semantic layer enabled, the role of a Data owner or Data scientist also has access to that member's semantic connection of the project, named `Semantic__<project_name>__<username>_superset`, as described in [Dashboards in Superset][semantic-superset-access].
@@ -80332,7 +80384,7 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Purpose**: Access to the Online Feature Store for exploration
 - **Use cases**: Real-time dashboards, monitoring online features
 - **Created when**: The project has an Online Feature Store, for each Data owner and Data scientist, and for each Feature store restricted member who holds a grant on an online feature group
-- **Deleted when**: The member loses access to the project's online database: they are removed, their role changes to Observer or to Feature store restricted without a grant on an online feature group, or their last such grant is revoked or its feature group is deleted or stops serving online
+- **Deleted when**: The member is removed or their role changes to Observer, or they lose access to the project's online database: their role changes to Feature store restricted without a grant on an online feature group, or their last such grant is revoked or its feature group is deleted or stops serving online
 
 #### Offline Feature Store Connection (Trino)
 
@@ -80340,7 +80392,8 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Backend**: Trino
 - **Purpose**: Access to the Offline Feature Store for analytical queries
 - **Use cases**: Historical analysis, training data exploration, complex aggregations
-- **Created when**: Trino is enabled for the project
+- **Created when**: Trino is enabled for the project, for each member except Observers
+- **Deleted when**: The member is removed or their role changes to Observer
 - **Multi-catalog**: Enabled.
   The connection is created with Superset's **Allow changing catalogs** option turned on, so users can pick any Trino catalog (`hive`, `delta`, `iceberg`, `hudi`) from the **Catalog** selector in SQL Lab and when adding a dataset, rather than being limited to the one set in [`trino_default_catalog`][trino_default_catalog].
 
@@ -81203,7 +81256,7 @@ Hopsworks has four built-in roles, Data owner, Data scientist, Observer and Feat
 
 A custom project role is a Data owner or a Data scientist with some permissions removed.
 A cluster administrator defines it once, and Data owners can then give it to members in every project, like a built-in role.
-A custom role never allows more than the role it is based on, and it always allows what an Observer can do.
+A custom role never allows more than the role it is based on, and it always allows what an [Observer][observer-role] can do.
 
 A member holding a custom role is refused every request that needs a permission the role removed, with HTTP 403.
 Most refusals carry status code 150068 and name the permission:
@@ -81291,16 +81344,17 @@ A permission follows the base role when a member can exercise it without going t
 | --- | --- | --- |
 | Files & datasets | Upload & create, Delete (editable datasets) | HopsFS |
 | Feature groups | Insert data | Kafka and HopsFS |
-| Tags | Write tag values | HopsFS, where a tag is an extended attribute on the entity's inode |
+| Tags | Write tags on files, jobs & models, Write tags on the feature store & deployments | HopsFS, where a tag is an extended attribute on the entity's inode |
 | Model registry | Register & edit, Delete | HopsFS |
 | Model inference | Send predictions | The model serving authenticator |
 | Airflow | Edit DAGs, Delete DAGs | HopsFS and the Airflow plugin |
 | SQL queries | Run SQL | Trino JDBC |
-| Superset | View dashboards, Edit dashboards | Superset's own roles |
+| Superset | Edit dashboards | Superset's own roles |
 | Kafka | Create topics | Kafka clients |
 
 Data validation, feature monitoring and semantic layer exports create and run jobs.
 Switching off _Jobs: Create & edit_ or _Jobs: Run & stop_ therefore also switches off _Data validation: Run validation_ and _Feature monitoring: Create & edit configs_, and in a role based on Data owner _Semantic layer: Run exports_, and none of them can be switched back on while a job permission is off.
+Hopsworks also starts a job to compute training data, to zip or unzip files, and to run a SharePoint sync, and refuses these to a role without _Jobs: Run & stop_.
 The chat app, the evaluation job and the feedback review job of an agent deployment are jobs too, so creating or changing one also needs _Jobs: Create & edit_, and starting one _Jobs: Run & stop_.
 The evaluation job Hopsworks creates with default settings, when the deployment is created or its first evaluation run starts, does not need _Jobs: Create & edit_.
 
@@ -81319,32 +81373,32 @@ The info button shows the same: what the service is, what each cell covers where
 | --- | --- |
 | Files & datasets | Datasets and the files in them.<br>**Browse & download**: browsing and searching files, and reading their extended attributes.<br>**Share, import & set dataset permissions**: sharing a dataset with another project, importing one shared with this project, and changing a dataset's permissions. |
 | Other members' files | Deleting and moving files other members created.<br>**Delete & move as superuser**: a Data owner's deletes and moves in the project's own datasets run as the HopsFS superuser. Without it they run as the member, and HopsFS permissions apply.<br>Members' home directories are never changed this way. |
-| Feature groups | Feature groups and the feature store itself.<br>**View & read data**: feature group data, previews, statistics, commits, activity and provenance, and feature store search.<br>**Create & edit**: creating and editing feature groups, and importing feature store defaults.<br>**Delete**: deleting and clearing feature groups.<br>**Insert data**: commits, online ingestion and metastore sync. |
-| Feature views & training data | Feature views and training datasets.<br>**View & read**: their queries, prepared statements, serving keys, transformations and feature logs.<br>**Create**: creating feature views, and creating and computing training data.<br>**Edit & delete own**: feature views and training datasets the member created.<br>**Edit & delete others'**: feature views and training datasets other members created. |
-| Data sources | Data sources, SharePoint syncs, and the project's Trino catalogs.<br>**View & test**: browsing a data source's databases, tables and data, testing connections, and reading Trino catalogs and their shares.<br>**Create & edit**: creating and editing data sources, creating, editing and sharing the project's Trino catalogs, and managing SharePoint syncs.<br>**Delete**: deleting data sources and the project's Trino catalogs.<br>A private Trino catalog belongs to the member who created it, whatever their role. A private Trino catalog on a data source whose credentials each member provides needs only View & test. |
-| Feature store sharing | Sharing this project's feature store, or single feature groups, with other projects.<br>**Unshare**: removing this project's shares, and shares this project received. |
-| Fine-grained access | Grants that give Feature store restricted members access to individual feature groups.<br>**Grant feature group access**: to all of a feature group's features or some. |
+| Feature groups | Feature groups and the feature store itself.<br>**View & read data**: feature group data, previews, statistics, commits, activity and provenance, and feature store search.<br>**Create & edit**: creating and editing feature groups, and importing feature store defaults.<br>**Delete**: deleting and clearing feature groups.<br>**Insert data**: writing rows to the offline and the online feature store. |
+| Feature views & training data | Feature views and training datasets.<br>**View & read**: their queries, prepared statements, serving keys, transformations and feature logs.<br>**Create**: creating feature views, and creating and computing training data. Computing it in a job also needs _Jobs: Run & stop_.<br>**Edit & delete own**: feature views and training datasets the member created.<br>**Edit & delete others'**: feature views and training datasets other members created. |
+| Data sources | Data sources, SharePoint syncs, and the project's Trino catalogs.<br>**View & browse**: data sources and their settings without stored credentials, browsing their databases, tables and data, and reading the project's Trino catalogs and their shares.<br>**Create & edit**: creating and editing data sources, creating, editing and sharing the project's Trino catalogs, and managing SharePoint syncs, whose runs also need _Jobs: Run & stop_. Also needed to create or edit a sync job of a Confluence data source, or of an Outlook one with app-only access.<br>**Delete**: deleting data sources and the project's Trino catalogs.<br>**Test & fetch**: testing connections, fetching resources and their schemas, the ingestion helpers, Gmail, Outlook and Unity Catalog tokens, and the Trino catalog pickers, share status and samples.<br>A private Trino catalog belongs to the member who created it, whatever their role. A private Trino catalog on a data source whose credentials each member provides needs only View & browse. |
+| Feature store sharing | Sharing this project's feature store, or single feature groups, with other projects.<br>**Unshare**: removing this project's shares, and shares this project received.<br>Feature store restricted members cannot view shares: a share names features they have no grant for. |
+| Fine-grained access | Grants that give Feature store restricted members access to individual feature groups.<br>**Grant feature group access**: to all of a feature group's features or some.<br>Feature store restricted members cannot view grants: a grant names features they have no grant for. |
 | Transformation functions | Transformation functions registered in the project's feature store. |
-| Data validation | Expectation suites, expectations and validation reports on feature groups.<br>**Run validation**: starts a validation job, so it also needs _Jobs: Run & stop_. |
+| Data validation | Expectation suites, expectations and validation reports on feature groups.<br>**Run validation**: creates and starts a validation job, so it also needs _Jobs_. |
 | Feature monitoring | Feature monitoring configurations and results on feature groups, feature views and models.<br>**Create & edit configs**: a configuration schedules a monitoring job, so it also needs _Jobs_. |
-| Tags | Tags and keywords on datasets, feature groups, feature views, training datasets, data sources, jobs, models and deployments. |
-| Model registry | Models in the model registry, Hugging Face imports included.<br>**View & download**: models, their provenance, and the deployment configurations generated from them. |
-| Model deployments | Model deployments and their chat apps.<br>**View**: deployments, their versions, logs, metrics and schema.<br>**Create & edit**: creating and editing deployments, chat apps, tracing settings and remote access, and rolling back to a version.<br>**Delete**: deleting deployments and chat apps. |
-| Model inference | Prediction requests to the project's deployments.<br>**Send predictions**: the test requests sent from the UI included. |
-| Jobs | Jobs, their schedules, executions and logs, default job configurations, and Python apps.<br>**Create & edit**: also the jobs other features set up: feature group ingestion, import and vacuum, and agent evaluation runners.<br>**Run & stop**: also statistics computation, feature log materialization and app redeploys. |
+| Tags | Tags on datasets, feature groups, feature views, training datasets, data sources, jobs, models, semantic projects and deployments, and keywords on feature groups, feature views and training datasets.<br>**Write tags on files, jobs & models**: also on semantic projects.<br>**Write tags on the feature store & deployments**: tags and keywords on feature groups, feature views and training datasets, and tags on data sources and deployments. |
+| Model registry | Models in the model registry, Hugging Face imports included.<br>**View & download**: models and their provenance.<br>**Register & edit**: also inspecting Hugging Face models, and generating deployment configurations from a model. |
+| Model deployments | Model deployments and their chat apps.<br>**View**: deployments, their versions, logs, metrics and schema.<br>**Create & edit**: creating and editing deployments, their remote access and sharing, rolling back to a version, and the project's LLM providers.<br>**Delete**: deleting deployments, chat apps and the project's LLM providers.<br>Creating or customizing a chat app needs _Jobs: Create & edit_ instead. Switching a deployment's tracing on or off follows the base role: Data owners and Data scientists do it. |
+| Model inference | Prediction requests to the project's deployments.<br>**Send predictions**: the test requests sent from the UI included, and issuing the key another agent sends notifications to a deployment with. |
+| Jobs | Jobs, their schedules, executions and logs, default job configurations, and Python apps.<br>**View & logs**: also opening apps in the browser.<br>**Create & edit**: also the jobs other features set up: feature group ingestion, import and vacuum, Gmail, Outlook and Confluence syncs, agent evaluation runners, and the chat apps of deployments. Also deleting a Gmail, Outlook or Confluence sync job, for its creator and Data owners.<br>**Run & stop**: also the jobs other features start: computing statistics and training data, feature log materialization, zipping and unzipping files, and SharePoint sync runs. Also app redeploys, tokens that open an app with an API key, and collecting an execution's logs again. |
 | Airflow | Airflow DAGs of the project and their runs. |
 | Jupyter | Jupyter servers.<br>**Start servers**: starting servers, and Ray sessions in them.<br>Working in a server the member already runs, and stopping it, follows the base role. |
-| Python environment | The project's Python environments.<br>**Install & remove libraries**: creating and removing environments, and installing and removing pip, conda and npm libraries and custom commands. |
+| Python environment | The project's Python environments.<br>**Install & remove libraries**: creating and removing environments, installing and removing pip, conda and npm libraries and custom commands, and resolving npm packages. |
 | Git | Git repositories in the project.<br>**Clone, commit, push & pull**: also branches and remotes. |
-| SQL queries | SQL through the project's Trino endpoint.<br>**Run SQL**: running queries, and the query history. |
-| Superset | Superset dashboards.<br>**View dashboards**: opening Superset and listing dashboards.<br>**Edit dashboards**: deleting, sharing and publishing dashboards. |
-| Semantic layer | Semantic projects: metric definitions, their builds, and the queries, exports and dashboards made from them.<br>**View & query**: semantic projects, their builds, metrics, saved queries, definition files, query history and connection details, and running metric queries.<br>**Create & edit**: creating and editing semantic projects, handing them over to another Data owner, compiling and promoting builds, saving and deleting definition files, and creating dashboards from metrics.<br>**Delete**: deleting semantic projects.<br>**Run exports**: starts the export's job, so it also needs _Jobs_.<br>Saving or deleting a definition file also needs HopsFS write access to it. Queries through the semantic layer gateway (SQL, Flight SQL, ODBC) and its GraphQL metadata need only View & query. Feature store restricted members have none of it, since a semantic project reads every feature of a feature group. |
-| Kafka | Kafka topics, schemas and subjects of the project and its feature store.<br>**Manage schemas**: registering and deleting schemas, and changing compatibility settings. |
+| SQL queries | SQL through the project's Trino endpoint.<br>**View**: the query history, and the Trino cluster pages: stats, worker and cluster.<br>**Run SQL**: running queries. |
+| Superset | Superset dashboards.<br>Superset's own roles decide what a member sees and does there. An Observer's account has only the project's public role, which shows the dashboards members made public to the project.<br>**View dashboards**: opening Superset and listing dashboards.<br>**Edit dashboards**: deleting, sharing and publishing dashboards, opening a semantic layer metric in Superset Explore, and Superset's MCP service. |
+| Semantic layer | Semantic projects: metric definitions, their builds, and the queries, exports and dashboards made from them.<br>**View**: semantic projects, their builds, metrics, saved queries, definition files and their validation, query history and connection details.<br>**Create & edit**: creating and editing semantic projects, compiling and promoting builds, saving and deleting definition files, and creating dashboards from metrics.<br>**Delete**: deleting semantic projects.<br>**Run exports**: starts the export's job, so it also needs _Jobs_. Also handing a semantic project over to another Data owner, as whom its exports then run.<br>Saving or deleting a definition file also needs HopsFS write access to it. Everything through the semantic layer gateway (metric queries, explore, SQL, Flight SQL, ODBC, and GraphQL including metadata) also needs _SQL queries: Run SQL_, since the gateway runs queries on Trino as the member. Observers do not have it. Feature store restricted members have none of it, since a semantic project reads every feature of a feature group. |
+| Kafka | Kafka topics, schemas and subjects of the project and its feature store.<br>**View topics & schemas**: also checking schema compatibility, and whether a subject is registered.<br>**Manage schemas**: registering and deleting schemas. Their compatibility level is set under _Project settings: Change_. |
 | Alerts | Alerts on jobs, feature group validation, feature monitoring and the project.<br>**Manage receivers, routes & silences**: the project's own alert receivers, routes and silences. |
-| MCP servers | MCP servers defined in the project. |
+| MCP servers | MCP servers defined in the project.<br>**View & validate**: viewing MCP servers, parsing a repository and validating a server. |
 | Mountable secrets | Bundles of credential files, such as wallets and keystores, that the project's Trino catalogs mount.<br>**Mount**: listing the bundles and their files. |
 | Members | Project members and group mappings.<br>**Remove members**: removing another member.<br>Leaving the project needs no permission. |
-| Project settings | Project details, quotas, costs, Kubernetes resources and queues, and cloud role mappings.<br>**Change**: also deleting the project. |
+| Project settings | Project details, quotas, costs, Kubernetes resources and queues, and cloud role mappings.<br>**Change**: also deleting the project, and setting the compatibility level of its Kafka schemas.<br>**View costs**: the project's costs. |
 
 Downloads also depend on the cluster's `download_allowed` setting, which turns them off for every role.
 While it is `false`, the Files & datasets cell reads _Browse_, and the info button says downloads are off.
@@ -81384,7 +81438,7 @@ The role editor lists them below the permission table.
   While their role does not allow _Jobs: Run & stop_, each scheduled run is refused and logged, and the schedule is kept, so the job runs again if the permission comes back.
 - Feature views and training datasets distinguish who created them: _Edit & delete own_ covers the member's own, _Edit & delete others'_ the ones other members created.
 - A semantic project's export jobs run as its owner.
-  While the owner's role does not allow _Semantic layer: Run exports_, the exports have no jobs; a Data owner whose role allows _Semantic layer: Create & edit_ transfers the semantic project to another owner, see [The owner of a semantic project][semantic-builds-owner].
+  While the owner's role does not allow _Semantic layer: Run exports_, the exports have no jobs; a Data owner whose role allows _Semantic layer: Run exports_ transfers the semantic project to another such owner, see [The owner of a semantic project][semantic-builds-owner].
 - A role without _Data sources: Create & edit_ still reads data through the project's data sources: its notebooks and jobs receive the stored credentials a read needs.
 
 ## Give a custom role to members { #give-a-custom-project-role }
@@ -85422,12 +85476,12 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 
 | Step | Sections to read |
 | ---- | ---------------- |
-| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]. |
-| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
-| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
-| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]. |
-| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade. |
+| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]; crossing 5.0.17 or 5.1.4 with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade. |
+| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], to 5.1.4 or later with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade, and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
+| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
+| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -85436,6 +85490,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 [docs-52-upgrade-changes-from-525]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-525
 [docs-52-upgrade-changes-from-526]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-526
 [docs-52-upgrade-changes-from-527]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-527
+[docs-52-upgrade-changes-from-5210]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-5210
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -85638,7 +85693,7 @@ To recover a cluster in that state, contact Hopsworks support.
 
 OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
-An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531].
+An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531], and to 5.3.2 or later the [changes from 5.3.2][upgrade-changes-from-532].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], the [RonDB disk tablespace][upgrade-53-rondb-tablespace] of a cluster installed before 5.3.0, and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
@@ -86961,6 +87016,66 @@ rondb:
 
 - **To give an existing cluster more room**, grow its data node volumes and then [grow the tablespace][rondb-disk-storage-grow].
   A cluster installed before 5.3.0 keeps its extents of 16 MiB, see [RonDB disk tablespace][upgrade-53-rondb-tablespace].
+
+## Changes from 5.3.2 { #upgrade-changes-from-532 }
+
+These changes ship in 5.3.2.
+They apply to an upgrade to 5.3.2 or later from 5.2.x, 5.3.0 or 5.3.1.
+[Project Observers][upgrade-project-observers] also applies to an upgrade to 5.0.17, 5.1.4 or 5.2.10, or a later release of the same line.
+
+### Project Observers { #upgrade-project-observers }
+
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
+
+From 5.3.2, and from 5.0.17, 5.1.4 and 5.2.10 in the earlier releases, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
+
+### Superset content of Observers { #upgrade-observer-superset-content }
+
+This section applies to a cluster with Superset whose projects have [Observers][observer-role].
+
+After the upgrade, Hopsworks deletes the Superset connections of members who are Observers, with the datasets, charts, alerts and reports built on them, as changing a member to Observer does, see [What happens to a member's Superset content][member-superset-content].
+On 5.3.0 or 5.3.1, check before upgrading what each Observer would lose, with a Data owner's API key that has the `SUPERSET` scope:
+
+```bash
+curl "https://<hopsworks>/hopsworks-api/api/project/<project id>/superset/members/<email>/connection-impact?change=REMOVE" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers the number of connections, and of the datasets, charts, alerts and reports on them, and of the dashboards that lose charts.
+5.2 has no such check.
+Before upgrading, export from Superset what an Observer built that should be kept.
+
+### Custom project roles { #upgrade-532-custom-roles }
+
+This section applies to a cluster with [custom project roles][custom-project-roles].
+
+Some actions move to another permission, so a custom role created before the upgrade can do things it could not before:
+
+| Action | Before | From 5.3.2 |
+| --- | --- | --- |
+| Switching a deployment's tracing on or off | _Model deployments: Create & edit_ | The base role: no custom role can remove it |
+| Issuing the key another agent sends notifications to a deployment with | _Model deployments: Create & edit_ | _Model inference: Send predictions_, which follows the base role |
+| Creating or customizing a deployment's chat app | _Model deployments: Create & edit_ | _Jobs: Create & edit_ |
+| Deleting a Gmail, Outlook or Confluence sync job | _Jobs: Delete_ | _Jobs: Create & edit_ |
+| Setting the compatibility level of the project's Kafka schemas | _Kafka: Manage schemas_ | _Project settings: Change_ |
+
+After the upgrade, review the permissions of each custom role, see [Change or delete a custom role][change-a-custom-project-role].
 
 ================================================================================
 # Upgrading with Helm 4
