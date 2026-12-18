@@ -35,6 +35,7 @@ NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
 4. Click _Save_, or _Enable_ when Triton is off.
 
 Hopsworks first tests the image with the highest of the tags: it starts a pod in the Hopsworks namespace that pulls the image and looks for `tritonserver` in it.
+The pod tolerates the same taints as model deployments (`kube_user_workload_tolerations`), so it can also run on tainted GPU nodes.
 The settings are saved when the test passes; otherwise the page shows why it failed and changes nothing.
 NVIDIA's image is about 8 GiB, so the first pull on a node can take several minutes.
 After 90 seconds the page offers to continue without waiting for the test.
