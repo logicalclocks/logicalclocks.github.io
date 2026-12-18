@@ -87,7 +87,7 @@ To check the result:
 
 ## What gets installed { #llm-gateway-components }
 
-- The LLM Gateway controller, in the `hw-envoy-gateway` subchart, with templates vendored from the upstream `ai-gateway-helm` chart 1.2, its mutating webhook with a cert-manager Certificate, and the Envoy Gateway configuration that lets Envoy Gateway call it (`extensionManager` with `failOpen: true`, and `extensionApis.enableBackend`).
+- The LLM Gateway controller, in the `hw-envoy-gateway` subchart, with templates vendored from the upstream `ai-gateway-helm` chart 1.3, its mutating webhook with a cert-manager Certificate, and the Envoy Gateway configuration that lets Envoy Gateway call it (`extensionManager` with `failOpen: true`, and `extensionApis.enableBackend`).
 - A dedicated AI Gateway, `kserve-ai-gateway` (`aiGateway.gatewayName`), in the `kserve` subchart: its own Gateway on the same GatewayClass, an EnvoyProxy with a `ClusterIP` Service, a GatewayConfig that sizes the ext_proc sidecar, a SecurityPolicy that checks every request with `model-serving-authenticator`, a BackendTrafficPolicy with no request timeout and a ClientTrafficPolicy with a 50Mi connection buffer (`kserve.envoyGateway.aiGateway.bufferLimit`).
 - The ConfigMap `envoy-ai-gateway-config`, which tells the backend and `model-serving-authenticator` which Gateway to use, whether the LLM Gateway is published and whether [tracing][llm-gateway-tracing] is on.
   While `aiGateway.enabled` is false the ConfigMap is absent, and both do nothing.
@@ -99,6 +99,8 @@ To check the result:
 - A branch in the Istio Lua filter that rewrites `/v1/<project>/v1/<rest>` to the host `v1.<namespace>.<domain>` and the path `/v1/<rest>`, and a first route in the Istio forward VirtualService that sends that host to the AI Gateway.
   With the feature off, the Lua filter is the one of a chart without it, so an existing deployment named `v1` keeps its path.
 - The six CustomResourceDefinitions (CRDs) of the LLM Gateway, 2 MB together, shipped in the `envoy-ai-gateway-crds` image and applied by the `envoy-ai-gateway-crd-install` hook Job, for the reason given under [CustomResourceDefinitions][envoy-gateway-crds].
+- The Secret `ai-gateway-controller-file-id-encryption`, with a random seed the controller reads, created by the same hook Job when it is absent and kept on later upgrades.
+  With hooks disabled, create a Secret with a random value under the key `seed` in the release namespace and name it in `hw-envoy-gateway.aiGateway.controller.fileIDEncryption.existingSecret`; the chart never creates or deletes a Secret named there.
 
 The AI Gateway is separate from `kserve-ingress-gateway` on purpose.
 The controller injects the ext_proc sidecar into the Envoy pods of the Gateway that carries AI routes, and rolls them when the first route attaches, when the last one goes and whenever the sidecar's image, resources or GatewayConfig change.
@@ -549,7 +551,9 @@ The access logs carry the same user, model and token counts per request, for aud
 | `docker.hops.works/hopsworks/envoy-ai-gateway-crds`  | The CRDs, read by the hook Job                                   |
 
 The ext_proc sidecar runs in no pod until the first route exists.
-Like the Envoy Gateway images, the three `envoyproxy` images are mirrors of the Docker Hub images at the same path, and the CRD image is a Hopsworks image.
+Like the Envoy Gateway images, the controller and rate-limit images are mirrors of the Docker Hub images at the same path.
+The ext_proc image is a Hopsworks build of the upstream release, at the same path with a tag Docker Hub does not have, so mirror it from `docker.hops.works`.
+The CRD image is a Hopsworks image.
 An airgapped install overrides these four images, as the chart's `values.airgap.yaml` shows.
 The Redis of the rate limiter uses Superset's Redis image, and the trace collector the `otlp-sidecar` image of agent deployments, so an airgapped cluster that mirrors those already has them.
 
@@ -587,7 +591,7 @@ An upgrade that fails part way is run again as it was, because every hook step i
 
 ??? note "What stays after turning the feature off"
 
-    `aiGateway.enabled: false` leaves the six CRDs and the filter-config Secrets the controller wrote in the release namespace for each Gateway there, named `<Gateway name>-<namespace>-<hash>` and `...-part-<n>`, for the AI Gateway and the Hopsworks Gateway alike.
+    `aiGateway.enabled: false` leaves the six CRDs, the seed Secret `ai-gateway-controller-file-id-encryption` and the filter-config Secrets the controller wrote in the release namespace for each Gateway there, named `<Gateway name>-<namespace>-<hash>` and `...-part-<n>`, for the AI Gateway and the Hopsworks Gateway alike.
     An uninstall with the feature on removes those Secrets.
     After a disable, remove them by hand when no longer wanted, checking the list before deleting it:
 
@@ -596,6 +600,7 @@ An upgrade that fails part way is run again as it was, because every hook step i
     NS=<namespace>; GWS='kserve-ai-gateway|kserve-ingress-gateway'
     kubectl get secret -n "$NS" -o name | grep -E "^secret/($GWS)-$NS-[0-9a-f]{12}(-part-[0-9]{3})?$"
     kubectl get secret -n "$NS" -o name | grep -E "^secret/($GWS)-$NS-[0-9a-f]{12}(-part-[0-9]{3})?$" | xargs -r kubectl delete -n "$NS"
+    kubectl delete secret -n "$NS" ai-gateway-controller-file-id-encryption --ignore-not-found
     ```
 
     `hw-envoy-gateway.cleanupOnUninstall.deleteCrds` removes the six CRDs only on an uninstall while `aiGateway.enabled` is still true, so an uninstall after the feature was turned off leaves them too.
