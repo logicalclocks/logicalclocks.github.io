@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -138,13 +138,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
       _kserve:
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -471,13 +471,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
         ```yaml
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -1146,13 +1146,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
       _kserve:
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -1170,13 +1170,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
 
         ```yaml
         tritonserver:
-          enabled: false
+          enabled: true
           env: []
           extraTags: []
-          image: ''
+          image: nvidia/tritonserver
           imagePullSecrets: []
-          imageRegistry: ''
-          tag: ''
+          imageRegistry: nvcr.io
+          tag: 26.09-py3
         vllmomni:
           enabled: true
           tag: v0.34.0
@@ -1186,23 +1186,23 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
 
 `global._kserve.servingruntime.tritonserver` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver }
 :   Type `object`.
-    NVIDIA Triton Inference Server runtime. Off by default, and the chart ships no Triton image: the cluster supplies one that runs `tritonserver` from `PATH` as a non-root user and contains the backends its models need. The kserve subchart renders the `kserve-tritonserver` ClusterServingRuntime from this block, and the hopsworks subchart seeds the kube_serving_triton_versions variable from it (`tag` then `extraTags`; empty, which hides Triton, when disabled).
+    NVIDIA Triton Inference Server runtime. The kserve subchart always renders the `kserve-tritonserver` ClusterServingRuntime from this block; `enabled` decides whether users are offered Triton deployments. The default image is NVIDIA's, pulled from NVIDIA's registry under NVIDIA's terms. A replacement must run `tritonserver` from `PATH` as a non-root user and contain the backends its models need.
 
     ??? note "Default"
 
         ```yaml
-        enabled: false
+        enabled: true
         env: []
         extraTags: []
-        image: ''
+        image: nvidia/tritonserver
         imagePullSecrets: []
-        imageRegistry: ''
-        tag: ''
+        imageRegistry: nvcr.io
+        tag: 26.09-py3
         ```
 
 `global._kserve.servingruntime.tritonserver.enabled` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.enabled" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.enabled }
-:   Type `bool`, default `false`.
-    Render the `kserve-tritonserver` ClusterServingRuntime and offer Triton deployments. `imageRegistry`, `image` and `tag` are then required.
+:   Type `bool`, default `true`.
+    Offer Triton deployments, with `tag` and `extraTags` as the versions users may pick. Nothing is pulled until someone deploys a model on Triton. A Hopsworks admin can turn Triton off or on and change the image and tags in Cluster settings > Configuration > Triton: what they save there overrides this block and survives Helm upgrades. Without KServe (`hopsworks.variables.kube_kserve_installed: false`) there is no runtime, so Triton stays off. Using NVIDIA's image means agreeing to the NVIDIA Software License Agreement and the Product-Specific Terms for NVIDIA AI Products.
 
 `global._kserve.servingruntime.tritonserver.env` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.env" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.env }
 :   Type `list`, default `[]`.
@@ -1213,20 +1213,20 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
     Further tags deployments may pin besides `tag`, so deployments created on an earlier tag keep working after `tag` changes.
 
 `global._kserve.servingruntime.tritonserver.image` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.image" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.image }
-:   Type `string`, default `""`.
-    Triton image repository in `imageRegistry`, for example `nvidia/tritonserver`.
+:   Type `string`, default `"nvidia/tritonserver"`.
+    Triton image repository in `imageRegistry`.
 
 `global._kserve.servingruntime.tritonserver.imagePullSecrets` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.imagePullSecrets" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.imagePullSecrets }
 :   Type `list`, default `[]`.
     Pull secrets for the Triton image only, for example an NGC API key for `nvcr.io`. Kubernetes looks them up in the predictor pod's namespace, which is the project namespace. Empty uses the chart-wide pull secrets.
 
 `global._kserve.servingruntime.tritonserver.imageRegistry` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.imageRegistry" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.imageRegistry }
-:   Type `string`, default `""`.
-    Registry of the Triton image, for example `nvcr.io`. When enabled it is added to Knative's `registries-skipping-tag-resolving`, so Knative does not resolve the tag to a digest against a registry it cannot reach or authenticate to.
+:   Type `string`, default `"nvcr.io"`.
+    Registry of the Triton image. It is added to Knative's `registries-skipping-tag-resolving`, so Knative does not resolve the tag to a digest against a registry it cannot reach or authenticate to. Set it to your own registry on clusters that cannot reach `nvcr.io`.
 
 `global._kserve.servingruntime.tritonserver.tag` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.tag" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.tag }
-:   Type `string`, default `""`.
-    Default Triton image tag, for example `26.09-py3`. Each deployment pins its own tag, so changing this does not move running deployments.
+:   Type `string`, default `"26.09-py3"`.
+    Default Triton image tag. A digest, here or in `extraTags`, fails the render: KServe would run it whatever tag a deployment pins. Each deployment pins its own tag, so changing this does not move running deployments.
 
 `global._kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni }
 :   Type `object`, default `{"enabled":true,"tag":"v0.34.0"}`.

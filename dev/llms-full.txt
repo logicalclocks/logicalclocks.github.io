@@ -48423,7 +48423,7 @@ Every value has its own link (the `#` next to its key), and each section has its
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 ## Common values { #helm-values-common }
 
@@ -48505,7 +48505,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -48639,13 +48639,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
       _kserve:
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -48972,13 +48972,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
         ```yaml
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -49647,13 +49647,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
       _kserve:
         servingruntime:
           tritonserver:
-            enabled: false
+            enabled: true
             env: []
             extraTags: []
-            image: ''
+            image: nvidia/tritonserver
             imagePullSecrets: []
-            imageRegistry: ''
-            tag: ''
+            imageRegistry: nvcr.io
+            tag: 26.09-py3
           vllmomni:
             enabled: true
             tag: v0.34.0
@@ -49671,13 +49671,13 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
 
         ```yaml
         tritonserver:
-          enabled: false
+          enabled: true
           env: []
           extraTags: []
-          image: ''
+          image: nvidia/tritonserver
           imagePullSecrets: []
-          imageRegistry: ''
-          tag: ''
+          imageRegistry: nvcr.io
+          tag: 26.09-py3
         vllmomni:
           enabled: true
           tag: v0.34.0
@@ -49687,23 +49687,23 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
 
 `global._kserve.servingruntime.tritonserver` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver }
 :   Type `object`.
-    NVIDIA Triton Inference Server runtime. Off by default, and the chart ships no Triton image: the cluster supplies one that runs `tritonserver` from `PATH` as a non-root user and contains the backends its models need. The kserve subchart renders the `kserve-tritonserver` ClusterServingRuntime from this block, and the hopsworks subchart seeds the kube_serving_triton_versions variable from it (`tag` then `extraTags`; empty, which hides Triton, when disabled).
+    NVIDIA Triton Inference Server runtime. The kserve subchart always renders the `kserve-tritonserver` ClusterServingRuntime from this block; `enabled` decides whether users are offered Triton deployments. The default image is NVIDIA's, pulled from NVIDIA's registry under NVIDIA's terms. A replacement must run `tritonserver` from `PATH` as a non-root user and contain the backends its models need.
 
     ??? note "Default"
 
         ```yaml
-        enabled: false
+        enabled: true
         env: []
         extraTags: []
-        image: ''
+        image: nvidia/tritonserver
         imagePullSecrets: []
-        imageRegistry: ''
-        tag: ''
+        imageRegistry: nvcr.io
+        tag: 26.09-py3
         ```
 
 `global._kserve.servingruntime.tritonserver.enabled` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.enabled" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.enabled }
-:   Type `bool`, default `false`.
-    Render the `kserve-tritonserver` ClusterServingRuntime and offer Triton deployments. `imageRegistry`, `image` and `tag` are then required.
+:   Type `bool`, default `true`.
+    Offer Triton deployments, with `tag` and `extraTags` as the versions users may pick. Nothing is pulled until someone deploys a model on Triton. A Hopsworks admin can turn Triton off or on and change the image and tags in Cluster settings > Configuration > Triton: what they save there overrides this block and survives Helm upgrades. Without KServe (`hopsworks.variables.kube_kserve_installed: false`) there is no runtime, so Triton stays off. Using NVIDIA's image means agreeing to the NVIDIA Software License Agreement and the Product-Specific Terms for NVIDIA AI Products.
 
 `global._kserve.servingruntime.tritonserver.env` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.env" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.env }
 :   Type `list`, default `[]`.
@@ -49714,20 +49714,20 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.
     Further tags deployments may pin besides `tag`, so deployments created on an earlier tag keep working after `tag` changes.
 
 `global._kserve.servingruntime.tritonserver.image` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.image" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.image }
-:   Type `string`, default `""`.
-    Triton image repository in `imageRegistry`, for example `nvidia/tritonserver`.
+:   Type `string`, default `"nvidia/tritonserver"`.
+    Triton image repository in `imageRegistry`.
 
 `global._kserve.servingruntime.tritonserver.imagePullSecrets` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.imagePullSecrets" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.imagePullSecrets }
 :   Type `list`, default `[]`.
     Pull secrets for the Triton image only, for example an NGC API key for `nvcr.io`. Kubernetes looks them up in the predictor pod's namespace, which is the project namespace. Empty uses the chart-wide pull secrets.
 
 `global._kserve.servingruntime.tritonserver.imageRegistry` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.imageRegistry" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.imageRegistry }
-:   Type `string`, default `""`.
-    Registry of the Triton image, for example `nvcr.io`. When enabled it is added to Knative's `registries-skipping-tag-resolving`, so Knative does not resolve the tag to a digest against a registry it cannot reach or authenticate to.
+:   Type `string`, default `"nvcr.io"`.
+    Registry of the Triton image. It is added to Knative's `registries-skipping-tag-resolving`, so Knative does not resolve the tag to a digest against a registry it cannot reach or authenticate to. Set it to your own registry on clusters that cannot reach `nvcr.io`.
 
 `global._kserve.servingruntime.tritonserver.tag` <a class="headerlink" href="#helm.global._kserve.servingruntime.tritonserver.tag" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.tritonserver.tag }
-:   Type `string`, default `""`.
-    Default Triton image tag, for example `26.09-py3`. Each deployment pins its own tag, so changing this does not move running deployments.
+:   Type `string`, default `"26.09-py3"`.
+    Default Triton image tag. A digest, here or in `extraTags`, fails the render: KServe would run it whatever tag a deployment pins. Each deployment pins its own tag, so changing this does not move running deployments.
 
 `global._kserve.servingruntime.vllmomni` <a class="headerlink" href="#helm.global._kserve.servingruntime.vllmomni" title="Permanent link">#</a> { #helm.global._kserve.servingruntime.vllmomni }
 :   Type `object`, default `{"enabled":true,"tag":"v0.34.0"}`.
@@ -49973,7 +49973,7 @@ Values under `airflow` configure Apache Airflow, which schedules and orchestrate
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.airflow.enabled`](global.md#helm.global._hopsworks.airflow.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -51001,7 +51001,7 @@ Values under `arrowflight` configure the Arrow Flight server, which serves fast 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51283,7 +51283,7 @@ Values under `certs-operator` configure the operator that issues the TLS certifi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51471,7 +51471,7 @@ Values under `consul` configure Consul, which provides service discovery and DNS
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -51805,7 +51805,7 @@ Values under `docker-registry` configure the in-cluster Docker registry that sto
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -52256,7 +52256,7 @@ Values under `grafana` configure Grafana and the Hopsworks monitoring dashboards
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -52778,7 +52778,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -53196,7 +53196,7 @@ Values under `hopsfs` configure HopsFS, the distributed file system behind datas
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -54361,7 +54361,7 @@ Values under `hopsfs-csi` configure the CSI driver that mounts HopsFS into pods.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when `global._hopsworks.csi.enabled` is `true`.
 
@@ -54631,7 +54631,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -60635,7 +60635,7 @@ The LLM Gateway's controller ships in the same subchart, and its values, under `
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -61075,7 +61075,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 
@@ -61585,7 +61585,7 @@ See [How To Configure Scaling For A Deployment][how-to-configure-scaling-for-a-d
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_keda_installed`](hopsworks.md#helm.hopsworks.variables.kube_keda_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -61992,7 +61992,7 @@ With `kueue.enabled=false` Hopsworks uses a Kueue installed outside its release;
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kueue.enabled`](global.md#helm.global._hopsworks.kueue.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -62378,7 +62378,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -62848,7 +62848,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 
 `hw-kyverno.policyExceptions.triton` <a class="headerlink" href="#helm.hw-kyverno.policyExceptions.triton" title="Permanent link">#</a> { #helm.hw-kyverno.policyExceptions.triton }
 :   Type `object`, default `{"enabled":false}`.
-    PolicyException for Triton (model-server: triton) KServe serving deployments. Off by default: the Triton image is supplied by the cluster, so enable it only when that image does not meet the restricted policy requirements.
+    PolicyException for Triton (model-server: triton) KServe serving deployments. Off by default: enable it only when the Triton image in use does not meet the restricted policy requirements.
 
 `hw-kyverno.policyExceptions.triton.enabled` <a class="headerlink" href="#helm.hw-kyverno.policyExceptions.triton.enabled" title="Permanent link">#</a> { #helm.hw-kyverno.policyExceptions.triton.enabled }
 :   Type `bool`, default `false`.
@@ -62880,7 +62880,7 @@ Values under `judge` configure Judge, the active cluster arbitrator service.
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -63015,7 +63015,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 
@@ -63917,7 +63917,7 @@ Values under `kserve` configure KServe and Knative Serving, which run model depl
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`hopsworks.variables.kube_kserve_installed`](hopsworks.md#helm.hopsworks.variables.kube_kserve_installed), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -65890,7 +65890,7 @@ Values under `minio` configure MinIO, an S3-compatible object store deployed ins
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.minio.enabled`](global.md#helm.global._hopsworks.minio.enabled) is `true`.
 
@@ -66145,7 +66145,7 @@ Values under `olk` configure OpenSearch, OpenSearch Dashboards, Logstash and Fil
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.opensearch.enabled`](global.md#helm.global._hopsworks.opensearch.enabled) is `true`.
 
@@ -67127,7 +67127,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -67664,7 +67664,7 @@ Values under `prometheus` configure Prometheus, which collects cluster and servi
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -67818,7 +67818,7 @@ Values under `ray` configure the KubeRay operator, which runs the Ray clusters b
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.ray.enabled`](global.md#helm.global._hopsworks.ray.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -68077,7 +68077,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Always deployed.
 
@@ -71050,7 +71050,7 @@ Values under `semantic-gateway` configure the service that runs semantic layer q
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -71436,7 +71436,7 @@ Values under `spark` configure the Spark operator, the Spark history server and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -73124,7 +73124,7 @@ Values under `superset` configure Apache Superset, the BI dashboards over featur
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.superset.enabled`](global.md#helm.global._hopsworks.superset.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -74864,7 +74864,7 @@ Values under `trino` configure Trino, the SQL query engine, and its test coordin
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.trino.enabled`](global.md#helm.global._hopsworks.trino.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -75192,7 +75192,7 @@ Values under `vpa` configure the Vertical Pod Autoscaler: its admission controll
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.vpaEnabled`](global.md#helm.global._hopsworks.vpaEnabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 

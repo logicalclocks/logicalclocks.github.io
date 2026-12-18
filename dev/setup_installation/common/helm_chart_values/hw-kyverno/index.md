@@ -4,7 +4,7 @@ Values under `hw-kyverno` configure the Kyverno cluster policies and the policy 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
 
 Deployed according to the first of these values that is set: [`global._hopsworks.kyverno.enabled`](global.md#helm.global._hopsworks.kyverno.enabled), [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform).
 
@@ -474,7 +474,7 @@ Deployed according to the first of these values that is set: [`global._hopsworks
 
 `hw-kyverno.policyExceptions.triton` <a class="headerlink" href="#helm.hw-kyverno.policyExceptions.triton" title="Permanent link">#</a> { #helm.hw-kyverno.policyExceptions.triton }
 :   Type `object`, default `{"enabled":false}`.
-    PolicyException for Triton (model-server: triton) KServe serving deployments. Off by default: the Triton image is supplied by the cluster, so enable it only when that image does not meet the restricted policy requirements.
+    PolicyException for Triton (model-server: triton) KServe serving deployments. Off by default: enable it only when the Triton image in use does not meet the restricted policy requirements.
 
 `hw-kyverno.policyExceptions.triton.enabled` <a class="headerlink" href="#helm.hw-kyverno.policyExceptions.triton.enabled" title="Permanent link">#</a> { #helm.hw-kyverno.policyExceptions.triton.enabled }
 :   Type `bool`, default `false`.
