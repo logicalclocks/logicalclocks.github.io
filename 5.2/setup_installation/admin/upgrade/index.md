@@ -10,8 +10,8 @@ The commands assume Hopsworks is installed in the `hopsworks` namespace.
 | Upgrade | OpenSearch | What needs action |
 | ------- | ---------- | ----------------- |
 | [5.0.x to 5.1.x][upgrade-50-to-51] | 1.3.x to 2.19.x | Kubernetes 1.34 or later before the upgrade, a first Helm 4 upgrade, and from 5.0.13 or earlier to 5.1.2 or later [the Trino query history][upgrade-trino-query-history]. |
-| [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], from 5.2.4 [Strimzi 1.3][upgrade-strimzi-13], and from 5.2.6 [Istio 1.30][upgrade-istio-130]. |
-| 5.2.x to a later 5.2.x | stays on 3.8.0 | From 5.2.0, [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] of 5.2.1, from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.0, 5.2.1 or 5.2.2 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], and to 5.2.4 or later [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites. |
+| [5.1.x to 5.2.x][upgrade-51-to-52] | 2.19.x to 3.8.0: upgrade to 5.2.1 or later | The index pass, Kafka moves to KRaft, KEDA, Kubernetes 1.37 only afterwards, Trino, from 5.2.2 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.3 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], from 5.2.4 [Strimzi 1.3][upgrade-strimzi-13], from 5.2.6 [Istio 1.30][upgrade-istio-130], and from 5.2.10 [what Observers can read][upgrade-changes-from-5210]. |
+| 5.2.x to a later 5.2.x | stays on 3.8.0 | From 5.2.0, [the subset shares in Trino][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] of 5.2.1, from 5.2.0 or 5.2.1 [OnlineFS and the schema migrations][upgrade-changes-from-522], from 5.2.0, 5.2.1 or 5.2.2 with your own image registry [the Envoy image of Python apps][upgrade-changes-from-523], to 5.2.4 or later [Strimzi 1.3][upgrade-strimzi-13] with central before its satellites, and to 5.2.10 or later with Observers in projects, [what they can read][upgrade-changes-from-5210]. |
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -520,3 +520,30 @@ v0.34.0 fails at startup when any stage resolves to Model Runner V1, also throug
 For multi-stage pipelines, put stage-specific settings such as `max_model_len`, `enforce_eager`, `gpu_memory_utilization`, `kv_cache_memory_bytes`, and `tensor_parallel_size` under `stage_overrides` in the vLLM configuration file, keyed by stage ID, for example `stage_overrides: {"0": {"max_model_len": 2048}}`, see [CLI flags](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/configuration/stage_configs.md#cli-flags).
 Remove `shm_threshold_bytes` (`--shm-threshold-bytes`) from the vLLM configuration file and select a supported model for deployments using JoyAI-Image-Edit, whose first-party support was removed.
 A cluster that pulls from a mirror needs `vllm/vllm-omni:v0.34.0` mirrored before the upgrade, and keeps the versions its existing Omni deployments use, see [Images to mirror][private-registry-images].
+
+## Changes from 5.2.10 { #upgrade-changes-from-5210 }
+
+These changes ship in 5.2.10.
+They apply to an upgrade from 5.1.x to 5.2.10 or later, and from an earlier 5.2 release to 5.2.10 or later.
+
+### Project Observers { #upgrade-project-observers }
+
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
+
+From 5.2.10, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
