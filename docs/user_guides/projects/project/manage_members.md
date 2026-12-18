@@ -68,6 +68,8 @@ Observers cannot:
 - Start jobs, Jupyter servers or deployments
 - Query the project's data with Trino, or open Superset: both run queries, which is compute
 
+Their own home directory, and the files they created before their role changed to Observer, stay theirs: they can still change them.
+
 Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
 
 !!! note "Upgrading to 5.0.17 or later"
