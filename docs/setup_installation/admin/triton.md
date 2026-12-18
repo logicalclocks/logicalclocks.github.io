@@ -20,7 +20,7 @@ For packaging and deploying Triton models, see the [Triton guide][triton-model-g
 
 Hopsworks references NVIDIA's official image on NGC, `nvcr.io/nvidia/tritonserver`, and does not build, modify or distribute it: the cluster pulls it from NVIDIA's registry.
 It is licensed under the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/) and the [Product-Specific Terms for NVIDIA AI Products](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/), and using it means agreeing to both.
-The UI links them where users create a Triton deployment.
+The Triton page in Cluster Settings links them.
 If your organization does not agree to them, turn Triton off.
 NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
 
