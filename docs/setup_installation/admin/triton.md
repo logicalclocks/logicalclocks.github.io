@@ -18,7 +18,7 @@ For packaging and deploying Triton models, see the [Triton guide][triton-model-g
 
 ## NVIDIA's terms { #triton-terms }
 
-Hopsworks does not ship the image: the cluster pulls it from NVIDIA's registry.
+Hopsworks references NVIDIA's official image on NGC, `nvcr.io/nvidia/tritonserver`, and does not build, modify or distribute it: the cluster pulls it from NVIDIA's registry.
 It is licensed under the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/) and the [Product-Specific Terms for NVIDIA AI Products](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/), and using it means agreeing to both.
 The UI links them where users create a Triton deployment.
 If your organization does not agree to them, turn Triton off.
@@ -30,6 +30,7 @@ NVIDIA licenses the CUDA libraries in the image for use on NVIDIA hardware only.
 2. To use another image, enter its registry and repository, without a tag.
    It has to meet the [image contract][triton-image-contract].
    A cluster that cannot reach `nvcr.io` needs a copy of the image in a registry it can reach.
+   An air-gapped installation with `values.airgap.yaml` starts with Triton off: enter the copy here and click _Enable_.
 3. Add or remove the tags users may choose, see [Image tags][triton-image-tags].
 4. Click _Save_, or _Enable_ when Triton is off.
 
