@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797539397` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797593322` (Hopsworks `5.3.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -434,6 +434,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ```yaml
     hopsworks:
       adminDebug:
+        allowedOrigins: []
         bundleMaxSize: 2Gi
         image: admin-debug
         logBundleResources:
@@ -456,6 +457,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ```
 
 <div class="hops-values" markdown>
+
+`hopsworks.adminDebug.allowedOrigins` <a class="headerlink" href="#helm.hopsworks.adminDebug.allowedOrigins" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.allowedOrigins }
+:   Type `list`, default `[]`.
+    Origins, as scheme://host\[:port\], a browser may open the debug terminal from besides the host its request reaches Hopsworks with. The terminal also accepts the hosts in X-Forwarded-Host and X-Original-Forwarded-Host, so list only an address of a front proxy that rewrites Host and sends neither, for example `https://hopsworks.example.com`. Written to admin_debug_allowed_origins, which the running instances read within 10 minutes of a change.
 
 `hopsworks.adminDebug.bundleMaxSize` <a class="headerlink" href="#helm.hopsworks.adminDebug.bundleMaxSize" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.bundleMaxSize }
 :   Type `string`, default `"2Gi"`.
