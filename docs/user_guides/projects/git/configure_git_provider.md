@@ -53,54 +53,15 @@ For `github.com` you can log in through your browser instead of creating a perso
 The option is on by default; your administrator can turn it off or swap the app it uses (see below).
 
 1. Tick the `GitHub` checkbox and click `Log in with GitHub`.
-2. Choose what the login may do, then click `Log in with GitHub` (see [Permissions of the login](#permissions-of-the-login)).
-3. Hopsworks shows a one-time code.
+2. Hopsworks shows a one-time code.
    Click `Open GitHub's device page`, which also copies the code, paste the code on the GitHub page and authorize the request.
    Unless your administrator set up an app of their own, GitHub asks you to authorize `GitHub CLI`: that is the app Hopsworks logs you in with, the same one the Factory's `Login to GitHub` and `gh auth login` use.
    Enter a code on that page only when you started the login yourself: whoever started it gets access to your GitHub account.
-4. Hopsworks notices the authorization within a few seconds and saves the login as the `github.com` host of the GitHub provider, with your GitHub login as the username.
+3. Hopsworks notices the authorization within a few seconds and saves the login as the `github.com` host of the GitHub provider, with your GitHub login as the username.
 
 The login is stored the same way as a personal access token, so everything that uses your Git provider credential uses it: Git operations on repositories, jobs, apps and agent deployments started from a Git repository, Jupyter and the terminal.
 It replaces a token saved earlier for `github.com`, and Hopsworks asks you to confirm before it does.
 Other GitHub hosts, GitLab and BitBucket are configured with a token.
-
-The same login is offered by the Factory and by the form of a GitHub data source, and by `hops git provider login` in the terminal.
-
-#### Permissions of the login
-
-Each choice is a GitHub OAuth scope.
-All but `Public repositories only` are ticked by default.
-
-| Choice | GitHub scope | What it allows |
-| --- | --- | --- |
-| `All repositories` | `repo` | Read, commit to and create repositories, private ones included |
-| `Public repositories only` | `public_repo` | Read, commit to and create public repositories; offered when `All repositories` is not ticked |
-| `Actions workflows` | `workflow` | Push changes to GitHub Actions workflow files |
-| `Organizations` | `read:org` | Read organization and team membership |
-| `Minimal` | `read:org`, `read:user` | Metadata only, for analyzing GitHub usage: no write access, public repositories only |
-
-Ticking `Minimal` clears the other choices, and ticking any other choice clears `Minimal`.
-GitHub has no read-only permission for private repositories, and creating a repository comes with committing to it.
-You can also narrow the permissions on GitHub's authorization page; Hopsworks says which ones GitHub did not grant.
-Account settings lists the permissions of the saved login, and says when GitHub refuses it, for example after you revoked it on GitHub: log in again then.
-
-A login with fewer permissions does less everywhere it is used.
-Without `All repositories`, private repositories cannot be cloned or read by a GitHub data source, and the Factory cannot create a private repository.
-Without `Actions workflows`, a push that changes `.github/workflows` is refused.
-
-With the CLI, `hops git provider login` asks for the defaults; `--minimal`, `--public-only`, `--no-workflow` and `--no-org` choose less.
-
-#### Logins that expire
-
-A login made through an OAuth app that issues expiring tokens lasts 8 hours, and GitHub hands out a refresh token with it.
-Hopsworks keeps such a login working without asking you: it renews the token before it expires, when something is about to use it and, while you have a terminal, a Jupyter server, or an app or deployment from a Git repository running, in the background.
-A login through an app whose tokens do not expire, such as the default one, is never renewed and needs nothing of this.
-
-- Running terminals and Jupyter servers read the renewed token at their next Git operation. An app or deployment from a Git repository with automatic redeployment pulls new commits with the renewed token, while its own code keeps the token it started with until it restarts. Stopping your Jupyter server leaves the token in place for your apps and deployments that still use it.
-- Jobs, including ingestion runs that read a GitHub data source, and apps and deployments that do not come from a Git repository, keep the token they started with. An ingestion run starts with a token that lasts at least 2 more hours, and renewals come in the last 45 minutes of a token's 8 hours, so a renewal refuses a run only when the run lasts more than an hour and a quarter, or when another of your runs renews the login while it reads GitHub: run it again.
-- A Git command in a terminal that runs while the token is renewed can be refused once: run it again.
-- When a renewal cannot be made right now, because GitHub cannot be reached or another Hopsworks instance is renewing the login, it is retried, and a run that needs the token asks you to try again in a few minutes.
-- The login can no longer be renewed when it was revoked on GitHub, after 6 months without use, or when a renewal was interrupted. Account settings then says that GitHub refuses the saved login, and Git operations, data sources and the Factory ask you to log in again. A new login, in Account settings or with `hops git provider login --host github.com`, replaces the refused one.
 
 !!! warning "Organizations may need to approve the login"
     The login is an OAuth app token, not a personal access token.
@@ -113,8 +74,7 @@ A login through an app whose tokens do not expire, such as the default one, is n
     To have your own name on GitHub's authorization page, and organizations approve your app instead of the GitHub CLI, register an OAuth app under your GitHub organization (`Settings` > `Developer settings` > `OAuth Apps`), tick `Enable Device Flow`, and set its client ID as the cluster configuration variable `github_device_login_client_id` (`variables.github_device_login_client_id` in the values of the `hopsworks` Helm chart).
     No client secret is needed.
     Set the variable to an empty value to turn the login off and leave only the token form.
-    The login requests the scopes the user chooses (see [Permissions of the login](#permissions-of-the-login)); a client that names none, such as an older CLI, gets `repo` and `workflow`.
-    GitHub OAuth apps registered from 5 January 2027 on, and older ones with token expiration enabled, issue expiring tokens: Hopsworks renews them (see [Logins that expire](#logins-that-expire)).
+    The login requests the `repo` and `workflow` scopes.
     If GitHub is reached through the proxy set in `git_github_https_proxy`, the login uses that proxy too.
     The login supports an `http://` proxy, with or without a user name and password in the URL (percent-encode special characters); a proxy without a port is taken to listen on 1080, as git does.
     With an `https://` or SOCKS proxy the login fails and says so, while git itself keeps working: users then configure a token.
