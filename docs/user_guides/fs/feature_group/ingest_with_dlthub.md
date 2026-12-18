@@ -135,6 +135,7 @@ At this stage you can:
 - Mark one or more features as **Primary key**.
 - Optionally select a **Partition key**.
 - Optionally select an **Event time** column.
+- Choose the **Storage** the rows are written to and, for online storage, an optional **TTL**, see [Storage][dlthub-ingestion-storage].
 - Preview metadata and preview data before continuing.
 
 When you are ready, click `Next: Configure Ingestion Job`.
@@ -188,6 +189,30 @@ Two write modes are available:
 - **APPEND**: Appends new data without merging with existing rows. This greatly speeds up writes and uses less memory, but can result in duplicate rows. If you are ingesting a large amount of data, this is the recommended mode and duplicates can be handled later in a separate pipeline step.
 - **MERGE**: Merges incoming data with existing rows using the feature-group primary key. This avoids duplicate rows, but slows down ingestion and requires more memory, especially for large ingestions. Use it when ingesting smaller amounts of data.
 
+### Storage { #dlthub-ingestion-storage }
+
+Each table of an ingestion job writes its rows to one of three storages:
+
+| Storage | UI option | Feature group | Rows are written to |
+| --- | --- | --- | --- |
+| `OFFLINE` | `Offline` | Offline | The offline Delta table. |
+| `ONLINE_AND_OFFLINE` | `Online and offline` | Online-enabled | The online store and the offline Delta table. |
+| `ONLINE` | `Online only` | Online-enabled | The online store only; the offline table stays empty. |
+
+In the UI, an online option creates the feature group online-enabled.
+In the Python API, a table with no storage set writes where its feature group stores rows: offline for an offline feature group, online and offline for an online-enabled one.
+Saving a job whose storage does not match its feature group fails with error code 130109, for example `ONLINE` for a feature group that is not online-enabled.
+
+Online rows expire with the feature group's [TTL][feature-group-ttl-usage-guide], which needs an event time: a row is removed from the online store once its event time is older than the TTL.
+In the UI, check `TTL` and set `Expire after`, its `Unit` and the `Event time` feature.
+Without a TTL, online rows stay until they are deleted, and the online table grows up to the project's online storage quota, if one is set.
+A full load upserts the online rows instead of replacing them, see [Full load](#full-load).
+
+!!! note "Jobs in a customized environment"
+    Writing to the online store needs the ingestion image of Hopsworks 5.3 or later.
+    If a table writes online storage and the job runs in an environment that was customized on an earlier version, the execution fails before writing anything, with error code 130108.
+    Recreate the environment from the current base image.
+
 ### Several tables in one job
 
 When two or more tables are set to ingest into new feature groups, the wizard creates one ingestion job for all of them.
@@ -215,8 +240,12 @@ The following strategies are available in the UI:
 `FULL_LOAD` is available for all sources in this workflow.
 With a full load, the ingestion job reads the complete dataset from the source and writes it again to the destination feature group.
 
-In practice, this means the rows of the target feature group are replaced by the rows the source has at the time of the run.
-Rows that were deleted from the source are gone from the feature group after the run, and a source that returns no rows leaves the feature group empty.
+In practice, this means the rows of the target feature group's offline table are replaced by the rows the source has at the time of the run.
+Rows that were deleted from the source are gone from the offline table after the run, and a source that returns no rows leaves it empty.
+
+The online rows of an online-enabled feature group are upserted by primary key instead.
+A row that the source no longer has stays in the online store until the feature group's [TTL][feature-group-ttl-usage-guide] removes it.
+A table with `ONLINE` storage only upserts its online rows and leaves the offline table empty.
 
 The feature group itself is kept: it has the same ID, commit history and statistics after the run, and feature views built on it keep working.
 Feature groups created for ingestion are stored as Delta tables, which is what makes replacing the rows in place possible.
@@ -241,7 +270,7 @@ Use `FULL_LOAD` when you want the feature group to be a complete copy of the sou
 This is useful when:
 
 - The source does not provide a reliable incremental cursor.
-- You want the feature group to match the source exactly, including deletions.
+- You want the offline table to match the source exactly, including deletions.
 - The source data can change retroactively and you want to re-sync the full table or endpoint.
 
 Because a full load rewrites the destination dataset, it is typically more expensive than incremental ingestion for large sources.
@@ -418,6 +447,60 @@ fg.save()
 
 fg.sink_job.run(await_termination=True)
 ```
+
+### Example: ingest into the online store
+
+An online-enabled feature group with no storage set gets its rows in the online store and the offline Delta table.
+`ttl` takes seconds or a `timedelta`, counted from the `event_time` of each row.
+
+```python
+fs = project.get_feature_store()
+data_source = fs.get_data_source("my_sql_source").get_tables()[0]
+data = data_source.get_data(use_cached=False)
+
+fg = fs.get_or_create_feature_group(
+    name="customers_fg",
+    version=1,
+    primary_key=["customer_id"],
+    event_time="updated_at",
+    features=data.features,
+    data_source=data_source,
+    time_travel_format="DELTA",
+    online_enabled=True,
+    ttl=7 * 24 * 3600,
+    sink_enabled=True,
+)
+fg.save()
+
+fg.sink_job.run(await_termination=True)
+```
+
+To write the online store only, set `storage` in the sink job configuration:
+
+```python
+from hopsworks_common.core import sink_job_configuration
+
+fg = fs.get_or_create_feature_group(
+    name="customers_online_fg",
+    version=1,
+    primary_key=["customer_id"],
+    event_time="updated_at",
+    features=data.features,
+    data_source=data_source,
+    time_travel_format="DELTA",
+    online_enabled=True,
+    ttl=3600,
+    sink_enabled=True,
+    sink_job_conf=sink_job_configuration.SinkJobConfiguration(
+        name="customers_online_ingestion",
+        storage=sink_job_configuration.IngestionStorage.ONLINE,
+    ),
+)
+fg.save()
+```
+
+`storage` also takes the strings `"OFFLINE"`, `"ONLINE_AND_OFFLINE"` and `"ONLINE"`.
+In a job with several tables, each table has its own storage: pass `storage` in the `sink_job_conf` of each feature group created with `sink_job=`, or to [`MultiTableIngestionJob.add_target`][hsfs.core.multi_table_ingestion.MultiTableIngestionJob.add_target].
 
 ### Example: REST ingestion with incremental loading
 
