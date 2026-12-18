@@ -2,6 +2,44 @@
 
 The releases of Hopsworks 5.3, newest first.
 
+## 5.3.1 { #hopsworks-5-3-1 }
+
+Helm chart 5.3.1 · Released on 2026-12-17 · Changes since [5.3.0][hopsworks-5-3-0] · Python client [5.3.1](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.3.1)
+
+### What's changed
+
+- [API] [FRONTEND] Fixed agent deployments that store their traces online and offline (`both`) recording none: the OTLP sidecar's offline write failed with `Connection to HopsFS failed` and took the online write with it; the offline write now works, and one that fails no longer drops the online traces.
+- [API] [FRONTEND] Changed the traces of agent deployments to expire in the online feature store, after seven days by default (`hopsworks.variables.agent_deployment_otel_ttl_seconds`), and new agent deployments, created in the UI or with the Python client without `otel_tracing_storage`, to write them to the offline feature store as well, where they are kept; an existing agent keeps the storage it has ([how long traces are kept][docs-agent-traces-kept]).
+- [API] Added `gateway_url` to each model that `ModelServing.get_llm_models` lists (`gatewayNamespace` in the REST API), and `llm` to `ModelServing.get_openai_client`, which returns a client of the LLM Gateway that serves that model: a deployment another project shares is served by the gateway of the project that owns it, and your project's own gateway answers HTTP 404 for its name ([deployments shared by other projects][docs-llm-gateway-shared]).
+- [API] [FRONTEND] Changed the error `No LLM is configured for this project`, of the LLM Gateway and of Platform Intelligence, to say that a Data Owner of the project can set the project default model in **Project settings** > **LLM Gateway**, and a cluster admin the cluster default model, where it named only a cluster admin ([project default model][docs-llm-gateway-project-default]).
+- [API] [FRONTEND] Removed the `agent_trace_features` feature group of agents, which nothing read, with the job of the Python client that wrote it and `hopsworks_agents.eval.TraceCompleteness`: Hopsworks drops the feature group from a project the next time one of its agents is saved or started, unless feature views read it.
+- [FRONTEND] Added **Disk data** to the **RonDB** page of the cluster overview, with the used, free and total space of each tablespace and of its data files and the undo log use of each data node, the known issue **RonDB tablespace below 20% free** on the **Alerts** page, and ordering **Table allocation** by memory or disk ([RonDB memory and disk][docs-cluster-overview-rondb]).
+- [HELM] Added growing RonDB's disk tablespace `ts_1` through the values: an upgrade adds the data files listed in `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB` online, restarting only the RonDB management server, and a new cluster or a restore creates them at its initial start ([Grow the tablespace][docs-rondb-disk-storage-grow]).
+
+### Breaking changes
+
+- [API] [FRONTEND] Export the traces of agent deployments that you want to keep before the upgrade: the first time an agent of a project is saved or started after it, Hopsworks drops the project's trace feature groups `otel_spans`, `otel_span_attributes`, `otel_events` and `otel_event_attributes`, which kept their rows for ever, and creates them again with rows that expire, which deletes the traces recorded until then, online and offline ([Agent trace feature groups][docs-upgrade-agent-trace-ttl]).
+  Then restart the project's other running agents, which record no traces until they are restarted.
+- [HELM] Before the upgrade, set `rondb.rondb.resources.requests.storage.diskColumnGiB` and `rondb.rondb.resources.requests.storage.ndbmtdGiB` to the sizes your cluster was installed with, `2` and `30` unless your values set them: their defaults are now `16` and `50`, while an existing cluster keeps its tablespace and volumes, so with the new defaults a sync under ArgoCD fails and an in-place restore creates a tablespace larger than its volume ([RonDB disk tablespace size][docs-upgrade-rondb-tablespace-size]).
+
+### Upgrade steps
+
+Follow [Changes from 5.3.1][docs-upgrade-changes-from-531] in the upgrade guide.
+
+### Upgraded components
+
+| Component | 5.3.0 | 5.3.1 |
+| --------- | ----- | ----- |
+| Base environment images | 5.3.0 | 5.3.1 |
+| RonDB | 26.02.16 | 26.02.17 |
+
+### Configuration changes
+
+- [HELM] Changed the default of `rondb.rondb.resources.requests.storage.diskColumnGiB`, the size of RonDB's disk tablespace `ts_1` on a new cluster, from `2` to `16`, and of `rondb.rondb.resources.requests.storage.ndbmtdGiB`, the volume of each RonDB data node, from `30` to `50` ([RonDB disk tablespace size][docs-upgrade-rondb-tablespace-size]).
+- [HELM] Added `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB` (default `[]`), the sizes in GiB of the data files added to `ts_1`, at most 32, and `rondb.rondb.timeoutsMinutes.tablespaceDataFiles` (default `120`), how many minutes the Job that adds them waits for its MySQL server and retries an add ([Grow the tablespace][docs-rondb-disk-storage-grow]).
+- [HELM] Added `hopsworks.variables.agent_deployment_otel_ttl_seconds` (default `604800`, seven days), how long the traces of agent deployments stay in the online feature store, at least 60, applied when a project's trace feature groups are created ([values][values-agent-otel-ttl]).
+- [HELM] Changed the descriptions of the `LowDiskDataFileExtents` and `OutOfDiskDataFileExtents` alerts to link to growing `ts_1` ([Grow the tablespace][docs-rondb-disk-storage-grow]).
+
 ## 5.3.0 { #hopsworks-5-3-0 }
 
 Helm chart 5.3.0 · Released on 2026-12-15 · Changes since [5.2.0][hopsworks-5-2-0] · Python client [5.3.0](https://github.com/logicalclocks/hopsworks-api/releases/tag/5.3.0)
@@ -757,6 +795,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-agent-skills-deploy]: https://docs.hopsworks.ai/5.3/user_guides/agents/deployments/#use-hopsworks-skills-in-an-agent
 [docs-agent-task-git-credentials]: https://docs.hopsworks.ai/5.3/user_guides/agents/tasks/#agent-task-environment-variables
 [docs-agent-tasks]: https://docs.hopsworks.ai/5.3/user_guides/agents/tasks/
+[docs-agent-traces-kept]: https://docs.hopsworks.ai/5.3/user_guides/agents/deployments/#how-long-traces-are-kept
 [docs-api-statistics-config]: https://docs.hopsworks.ai/5.3/python-api/hsfs/statistics_config/#hsfs.statistics_config.StatisticsConfig.incremental
 [docs-app-tables]: https://docs.hopsworks.ai/5.3/user_guides/projects/apps/#app-tables
 [docs-apps-db]: https://docs.hopsworks.ai/5.3/user_guides/projects/apps/#database-and-feature-store-access
@@ -766,6 +805,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-buildkitd-rhel8]: https://docs.hopsworks.ai/5.3/setup_installation/admin/build_performance/#buildkitd-rhel8
 [docs-cluster-diagnostics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-diagnostics/
 [docs-cluster-overview]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-overview/
+[docs-cluster-overview-rondb]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-overview/#cluster-overview-rondb
 [docs-coding-agents]: https://docs.hopsworks.ai/5.3/user_guides/agents/coding_agents/
 [docs-costs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/costs/
 [docs-custom-commands]: https://docs.hopsworks.ai/5.3/user_guides/projects/python/custom_commands/
@@ -808,9 +848,11 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-llm-gateway-access-logs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-access-logs
 [docs-llm-gateway-default-model]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-default-model
 [docs-llm-gateway-external-providers]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-external-providers
+[docs-llm-gateway-project-default]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-project-default
 [docs-llm-gateway-rate-limits]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-rate-limits
 [docs-llm-gateway-requirements]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-requirements
 [docs-llm-gateway-reserved-names]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-reserved-names
+[docs-llm-gateway-shared]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/rest-api/#rest-api-llm-gateway-shared
 [docs-llm-gateway-tracing]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-tracing
 [docs-llm-workloads]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/llm-workloads/
 [docs-loading-strategy]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/loading-strategy/
@@ -836,6 +878,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-python-envs]: https://docs.hopsworks.ai/5.3/user_guides/projects/python/python_env_overview/
 [docs-python-job-run]: https://docs.hopsworks.ai/5.3/user_guides/projects/jobs/python_job/#step-8-execute-the-job
 [docs-reproducible-td]: https://docs.hopsworks.ai/5.3/user_guides/fs/feature_view/training-data/#reproducible-training-data
+[docs-rondb-disk-storage-grow]: https://docs.hopsworks.ai/5.3/setup_installation/admin/rondb_disk_storage/#rondb-disk-storage-grow
 [docs-run-ai]: https://docs.hopsworks.ai/5.3/setup_installation/admin/run_ai/
 [docs-run-with-resources]: https://docs.hopsworks.ai/5.3/user_guides/projects/jobs/run_with_resources/
 [docs-satellite-projects]: https://docs.hopsworks.ai/5.3/setup_installation/admin/satellite_projects/
@@ -876,8 +919,10 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-upgrade-52-to-53]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-52-to-53
 [docs-upgrade-53-jupyter-settings]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-jupyter-settings
 [docs-upgrade-53-to-54]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-to-54
+[docs-upgrade-agent-trace-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-agent-trace-ttl
 [docs-upgrade-before]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-before-every-upgrade
 [docs-upgrade-byok-topics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-byok-topics
+[docs-upgrade-changes-from-531]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-changes-from-531
 [docs-upgrade-consul-argocd]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-consul-argocd-diff
 [docs-upgrade-copilot-agent-tasks]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-copilot-agent-tasks
 [docs-upgrade-coredns-hook]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-coredns-hook
@@ -905,6 +950,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-upgrade-python-app-envoy]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-python-app-envoy
 [docs-upgrade-ray-clusters]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-ray-clusters
 [docs-upgrade-rondb-disk-column-volume]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-rondb-disk-column-volume
+[docs-upgrade-rondb-tablespace-size]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-rondb-tablespace-size
 [docs-upgrade-statistics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-statistics-defaults
 [docs-upgrade-statistics-defaults]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-statistics-defaults
 [docs-upgrade-storage-engines]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-serving-storage-engines
@@ -924,6 +970,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [values-agent-drain]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.variables.agent_deployment_task_drain_seconds
 [values-agent-egress]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.agents.egressPolicy.enabled
 [values-agent-hostnames]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.agents.hostnames.domain
+[values-agent-otel-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.variables.agent_deployment_otel_ttl_seconds
 [values-agent-router-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.agentRouter.tracing.ttlSeconds
 [values-ai-gateway]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.envoyGateway.aiGateway
 [values-ai-gateway-external]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.envoyGateway.aiGateway.externalProviders
