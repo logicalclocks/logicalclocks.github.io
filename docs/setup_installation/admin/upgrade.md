@@ -1572,11 +1572,13 @@ rondb:
 ## Changes from 5.3.2 { #upgrade-changes-from-532 }
 
 These changes ship in 5.3.2.
-They apply to an upgrade from 5.2.x to 5.3.2 or later, and from 5.3.0 or 5.3.1 to a later 5.3 release.
+They apply to an upgrade to 5.3.2 or later from 5.2.x, 5.3.0 or 5.3.1.
+[Project Observers][upgrade-project-observers] also applies to an upgrade to 5.0.17, 5.1.4 or 5.2.10, or a later release of the same line.
 
 ### Project Observers { #upgrade-project-observers }
 
-This section applies only if `enable_project_observer_role` is `true` and projects have [Observers][observer-role].
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
 
 From 5.3.2, and from 5.0.17, 5.1.4 and 5.2.10 in the earlier releases, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
 Members who are Observers already get the same access with the upgrade.
@@ -1594,3 +1596,35 @@ It answers HTTP 204 when every member of the project has the access their role g
 
 The same task ends the online database access of a Python app that an Observer was the last to start.
 Have a Data owner or a Data scientist start the app again, which gives it access.
+
+### Superset content of Observers { #upgrade-observer-superset-content }
+
+This section applies to a cluster with Superset whose projects have [Observers][observer-role].
+
+After the upgrade, Hopsworks deletes the Superset connections of members who are Observers, with the datasets, charts, alerts and reports built on them, as changing a member to Observer does, see [What happens to a member's Superset content][member-superset-content].
+On 5.3.0 or 5.3.1, check before upgrading what each Observer would lose, with a Data owner's API key that has the `SUPERSET` scope:
+
+```bash
+curl "https://<hopsworks>/hopsworks-api/api/project/<project id>/superset/members/<email>/connection-impact?change=REMOVE" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers the number of connections, and of the datasets, charts, alerts and reports on them, and of the dashboards that lose charts.
+5.2 has no such check.
+Before upgrading, export from Superset what an Observer built that should be kept.
+
+### Custom project roles { #upgrade-532-custom-roles }
+
+This section applies to a cluster with [custom project roles][custom-project-roles].
+
+Some actions move to another permission, so a custom role created before the upgrade can do things it could not before:
+
+| Action | Before | From 5.3.2 |
+| --- | --- | --- |
+| Switching a deployment's tracing on or off | _Model deployments: Create & edit_ | The base role: no custom role can remove it |
+| Issuing the key another agent sends notifications to a deployment with | _Model deployments: Create & edit_ | _Model inference: Send predictions_, which follows the base role |
+| Creating or customizing a deployment's chat app | _Model deployments: Create & edit_ | _Jobs: Create & edit_ |
+| Deleting a Gmail, Outlook or Confluence sync job | _Jobs: Delete_ | _Jobs: Create & edit_ |
+| Setting the compatibility level of the project's Kafka schemas | _Kafka: Manage schemas_ | _Project settings: Change_ |
+
+After the upgrade, review the permissions of each custom role, see [Change or delete a custom role][change-a-custom-project-role].

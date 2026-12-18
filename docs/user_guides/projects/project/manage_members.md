@@ -81,7 +81,8 @@ Observers cannot:
   An Observer's Trino login reads no project data, only Trino's sample catalogs and the private catalogs they own, and their Superset account has only the project's public role and no connections.
   They still see the project's Trino catalogs, catalog shares, received shares, egress addresses, connector properties and query history
 - Query through the semantic layer gateway, see [Roles and Permissions][semantic-roles]
-- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials.
+  Files uploaded with a data source, such as a key file or an Oracle wallet, are an exception: they are stored in the `storage_connector_resources` directory of the project's feature store dataset, which Observers read like the project's other files
 - Get an OpenSearch token, so they cannot read a feature group with embeddings online, or run a similarity search on it
 
 In the UI, Observers open the `SQL` page but cannot run queries there, and open `Superset` to the dashboards members made public to the project.
