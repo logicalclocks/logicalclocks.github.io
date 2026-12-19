@@ -4,8 +4,7 @@ description: The semantic layer tools of the Hopsworks MCP server and of agent d
 
 # Semantic Layer Agent Tools { #semantic-agent-tools }
 
-The Hopsworks MCP server gives an agent tools to discover the metrics and saved queries of a project's semantic projects, query them, compile their definitions, and build Superset dashboards of them.
-The discovery and query tools have the names of the semantic layer tools of the dbt MCP server.
+The Hopsworks MCP server gives an agent tools to find the tables, metrics and saved queries of a project's semantic projects, query them with MetricFlow SQL, compile their definitions, and build Superset dashboards of them.
 `list_exports` lists the feature groups that saved queries keep filled, which an agent can then read like any feature group.
 An agent you deploy on Hopsworks gets the discovery and query tools from the agent SDK instead, with no MCP server to run, see [In an agent deployment][semantic-agent-tools-deployment].
 
@@ -28,24 +27,24 @@ The API key needs the `FEATURESTORE` and `TRINO` scopes for the semantic layer t
 | Tool | Tag | Arguments | Returns |
 | --- | --- | --- | --- |
 | `list_semantic_projects` | READ | | Each semantic project's name, root path, mode, serving build, and whether it is stale. |
-| `list_metrics` | READ | `semantic_project`, `tag` (optional) | CSV of the metrics: name, type, label, description and tags. `tag` keeps the metrics that set that tag schema. |
-| `list_saved_queries` | READ | `semantic_project` | CSV of the [saved queries][semantic-saved-queries-agent]: name, label, description, metrics and group-bys. |
-| `list_exports` | READ | `semantic_project` | CSV of the [exports][semantic-exports-list]: name, saved query, feature group, version, schedule (empty for an export run on demand only), lookback, enabled, last status, last run, last rows and last message. |
-| `list_query_history` | READ | `semantic_project`, then `limit`, 20 by default, `status` and `user` (optional) | CSV of the [query history][semantic-query-history], newest first: started at, user, surface, status, duration, rows, cache outcome, error, request and execution id. A Data Owner's server reads every member's records, and `user` picks one member's. |
-| `get_dimensions` | READ | `semantic_project`, `metrics` | CSV of the dimensions the metrics can be grouped by: name, type, grains and entity path. |
-| `get_entities` | READ | `semantic_project`, `metrics` (optional) | CSV of the entities. |
-| `get_dimension_values` | READ | `semantic_project`, `dimension`, `metrics` and `limit` (optional) | CSV of the distinct values of a dimension. |
-| `query_metrics` | READ | `semantic_project`, `metrics`, then `group_by`, `where`, `order_by` and `limit` (optional) | CSV of the rows, 100 rows unless `limit` says otherwise. |
-| `query_saved_query` | READ | `semantic_project`, `name`, then `group_by`, `where` and `limit` (optional) | CSV of the rows of a saved query; `group_by` and `limit` replace its own, `where` adds to its filters. 100 rows unless `limit` says otherwise. |
-| `get_metrics_compiled_sql` | READ | The arguments of `query_metrics` | The SQL the query compiles to. |
+| `list_metrics` | READ | `semantic_project`, `tag` (optional) | CSV of the metrics: table, metric, label, description, datatype, expr and tags. `tag` keeps the metrics that set every named tag schema. |
+| `get_semantic_catalog` | READ | `semantic_project`, `table` (optional) | CSV of the fields of the tables: table, type, field, kind, datatype, target and description; what a statement can name. |
+| `search_semantic_layer` | READ | `semantic_project`, `query`, then `types`, `limit` (10) and `offset` (optional) | CSV of the matching definitions and pages: id, type, label, description, parent and score. |
+| `get_semantic_objects` | READ | `semantic_project`, `ids` | JSON of each id's definition, or null. |
+| `list_saved_queries` | READ | `semantic_project` | CSV of the [saved queries][semantic-saved-queries-agent]: name, label, description, columns and sql. |
+| `query_semantic_layer` | READ | `semantic_project`, `sql`, then `limit` (optional, 100) | CSV of the rows of one MetricFlow SQL statement. |
+| `run_saved_query` | READ | `semantic_project`, `name`, then `limit` (optional, 100) | CSV of the rows of a saved query. |
+| `get_compiled_sql` | READ | `semantic_project`, `sql` | The Trino SQL the statement compiles to, without running it. |
+| `list_exports` | READ | `semantic_project` | CSV of the [exports][semantic-exports-list]: name, feature group, version, schedule (empty for an export run on demand only), lookback, enabled, last status, last run, last rows and last message. |
+| `list_query_history` | READ | `semantic_project`, then `limit`, 20 by default, `status` and `user` (optional) | CSV of the [query history][semantic-query-history], newest first. A Data owner's server reads every member's records, and `user` picks one member's. |
 | `get_semantic_project_tags` | READ | `semantic_project` | The semantic project's tags, name and value. |
 | `validate_semantic_project` | READ | `semantic_project` | The status the definitions would compile to, `VALID` or `INVALID`, and their issues; no build is made. |
 | `compile_semantic_project` | WRITE | `semantic_project` | The build id, its status and its issues. |
-| `create_dashboard_from_metrics` | WRITE | `semantic_project`, `metrics`, then `group_by` and `title` (optional) | The id, title and URL of a Superset dashboard of the metrics, see [Dashboards in Superset][semantic-superset-create-agent]. |
+| `create_dashboard_from_metrics` | WRITE | `semantic_project`, `table`, `metrics`, then `group_by`, `time_column` and `title` (optional) | The id, title and URL of a Superset dashboard of the table's metrics, see [Dashboards in Superset][semantic-superset-create-agent]. |
 
-Group-bys and filters take the forms of [Query metrics][semantic-query-metrics]: `customer__country`, `metric_time__month` and `{{ Dimension('order__status') }} = 'completed'`.
-The CSV of `query_metrics` and `query_saved_query` is capped in length, so a large result needs a `limit` or a filter.
-A metric that needs `metric_time`, such as a cumulative metric with a window, needs it in `group_by`, see [Metric types][semantic-metric-types-requirements].
+A statement takes the forms of [MetricFlow SQL][semantic-query-sql]: `SELECT customer.country, AGG(revenue) FROM orders GROUP BY 1`.
+An agent finds what to name with `get_semantic_catalog`, `search_semantic_layer` and `get_semantic_objects`, checks a statement with `get_compiled_sql`, and runs it with `query_semantic_layer`.
+The CSV of `query_semantic_layer` and `run_saved_query` holds the first `limit` rows, and is capped in length, so a large result needs a `LIMIT` or a `WHERE` in the statement.
 
 `validate_semantic_project` checks the definitions as they are in HopsFS, as a compile would, and stores nothing: the build that answers queries stays the one it was.
 `compile_semantic_project` makes them a build: files that have not changed return their existing build.
@@ -58,7 +57,7 @@ An [agent deployment][how-to-run-an-agent-deployment] answers metric questions w
 ```python
 from hopsworks_agents.protocol import semantic_tools
 
-agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales")])
+agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "shop")])
 ```
 
 | Argument | Value |
@@ -67,7 +66,7 @@ agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales"
 | `semantic_project` | The semantic project the tools answer from. With it, the tools take no `semantic_project` argument, so the model neither sees nor chooses the name. Without it, every tool takes the name and `list_semantic_projects` is added. |
 | `include` | The names of the tools to return; all of them by default. |
 
-The tools are `list_metrics`, `list_saved_queries`, `get_dimensions`, `get_entities`, `get_dimension_values`, `query_metrics`, `query_saved_query` and `get_metrics_compiled_sql`, with the arguments and the CSV answers of the [table above][semantic-agent-tools-list].
+The tools are `list_metrics`, `get_semantic_catalog`, `search_semantic_layer`, `get_semantic_objects`, `list_saved_queries`, `query_semantic_layer`, `run_saved_query` and `get_compiled_sql`, with the arguments and the answers of the [table above][semantic-agent-tools-list].
 The tools that compile definitions, read the query history, list exports or create dashboards are not among them.
 
 A tool never raises into the agent's loop.
@@ -75,6 +74,7 @@ When the semantic layer is off, the semantic project has no valid build, the que
 
 After the rows of an answer, a blank line and then lines that start with `Note:` say what to know about them:
 
+- The query returned more rows than the `limit` shows.
 - The result reached the [row cap][semantic-query-limits], so there may be more rows than these. A result that exactly fills the cap is reported the same way, so this is not proof that rows are missing.
 - An older build answered, because the newest definitions have not compiled.
 - The answer was cut at 50,000 characters, so rows are missing.
@@ -116,27 +116,26 @@ It tells you where a number in an answer came from:
 | `hopsworks.semantic.stale` | Whether an older build answered. |
 | `hopsworks.semantic.truncated` | Whether the result reached the row cap, so there may be more rows. A result that exactly fills the cap is `true` as well, so `true` is not proof that rows are missing. |
 | `hopsworks.semantic.cache` | The outcome of the [result cache][semantic-result-cache]. |
-| `hopsworks.semantic.served_from` | The [export][semantic-exports-serving] the rows were read from, when they were not computed. |
 
 ## Coding agents { #semantic-agent-tools-skill }
 
-A coding agent that runs the `hops` CLI uses the `hops-semantic` skill: authoring semantic YAML over feature groups, with every metric type, the time spine and saved queries, compiling, testing metrics, and querying them with `hops semantic`.
+A coding agent that runs the `hops` CLI uses the `hops-semantic` skill: writing `knowledge:` YAML over feature groups, calculations, relationships, constellations and saved queries, compiling, testing metrics, and querying them with MetricFlow SQL through `hops semantic`.
 The `hops-semantic-views` skill scopes a semantic project to one business domain and keeps it small enough for an agent to read whole.
 `hops skills list` lists both, and the [project terminal][terminal] has Claude Code and Codex preinstalled with `hops` connected.
 
 ## Size a semantic project for agents { #semantic-agent-tools-size }
 
 Keep each semantic project under 100k tokens, so that it does not swamp an agent's context window.
-Count the semantic YAML under its root path and the four lists an agent reads before it queries: metrics, dimensions, entities and saved queries.
+Count the definitions under its root path and the lists an agent reads before it queries: the catalog, the metrics and the saved queries.
 YAML and CSV of snake_case names run at about 3 characters per token, so 100k tokens is about 300,000 characters.
-The tools above cut each list at 50,000 characters and say so on a last line, so a list longer than that hides the metrics or dimensions past the cut.
+The tools above cut each list at 50,000 characters and say so on a last line, so a list longer than that hides the fields past the cut; `search_semantic_layer` and `get_semantic_catalog` with a `table` read a part of a larger project.
 
 ```bash
-hops semantic show sales                                   # the root path; a terminal mounts /Projects/<project>/<dir> at /hopsfs/<dir>
-grep -rlE --include='*.yml' '^(semantic_models|metrics|saved_queries):' /hopsfs/Resources/semantic/sales | xargs -r cat | wc -c
-for list in metrics dimensions entities saved-queries; do hops semantic $list sales --json | wc -c; done
+hops semantic show shop                                    # the root path; a terminal mounts /Projects/<project>/<dir> at /hopsfs/<dir>
+grep -rlE --include='*.yml' '^knowledge:' /hopsfs/Resources/semantic/shop | xargs -r cat | wc -c
+for list in catalog metrics saved-queries; do hops semantic $list shop --json | wc -c; done
 ```
 
-To stay under it, give each business domain its own semantic project with only the feature groups its questions need, leave out dimensions nobody groups or filters by, and add saved queries for the most-asked questions.
+To stay under it, give each business domain its own semantic project with only the feature groups its questions need, leave out calculations nobody reads, and add saved queries and [pages][semantic-define-pages] for the most-asked questions.
 Two semantic projects can model the same feature group, so splitting a large project by domain loses no data.
 The [Hopsworks CLI][hopsworks-cli] guide covers installing the skills into a repository with `hops skills install`.

@@ -389,8 +389,8 @@ A data source's tables are mounted as external feature groups and read through t
 Glossaries, guides and other files of the project are indexed for search: read into passages, embedded and stored in feature groups of the system; what the glossaries and guides state goes into the ontology with a citation of the passage that states it ([Documents of an ontology][documents-of-an-ontology]).
 The chat answers from them too, citing the documents, alone or beside a query's result.
 Its jobs compile the feature groups into business terms: concepts such as Customer or Order Line, with descriptions and synonyms, mapped to tables, columns and joins.
-They also generate the system's semantic project: a semantic model per feature group, with its entities, dimensions, measures and metrics.
-Members review and edit the terms in the app, and its chat answers a question with a query of the semantic project: the metrics, group-bys, filters and time range it asked for, the SQL the semantic layer planned, and the rows.
+They also generate the system's semantic project: a dataset per feature group, with its key, its relationships and its metrics.
+Members review and edit the terms in the app, and its chat answers a question with a query of the semantic project: the metrics, group-bys, filters and time range it asked for, the MetricFlow SQL it sent, the SQL the semantic layer compiled, and the rows.
 A question no metric answers gets a drafted metric, which the member who asked confirms to add it to the semantic project.
 The ontology is a [relate](https://github.com/relatedb/relate) graph store, which jobs, apps, agents and terminals also read with Cypher.
 
@@ -414,13 +414,12 @@ A project can hold several ontology systems, and each one builds:
 | The ontology: a relate graph store, with the generations of it that the store keeps | `checkpoint-<id>` directories in `relate/graph/`, in the system's directory |
 | The ontology's vectors: a relate store derived from the graph, which the chat and the search read | `checkpoint-<id>` directories in `relate/vectors/`, in the system's directory |
 | The project's copy of the ontology, which every member reads | a `checkpoint-<generation>-v<version>-<id>` directory in `Resources/ontology/<name>/graph/` |
-| The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/`; or an existing dbt semantic project of the project, which the system adopts ([The semantic project of an ontology][the-semantic-project-of-an-ontology]) |
+| The semantic project | `<name_>`, or the name the form gives, with its definitions in `Resources/ontology/<name>/semantic/`; or an existing semantic project of the project, which the system adopts ([The semantic project of an ontology][the-semantic-project-of-an-ontology]) |
 | App tables: conversations, settings, drafted metrics, and the history that accepts the ontology's generations | `<table prefix><table>`, in the project's online database |
 | Jobs, in that environment | `<name>-ingest`, `<name>-compile`, `<name>-embed`, `<name>-reset`, `<name>-resolve`, `<name>-documents` for a system with documents, and `<name>-translate` for an app in another language than English |
 | The app's own text in its language, for an app in another language than English | `ui/messages.<language>.json`, in the system's directory |
 | Trino catalogs, one per data source, when the project has none | `<project>__<data source>` |
 | External feature groups over the data sources' tables that no feature group reads yet | named after each table |
-| The day time spine, when the project has none | the feature group `time_spine_day`, version 1 |
 | Online feature groups of documents, for a system with documents | `<name_>_documents` (one row per file), `<name_>_passages` (the passages and their embeddings), `<name_>_document_pages` (the PDF pages without text), each version 1 |
 | Online feature groups of entity resolution, for each term with certified entity columns | `<name_>_<term>_<key>_entity_alias` (the spellings), `<name_>_<term>_<key>_entity_vectors` (their embeddings); `<key>` is 8 hex digits of the term's id |
 | Models in the Model Registry, only for models set to local, taken from the registry or imported from Hugging Face | `Nemotron_3_5_Embed_1B_BF16`, `NVIDIA_Nemotron_3_5_Lightning_30B_A3B_FP8` |
@@ -535,7 +534,7 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions; and **UI language**, English (the default), French, Spanish, German or Italian, the language of the app's own text ([The language of the ontology app][the-language-of-the-ontology-app]). The form preselects the first of your browser's languages that is one of the five, with a line under the field that says so, and English otherwise; a draft or a blueprint's answer replaces it, and `hops factory run` offers English.
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
 - **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
-- **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own dbt semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the project's default LLM, which Platform Intelligence calls, to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
+- **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the project's default LLM, which Platform Intelligence calls, to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
 - **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default) or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, picked from the project's models, the project's default model by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, picked the same way; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
@@ -547,7 +546,7 @@ The build runs these phases, and records what each one checked and made in the s
 | Python environment with the ontology app | Uses `python-agent-pipeline` when its image ships the ontology app of its release line; otherwise clones it and installs the app into the clone from GitHub, which needs internet access, or reuses the clone another ontology system made |
 | Models from the Model Registry, and their deployments | Takes the embedding model on CPU from the Model Registry, or imports it from Hugging Face at a pinned revision, and checks with a job that the system's environment loads it and how many dimensions it returns, deploying nothing; on a Python deployment, also clones `python-agent-pipeline` and deploys the model with its predictor; takes or imports each local model and deploys it with vLLM; reuses what another ontology system made; stops when a model is neither in the Model Registry nor downloadable; skipped when no model is local and the embedding model is on the LLM gateway |
 | Ontology app | Creates the app; for a UI language other than English, creates `<name>-translate` and runs it, which translates the app's own text with the system's LLM; then starts the app, which creates its tables |
-| Jobs, catalogs, keys and mounts, and ingest | Creates the day time spine when the project has none, creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
+| Jobs, catalogs, keys and mounts, and ingest | Creates the five jobs, schedules ingest and compile, and runs ingest, whose first stage finds or creates each data source's catalog, reads the tables' keys and mounts the tables |
 | Read the documents into passages | Waits for the compile run that ingest started, creates and schedules `<name>-documents`, and runs it: it reads the documents, extracts what they state, and starts compile when that changed a term or a description; checks that its run report names no failed file and no refused scan; skipped without documents |
 | Compile the ontology and its semantic project | Waits for the compile run that ingest or the documents job started, or runs one, and runs embed, then checks that `hops ontology checkpoint` names a newer generation, that every table has a term except one whose columns are all foreign keys, that the semantic project serves a valid build whose metrics the graph mirrors, and that the vectors store was built for that generation |
 | Verify | Asks three questions drawn from **Who asks questions, and about what?**, or the sales example's five, and with documents one question they answer, whose answer must cite a passage; records each answer, its semantic query, its SQL and its time in `system.yaml`, and runs `hops factory system status` |
@@ -599,7 +598,7 @@ The ingest job's first stage, the sources stage, turns each data source into fea
    A key is kept only when a probe through the catalog shows it unique and never null; a table without one is mounted without a key, and nothing joins to it.
    The declared foreign keys are kept for compile's joins.
 3. **The mounts.** Each selected table that no feature group reads yet is mounted as an external feature group named after the table, its features named after the columns with the types Trino reports, without statistics, and with an event time only when the suggested one is a date or timestamp column.
-   A column whose name is not a valid feature name is mounted under a valid one, and gets no dimension in the semantic project.
+   A column whose name is not a valid feature name is mounted under a valid one, and gets no field in the semantic project.
    With **Describe new mounts with Platform Intelligence**, which is on by default, the stage samples up to 50 rows per new table before personal-data detection, for the project's default LLM to write the feature descriptions through the project's LLM Gateway.
    To send no rows, clear it in the form before the build, or set `describe_tables: false` in the system's `ontology.yaml`, which the next ingest reads; a table mounted then takes its feature descriptions from the source's column comments.
 4. **What it found.** A table some feature group already reads is read through that feature group, as it is.
@@ -1054,34 +1053,34 @@ What the commands changed stays, and so do your thread of the other view and the
 
 #### The semantic project of an ontology
 
-Compile generates one semantic project per system, in the dbt format, with its root `Resources/ontology/<name>/semantic`, which every member can read, and records it in `system.yaml` as `semantic_project`, with its id, name and root.
-The semantic layer documents the format: [Define Metrics over Feature Groups][semantic-define-metrics].
+Compile generates one semantic project per system, with its root `Resources/ontology/<name>/semantic`, which every member can read, and records it in `system.yaml` as `semantic_project`, with its id, name and root.
+Its definitions are MetricFlow v2 YAML and saved-query `.sql` files, see [Write definitions][semantic-define-metrics].
 
 | File under the root | Written by |
 | --- | --- |
-| `dbt_project.yml`, `models/time_spine.yml` | Compile, once |
 | `models/generated.yml` | Compile, replaced whole at each run in one save, so that no build serves half of it |
-| `models/drafted/<metric>.yml` | The app, when a member confirms a drafted metric |
+| `models/saved/<name>.sql` | Compile: the suggested questions members certified, as [saved queries][semantic-saved-queries] |
+| `models/drafted/<dataset>.<metric>.yml` | The app, when a member confirms a drafted metric |
 | Any other file under `models/` | Members, in Hopsworks; compile never touches it |
 
-`models/generated.yml` holds a semantic model per feature group, bound to it by name and version, with an entity for its primary key and for each join compile found, a dimension for each column, time dimensions at the grain of a day, and the measures and metrics the LLM proposes from the numeric columns, each kept only when the project still validates and the metric answers a query of one row.
-The questions compile suggests become saved queries, and the **Analysis** page lists them.
-A column tagged as personal data is defined like any other column: a dimension, a key or part of a measure.
+`models/generated.yml` holds a dataset per feature group, bound to it by name and version, with its primary key, a relationship for each join compile found, and the metrics the LLM proposes from its columns, aggregates and ratios or other expressions over them, each kept only when the project still validates and the metric answers a query of one row.
+A dataset whose rows have a date also gets a calculation `metric_time`, the date its metrics are reported by: the feature group's event time, one of its dates, or the date of a related table.
+The **Analysis** page lists the questions compile suggests, and a certified one becomes a saved query.
+A column tagged as personal data is a column of its dataset like any other.
 The job log lists what was left out, and why.
 One generated file holds about 155 feature groups of 25 columns, or 480 narrow ones; compile stops with that message for a larger system.
-A cumulative or offset metric needs the [time spine][semantic-time-spine] `time_spine_day`, which the build creates when the project has none, and which `models/time_spine.yml` declares.
 
-To change what the semantic project serves, add a file under `models/` in the [editor][semantic-editor], such as a metric or a dimension of your own.
+To change what the semantic project serves, add a file under `models/` in the [editor][semantic-editor], such as one that adds a calculation of your own to a generated dataset.
 The semantic layer compiles it, and a build that holds it is served as the form's **Builds served** says: in `FOLLOW` each valid build; in `PINNED` only a build a Data owner promotes, after compile promoted the first valid build once.
 The app mirrors the served build into the graph within about a minute, as `Metric` nodes with the origin `generated`, `drafted` or `authored`, so the chat and the **Terms** page find your definitions too.
 Do not edit `models/generated.yml`: the next compile replaces it.
 When a generated element clashes with one of your files, the next compile leaves it out of `models/generated.yml` and says so in its log.
 
 Instead of a new project, the form's **Semantic project** can choose one of the project's own semantic projects, which the system adopts.
-It lists **New: `<name_>`** first, then the project's semantic projects with their roots, formats and modes; one that is not in the dbt format, or lives in a member's home, which the other members cannot read, is listed but cannot be chosen, with the reason.
+It lists **New: `<name_>`** first, then the project's semantic projects with their roots and modes; one that lives in a member's home, which the other members cannot read, is listed but cannot be chosen, with the reason.
 With the semantic layer off it offers only a new one and says that the build stops at its first check.
-Compile writes `models/generated.yml` into an adopted project, beside what members wrote there, and the app writes confirmed drafted metrics into its `models/drafted/`; neither creates the project nor writes its `dbt_project.yml`, and it keeps its root and its own **Builds served**.
-The build checks that it is a dbt project of that id whose root every member can read and the system's members can edit, and refuses one whose `models/generated.yml` another system generated, which compile checks again at each run.
+Compile writes `models/generated.yml` into an adopted project, beside what members wrote there, and the app writes confirmed drafted metrics into its `models/drafted/`; neither creates the project, and it keeps its root and its own **Builds served**.
+The build checks that it is the semantic project of that id, whose root every member can read and the system's members can edit, and refuses one whose `models/generated.yml` another system generated, which compile checks again at each run.
 `ontology.yaml` names it with its root:
 
 ```yaml
@@ -1140,7 +1139,7 @@ A system moved to a new commit of the app runs `<name>-translate` again before t
 The app is the system's **App** view on its Factory page, served at `/hopsworks-api/pythonapp/<project>/<name>/`; `hops app url <name>` prints its address, and **Start app** starts the system's deployments and then the app.
 Its pages:
 
-- **Chat**: ask a question in plain language; the answer shows its **Semantic query**, the SQL the semantic layer planned, the rows and, when the result has one, a chart, its **Citations** of documents ([Answers from documents][answers-from-documents]), and **Sources** under it says where the answer came from.
+- **Chat**: ask a question in plain language; the answer shows its **Semantic query**, the SQL the semantic layer compiled, the rows and, when the result has one, a chart, its **Citations** of documents ([Answers from documents][answers-from-documents]), and **Sources** under it says where the answer came from.
   Conversations are saved per member, and a question is answered in its conversation ([The chat's conversation][the-chats-conversation]).
   The page reopens the conversation you were last in, and **New chat** starts another.
 - **Dashboard**: answers of the chat kept as tiles, each a chart or a table that a member refreshes ([The dashboard of an ontology][the-dashboard-of-an-ontology]).
@@ -1206,14 +1205,14 @@ A job holds the ontology for its whole run: an edit made meanwhile waits up to 1
 Over HTTP the refusal is `423 Locked`, with a `Retry-After` header and the job that holds the ontology in `holder`.
 The pages and the chat keep reading the last accepted generation while a job runs.
 
-The chat answers a question with a query of the system's semantic project, which the semantic layer plans and runs on Trino; the chat writes no SQL itself.
-The query runs in Trino as the app's member, the member who last started or redeployed the system's app, whoever asks the question: every Data owner and Data scientist who chats gets the rows the app's member may read, whatever they may read themselves.
-It finds the metrics and dimensions that fit the question among those the served build offers, and asks for one of:
+The chat answers a question with a query of one table of the system's semantic project: the LLM plans it from the served build's catalog, the app writes the plan as MetricFlow SQL, and the semantic layer compiles that and runs it on Trino.
+The query runs in Trino as the member who asks, with the token Hopsworks adds to each member's request, so every member gets the rows they may read themselves, see [Query from an app][semantic-apps].
+The plan is one of:
 
-- a **metric query**: metrics, grouped by dimensions, with filters, a time range on `metric_time`, an order and a limit;
-- a **listing**: dimensions without a metric, each combination once or every row, for a question such as "Which order statuses are there?";
+- a **metric query**: metrics of a table, grouped by its fields and the fields of its relationships, such as `customer.country`, with filters, a time range, an order and a limit;
+- a **listing**: fields without a metric, each combination once or every row, for a question such as "Which order statuses are there?";
 - a **drafted metric**, when no metric answers the question ([Drafted metrics in an ontology][drafted-metrics-in-an-ontology]);
-- or a statement that the semantic project has no dimension or join for the question, which says what compile or a member would have to add.
+- or a statement that the semantic project has no field or relationship for the question, which says what compile or a member would have to add.
 
 A query whose names the build does not hold is repaired at most three times.
 
@@ -1309,7 +1308,7 @@ hops ontology ask sales-ontology "How many orders did they place?" --conversatio
 hops ontology checkpoint sales-ontology                                  # the accepted generation of the ontology graph, and where to read it
 ```
 
-`hops ontology ask` prints each step as it is taken, then the answer, its citations of documents, then a `Semantic query (<kind>) on <project>, build <id>:` block with the metrics, the group-bys, the filters, the `where` and `having` conditions, the time range, the order and the limit it asked for, then the SQL, up to 100 rows, a drafted metric with its words, its YAML and the command that confirms it, and the answer's sources.
+`hops ontology ask` prints each step as it is taken, then the answer, its citations of documents, then a `Semantic query (<kind>) on <project>, build <id>:` block with what it asked for, such as the metrics, the group-bys, the filters and the time range, then the compiled SQL, up to 100 rows, a drafted metric with its words, its YAML and the command that confirms it, and the answer's sources.
 It says how many rows the query returned when it returned more.
 With `--json` it prints `answer`, `sql`, `rows`, `row_count`, `truncated`, `reasoning`, `chart`, `sources`, `semantic_query`, `draft` and `passages` instead.
 Without `--conversation-id` a question is answered on its own: no history, no conversation and no chart.
@@ -1336,7 +1335,7 @@ The Hopsworks MCP server, `hopsworks-mcp`, which ships with the `hopsworks` libr
 | `search_terms` | The terms whose name contains a string |
 | `get_term` | One term, with its description, synonyms and related terms |
 | `get_term_columns` | The columns a term maps to |
-| `get_term_metrics` | The metrics the semantic project serves over a term's tables, and the dimensions over their columns |
+| `get_term_metrics` | The metrics the semantic project serves over a term's tables, and the fields over their columns |
 | `list_system_metrics` | The system's semantic project, the build it serves, and every metric of that build, read from the semantic layer |
 | `describe_table` | One table, with the terms that reference it |
 | `check_answerable` | How well the ontology covers the entities of a question, without asking it |
@@ -1352,14 +1351,14 @@ A system has one dashboard, shared by its Data owners and Data scientists; Obser
 - **Add to dashboard**, under the chart or the table of a chat answer that ran a metric query or a listing, adds the answer as a tile.
   The tile takes the question as its title, the answer's semantic query and its chart, and runs the query once for its first result.
   An answer from the documents alone, a refusal and a drafted metric that is not confirmed cannot be added.
-- **Refresh**, in a tile's menu, and **Refresh all** run the tile's semantic query again on the build the semantic layer serves, with the login of the member who runs the app, and draw the chart from the new rows; no LLM is called.
-  A tile shows when it was refreshed, on which build, and its number of rows, and the page opens with the results of the last refresh.
+- **Refresh**, in a tile's menu, and **Refresh all** run the tile's semantic query again on the build the semantic layer serves, as the member who refreshes, and draw the chart from the new rows; no LLM is called.
+  The tiles are shared and their results are not: each member sees the rows of their own last refresh, with its time, its build and its number of rows, and a tile they never ran shows none until they refresh it.
 - **Chart** and **Table** switch a tile between its chart and its rows.
-- **Open query** shows the semantic query and the SQL the semantic layer planned.
+- **Open query** shows the semantic query and the SQL the semantic layer compiled.
   Conversations are private, so the link to the answer the tile came from is offered to the member who added it; other members see who added it.
 - **Rename** and **Remove** act for every member.
 
-A tile whose query the served build no longer accepts, because a metric or a dimension it names is gone, is marked **Not current** with the reason and keeps its last result, as does a tile whose refresh failed.
+A tile whose query the served build no longer accepts, because a metric or a field it names is gone, is marked **Not current** with the reason and keeps its last result, as does a tile whose refresh failed.
 A tile whose query reads a column tagged as personal data is shown and refreshed like any other.
 
 A dashboard holds up to 24 tiles and a tile keeps up to 1,000 rows.
@@ -1367,9 +1366,9 @@ Two refreshes run at a time; a third waits up to 20 seconds, after which the app
 
 #### Drafted metrics in an ontology
 
-When no metric of the semantic project answers a question, the chat drafts one: a simple metric that carries its own aggregation, or a ratio or derived metric over the metrics the project serves.
+When no metric of the semantic project answers a question, the chat drafts one: an aggregate calculation of a dataset, or a ratio or another expression over the metrics the dataset has.
 The semantic layer validates the draft without saving it, and nothing changes in the semantic project until the member who asked confirms it.
-The answer shows the draft in words and as the YAML of `models/drafted/<metric>.yml`, with **Confirm and add to the semantic layer** in the chat.
+The answer shows the draft in words and as the YAML of `models/drafted/<dataset>.<metric>.yml`, with **Confirm and add to the semantic layer** in the chat.
 Only the member who asked sees the draft and confirms it.
 
 From a terminal, the draft's id and hash are in the answer:
@@ -1411,7 +1410,7 @@ For each term, the spellings go into the online feature group `<name_>_<term>_<k
 **Entities** also lists the term's entities with their spellings: select entities and **Merge** joins them into one, and **Split off** moves a spelling out of its entity.
 A later run never undoes a person's merge or split.
 
-When a question names an entity, the chat finds the name among the spellings, by its normalised form or else by its embedding, and the step that writes the semantic query gets every spelling of that entity, up to 20, in each column that holds them, to filter that column's dimension by.
+When a question names an entity, the chat finds the name among the spellings, by its normalised form or else by its embedding, and the step that writes the semantic query gets every spelling of that entity, up to 20, in each column that holds them, to filter that column by.
 The answer's sources list each resolution: the name in the question, the term and the entity it resolved to, how it was matched, and the spellings per column.
 
 ```bash
@@ -1488,7 +1487,7 @@ The `relate` CLI and the `relate-db` Python package are in the `python-feature-p
 
 In graph model 3 a system's sources are feature groups: `Database` is the feature store, `Schema` the data source a table is mounted from or `feature_groups` for those picked directly, `Table` a feature group and `Column` a feature.
 
-- **Nodes**: `Database`, `Schema` (with `source`, the `ontology.yaml` entry that selected it), `Table`, `Column` (with `dimension`, the served build's group-by over it), `Term`, `ColumnAttribute`, `Metric` (a metric of the served build, with its `type` and its origin, `generated`, `drafted` or `authored`), `CustomAnalysis`, `Tag` and `Acronym`; the owner's store also has `Rule`, `Group`, `Account`, `TermFamily`, `Zone` and one `Ontology` node, which names the build the graph mirrors.
+- **Nodes**: `Database`, `Schema` (with `source`, the `ontology.yaml` entry that selected it), `Table`, `Column` (with `dimension`, the served build's field over it, such as `sales_orders.status`), `Term`, `ColumnAttribute`, `Metric` (a metric of the served build, named `<table>.<field>`, with its `type`, `aggregate`, or `derived` for one that reads other metrics, and its origin, `generated`, `drafted` or `authored`), `CustomAnalysis`, `Tag` and `Acronym`; the owner's store also has `Rule`, `Group`, `Account`, `TermFamily`, `Zone` and one `Ontology` node, which names the build the graph mirrors.
 - **Relationships**: `CONTAINS` from the feature store down to its features, `FOREIGN_KEY` between columns, `REPRESENTS` from a table to its term, `HAS_ATTRIBUTE` and `SEMANTIC_FK` from a column to an attribute, `PROPERTY_OF` from an attribute to its term, `READS` from a metric to each table and column it reads, and `TAGGED` to a tag; the owner's store also has `APPLIES`, `HAS_MEMBER`, `MEMBER_OF`, `NAMES` (from a column to the term whose entities it names) and `ZONE_OF`.
 
 In the owner's store, every node and relationship but the `Ontology` node says where its fact came from: `src`, one of `source_catalog`, `feature_group`, `source_comment`, `platform_intelligence`, `model`, `person`, `rule`, `entity_resolution` and `semantic_layer`; `src_ref`, where in that source, such as a feature group and its version or a rule; `at`, when; `by`, the job run, the request or the user that wrote it; and `gen`, the operation that first wrote it.
@@ -1563,7 +1562,7 @@ Name the system's job under `jobs` in `ontology.yaml`, or rename or delete the o
 - **The vectors store** keeps the last two accepted generations, since it can be built again from the graph; when a job ends it deletes the others and the uploads that were never accepted.
 - **The project's copy** keeps the newest generation only.
 - **The semantic project** keeps its definitions in `Resources/ontology/<name>/semantic`, and the semantic layer keeps its builds.
-- **The dashboard** keeps its tiles as rows of an app table and the last result of each tile as a file in the system's directory, in its owner's home; removing a tile deletes its results.
+- **The dashboard** keeps its tiles as rows of an app table and each member's last result of a tile as a file in the system's directory, in its owner's home; removing a tile deletes its results.
 
 The generations the stores keep sit in the system's directory with the rest of the stores, so they are no backup: losing the directory loses them too.
 The two stores and the semantic project's definitions are files on HopsFS and the history is rows in RonDB, so what protects an ontology is the cluster's backup of HopsFS and RonDB, as described in [Disaster Recovery][disaster-recovery]; whether a cluster is backed up, and how often, is up to its administrator.
@@ -1614,6 +1613,16 @@ A Data owner moves such a system to the environment of its pin:
 2. After the upgrade, ask Claude Code in the system's directory to move the system, as the `hops-ontology` skill's README says under "Moving a built system": it stops the app, moves the app and its jobs to `python-agent-pipeline`, or to an `ontology-<commit>` clone of it when the image does not ship the app at the system's pin, translates the app's new text when its language is not English, and starts the app.
 3. Resume the schedules with each job's `resume_schedule()`.
 
+Hopsworks 5.3.2 moves the semantic layer to MetricFlow v2, which reads none of the definitions an earlier ontology app wrote.
+Once the system runs the upgraded app:
+
+1. Give its app semantic access, `semantic_access=True` of [`AppApi.create_app`][hopsworks_common.core.app_api.AppApi.create_app]: the chat and the dashboard refuse a question that comes without a member's token.
+2. Delete the old files under the semantic project's root, `dbt_project.yml`, `models/time_spine.yml` and the drafted metrics in `models/drafted/`, and rewrite in v2 the definitions members added.
+3. Run the compile job, which writes `models/generated.yml` again and publishes it.
+
+Members confirm their drafted metrics again.
+The dashboard's earlier tiles no longer run: remove them, and add each answer again from a new question.
+
 #### Delete an ontology
 
 **Delete** on the system's page, or `hops factory system delete <name> --assets`, deletes what the system created, as its `system.yaml` records it; it needs a Data owner, and it lists every step before it asks for confirmation:
@@ -1622,7 +1631,6 @@ A Data owner moves such a system to the environment of its pin:
 - the documents feature groups, `<name_>_documents`, `<name_>_passages` and `<name_>_document_pages`, which `system.yaml` records under `documents.writes`;
 - the semantic project, found by the id `system.yaml` records and deleted only while the project of that name still has that id and root; the definitions members wrote under its root are listed before the confirmation and deleted with it; an adopted semantic project, recorded with `created: false`, is kept;
 - the Trino catalogs and the mounted feature groups the system created, those with `created: true`, and never those it found; with a catalog, its connection secret when it is yours, and otherwise the command names the member whose secret it is, who deletes it in their account's secrets;
-- the time spine, only when the system created it and no other semantic project remains in the project, since any of them may read it;
 - the cloned environment `ontology-<commit>`, only when no other system names it and no job, app or deployment runs in it, and never a built-in environment such as `python-agent-pipeline`;
 - the entity resolution feature groups whose description says `ontology system <name>; term <term id>` with this system's name and that no other system names, so deleting `sales` keeps the groups of `sales-eu`;
 - the system's directory, with the graph store and the vectors store, and `Resources/ontology/<name>`, with the project's copy of the graph and the semantic project's files.

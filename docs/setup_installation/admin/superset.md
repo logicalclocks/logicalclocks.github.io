@@ -138,8 +138,8 @@ Each project member has up to two database connections to the Feature Store, cre
 
 - **Naming pattern**: `Semantic__<project_name>__<username>_superset`
 - **Backend**: The semantic gateway, over Arrow Flight SQL
-- **Purpose**: Access to the metrics and saved queries of the project's semantic projects, as tables, with one schema per semantic project
-- **Use cases**: Dashboards from metrics, charts and SQL Lab queries on metrics
+- **Purpose**: Access to the datasets, entities, constellations and saved queries of the project's semantic projects, as tables, with one schema per semantic project
+- **Use cases**: Dashboards of metrics, charts on metrics, and MetricFlow SQL in SQL Lab
 - **Created when**: The project has a semantic project and [`superset_semantic_enabled`](#superset_semantic_enabled) is on, for each Data owner and Data scientist; see [Dashboards in Superset][semantic-superset-access]
 
 ### Connection Properties
@@ -242,7 +242,7 @@ In **Cluster Settings**, choose **Configuration** under _Infrastructure_ in the 
 
 #### superset_semantic_enabled
 
-- **Description**: Enable or disable the members' semantic connections in Superset and dashboards from metrics
+- **Description**: Enable or disable the members' semantic connections in Superset and dashboards of metrics
 - **Default**: `true`
 - **Values**: `true` or `false`
 - Takes effect only while the semantic layer and Superset are enabled; turned off, the members' semantic keys and connections are removed within ten minutes, see [Dashboards in Superset][semantic-superset-admin].

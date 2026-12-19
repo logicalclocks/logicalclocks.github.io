@@ -320,6 +320,9 @@ There is no `TRINO_CATALOG` because the catalog depends on each feature group's 
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
 
+A Python app also reads the project's semantic projects with the Python SDK, as the person who started it.
+Created with `semantic_access=True`, a Flask, Node.js or custom app gets a token for the project member behind each HTTP request in the header `X-Hopsworks-User-Token`, and queries the semantic layer as that member, see [Query from an app][semantic-apps].
+
 ### Python
 
 Read offline feature groups with the Hopsworks Python SDK first. It is what the rest of the platform uses, it knows the feature group's format and location, and a feature view adds point-in-time joins and the model's transformations, so a dashboard and the model it shows stay consistent.
