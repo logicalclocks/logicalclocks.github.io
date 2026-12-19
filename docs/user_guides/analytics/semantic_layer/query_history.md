@@ -4,9 +4,9 @@ description: The query history of a semantic project, what each record holds, wh
 
 # Query History { #semantic-query-history }
 
-The semantic gateway records each metric query it runs, over every API, and Hopsworks keeps the records with the semantic project.
+The semantic gateway records each query it runs, over every API, and Hopsworks keeps the records with the semantic project.
 The history is best effort: it is for seeing what ran, how long it took and why it failed, and is not an audit log.
-The examples use the `sales` semantic project of [Define metrics][semantic-define-metrics], with id 7, in the project with id 119.
+The examples use the `shop` semantic project of [Write definitions][semantic-define-metrics], with id 7, in the project with id 119.
 
 ## What is recorded { #semantic-query-history-recorded }
 
@@ -14,12 +14,11 @@ One record per execution attempt of a query that runs, or would run, on Trino:
 
 | Surface | Recorded |
 | --- | --- |
-| `REST` | `query` and `dimension-values`: the Python client, the `hops` CLI, the query workbench in the UI, the agent tools and [export][semantic-exports] runs. |
-| `FLIGHT` | Statements in [dbt's JDBC dialect][semantic-connect-dialect] that run a query: dbt-sl-sdk queries, ADBC and JDBC. |
-| `BI` | SQL over the [BI tables][semantic-bi-tools], which Superset charts send too. |
+| `REST` | `query`: the Python client, the `hops` CLI, the query page in the UI, apps, the agent tools and [export][semantic-exports] runs. |
+| `FLIGHT` | Statements that run over [Arrow Flight SQL][semantic-connect-clients]: JDBC, ADBC and ODBC clients, BI tools and Superset charts. |
 
-- Queries that fail to plan, fail on Trino, or are cancelled are recorded too, with their error.
-- Listings of metrics, dimensions and saved queries, requests for the SQL of a query, schema probes such as `WHERE 1=0`, and every GraphQL request are not recorded.
+- Queries that fail to compile, fail on Trino, or are cancelled are recorded too, with their error.
+- The catalog, saved query listings, search, object lookups, requests for the compiled SQL, and statements prepared without running are not recorded.
 - A query answered from the [result cache][semantic-result-cache] is recorded, with the cache outcome `hit`.
 - A record holds no credential and no header.
 
@@ -27,17 +26,16 @@ One record per execution attempt of a query that runs, or would run, on Trino:
 | --- | --- |
 | `executionId` | The gateway's id of the execution, a UUID. |
 | `user` | The user name of the caller. |
-| `surface` | `REST`, `FLIGHT` or `BI`. |
-| `buildId` | The build that planned the query. |
+| `surface` | `REST` or `FLIGHT`. |
+| `buildId` | The build that compiled the query. |
 | `status` | `SUCCEEDED`, `FAILED` or `CANCELLED`. |
 | `error` | The error of a failed or cancelled query. |
 | `rows` | The rows returned. |
 | `startedAt`, `finishedAt`, `durationMs` | When the query started and ended, in UTC, and how long it took. |
 | `cache` | `hit`, `miss` or `bypass`, as the `X-Semantic-Cache` header of [Result cache][semantic-result-cache-never]. |
-| `servedFrom` | `export:<export>` for an answer read from an [export][semantic-exports-serving]; null otherwise. |
 | `trinoQueryId` | The id of the query on Trino. |
-| `request` | The metric query as the gateway normalised it, as JSON. |
-| `sql` | The SQL that ran. |
+| `request` | What was asked, as JSON: `{"sql": "<statement>"}`, or `{"savedQuery": "<name>"}`. |
+| `sql` | The compiled SQL that ran. |
 
 The gateway sends its records to Hopsworks in batches, every 5 seconds or every 200 records.
 A record can be lost: when the gateway's queue is full, when a batch keeps failing after retries, when the caller's credential expires before the batch is sent, or when a gateway replica stops abruptly.
@@ -55,15 +53,15 @@ The gateway's metrics port counts sent records in `semantic_query_records_sent_t
 === "CLI"
 
     ```bash
-    hops semantic history sales --limit 3
+    hops semantic history shop --limit 3
     ```
 
     ```text
-    STARTED                           USER      SURFACE  STATUS     MS   ROWS  CACHE   QUERY                                ERROR
-    --------------------------------  --------  -------  ---------  ---  ----  ------  -----------------------------------  -----------------------------
-    2026-11-08T10:02:11.404000+00:00  meb10000  BI       SUCCEEDED  412  3     miss    revenue by customer__country         -
-    2026-11-08T10:01:57.120000+00:00  meb10000  REST     SUCCEEDED  9    3     hit     revenue,orders by customer__country  -
-    2026-11-08T10:01:30.018000+00:00  meb10000  FLIGHT   FAILED     35   -     bypass  revenue by order__state              unknown group-by order__state
+    STARTED                           USER      SURFACE  STATUS     MS   ROWS  CACHE   QUERY                                                         ERROR
+    --------------------------------  --------  -------  ---------  ---  ----  ------  ------------------------------------------------------------  -------------------------------------------------------
+    2026-11-08T10:02:11.404000+00:00  meb10000  FLIGHT   SUCCEEDED  412  2     miss    SELECT customer.country, SUM(revenue) FROM orders GROUP BY 1  -
+    2026-11-08T10:01:57.120000+00:00  meb10000  REST     SUCCEEDED  9    2     hit     saved query revenue_by_country                                -
+    2026-11-08T10:01:30.018000+00:00  meb10000  REST     FAILED     35   -     bypass  SELECT AGG(profit) FROM orders                                Column 'profit' could not be resolved. Line: 1, Col: 17
     ```
 
 === "Python"
@@ -73,8 +71,8 @@ The gateway's metrics port counts sent records in `semantic_query_records_sent_t
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    df = sales.query_history(limit=100, status="FAILED")
+    shop = project.get_semantic_layer_api().get_project("shop")
+    df = shop.query_history(limit=100, status="FAILED")
     print(df[["started_at", "user", "surface", "duration_ms", "error"]])
     ```
 
@@ -84,7 +82,7 @@ The gateway's metrics port counts sent records in `semantic_query_records_sent_t
 | `--status` | `status` | `SUCCEEDED`, `FAILED` or `CANCELLED`; repeat the option, or pass a list, for several. |
 | `--user` | `user` | A member's user name; Data Owners only. |
 
-`hops semantic history sales --json` prints every field, and the [`list_query_history`][semantic-agent-tools-list] tool of the MCP server lists the records for an agent, as CSV, 20 by default.
+`hops semantic history shop --json` prints every field, and the [`list_query_history`][semantic-agent-tools-list] tool of the MCP server lists the records for an agent, as CSV, 20 by default.
 `query_history` returns a pandas DataFrame with one row per record, the fields in snake case, `started_at` and `finished_at` as UTC timestamps.
 
 In the UI, the **Query history** card of the semantic project's overview lists the records, newest first, with **Started**, **User** for Data Owners, **Query**, **Surface**, **Status**, **Duration**, **Rows** and **Cache**.
@@ -103,18 +101,17 @@ curl -H "Authorization: ApiKey $HOPSWORKS_API_KEY" \
     {
       "executionId": "3f8c2a52-6a1e-4c2f-9d7b-0c5e2b1d9a41",
       "user": "meb10000",
-      "surface": "FLIGHT",
+      "surface": "REST",
       "buildId": 34,
       "status": "FAILED",
-      "error": "unknown group-by order__state",
+      "error": "Column 'profit' could not be resolved. Line: 1, Col: 17",
       "rows": null,
       "startedAt": "2026-11-08T10:01:30.018Z",
       "finishedAt": "2026-11-08T10:01:30.053Z",
       "durationMs": 35,
       "cache": "bypass",
-      "servedFrom": null,
       "trinoQueryId": null,
-      "request": {"metrics": ["revenue"], "groupBy": [{"name": "order__state"}]},
+      "request": {"sql": "SELECT AGG(profit) FROM orders"},
       "sql": null
     }
   ],
@@ -127,7 +124,7 @@ curl -H "Authorization: ApiKey $HOPSWORKS_API_KEY" \
 | `limit` | 1 to 1000 records, 50 by default. |
 | `cursor` | The `nextCursor` of the previous page; `nextCursor` is null on the last page. |
 | `status` | `SUCCEEDED`, `FAILED` or `CANCELLED`, comma-separated. |
-| `surface` | `REST`, `FLIGHT` or `BI`. |
+| `surface` | `REST` or `FLIGHT`. |
 | `user` | A member's user name; Data Owners only. |
 | `from`, `to` | ISO-8601 instants on the start time; `from` is inclusive. |
 

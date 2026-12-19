@@ -1,55 +1,34 @@
 ---
-description: How to connect dbt Semantic Layer clients to a Hopsworks semantic project, dbt-sl-sdk, the Arrow Flight SQL JDBC driver and ADBC for queries, GraphQL for metadata, and the limits of each.
+description: How to connect JDBC, ADBC and ODBC clients and BI tools to a Hopsworks semantic project over Arrow Flight SQL, the tables they see, the MetricFlow SQL statements they send, and the limits and administration of the Flight SQL port.
 ---
 
-# Connect dbt Semantic Layer Clients { #semantic-connect-clients }
+# Connect Arrow Flight SQL Clients { #semantic-connect-clients }
 
-The semantic gateway serves the two APIs of dbt's Semantic Layer: Arrow Flight SQL with dbt's JDBC dialect, which runs queries, and GraphQL, which answers metadata and the SQL of a query.
-A client written for dbt's Semantic Layer connects with a host, an API key, and an environment id, which in Hopsworks is the id of a semantic project.
-A query runs on Trino as the API key's user, as a query from Python or the CLI does, unless the result cache or an export answers it, see [Who a query runs as][semantic-overview-identity].
-BI tools and SQL clients that browse tables read the same port as tables, see [Connect BI tools][semantic-bi-tools].
+The semantic gateway serves each semantic project over Arrow Flight SQL: its datasets, entities, constellations and saved queries are tables, and a statement is [MetricFlow SQL][semantic-query-sql], as over REST.
+JDBC, ADBC and ODBC clients, BI tools and Superset connect with a host, an API key and the id of a semantic project, or of a Hopsworks project.
+A query runs on Trino as the API key's user, as a query from Python or the CLI does, unless the result cache answers it, see [Who a query runs as][semantic-overview-identity].
 
-The examples use the `sales` semantic project of [Define metrics][semantic-define-metrics], with id 7, in the project with id 119.
+The examples use the `shop` semantic project of [Write definitions][semantic-define-metrics], with id 7, in the project `shop` with id 119.
 The Hopsworks host is `hopsworks.example.com`, and the load balancer of the Flight SQL port is `semantic.hopsworks.example.com`.
 
 ## Endpoints { #semantic-connect-endpoints }
 
 | API | Address | Used by |
 | --- | --- | --- |
-| GraphQL | `https://<hopsworks host>/semantic-layer/api/graphql` | dbt-sl-sdk for metadata and `compile_sql`, GraphQL clients |
-| Arrow Flight SQL | `grpc+tls://<flight host>:18446` | dbt-sl-sdk for queries, ADBC, the Arrow Flight SQL JDBC driver, [BI tools][semantic-bi-tools] |
-| Both, dbt's layout | `https://<layout host>/api/graphql` and `grpc+tls://<layout host>:443` | dbt's Tableau and Power BI connectors, and tools that take a dbt host, when an administrator turns on the [dbt-compatible endpoint layout][semantic-bi-dbt-layout] |
+| REST | `https://<hopsworks host>/semantic-layer/v2/` | The Python client, the CLI, the UI, apps, Excel's From Web, see [Query over REST][semantic-query-rest] |
+| Arrow Flight SQL | `grpc+tls://<flight host>:18446` | ADBC, the Arrow Flight SQL JDBC and ODBC drivers, BI tools, Superset |
 
-- The environment id is the semantic project's id, which `hops semantic list` prints under `ID`.
+- A Flight SQL call sends the API key as `authorization: Bearer <api key>`, and one of two headers: `environmentid`, a semantic project's id, or `projectid`, a Hopsworks project's id, see [One connection for a Hopsworks project][semantic-connect-project-scope].
+  A call with both headers, or neither, is refused with `UNAUTHENTICATED`.
+- The API key needs the `FEATURESTORE` and `TRINO` scopes, and its user must be a member of the semantic project's project.
 - The Flight SQL host is the one in the connection details: the semantic gateway's load balancer when an administrator set one up, see [For administrators][semantic-connect-admin].
   Otherwise it is the gateway's Service, `semantic-gateway.<namespace>.svc.cluster.local`, which only clients inside the cluster reach.
   Inside the cluster, `semantic-gateway.service.consul` and `semantic-gateway.<namespace>.svc` work as well, on the same port.
-- Both APIs take an API key with the `FEATURESTORE` and `TRINO` scopes, as `Authorization: Bearer <api key>`, the form dbt's clients send, or as `Authorization: ApiKey <api key>`.
-  The caller must be a member of the semantic project's project.
-- Both APIs use TLS.
-  The Flight SQL port presents a certificate issued by the cluster's CA, so a client outside the cluster needs that CA unless it already trusts it.
+- The Flight SQL port presents a certificate issued by the cluster's CA, so a client outside the cluster needs that CA unless it already trusts it.
 
 ## Connection details { #semantic-connect-details }
 
 Hopsworks hands out what a client needs, apart from the API key.
-
-=== "CLI"
-
-    ```bash
-    hops semantic connect sales
-    ```
-
-    ```text
-    Environment id: 7
-    GraphQL (metadata, compileSql): https://hopsworks.example.com/semantic-layer/api/graphql
-    ADBC (queries): grpc+tls://semantic.hopsworks.example.com:18446
-    JDBC (queries): jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentId=7
-    CA certificate: /tmp/hopsworks_semantic_119_7_ca.pem
-    export DBT_SL_GRAPHQL_URL_FORMAT='https://{server_host}/semantic-layer/api/graphql'
-    export DBT_SL_ADBC_URL_FORMAT=grpc+tls://semantic.hopsworks.example.com:18446
-    export SSL_CERT_FILE=/tmp/hopsworks_semantic_119_7_ca.pem
-    export REQUESTS_CA_BUNDLE=/tmp/hopsworks_semantic_119_7_ca.pem
-    ```
 
 === "Python"
 
@@ -58,133 +37,148 @@ Hopsworks hands out what a client needs, apart from the API key.
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    info = sales.connection_info()
-    print(info["environment_id"], info["jdbc_url"])
-    print(info["env"])
+    shop = project.get_semantic_layer_api().get_project("shop")
+    info = shop.connection_info()
+    print(info["jdbc_url"])
+    print(info["adbc_uri"], info["catalog"], info["schema"], info["ca_path"])
     ```
 
     ```text
-    7 jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentId=7
-    {'DBT_SL_GRAPHQL_URL_FORMAT': 'https://{server_host}/semantic-layer/api/graphql', 'DBT_SL_ADBC_URL_FORMAT': 'grpc+tls://semantic.hopsworks.example.com:18446', 'SSL_CERT_FILE': '/tmp/hopsworks_semantic_119_7_ca.pem', 'REQUESTS_CA_BUNDLE': '/tmp/hopsworks_semantic_119_7_ca.pem'}
+    jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentid=7
+    grpc+tls://semantic.hopsworks.example.com:18446 semantic_layer shop /tmp/hopsworks_semantic_119_7_ca.pem
     ```
 
-`hops semantic connect` prints the `export` lines on standard output and the rest on standard error, so `eval "$(hops semantic connect sales)"` sets the variables in the shell.
-It writes the cluster's CA to `/tmp/hopsworks_semantic_<project id>_<semantic project id>_ca.pem`, or to `--ca-path`, and `connection_info(ca_path=...)` does the same.
-`hops semantic connect sales --json` prints every field.
+=== "CLI"
 
-`DBT_SL_ADBC_URL_FORMAT` is a template with `{server_host}` only when the Flight SQL port is on the Hopsworks host, and that host has no port; otherwise it is the full URL of the Flight SQL host.
+    ```bash
+    hops semantic connect shop
+    ```
 
-In the UI, open the semantic project and click **Connect a client**, next to **Query metrics**.
-The dialog shows the **Environment ID**, the **GraphQL URL**, the **ADBC URL**, the **JDBC URL**, the `export` lines for dbt-sl-sdk under **dbt-sl-sdk environment**, and the **Cluster CA** with **Download ca.pem**.
+    ```text
+    FIELD        VALUE
+    -----------  ----------------------------------------------------------------------------
+    catalog      semantic_layer
+    schema       shop
+    flight host  semantic.hopsworks.example.com
+    flight port  18446
+    jdbc url     jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentid=7
+    adbc uri     grpc+tls://semantic.hopsworks.example.com:18446
+    rest url     https://hopsworks.example.com/semantic-layer/v2/projects/7
+    ca path      /tmp/hopsworks_semantic_119_7_ca.pem
+    ```
+
+`connection_info()` and `hops semantic connect` write the cluster's CA to `hopsworks_semantic_<project id>_<semantic project id>_ca.pem` in the temporary directory, or to `ca_path` and `--ca-path`, and give its path as `ca_path`, `None` when the cluster's certificates need no private CA.
+
+In the UI, open the semantic project and click **Connect a client**.
+The dialog shows the **REST URL**, the **Flight host** and **Flight port**, the **Flight SQL JDBC URL**, the **ADBC URI**, the **Catalog** and **Schema**, and the **Cluster CA** with a download of `ca.pem`.
 
 Over REST, `GET /hopsworks-api/api/project/<project id>/semantic/projects/<semantic project id>/connection` answers:
 
 ```json
 {
-  "environmentId": 7,
-  "graphqlUrl": "https://hopsworks.example.com/semantic-layer/api/graphql",
-  "adbcUrl": "grpc+tls://semantic.hopsworks.example.com:18446",
-  "jdbcUrl": "jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentId=7",
+  "semanticProjectId": 7,
+  "catalog": "semantic_layer",
+  "schema": "shop",
+  "restUrl": "https://hopsworks.example.com/semantic-layer/v2/projects/7",
   "flightHost": "semantic.hopsworks.example.com",
   "flightPort": 18446,
-  "env": {
-    "DBT_SL_GRAPHQL_URL_FORMAT": "https://{server_host}/semantic-layer/api/graphql",
-    "DBT_SL_ADBC_URL_FORMAT": "grpc+tls://semantic.hopsworks.example.com:18446"
-  },
+  "jdbcUrl": "jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentid=7",
+  "adbcUri": "grpc+tls://semantic.hopsworks.example.com:18446",
   "caPem": "-----BEGIN CERTIFICATE-----\n..."
 }
 ```
 
-Data owners and data scientists of the project read it; an API key needs the `FEATURESTORE` scope.
+Data owners and Data scientists of the project read it; an API key needs the `FEATURESTORE` scope.
 `caPem` is null when Hopsworks could not read the CA.
 
-## dbt-sl-sdk { #semantic-connect-dbt-sl-sdk }
+## The tables { #semantic-connect-tables }
 
-dbt-sl-sdk reads metadata over GraphQL and runs queries over ADBC, on Arrow Flight SQL.
-It reads `DBT_SL_GRAPHQL_URL_FORMAT` and `DBT_SL_ADBC_URL_FORMAT` when it is imported, so set them before the Python process starts:
+| Level | Name |
+| --- | --- |
+| Catalog | `semantic_layer` |
+| Schema | The semantic project, by its name and not its id: `shop` |
+| Tables | The datasets, entities, constellations and saved queries: `orders`, `customers`, `payments`, `regions`, `sales`, `revenue_by_country` |
 
-```bash
-pip install "dbt-sl-sdk[sync]==0.13.4"
-eval "$(hops semantic connect sales)"
-export HOPSWORKS_API_KEY=<api key>
-python sales_metrics.py
+- Every table has the type `VIEW`; a tool that lists only `TABLE` objects finds none.
+- A table's columns are its fields, except relationships and roles that reference a table; a statement still reads a field across them, as `customer.country`.
+- Each column carries the Arrow field metadata `semantic.kind`, such as `column`, `calculation`, `metric` or `role`, so a tool can tell the metrics, which it aggregates, from the columns it groups by.
+- A result's column types are the ones Trino gives the compiled statement.
+- The tables are those of the semantic project's current build, and a [prepared statement][semantic-connect-handles] keeps the build it was prepared on.
+- A statement names a table as `orders` or `shop.orders`.
+
+### One connection for a Hopsworks project { #semantic-connect-project-scope }
+
+A client that sends `projectid: <Hopsworks project id>` in place of `environmentid` connects to every semantic project of that project at once, which is how Superset connects:
+
+| Level | Name |
+| --- | --- |
+| Catalog | `semantic_layer` |
+| Schema | One per semantic project of the project, named as the semantic project: `shop` |
+| Tables | In each schema, the semantic project's tables |
+
+- A statement names at least one table with its schema, `shop.orders`, and reads the tables of one schema: without a schema it is refused with `name the statement's table with its schema, the semantic project, as <schema>.<table>; the schemas are [shop]`.
+  It runs as a query of that semantic project, which the result cache, the query history and the limits count it under.
+- SQL names do not tell case apart, so a statement that names one of two semantic projects whose names differ only in case is refused; connect to one of them with `environmentid` instead.
+- A semantic project without a valid build has a schema and no tables, and a project without semantic projects has no schemas.
+- Creating or deleting a semantic project changes the schemas, and needs no change to the connection.
+
+## Statements over Arrow Flight SQL { #semantic-connect-statements }
+
+A statement is MetricFlow SQL, with one addition for tools that write their own aggregates: `SUM`, `AVG`, `MIN`, `MAX`, `COUNT` and `ANY_VALUE` around a metric column mean `AGG` of that metric.
+
+```sql
+SELECT customer.country AS country, SUM(revenue) AS revenue
+FROM orders
+GROUP BY 1
+ORDER BY 1
 ```
 
-`sales_metrics.py`:
+| country | revenue |
+| --- | --- |
+| NO | 8.0 |
+| SE | 78.0 |
 
-```python
-import os
+!!! warning "An aggregate around a metric column is the metric itself"
 
-from dbtsl import SemanticLayerClient
+    `SUM(revenue)`, `AVG(revenue)` and `COUNT(revenue)` all return `revenue`, computed by its definition at the grain of the `GROUP BY`: `COUNT(revenue)` is not a count.
+    A ratio such as `AVG(avg_order_value)` is the ratio at that grain, never an average of finer rows.
+    BI tools wrap a metric in the aggregate their user picks, and get the metric whichever it is.
 
-
-client = SemanticLayerClient(
-    environment_id=7,
-    auth_token=os.environ["HOPSWORKS_API_KEY"],
-    host="hopsworks.example.com",
-)
-with client.session():
-    print([m.name for m in client.metrics()])
-    table = client.query(
-        metrics=["revenue", "orders"],
-        group_by=["customer__country"],
-        order_by=["-revenue"],
-    )
-print(table.to_pandas())
-```
-
-```text
-['revenue', 'orders', 'revenue_per_order', 'completed_revenue_per_order', 'cancelled_orders']
-  customer__country  revenue  orders
-0                SE   190.75       4
-1                US   125.75       2
-2                DE    75.50       2
-```
-
-- `host` is the Hopsworks host, with its port when it has one.
-- dbt-sl-sdk has no option for a CA.
-  With a private CA, ADBC reads it from `SSL_CERT_FILE` and the GraphQL client from `REQUESTS_CA_BUNDLE`, which the `eval` sets.
-  Each variable replaces the client's default trust store, so the file must also hold the CA of the Hopsworks host's certificate when another CA issued it.
-- `client.query(..., read_cache=False)` runs the query on Trino even when the gateway's [result cache][semantic-result-cache] holds it.
-- `query`, `query(saved_query=...)` and `dimension_values` run over ADBC; `metrics`, `dimensions`, `entities`, `measures`, `saved_queries` and `compile_sql` are answered over GraphQL.
-- dbt-sl-sdk's GraphQL client used on its own, `SyncGraphQLClient`, reads metadata and `compile_sql`; its `create_query` and `query` are refused, see [GraphQL][semantic-connect-graphql].
-
-The GraphQL API follows the metadata operations of dbt-sl-sdk 0.13.4, and the examples use it with `adbc-driver-flightsql` 1.13.0.
+- Over a dataset, `COUNT(*)` counts its rows; over a constellation, it is refused with `Only AGG(metric) can aggregate over a constellation: COUNT(*)`.
+- A statement over REST takes `AGG` only, see [MetricFlow SQL][semantic-query-sql].
+- A statement runs as any query: it uses the [result cache][semantic-result-cache], it fails when its result is over the row cap of [Limits][semantic-connect-limits], its time values are UTC wall time, see [Timestamps][semantic-connect-timestamps], and it is recorded in the [query history][semantic-query-history] with the surface `FLIGHT`.
 
 ## Arrow Flight SQL JDBC driver { #semantic-connect-jdbc }
 
-The Apache Arrow Flight SQL JDBC driver, `org.apache.arrow:flight-sql-jdbc-driver`, connects with dbt's JDBC URL:
+The Apache Arrow Flight SQL JDBC driver, `org.apache.arrow:flight-sql-jdbc-driver`, connects with the JDBC URL of the connection details and the API key:
 
 ```text
-jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentId=7&token=<api key>
+jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentid=7&token=<api key>
 ```
 
 With a private CA, add the CA file:
 
 ```text
-jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentId=7&token=<api key>&useEncryption=true&tlsRootCerts=/tmp/hopsworks_semantic_119_7_ca.pem
+jdbc:arrow-flight-sql://semantic.hopsworks.example.com:18446?environmentid=7&token=<api key>&useEncryption=true&tlsRootCerts=/home/me/hopsworks_semantic_119_7_ca.pem
 ```
 
-The driver sends `environmentId` as the `environmentid` header and `token` as `Authorization: Bearer <token>`.
+The driver sends `environmentid` as a header of that name, and `token` as `Authorization: Bearer <token>`.
 The examples use version 19.0.0 of the driver.
-Every statement is a `{{ semantic_layer.<call>(...) }}` of [dbt's JDBC dialect][semantic-connect-dialect]:
 
-```sql
-select * from {{
-  semantic_layer.query(metrics=['revenue', 'orders'],
-                       group_by=[Dimension('metric_time').grain('month'), 'customer__country'],
-                       where="{{ Dimension('order__status') }} != 'cancelled'",
-                       order_by=['-revenue'],
-                       limit=10)
-}}
-```
+In DBeaver and other JDBC tools, add the driver:
 
-The driver's `DatabaseMetaData` lists the catalog `semantic_layer`, the semantic project's id as its schema, and the `metrics` table and a table per saved query in it, which a statement without `{{ }}` queries with plain SQL, see [Connect BI tools][semantic-bi-tools].
+| Setting | Value |
+| --- | --- |
+| Driver class | `org.apache.arrow.driver.jdbc.ArrowFlightJdbcDriver` |
+| URL | The JDBC URL above, without `token` |
+| Driver property `token` | The API key |
+
+The tables show under the catalog `semantic_layer`, the schema `shop`, and **Views**.
+Run the client JVM with `-Duser.timezone=UTC` to see the time values as stored, see [Timestamps][semantic-connect-timestamps].
 
 ## ADBC { #semantic-connect-adbc }
 
-`adbc-driver-flightsql` connects to `grpc+tls://<flight host>:18446`, with the API key and the environment id as headers:
+`adbc-driver-flightsql` connects to the ADBC URI, with the API key and the semantic project's id as headers:
 
 ```bash
 pip install "adbc-driver-flightsql==1.13.0" pyarrow
@@ -209,141 +203,74 @@ conn = flight_sql.connect(
 )
 with conn.cursor() as cur:
     cur.execute(
-        "select * from {{ semantic_layer.query(metrics=['revenue'], "
-        "group_by=['customer__country'], order_by=['-revenue']) }}"
+        "SELECT customer.country AS country, AGG(revenue) AS revenue "
+        "FROM orders GROUP BY 1 ORDER BY 2 DESC"
     )
     print(cur.fetch_arrow_table().to_pandas())
 conn.close()
 ```
 
 ```text
-  customer__country  revenue
-0                SE   190.75
-1                US   125.75
-2                DE    75.50
+  country  revenue
+0      SE     78.0
+1      NO      8.0
 ```
 
 ADBC reads a private CA from `SSL_CERT_FILE`.
 
-## dbt's JDBC dialect { #semantic-connect-dialect }
+## ODBC and BI tools { #semantic-connect-odbc }
 
-A statement holds exactly one `{{ semantic_layer.<call>(...) }}`, alone or inside SQL around it.
-The arguments are Python literals as dbt writes them: strings in single or double quotes, numbers, `True`, `False`, `None`, lists, and the calls `Dimension(...)`, `TimeDimension(...)`, `Entity(...)` and `Metric(...)`.
+The Apache Arrow Flight SQL ODBC driver, shipped for Windows and Linux with Apache Arrow releases since 25.0.0, takes a connection string:
 
-| Call | Arguments | Columns |
-| --- | --- | --- |
-| `metrics()` | `page_number`, `page_size` | `NAME`, `DESCRIPTION`, `TYPE`, `TYPE_PARAMS`, `FILTER`, `DIMENSIONS`, `QUERYABLE_GRANULARITIES`, `LABEL`, `REQUIRES_METRIC_TIME` |
-| `dimensions(metrics=[...])` | `metrics`, paging | `NAME`, `DESCRIPTION`, `TYPE`, `TYPE_PARAMS`, `IS_PARTITION`, `EXPR`, `LABEL`, `QUALIFIED_NAME`, `QUERYABLE_GRANULARITIES` |
-| `entities(metrics=[...])` | `metrics`, paging | `NAME`, `DESCRIPTION`, `TYPE`, `EXPR`, `ROLE` |
-| `measures(metrics=[...])` | `metrics`, paging | `NAME`, `AGG`, `EXPR` |
-| `queryable_granularities(metrics=[...])` | `metrics` | `QUERYABLE_GRANULARITIES`, the grains of `metric_time` |
-| `metrics_for_dimensions(group_by=[...])` | `group_by`, paging | as `metrics()` |
-| `saved_queries()` | paging | `NAME`, `DESCRIPTION`, `LABEL`, `METRICS`, `GROUP_BY`, `WHERE_FILTER`, `EXPORTS` |
-| `dimension_values(metrics=[...], group_by='...')` | `metrics`, one `group_by` | The group-by's distinct values |
-| `query(...)` | `metrics`, `group_by`, `where`, `order_by`, `limit`, `compile`, `saved_query`, `read_cache` | One column per group-by and metric; with `compile=True`, one row `SQL` |
+```text
+Driver={Apache Arrow Flight SQL ODBC Driver};host=semantic.hopsworks.example.com;port=18446;environmentid=7;token=<api key>;useEncryption=true;trustedCerts=C:\certs\hopsworks_semantic_119_7_ca.pem;useSystemTrustStore=false
+```
 
-- `page_number` starts at 1; without `page_size`, a call returns every row.
-- `DIMENSIONS`, `QUERYABLE_GRANULARITIES`, `METRICS`, `GROUP_BY` and `WHERE_FILTER` are lists of strings; `TYPE_PARAMS` and `EXPORTS` are JSON text.
-- In `query`, a metric is a name or `Metric('revenue', alias='sales')`, which names its column `sales`.
-- A group-by is a name such as `'metric_time__month'`, `Dimension('metric_time').grain('month')`, `TimeDimension('metric_time', 'month')` or `Entity('customer')`.
-- `where` is a filter, or a list of filters combined with `AND`, in the call syntax of [queries][semantic-query-cli].
-- An order-by is a metric or group-by name, with a leading `-` for descending, or `Metric('revenue').descending(True)` or `Dimension('customer__country').descending(True)`.
-- `saved_query` runs a [saved query][semantic-saved-queries], refined by the other arguments as in [Refine a saved query][semantic-saved-queries-refine].
-- `read_cache=False` runs the query on Trino even when the [result cache][semantic-result-cache] holds it.
+The driver sends connection properties it does not know, such as `environmentid`, as headers.
+Install, a DSN, and Excel: [Excel and ODBC][semantic-excel-odbc].
 
-Refused statements fail with `INVALID_ARGUMENT` and the reason:
-
-| Statement | Message |
+| Tool | How |
 | --- | --- |
-| `semantic_layer.query_with_all_group_bys(...)` | `query_with_all_group_bys is not supported` |
-| Any other call | `unknown call semantic_layer.<call>` |
-| An argument the call does not take | `semantic_layer.<call> takes no argument <name>` |
-| No call, or a call without `{{ }}`, with the [BI tables][semantic-bi-admin] off | `the statement must hold one {{ semantic_layer.<call>(...) }}` |
-| Two calls | `a statement holds exactly one {{ semantic_layer.<call>(...) }}` |
+| DBeaver and other JDBC tools | The [JDBC driver][semantic-connect-jdbc]. |
+| Tableau | **Other Databases (JDBC)**, with the JDBC driver and URL, browsing the tables; Tableau wraps each metric in `SUM`, which means the metric. Not tested. |
+| Power BI | **Get Data** > **ODBC**, with the connection string, in Import mode. Not tested. |
+| Superset | Each member's semantic connection of a project, see [Dashboards in Superset][semantic-superset-dashboards]. |
 
-### SQL around a call { #semantic-connect-outer-sql }
-
-```sql
-select customer__country, revenue
-from {{ semantic_layer.query(metrics=['revenue'], group_by=['customer__country']) }}
-where revenue > 100
-order by revenue desc
-```
-
-- The SQL is one `SELECT`, with an optional `ORDER BY`.
-- It reads the call's result and nothing else: a table name is refused, as the call's result is the only relation it can see.
-- Column names are matched without regard to case.
-- Around a `query`, the whole statement runs on Trino, with standard SQL functions and `TRY_CAST`, `IF`, `REGEXP_LIKE`, `SPLIT_PART`, `DAY_OF_WEEK`, `JSON_EXTRACT_SCALAR`, `DATE_FORMAT` and `APPROX_PERCENTILE`.
-- Around a metadata call, it runs in the gateway, with standard SQL functions.
-
-A statement that does not parse, or names another relation, fails with `the SQL around the semantic_layer call ...` and the parser's or validator's message.
-
-## GraphQL { #semantic-connect-graphql }
-
-The GraphQL API is dbt's, for metadata and the SQL of a query: the operations dbt-sl-sdk 0.13.4 sends for them, plus the paginated listings and `queryableGranularities`.
-Queries run over Arrow Flight SQL, with [ADBC][semantic-connect-adbc], the [JDBC driver][semantic-connect-jdbc] or dbt-sl-sdk, or over [REST][semantic-query-rest].
-
-| Kind | Operations |
-| --- | --- |
-| Query | `environmentInfo`, `metrics`, `metricsPaginated`, `dimensions`, `dimensionsPaginated`, `measures`, `entities`, `entitiesPaginated`, `savedQueries`, `savedQueriesPaginated`, `queryableGranularities` |
-| Mutation | `compileSql` |
-
-Every operation takes `environmentId`, the semantic project's id.
-`compileSql` answers the SQL of a query without running it:
-
-```bash
-curl -s -X POST "https://hopsworks.example.com/semantic-layer/api/graphql" \
-  -H "Authorization: Bearer $HOPSWORKS_API_KEY" -H "Content-Type: application/json" \
-  -d '{"query": "mutation($metrics: [MetricInput!], $groupBy: [GroupByInput!]) { compileSql(environmentId: 7, metrics: $metrics, groupBy: $groupBy) { sql } }",
-       "variables": {"metrics": [{"name": "revenue"}], "groupBy": [{"name": "customer__country"}]}}'
-```
-
-```json
-{"data": {"compileSql": {"sql": "SELECT ..."}}}
-```
-
-- `compileSql` takes `metrics`, `groupBy`, `where`, `orderBy`, `limit` and `savedQuery`; it also takes `readCache`, as dbt's clients send it, which has no effect.
-- `createQuery`, `query`, `createDimensionValuesQuery`, `cancelQuery`, `queryRecords` and `metricsForDimensions` are not in the schema, and a request for one answers a GraphQL validation error.
-  `semantic_layer.metrics_for_dimensions(...)` of [dbt's JDBC dialect][semantic-connect-dialect] lists the metrics of group-bys over Arrow Flight SQL.
-- An operation selects at most 500 fields, each alias counted; a larger one is refused before it runs.
-- A refused request answers with HTTP 200 and an `errors` entry whose `extensions.code` is the gateway's error code, such as `SEMANTIC_LAYER_INVALID_QUERY`; a refused API key is `User is not authorized`.
+A tool that runs as a service, such as Tableau Cloud, reaches the gateway from the internet, and needs a certificate from a public CA.
+dbt's Semantic Layer clients, such as `dbt-sl-sdk` and dbt's Tableau and Power BI connectors, do not connect: they send dbt's own request model, which the gateway does not serve.
 
 ## Timestamps { #semantic-connect-timestamps }
 
-`metric_time` and the time dimensions come back as timestamps without a time zone, Arrow `timestamp[ms]`, holding UTC wall time: the queries run on Trino in UTC.
+A `TIMESTAMP` column comes back as a timestamp without a time zone, Arrow `timestamp[ms]`, holding UTC wall time: the queries run on Trino in UTC.
 pyarrow and pandas show them as they are.
-The Arrow Flight SQL JDBC driver 19.0.0 shows them shifted by the client JVM's offset from UTC, such as `2019-12-31 23:00` for `2020-01-01 00:00` on a client in CET; run the client JVM with `-Duser.timezone=UTC` to read the values as stored.
+The Arrow Flight SQL JDBC driver 19.0.0 shows them shifted by the client JVM's offset from UTC, such as `2025-12-31 23:00` for `2026-01-01 00:00` on a client in CET; run the client JVM with `-Duser.timezone=UTC` to read the values as stored.
 
 ## Query handles { #semantic-connect-handles }
 
-A Flight SQL ticket and a prepared statement are signed handles that carry the query, the build it was planned on, the user and the semantic project.
-Any replica of the gateway serves a handle, so a client can fetch from another replica than the one that planned the statement.
+A Flight SQL ticket and a prepared statement are signed handles that carry the statement, the build it was compiled on, the user and the semantic project.
+Any replica of the gateway serves a handle, so a client can fetch from another replica than the one that compiled the statement.
 
-| Handle | Valid for | When it ends |
-| --- | --- | --- |
-| Flight SQL ticket, prepared statement | 1 hour after it was issued | `UNAUTHENTICATED: the query handle expired, prepare the statement again`. |
-| Flight SQL handle whose build was deleted | | `NOT_FOUND: the query handle expired, prepare the statement again`; a semantic project keeps its 20 newest builds. |
-
+- A handle is valid for 1 hour after it was issued, and then refused with `UNAUTHENTICATED: the query handle expired, prepare the statement again`.
+- A handle whose build was deleted is refused with `NOT_FOUND` and the same message; a semantic project keeps its 20 newest builds.
 - A prepared statement answers from the build it was prepared on, even after a newer build answers queries, so its columns do not change under a client.
-- A handle used by another user, or with another environment id, is refused with `UNAUTHENTICATED`.
+- A handle used by another user, or with another semantic project, is refused with `UNAUTHENTICATED`.
 
 ## Limits { #semantic-connect-limits }
 
 | API | Most rows | When a result is larger |
 | --- | --- | --- |
-| Arrow Flight SQL: dbt-sl-sdk queries, ADBC, JDBC, BI tables | 1,000,000 | The call fails after the first 1,000,000 rows with `INVALID_ARGUMENT: the result has more than 1000000 rows (MAX_ROWS) and was cut; add a limit or filters`, so a client that reads the whole result gets the error, not the rows. |
-| REST, JSON | 100,000 | The result stops there, with `truncated: true` and the `X-Semantic-Truncated: true` header. |
+| Arrow Flight SQL | 1,000,000 | The call fails after the first 1,000,000 rows with an error that says the result was cut, so a client that reads the whole result gets the error, not the rows. |
+| REST, JSON or CSV | 100,000 | The result stops there, with `truncated: true` and the `X-Semantic-Truncated: true` header. |
 | REST, Arrow | 1,000,000 | The result stops there; `X-Semantic-Truncated: true` is set when the cut is known before the first rows are sent, and `X-Semantic-Max-Rows` gives the cap. |
 
-- Every API shares the query slots of a gateway replica, 16 by default, and the query time, 300 seconds, of [Query metrics][semantic-query-limits].
-  Through the dbt-compatible layout, nginx also ends a call after `hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds`, 360 by default, see [The dbt-compatible endpoint layout][semantic-bi-dbt-layout].
-- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with 503 `SEMANTIC_LAYER_BUSY`, or `UNAVAILABLE` over Flight SQL.
-- A statement whose handle would be larger than 64 KiB is refused with `the statement is too large`.
+- Both APIs share the query slots of a gateway replica, 16 by default, and the query time, 300 seconds, of [Query the semantic layer][semantic-query-limits].
+- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with `UNAVAILABLE`.
+- A statement whose handle would be larger than 64 KiB is refused with `the statement is too large`; the other limits of a statement are those of [Query the semantic layer][semantic-query-limits].
 
 ## For administrators { #semantic-connect-admin }
 
 The semantic gateway is installed with `global._hopsworks.semanticLayer.enabled`, `true` by default.
-GraphQL needs nothing more: the `hopsworks` chart adds an Ingress for `/semantic-layer/api/graphql` on the ingress hosts.
+REST needs nothing more: the `hopsworks` chart adds an Ingress for `/semantic-layer/` on the ingress hosts.
 Clients outside the cluster reach the Flight SQL port through a load balancer.
 
 ```yaml
@@ -360,7 +287,7 @@ hopsworks:
 ### The Flight SQL load balancer { #semantic-connect-admin-lb }
 
 - `semantic-gateway.externalLoadBalancer.enabled: true` makes the Service `semantic-gateway-external` on `flightPort`, 18446.
-  It is off by default, since REST and GraphQL reach the gateway through the Hopsworks ingress; `null` follows `global._hopsworks.externalLoadBalancers.enabled`.
+  It is off by default, since REST reaches the gateway through the Hopsworks ingress; `null` follows `global._hopsworks.externalLoadBalancers.enabled`.
   The other settings are those of the chart's other external load balancers: `class` and `annotations`, `managed: false` for a NodePort Service with an optional `nodePort`, and on AWS a TargetGroupBinding to `global.unmanagedLoadBalancers.semanticGateway.targetGroupId`.
 - Clients check the name they dial against the gateway's certificate, so put the load balancer's DNS name, or IP address, in `externalLoadBalancer.hostname`.
   The chart adds it to the gateway's certificate, which otherwise holds only the names inside the cluster.
@@ -400,15 +327,12 @@ Handles signed with the old key keep working until they expire, after `handleTtl
 | `arrowMemoryLimitBytes` | `null` | The Arrow buffers a replica's queries hold at once; null is half the JVM heap. |
 | `maxRows` | `1000000` | The rows of an Arrow result, over Flight SQL and REST. |
 
-`hopsworks.semanticLayer.graphqlIngress.annotations` sets the annotations of the GraphQL Ingress.
 The [result cache][semantic-result-cache-admin] has its own values, and [Semantic Layer administration][semantic-admin] lists every value of the service.
-[The dbt-compatible endpoint layout][semantic-bi-dbt-layout] serves both APIs on port 443 of one host, for dbt's Tableau and Power BI connectors.
 
 !!! api "API reference"
 
     - <code class="doc-symbol doc-symbol-class"></code> [`SemanticProject`][hopsworks_common.semantic_layer.SemanticProject]
         - <code class="doc-symbol doc-symbol-method"></code> [`connection_info`][hopsworks_common.semantic_layer.SemanticProject.connection_info]
-        - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.SemanticProject.query]
-    - <code class="doc-symbol doc-symbol-docs"></code> [dbt Semantic Layer APIs](https://docs.getdbt.com/docs/dbt-cloud-apis/sl-api-overview)
+    - <code class="doc-symbol doc-symbol-docs"></code> [Arrow Flight SQL](https://arrow.apache.org/docs/format/FlightSql.html)
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
