@@ -135,7 +135,7 @@ At this stage you can:
 - Mark one or more features as **Primary key**.
 - Optionally select a **Partition key**.
 - Optionally select an **Event time** column.
-- Choose the **Storage** the rows are written to and, for online storage, an optional **TTL**, see [Storage][dlthub-ingestion-storage].
+- Choose the **Storage** the rows are written to and, for online storage, the **TTL**, see [Storage][dlthub-ingestion-storage].
 - Preview metadata and preview data before continuing.
 
 When you are ready, click `Next: Configure Ingestion Job`.
@@ -204,9 +204,11 @@ In the Python API, a table with no storage set writes where its feature group st
 Saving a job whose storage does not match its feature group fails with error code 130109, for example `ONLINE` for a feature group that is not online-enabled.
 
 Online rows expire with the feature group's [TTL][feature-group-ttl-usage-guide], which needs an event time: a row is removed from the online store once its event time is older than the TTL.
-In the UI, check `TTL` and set `Expire after`, its `Unit` and the `Event time` feature.
+In the UI, `TTL` is checked when you choose an online storage for a table that has a `timestamp` column, with `Expire after` set to 30 days, since the online store expires rows by a timestamp event time only.
+`Add descriptions` also picks the `Event time` feature and estimates `Expire after` from the table name and the description it writes.
+Change the TTL, or uncheck it, before you create the feature group.
 Without a TTL, online rows stay until they are deleted, and the online table grows up to the project's online storage quota, if one is set.
-A full load upserts the online rows instead of replacing them, see [Full load](#full-load).
+A full load empties the online table before it writes, see [Full load](#full-load).
 
 !!! note "Jobs in a customized environment"
     Writing to the online store needs the ingestion image of Hopsworks 5.3 or later.
@@ -243,9 +245,10 @@ With a full load, the ingestion job reads the complete dataset from the source a
 In practice, this means the rows of the target feature group's offline table are replaced by the rows the source has at the time of the run.
 Rows that were deleted from the source are gone from the offline table after the run, and a source that returns no rows leaves it empty.
 
-The online rows of an online-enabled feature group are upserted by primary key instead.
-A row that the source no longer has stays in the online store until the feature group's [TTL][feature-group-ttl-usage-guide] removes it.
-A table with `ONLINE` storage only upserts its online rows and leaves the offline table empty.
+A full load into online storage also deletes every row of the feature group's online table, in batches, before it writes the first new row, and a source that returns no rows leaves the online table empty too.
+A row that the source no longer has is gone from the online store after the run, and the online table itself is kept.
+A table with `ONLINE` storage writes its online rows only and leaves the offline table empty.
+Deleting the online rows needs the Data owner role of the project: a full load into online storage started by another member fails with error code 130110 before anything changes.
 
 The feature group itself is kept: it has the same ID, commit history and statistics after the run, and feature views built on it keep working.
 Feature groups created for ingestion are stored as Delta tables, which is what makes replacing the rows in place possible.
