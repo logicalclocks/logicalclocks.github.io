@@ -307,6 +307,9 @@ This preserves the relationship between values in the same source row, including
 `collect` is a non-terminal query operation, so you can filter the source rows before collecting them and join other feature groups afterward.
 Filters are applied before the row limit, which means the result contains the most recent N rows that match the filter.
 For online serving, filters on a collected or aggregated feature group must be AND-combined comparisons of a feature against a value, because OR conditions and feature-to-feature comparisons cannot be applied to the online statement without breaking the match with offline training data.
+A comparison on a boolean feature cannot be applied online either, because the online clients represent boolean values differently.
+In a feature view with nested joins, no filter can be applied to a collected or aggregated feature group online yet.
+Online serving refuses such a feature view when it is initialised, with the error that names the filter.
 
 ```python
 transactions_fg = fs.get_feature_group(name="transactions", version=1)
@@ -338,7 +341,13 @@ The value of `n` must be a positive integer and cannot exceed the maximum config
 The product of `n` and the number of selected features is also capped, because point-in-time training data materializes that many values for every source event.
 
 When time-to-live is enabled on the source feature group, offline training data uses the same lookback horizon as online serving.
-An explicit event-time lookback can narrow that horizon but cannot make it wider than the feature group's time-to-live.
+An explicit event-time or partition lookback can narrow that horizon but cannot make it wider than the feature group's time-to-live.
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`Query.collect`][hsfs.constructor.query.Query.collect]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 #### Aggregate rows by entity
 
@@ -383,11 +392,18 @@ A collected or aggregated feature group must be the root of the query or joined 
 When it is joined to a root with an event time, it and every other feature group joined to that root need an event time as well.
 When it is the root of a query with point-in-time joins, the feature groups joined to it cannot have joins of their own, and a windowed aggregation cannot be joined to it.
 A windowed aggregation can be joined with an inner or left join.
+Its join keys cannot declare default values, because the point-in-time window groups the raw key values.
 Query shapes that cannot be computed point-in-time correct are rejected with an error when the feature view is created, instead of silently producing training data with future leakage.
 
 `aggregate` and `collect` are mutually exclusive on the same query node.
 Sub-entity grouping through `group_by` is not supported.
 You can apply either operation independently to different feature groups in the same feature-view query.
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`Query.aggregate`][hsfs.constructor.query.Query.aggregate]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 #### Limit
 

@@ -1098,6 +1098,14 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270311 | `FEATURE_VIEW_LOGGING_INVALID_TRANSPORT` | 400 BAD_REQUEST | Feature view logging transport must be 'realtime' or 'job' |
 | 270312 | `FEATURE_VIEW_LOGGING_TRANSPORT_CONFLICT` | 400 BAD_REQUEST | Feature view already logs through the other transport; delete its log to switch |
 | 270313 | `FEATURE_VIEW_LOGGING_MATERIALIZATION_UNSUPPORTED` | 400 BAD_REQUEST | Feature view logging through this transport is not materialized by the platform |
+| 270314 | `COLLECT_INVALID_N` | 400 BAD_REQUEST | collect must be a positive integer. |
+| 270315 | `COLLECT_N_TOO_LARGE` | 400 BAD_REQUEST | collect exceeds the maximum allowed value. |
+| 270316 | `COLLECT_NO_ORDER_BY` | 400 BAD_REQUEST | collect requires an order_by column, but the feature group has no event_time and none was given. |
+| 270317 | `COLLECT_NO_SERVABLE_INDEX` | 400 BAD_REQUEST | collect with online serving requires an index whose prefix is the entity key plus the order_by column. |
+| 270318 | `AGGREGATE_INVALID` | 400 BAD_REQUEST | Invalid aggregate specification. |
+| 270319 | `AGGREGATE_WITH_COLLECT` | 400 BAD_REQUEST | aggregate and collect are mutually exclusive on the same query. |
+| 270320 | `AGGREGATE_WINDOW_EXCEEDS_TTL` | 400 BAD_REQUEST | The aggregation window cannot exceed the feature group TTL: an aggregation window wider than the TTL cannot be computed online. |
+| 270321 | `COLLECT_ON_LABEL` | 400 BAD_REQUEST | A label or helper column cannot be collected or aggregated: select it through a separate query node. |
 | 270322 | `ASOF_SPINE_EMPTY` | 400 BAD_REQUEST | The inference spine has no rows or no columns. |
 | 270323 | `ASOF_SPINE_NO_BINDABLE_COLUMN` | 400 BAD_REQUEST | No column of the inference spine matches a serving key, a root feature or the event time of the feature view. |
 | 270324 | `ASOF_SPINE_UNKNOWN_COLUMN` | 400 BAD_REQUEST | A column of the inference spine matches nothing in the feature view. |
@@ -1167,6 +1175,9 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270388 | `INVALID_EMBEDDING_INDEX_OPTIONS` | 400 BAD_REQUEST | The index options of the embedding feature are not valid. |
 | 270389 | `PARTITION_KEY_INVALID` | 400 BAD_REQUEST | partition_key must name each partition feature exactly once, and its order cannot change after the feature group is created. |
 | 270390 | `QUERY_NEEDS_SOURCE_CREDENTIALS` | 403 FORBIDDEN | The query reads a feature group stored in a data source whose credentials your project role does not get. |
+| 270391 | `COLLECT_UNSUPPORTED_ONLINE_FILTER` | 400 BAD_REQUEST | The feature view's filters cannot be applied to the online collect/aggregation statement, so online serving would not match offline training data. Remove the unsupported filter (OR conditions, feature-to-feature comparisons, and snowflake-schema filters are not servable online) or drop collect/aggregate from the filtered feature group. |
+| 270392 | `COLLECT_TOO_WIDE` | 400 BAD_REQUEST | collect N times the selected feature count exceeds the maximum collected cells per row: point-in-time training data materializes that many values for EVERY source event. Reduce N or select fewer columns on the collect feature group. |
+| 270393 | `PUSHDOWN_PIT_UNSUPPORTED` | 400 BAD_REQUEST | This collect/aggregate query shape cannot be served point-in-time correct yet, and serving it with the non-point-in-time query would silently leak future data into training rows. |
 
 ## AirflowErrorCode
 

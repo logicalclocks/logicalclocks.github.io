@@ -82,6 +82,13 @@ recent_rows = feature_view.scan_vectors(
 The optional `limit` must be a positive integer and can narrow, but cannot widen, the N configured by `collect`.
 Set `return_type` to `"list"`, `"pandas"`, or `"polars"`.
 
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`FeatureView.get_feature_vector`][hsfs.feature_view.FeatureView.get_feature_vector]
+    - <code class="doc-symbol doc-symbol-method"></code> [`FeatureView.scan_vectors`][hsfs.feature_view.FeatureView.scan_vectors]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
+
 ### Retrieve aggregate features
 
 A query that uses `aggregate` returns one scalar feature for each configured feature and aggregation function.
@@ -102,6 +109,13 @@ An entity with no rows in the aggregation window returns zero for count features
 The SQL and REST online clients compute the aggregation in the online store.
 With the REST client, batch retrieval groups entities into bounded requests when the serving key contains one feature.
 Composite serving keys use per-entry requests when the online query cannot safely group them.
+
+!!! api "API reference"
+
+    - <code class="doc-symbol doc-symbol-method"></code> [`FeatureView.get_feature_vector`][hsfs.feature_view.FeatureView.get_feature_vector]
+    - <code class="doc-symbol doc-symbol-method"></code> [`FeatureView.get_feature_vectors`][hsfs.feature_view.FeatureView.get_feature_vectors]
+
+    <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
 
 ### Required entry
 
