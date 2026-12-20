@@ -1482,15 +1482,25 @@ Before the upgrade, check these values if you set them:
 - `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
 - `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
 
-On the upgrade, Filebeat takes over the read positions of the `log` input, so no line is shipped twice, and the current day's `.services-*` index gets the new fields.
-A field that index already holds with another type keeps it until the next UTC day, and lines that set it can be refused until then; this lists such fields:
+During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
+Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and no line is lost, since Filebeat reads the container log files and ships the lines written meanwhile afterwards.
+Filebeat takes over the read positions of the `log` input, so no line is shipped twice, and the current day's `.services-*` index gets the new fields.
+
+A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it until then, so they are not indexed; this lists such fields:
 
 ```bash
 kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
 ```
 
+Logstash collects its pipeline statistics again, on port 9600 of the Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused:
+
+```bash
+kubectl port-forward -n <namespace> deploy/logstash-deployment 9600:9600 &
+curl -s localhost:9600/_node/stats/pipelines/services.conf | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+```
+
+Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
 Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
-Kueue, Run:ai, OpenCost and the Velero server are collected once you add their namespaces to `olk.filebeat.extraNamespaces`, in one release per Kubernetes cluster, see [Services outside the Hopsworks namespace][services-logs-other-namespaces].
 
 A rollback to a release whose Filebeat uses the `log` input, such as 5.3, needs the registry from before the take-over, or Filebeat ships each node's current container logs again.
 Filebeat keeps it as `registry/filebeat/log.json-<timestamp>.bak` in `/var/lib/filebeat-data/<namespace>` on each node; contact Hopsworks support to restore it before the rollback.

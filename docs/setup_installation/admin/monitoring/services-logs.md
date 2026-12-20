@@ -17,15 +17,16 @@ For a support archive, see [Collect a support archive][hopsworks-collect-logs].
 ## Overview { #services-logs-overview }
 
 The overview lists the services by group.
-For each service it shows the number of warnings and errors in the last hour and the last 24 hours, the number of lines per hour over the last 24 hours, the time of its last line, and its state:
+For each service it shows the number of errors and warnings in the last hour and the last 24 hours, the number of lines per hour over the last 24 hours, and the time of its last line.
+A service without lines in the last 24 hours shows instead:
 
-| State | Meaning |
+| Shown | Meaning |
 | --- | --- |
-| Lines | The service wrote lines in the last 24 hours. |
-| No lines | The service wrote no line in the last 24 hours. |
-| Disabled | The service is not enabled on this cluster. |
-| Not collected | The service runs outside the Hopsworks namespace and Filebeat does not collect it, see [Services outside the Hopsworks namespace][services-logs-other-namespaces]. |
-| Search unavailable | Hopsworks cannot search OpenSearch, for example while OpenSearch restarts. |
+| No lines in 24 h | The service wrote no line in the last 24 hours. |
+| No lines in 24 h, followed by `olk.filebeat.extraNamespaces` and namespaces | The service runs outside the Hopsworks namespace and no line of it was indexed in the last 24 hours: if it runs, check that its namespaces are in `olk.filebeat.extraNamespaces`, see [Services outside the Hopsworks namespace][services-logs-other-namespaces]. |
+| Disabled | The service is turned off on this cluster. |
+
+When Hopsworks cannot reach OpenSearch, for example while OpenSearch restarts, the page shows **Search unavailable** instead of the services.
 
 Select a service to open its page.
 
@@ -45,12 +46,15 @@ The page of a service searches only the lines of that service:
   The other controls still apply to a saved search.
 
 The histogram counts the lines over the time range, stacked by level.
-Drag across it to zoom into an interval.
+Lines indexed before the upgrade to 5.4 have no level: the histogram counts them as `UNKNOWN`, and a level filter leaves them out.
+Drag across the histogram to zoom into an interval.
 
 The results list the newest lines first, with their time, level and message, and the columns of the service.
 The page address holds the search, so a copied link opens the same results for another administrator.
+When some of the log indices do not answer, the pages show what the others returned, with the warning "Some log indices did not answer; the results may be incomplete."
 
-Select a line to open it in a side panel, with the whole message, its stack trace, every field of the line, and the lines the same container wrote just before and after it.
+Select a line to open it in a side panel, with the whole message, its stack trace, its fields, and the lines the same container wrote just before and after it.
+The fields are the logger, pod, container, host, project and user, every field the parser of the service took from the line, and, under `attrs`, the keys of a JSON line that no parser took.
 
 ### Backend lines { #services-logs-backend-lines }
 
@@ -60,7 +64,8 @@ These lines belong to the Hopsworks backend service and are kept apart from the 
 
 ### Kubernetes events { #services-logs-kubernetes-events }
 
-**Kubernetes events** opens the **Events** page of the [cluster overview][cluster-overview-kubernetes], filtered to the pods of the service.
+**Kubernetes events** opens the **Events** page of the [cluster overview][cluster-overview-kubernetes] on the namespace of the service: the Hopsworks namespace, or the first namespace of a [service outside it][services-logs-other-namespaces].
+The page lists the events of the whole namespace.
 Some failures show only as events, such as a pod that cannot be scheduled or an image that cannot be pulled.
 
 ## Dashboards { #services-logs-dashboards }
@@ -94,7 +99,7 @@ With an external OpenSearch, Hopsworks installs no dashboards and **Open dashboa
 | | ArrowFlight (Flying Duck) | The ArrowFlight server. |
 | | Semantic layer | The semantic gateway and its signing key job. |
 | | Superset | The web server, the workers, the MCP server, the metadata database, Redis, and the init and backup jobs. |
-| Serving | Model and agent serving | The KServe controller, and the model serving webhook and authenticator. |
+| Serving | Model and agent serving | The KServe controller, the model serving webhook and authenticator, and the Knative and Istio components where they run. |
 | | LLM gateway | Envoy Gateway, the AI Gateway controller, the gateway proxies and their external processor, the rate limit service and its Redis, and the OTLP collector. |
 | | Autoscaling (KEDA) | The KEDA operator, metrics API server and admission webhooks, and the KEDA HTTP add-on. |
 | Compute | Airflow | The API server, the scheduler, the DAG processor, StatsD, the database migrations and the orphan cleanup. |
@@ -179,7 +184,7 @@ hopsworks:
 
 ## Discover { #services-logs-discover }
 
-**Discover (all lines)** on the Service Logs page opens Discover in OpenSearch Dashboards on the `.services-*` index pattern, with the lines of every service.
+**Discover (older lines)** on the Service Logs page opens Discover in OpenSearch Dashboards on the `.services-*` index pattern, with the lines of every service.
 Use it to:
 
 - read the lines indexed before the upgrade to 5.4, which lack most of the fields the Service Logs pages filter on, until their indices are deleted;
