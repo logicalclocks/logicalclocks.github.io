@@ -1470,6 +1470,31 @@ Agree with its owner on when to move it, then:
     kubectl delete clusterservingruntime kserve-tritonserver
     ```
 
+### Service logs { #upgrade-54-service-logs }
+
+5.4 changes how service logs are collected and indexed, for the [Service Logs][services-logs] pages.
+Before the upgrade, check these values if you set them:
+
+- `olk.filebeat.logs_locations`: a location of your own keeps its `logtype`, usually `log`, which leaves each line of a stack trace a line of its own.
+  Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
+- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map is dropped, so rename into `[attrs][<name>]` instead, see [Services you add][services-logs-extend].
+  An entry for a service that Service Logs now covers no longer applies.
+- `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
+- `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
+
+On the upgrade, Filebeat takes over the read positions of the `log` input, so no line is shipped twice, and the current day's `.services-*` index gets the new fields.
+A field that index already holds with another type keeps it until the next UTC day, and lines that set it can be refused until then; this lists such fields:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
+```
+
+Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
+Kueue, Run:ai, OpenCost and the Velero server are collected once you add their namespaces to `olk.filebeat.extraNamespaces`, in one release per Kubernetes cluster, see [Services outside the Hopsworks namespace][services-logs-other-namespaces].
+
+A rollback to a release whose Filebeat uses the `log` input, such as 5.3, needs the registry from before the take-over, or Filebeat ships each node's current container logs again.
+Filebeat keeps it as `registry/filebeat/log.json-<timestamp>.bak` in `/var/lib/filebeat-data/<namespace>` on each node; contact Hopsworks support to restore it before the rollback.
+
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
 These changes ship in 5.0.16 and 5.1.4.

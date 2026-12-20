@@ -18,6 +18,9 @@ In this guide you will learn which labels are kept by default, and how to append
 | `name` | Excludes Filebeat's own logs from collection. |
 | `app` | Service identification, read by most pipelines. |
 | `app.kubernetes.io/name` | Service identification for charts using the recommended Kubernetes labels. |
+| `app.kubernetes.io/component` | Component within a service, for charts using the recommended Kubernetes labels. |
+| `strimzi.io/broker-role` | Marks a Kafka broker. |
+| `strimzi.io/controller-role` | Marks a Kafka controller. |
 | `service` | Service name. |
 | `component` | Component within a service. |
 | `rondbService` | RonDB process type. |
@@ -121,7 +124,7 @@ olk:
         mountPaths:
           - /var/log/containers
           - /var/log/pods
-        logtype: log
+        logtype: filestream
         glob: "/*.log"
         addKubernetesMetadata: true
         processors: []
@@ -215,4 +218,4 @@ Set a toggle to `true` to add the field, `false` to drop it, or leave it unset t
 
 ## Going Further
 
-See [Services Logs](services-logs.md) for accessing the collected logs in OpenSearch Dashboards.
+See [Service Logs](services-logs.md) for accessing the collected logs in OpenSearch Dashboards.

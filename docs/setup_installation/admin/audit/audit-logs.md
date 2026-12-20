@@ -41,7 +41,7 @@ To edit a configuration variable, you can click on the edit button (:material-pe
 
 ## Step 2: Access the Logs
 
-Open OpenSearch Dashboards from the _Monitoring_ page, as described in [Services Logs](../monitoring/services-logs.md), and select the `.rest_api_audit-*` index pattern.
+Open OpenSearch Dashboards from the _Monitoring_ page, as described in [Service Logs](../monitoring/services-logs.md), and select the `.rest_api_audit-*` index pattern.
 
 The files themselves are in the `hopsworks-instance` pods, under `audit_log_file_path`:
 
