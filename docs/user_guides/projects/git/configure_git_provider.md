@@ -60,6 +60,7 @@ The option is on by default; your administrator can turn it off or swap the app 
 3. Hopsworks notices the authorization within a few seconds and saves the login as the `github.com` host of the GitHub provider, with your GitHub login as the username.
 
 The login is stored the same way as a personal access token, so everything that uses your Git provider credential uses it: Git operations on repositories, jobs, apps and agent deployments started from a Git repository, Jupyter and the terminal.
+In the Terminal, the GitHub CLI uses it too, with no `gh auth login`: see [GitHub CLI](../../compute/terminal.md#terminal-github-cli).
 It replaces a token saved earlier for `github.com`, and Hopsworks asks you to confirm before it does.
 Other GitHub hosts, GitLab and BitBucket are configured with a token.
 
