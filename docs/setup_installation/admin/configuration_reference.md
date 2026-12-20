@@ -391,6 +391,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_serving_apikey_reaper_interval_minutes` | Integer | `15` | Settings.java |
 | `kube_serving_max_num_instances` | Integer | `-1` | Settings.java |
 | `kube_serving_min_num_instances` | Integer | `-1` | Settings.java |
+| `kube_serving_triton_admin_settings` | String | *(empty string)* | Settings.java |
+| `kube_serving_triton_default_image` | String | *(empty string)* | Settings.java |
 | `kube_serving_triton_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_omni_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_versions` | String | *(empty string)* | Settings.java |

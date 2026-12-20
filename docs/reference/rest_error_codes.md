@@ -312,6 +312,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 130102 | `DLT_JOB_FILES_INDEX_CREATION_FAILED` | 500 INTERNAL_SERVER_ERROR | Could not create the index feature group of the files ingestion job. |
 | 130103 | `EXECUTION_RESOURCES_INVALID` | 400 BAD_REQUEST | The resources given for the execution are not valid. |
 | 130104 | `EXECUTION_RESOURCES_NOT_FOUND` | 404 NOT_FOUND | The job has no saved execution resources with this id. |
+| 130105 | `JOB_SCHEDULE_ALREADY_EXISTS` | 409 CONFLICT | The job already has a schedule. Update it instead. |
+| 130106 | `JOB_NAME_IN_USE` | 412 PRECONDITION_FAILED | A job with this name already exists. |
 
 ## RequestErrorCode
 
@@ -455,6 +457,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 150130 | `ROLE_NOT_ASSIGNABLE` | 403 FORBIDDEN | Your role cannot give this role, or change this member's role: it has permissions your role does not. |
 | 150131 | `MEMBER_OWNS_SEMANTIC_PROJECTS` | 409 CONFLICT | The member owns semantic projects, which must be transferred to another data owner first. |
 | 150132 | `FACTORY_NEEDS_PLATFORM_INTELLIGENCE` | 403 FORBIDDEN | This factory needs Platform Intelligence, which this project cannot use. |
+| 150133 | `PROJECT_OWNS_LLM_PROVIDERS` | 409 CONFLICT | The project still owns external LLM providers, which must be deleted before the project is. |
+| 150134 | `PROJECT_PERMISSIONS_NOT_FIXED` | 500 INTERNAL_SERVER_ERROR | Some of the project's permissions could not be fixed. |
 
 ## UserErrorCode
 
@@ -535,6 +539,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 160077 | `RATE_LIMIT_OUT_OF_RANGE` | 400 BAD_REQUEST | The user's REST API rate limit is out of range. |
 | 160078 | `LLM_PROVIDER_HAS_NO_KEY` | 400 BAD_REQUEST | This LLM provider has no API key to save or test. |
 | 160079 | `LLM_MODEL_NOT_AVAILABLE` | 400 BAD_REQUEST | There is no running vLLM deployment available to use as the LLM. |
+| 160080 | `SECRET_TRINO_PASSWORD_INVALID` | 400 BAD_REQUEST | Secret value is not a valid Trino password. |
 
 ## MetadataErrorCode
 
@@ -742,8 +747,21 @@ Do not hand-edit the tables below; regenerate them instead.
 | 240097 | `LLM_EXTERNAL_PROVIDERS_DISABLED` | 400 BAD_REQUEST | External LLM providers are disabled on this cluster |
 | 240098 | `LLM_GATEWAY_USAGE_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | LLM gateway usage is unavailable: Prometheus did not answer |
 | 240099 | `LLM_GATEWAY_USAGE_QUERY_NOT_VALID` | 400 BAD_REQUEST | LLM gateway usage query not valid |
+| 240100 | `AGENT_PUBLIC_CARD_NOT_ALLOWED` | 400 BAD_REQUEST | This cluster does not allow public Agent Cards |
+| 240101 | `AGENT_HOSTNAME_TAKEN` | 409 CONFLICT | Another agent deployment already has this hostname |
+| 240102 | `AGENT_EVAL_DELEGATION_REFUSED` | 400 BAD_REQUEST | The evaluation could not be passed on to that agent |
 | 240103 | `LLM_DEFAULT_NOT_VALID` | 400 BAD_REQUEST | The default LLM of the project is not valid |
 | 240105 | `LLM_PICK_NOT_VALID` | 400 BAD_REQUEST | The LLM chosen for the workload is not valid |
+| 240106 | `LLM_PROJECT_PROVIDERS_NOT_ALLOWED` | 403 FORBIDDEN | This project may not own external LLM providers |
+| 240107 | `LLM_PROJECT_PROVIDER_DESTINATION_NOT_ALLOWED` | 400 BAD_REQUEST | A project's external LLM provider may only use the catalog's URLs or a host a cluster admin allowed |
+| 240108 | `LLM_PROJECT_PROVIDER_POLICY_CONFLICT` | 409 CONFLICT | The external LLM providers this change deletes are not the ones expected |
+| 240109 | `LLM_PROJECT_PROVIDERS_BEING_DELETED` | 409 CONFLICT | The project's external LLM providers are still being deleted |
+| 240110 | `LLM_ALLOWED_HOST_IN_USE` | 409 CONFLICT | A project's external LLM provider uses this host |
+| 240111 | `LLM_EXTERNAL_PROVIDER_TOO_MANY_MODELS` | 400 BAD_REQUEST | An external LLM provider owned by a project has too many models |
+| 240112 | `LLM_EXTERNAL_PROVIDER_OWNED_BY_PROJECT` | 400 BAD_REQUEST | The external LLM provider is owned by a project and cannot be given to others or changed by an admin |
+| 240113 | `LLM_PROJECT_PROVIDER_TYPE_NOT_ALLOWED` | 403 FORBIDDEN | A cluster admin does not allow projects to create providers of this type |
+| 240114 | `LLM_PROVIDER_TYPE_IN_USE` | 409 CONFLICT | A project's external LLM provider is of this provider type |
+| 240115 | `TRITON_SETTINGS_NOT_VALID` | 400 BAD_REQUEST | Triton settings not valid |
 
 ## InferenceErrorCode
 
@@ -762,6 +780,11 @@ Do not hand-edit the tables below; regenerate them instead.
 | 250010 | `UNAUTHORIZED` | 401 UNAUTHORIZED | Unauthorized request |
 | 250011 | `FORBIDDEN` | 403 FORBIDDEN | Forbidden request |
 | 250012 | `ENDPOINT_NOT_FOUND` | 500 INTERNAL_SERVER_ERROR | Inference endpoint not found |
+| 250013 | `GATEWAY_NOT_AVAILABLE` | 501 NOT_IMPLEMENTED | The inference gateway is not available on this cluster |
+| 250014 | `PROXY_UPSTREAM_REDIRECT` | 502 BAD_GATEWAY | The serving instance answered with a redirect the proxy does not follow |
+| 250015 | `PROXY_UPSTREAM_UNREACHABLE` | 502 BAD_GATEWAY | The serving instance could not be reached |
+| 250016 | `PROXY_BUSY` | 503 SERVICE_UNAVAILABLE | Too many proxied requests are open, try again shortly |
+| 250017 | `PROXY_UPSTREAM_TIMEOUT` | 504 GATEWAY_TIMEOUT | The serving instance did not start its answer in time |
 
 ## ActivitiesErrorCode
 
@@ -1134,10 +1157,16 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270378 | `ONLINEFS_OFFSET_CHANGE_INVALID` | 400 BAD_REQUEST | Invalid OnlineFS offset change. |
 | 270379 | `ILLEGAL_S3_CONNECTOR_ENDPOINT` | 400 BAD_REQUEST | Illegal S3 connector endpoint. |
 | 270380 | `STORAGE_CONNECTOR_HAS_FILES_JOBS` | 400 BAD_REQUEST | Delete the files ingestion jobs of the data source before deleting the data source. |
+| 270381 | `FEATURE_GROUP_DATA_NOT_ON_DATA_SOURCE` | 400 BAD_REQUEST | Only a feature group whose offline data is on an S3, GCS or Glue data source can keep its data when it is deleted. |
+| 270382 | `DELETE_DATA_PARAMETER_UNSUPPORTED` | 400 BAD_REQUEST | Keep the data with the keepdata path of the delete; the deleteData parameter is not supported. |
 | 270383 | `CONFLUENCE_ACCESS_ERROR` | 400 BAD_REQUEST | Confluence could not be read with the data source's URL and credentials. |
 | 270384 | `CONFLUENCE_CONNECTOR_PINNED` | 400 BAD_REQUEST | The deployment and URL of a Confluence data source cannot change while it has sync jobs. |
 | 270385 | `SOURCE_SYNC_JOB_ERROR` | 400 BAD_REQUEST | The sync job could not be set up. |
 | 270386 | `SOURCE_SYNC_JOB_EXISTS` | 409 CONFLICT | A sync job of that name already exists. |
+| 270387 | `FEATUREGROUP_NAME_RESERVED` | 400 BAD_REQUEST | The feature group name is reserved for the feature groups Hopsworks keeps for deployments. Pick another name. |
+| 270388 | `INVALID_EMBEDDING_INDEX_OPTIONS` | 400 BAD_REQUEST | The index options of the embedding feature are not valid. |
+| 270389 | `PARTITION_KEY_INVALID` | 400 BAD_REQUEST | partition_key must name each partition feature exactly once, and its order cannot change after the feature group is created. |
+| 270390 | `QUERY_NEEDS_SOURCE_CREDENTIALS` | 403 FORBIDDEN | The query reads a feature group stored in a data source whose credentials your project role does not get. |
 
 ## AirflowErrorCode
 
@@ -1379,6 +1408,8 @@ Do not hand-edit the tables below; regenerate them instead.
 | 500039 | `INVALID_HOSTNAME` | 400 BAD_REQUEST | Hostname provided is not valid |
 | 500040 | `TOKEN_NOT_PROVIDED` | 400 BAD_REQUEST | Token not provided |
 | 500041 | `DUPLICATE_HOSTS` | 400 BAD_REQUEST | Duplicate hosts provided |
+| 500042 | `GITHUB_DEVICE_LOGIN_NOT_CONFIGURED` | 400 BAD_REQUEST | The GitHub login is not configured on this cluster |
+| 500043 | `GITHUB_DEVICE_LOGIN_FAILED` | 400 BAD_REQUEST | The GitHub login failed |
 
 ## KubeErrorCode
 
@@ -1554,6 +1585,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 600013 | `SEMANTIC_LAYER_NO_VALID_BUILD` | 409 CONFLICT | The semantic project has no valid build |
 | 600014 | `SEMANTIC_LAYER_DASHBOARDS_DISABLED` | 503 SERVICE_UNAVAILABLE | Superset dashboards from the semantic layer are not enabled |
 | 600015 | `SEMANTIC_LAYER_SUPERSET_ERROR` | 503 SERVICE_UNAVAILABLE | Superset did not answer |
+| 600016 | `SEMANTIC_LAYER_PROJECT_NAME_BUSY` | 409 CONFLICT | A deleted project of this name is still being cleaned up; try again shortly |
 | 600020 | `SEMANTIC_LAYER_EXPORT_NOT_FOUND` | 404 NOT_FOUND | Export not found in the semantic project's current build |
 | 600021 | `SEMANTIC_LAYER_EXPORT_NOT_RUNNABLE` | 409 CONFLICT | The export has no job that can run |
 | 600022 | `SEMANTIC_LAYER_EXPORT_STATUS_REFUSED` | 403 FORBIDDEN | Only the running execution of the export's job reports its status |
@@ -1562,6 +1594,33 @@ Do not hand-edit the tables below; regenerate them instead.
 | 600062 | `SEMANTIC_LAYER_PRECONDITION_REQUIRED` | 428 PRECONDITION_REQUIRED | A write of a definition file needs If-Match or If-None-Match: * |
 | 600063 | `SEMANTIC_LAYER_READ_ONLY` | 409 CONFLICT | The semantic project's files cannot be edited here |
 | 600064 | `SEMANTIC_LAYER_VALIDATION_BUSY` | 429 TOO_MANY_REQUESTS | Too many validations are running; try again shortly |
+
+## ClusterErrorCode
+
+| Code | Name | HTTP status | Message |
+| --- | --- | --- | --- |
+| 610000 | `CLUSTER_NAMESPACE_NOT_ALLOWED` | 400 BAD_REQUEST | The namespace is not in the admin cluster namespace allowlist |
+| 610001 | `CLUSTER_KIND_INVALID` | 400 BAD_REQUEST | Unknown workload kind |
+| 610002 | `CLUSTER_RESOURCE_NOT_FOUND` | 404 NOT_FOUND | Kubernetes resource not found |
+| 610003 | `CLUSTER_KUBERNETES_NOT_AVAILABLE` | 404 NOT_FOUND | Kubernetes is not available on this installation |
+| 610004 | `CLUSTER_LOG_DOWNLOAD_BUSY` | 429 TOO_MANY_REQUESTS | Too many concurrent log downloads, try again later |
+| 610005 | `CLUSTER_KUBERNETES_ERROR` | 500 INTERNAL_SERVER_ERROR | Failed to read from Kubernetes |
+| 610006 | `CLUSTER_ILLEGAL_ARGUMENT` | 400 BAD_REQUEST | Illegal argument provided |
+| 610007 | `CLUSTER_KIND_FORBIDDEN` | 403 FORBIDDEN | The Hopsworks service account may not read this kind of Kubernetes resource |
+| 610008 | `CLUSTER_DEBUG_DISABLED` | 404 NOT_FOUND | The admin debug terminal is not enabled on this installation |
+| 610010 | `CLUSTER_DEBUG_ERROR` | 500 INTERNAL_SERVER_ERROR | Failed to manage the debug terminal pod |
+| 610011 | `CLUSTER_LOG_BUNDLE_BUSY` | 409 CONFLICT | A log bundle collection or download is already in progress |
+| 610012 | `CLUSTER_LOG_BUNDLE_UNAVAILABLE` | 412 PRECONDITION_FAILED | The log bundle cannot be collected on this installation |
+| 610013 | `CLUSTER_LOG_BUNDLE_NOT_FOUND` | 404 NOT_FOUND | There is no finished log bundle |
+| 610014 | `CLUSTER_CERTIFICATE_NOT_FOUND` | 404 NOT_FOUND | The Hopsworks CA holds no valid certificate with this subject |
+| 610015 | `CLUSTER_PROJECT_NAMESPACE_NOT_SUPPORTED` | 403 FORBIDDEN | Logs and recommendations are not available for project namespaces |
+| 610016 | `CLUSTER_HOPSFS_PATH_NOT_FOUND` | 404 NOT_FOUND | No such HopsFS path |
+| 610017 | `CLUSTER_HOPSFS_LOOKUP_TIMEOUT` | 504 GATEWAY_TIMEOUT | The HopsFS content summary did not finish in time |
+| 610018 | `CLUSTER_HOPSFS_LOOKUP_BUSY` | 429 TOO_MANY_REQUESTS | Too many concurrent HopsFS usage lookups, try again later |
+| 610019 | `CLUSTER_HOPSFS_UNAVAILABLE` | 503 SERVICE_UNAVAILABLE | HopsFS could not be read |
+| 610020 | `CLUSTER_DEBUG_POD_TERMINATING` | 409 CONFLICT | The previous debug terminal pod is still being deleted |
+| 610021 | `CLUSTER_CONTAINER_NOT_STARTED` | 409 CONFLICT | The container has not started, so it has no logs |
+| 610022 | `CLUSTER_BUNDLED_SERVICES_NOT_FOUND` | 404 NOT_FOUND | The list of the services Hopsworks installs is missing or cannot be read |
 
 ## SchemaRegistryErrorCode
 
