@@ -64,6 +64,17 @@ The image is uploaded to `.terminal-pastes` in your user home directory, and its
 - Pasted images are private to you, and are removed after 7 days.
 - A terminal started before this feature was installed asks you to restart it.
 
+## GitHub CLI { #terminal-github-cli }
+
+`gh` in the Terminal uses the GitHub login of your Hopsworks account, the token or **Log in with GitHub** login saved under **Account settings > Git Providers** (see [Configure a Git Provider](../projects/git/configure_git_provider.md#log-in-with-github-instead-of-a-token)), for github.com and for a GitHub Enterprise Cloud tenant (`<tenant>.ghe.com`).
+
+- Nothing has to be run in the Terminal: `gh auth status` reports the login as `GH_TOKEN`.
+- A login saved, replaced or removed while the Terminal runs reaches `gh` within a minute or two, without a restart.
+- A login of `gh`'s own, made with `github-login` or `gh auth login`, is used in place of the account's.
+- A `GH_TOKEN` or `GITHUB_TOKEN` you set yourself is used as it is, and `HOPSWORKS_GH_ACCOUNT_LOGIN=0` makes `gh` use its own login alone.
+- `gh auth token` prints `gh`'s own login only; `hops factory github-token` prints the account's.
+- The account's login cannot delete repositories when it was made with **Log in with GitHub**: run `github-login` for that.
+
 ## GitHub Copilot { #terminal-github-copilot }
 
 Run `github-login` once in a project's Terminal to log the GitHub CLI in to your cluster's GitHub host, github.com or your organization's GitHub Enterprise Cloud tenant (`<tenant>.ghe.com`).
