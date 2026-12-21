@@ -1477,15 +1477,17 @@ Feature views and feature groups that exist keep the functions they were created
 
 - **Update cloned Python environments first.**
   A client older than 5.4 cannot load a feature view or feature group with an Arrow function, which includes one created with a built-in function imported from the 5.4 library.
-  Before you create one, update the Hopsworks library in each environment that trains, runs jobs or serves with it.
+  Before you create one, update the Hopsworks library in each environment and external client that trains, runs jobs or serves with it.
   In a project created after the upgrade, such a client cannot list the stored transformation functions either, since the built-in ones are among them.
 - **Results that change.**
   With a 32-bit float feature, the scalers compute in double precision.
   `top_k_categorical_binner`, `impute_mode` and `impute_category` return strings, as they declare, for a feature of another type.
 - **Going back to 5.3.**
   5.3 cannot read Arrow functions.
-  A project created on 5.4 stores the built-in functions as Arrow functions, and they cannot be deleted, so with such a project going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore].
-  Otherwise, delete the feature views, feature groups and stored transformation functions that have an Arrow function first.
+  A project created on 5.4 stores the built-in functions as Arrow functions, and they cannot be deleted, so once such a project exists, going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore].
+  That restore loses everything created or changed after the upgrade, in every project.
+  To keep a way back without it, create no project until you accept the upgrade.
+  Without such a project, delete the feature views, feature groups and stored transformation functions that have an Arrow function first.
 
 ### Columns of dropped and overwritten features { #upgrade-54-transformed-columns }
 

@@ -260,8 +260,12 @@ It receives a `pyarrow.Array` for each argument, also for a single feature vecto
   In online inference, a missing `float` is returned as NaN and a missing value of any other type as `None`.
   A Python UDF that reads an integer or boolean output of an Arrow UDF gets a missing value as `pandas.NA` in the Python engine and as `None` online and in PySpark, so test it with `pandas.isna`.
 - **Input types.**
-  An array has the Arrow type of its feature, for example `int64` for `bigint`.
+  An array has the Arrow type of its feature, for example `int64` for `bigint`, in training data, batch data and online inference alike.
+  A value that does not fit that type, such as `1.5` in a `bigint` feature, raises an exception that names the function and the feature.
+  In training or batch data read into pandas, a `bigint` column with missing values holds floats, so an integer above 2^53 in it has lost precision before any transformation function runs.
   Strings are `large_string` when the data comes from a Polars DataFrame and `string` otherwise, and timestamps can be in microseconds or nanoseconds, with or without a time zone; `pyarrow.compute` functions accept all of these.
+  A `struct` has the field names of its feature type, and a value with a field that the type lacks raises an exception.
+  A `map` is a `pyarrow.MapArray` of the declared key and value types.
   A [request parameter](feature_group/on_demand_transformations.md#computing-on-demand-features) has the type of the value in the request, so cast it when the type matters: `pc.cast(budget, pa.float64())`.
   One that is `None` in every feature vector of a call has the Arrow type `null`, which the cast also replaces.
 - **Result types.**
@@ -363,6 +367,7 @@ Upon instantiation, instances of `FeatureTransformationStatistics` contain `N
 
 The `context` keyword argument can be defined in a transformation function to access shared context variables.
 These variables contain common data used across transformation functions.
+A transformation function must not change them: each function runs over all rows before the next one starts, so a change made for one row would reach the others.
 By including the context argument, you can pass the necessary data as a dictionary into the into the `context` argument of the transformation function during [training dataset creation](feature_view/training-data.md#passing-context-variables-to-transformation-functions) or [feature vector retrieval](feature_view/feature-vectors.md#passing-context-variables-to-transformation-functions) or [batch data retrieval](feature_view/batch-data.md#passing-context-variables-to-transformation-functions).
 
 !!! example "Creation of a transformation function in Hopsworks that accepts context variables"
@@ -487,6 +492,7 @@ Parallelism is strictly opt-in because whether the worker-pool overhead pays off
 
 In online inference, `get_feature_vectors`, `transform` and `compute_on_demand_features` apply the transformation functions to all feature vectors of the call at once.
 An Arrow UDF is called once with an array of all of them, and a Python UDF once for each.
+Each transformation function runs over all feature vectors before the next one starts, as it does over all rows of training data.
 Request parameters that have different types in different feature vectors, such as `3` and `2.5`, give an Arrow UDF one call for each type.
 If a Pandas UDF is attached to the feature view, or to the on-demand features it selects, the feature vectors are transformed one at a time instead.
 
