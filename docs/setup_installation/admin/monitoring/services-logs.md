@@ -50,11 +50,14 @@ Lines indexed before the upgrade to 5.4 have no level: the histogram counts them
 Drag across the histogram to zoom into an interval.
 
 The results list the newest lines first, with their time, level and message, and the columns of the service.
-The page address holds the search, so a copied link opens the same results for another administrator.
+The page address holds the search, so another administrator who opens a copy of it gets the same search.
+A relative time range in the address, such as **Last hour**, counts back from the moment the address is opened.
 When some of the log indices do not answer, the pages show what the others returned, with the warning "Some log indices did not answer; the results may be incomplete."
 
 Select a line to open it in a side panel, with the whole message, its stack trace, its fields, and the lines the same container wrote just before and after it.
-The fields are the logger, pod, container, host, project and user, every field the parser of the service took from the line, and, under `attrs`, the keys of a JSON line that no parser took.
+The fields are the level as written, the component, logger, pod, container, host, project and user, the columns of the service, the other `svc.<service>.*` fields of the service, and, under `attrs`, the keys of a JSON line that no parser took.
+Other fields a parser takes from a line are in [Discover][services-logs-discover].
+**Copy link** in the side panel copies an address that opens the line with the absolute time range of the current results.
 
 ### Backend lines { #services-logs-backend-lines }
 
@@ -170,6 +173,8 @@ These services have no page on Service Logs: search them in [Discover][services-
 ## Retention { #services-logs-retention }
 
 Service logs are indexed in one `.services-YYYY.MM.dd` index per day, the UTC day each line was indexed.
+Each of these indices has one primary shard, as the chart creates it, and must keep it: do not split or shrink them, and restore them only from snapshots of the same Hopsworks installation.
+The search pages rely on it to page through the lines without skipping any, and answer that the search is unavailable when they detect an index that breaks it.
 Once a day, Hopsworks deletes the indices created longer ago than `elastic_logs_index_expiration`, in milliseconds: 7 days (`604800000`) by default.
 The same setting limits the time range of a search on the Service Logs pages.
 It also applies to the other log indices of Hopsworks, such as those of jobs, model deployments and the REST API audit.

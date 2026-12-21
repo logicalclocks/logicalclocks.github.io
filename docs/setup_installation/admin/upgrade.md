@@ -1483,8 +1483,9 @@ Before the upgrade, check these values if you set them:
 - `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
 
 During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
-Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and no line is lost, since Filebeat reads the container log files and ships the lines written meanwhile afterwards.
-Filebeat takes over the read positions of the `log` input, so no line is shipped twice, and the current day's `.services-*` index gets the new fields.
+Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and Filebeat then ships the lines written meanwhile from the container log files.
+Filebeat takes over the read positions of the `log` input, so it goes on from where that input stopped in each file, and the current day's `.services-*` index gets the new fields.
+Delivery is at least once: a line sent but not yet acknowledged when a Filebeat or Logstash pod restarts is indexed twice, and a line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
 
 A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it until then, so they are not indexed; this lists such fields:
 
