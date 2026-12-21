@@ -1,5 +1,5 @@
 ---
-description: How a Python app queries the semantic layer as the project member who sends each request, with semantic_access, the X-Hopsworks-User-Token header and the as_member argument of the Python client.
+description: How a Python app queries the semantic layer as the project member who sends each request, with semantic_access, the X-Hopsworks-User-Token header and SemanticProject.for_member of the Python client.
 ---
 
 # Query from an App { #semantic-apps }
@@ -65,8 +65,10 @@ A request through a public link carries no token, since it has no member, and ne
 
 ## Query as the member { #semantic-apps-query }
 
-Every semantic layer call of the Python client takes the token as `as_member`: `catalog`, `list_metrics`, `list_saved_queries`, `search`, `get_objects`, `sql`, `query` and `execute`.
-The call is sent with `Authorization: Bearer <token>` in place of the app's login, and the client keeps no copy of the token.
+Bind the semantic project to the member of each request with `for_member(token)`.
+The object it returns sends every call, `catalog`, `list_metrics`, `list_saved_queries`, `search`, `get_objects`, `sql`, `query` and `execute`, with `Authorization: Bearer <token>` in place of the app's login.
+`for_member` raises `ValueError` for an empty or missing token.
+Bind the token as the request arrives and drop the bound object with the request, since a token is valid for five minutes.
 
 ```python
 import hopsworks
@@ -81,18 +83,18 @@ shop = project.get_semantic_layer_api().get_project("shop")
 @app.get("/revenue")
 def revenue():
     token = request.headers.get("X-Hopsworks-User-Token")
-    if token is None:
-        return {"error": "Open the app as a member of the project."}, 403
-    rows = shop.query(
+    if not token:
+        return {"error": "Open the app as a member of the project."}, 401
+    rows = shop.for_member(token).query(
         "SELECT customer.country AS country, AGG(revenue) AS revenue "
         "FROM orders GROUP BY 1",
         dataframe_type="python",
-        as_member=token,
     )
     return {"rows": rows}
 ```
 
-- The app logs in as itself, which reads the semantic project; only the calls that answer a member take `as_member`.
+- The app logs in as itself, which reads the semantic project; only the calls that answer a member go through `for_member`.
+  The same calls of the semantic project take the token as `as_member` one at a time, and run as the app's login without it.
 - A token the gateway refuses raises `SemanticLayerException`, and the client does not retry the call with the app's login: an expired or invalid token answers 401, and a token for another project than the semantic project's, or of a member whose role does not allow _SQL queries: Run SQL_, such as an Observer, answers 403 with `SEMANTIC_LAYER_FORBIDDEN`.
 - The [query history][semantic-query-history] records the member as the user of each query, and the [result cache][semantic-result-cache] keeps each member's results apart.
 
@@ -103,7 +105,8 @@ An app in another language sends the token to the gateway's [REST API][semantic-
     - <code class="doc-symbol doc-symbol-class"></code> [`AppApi`][hopsworks_common.core.app_api.AppApi]
         - <code class="doc-symbol doc-symbol-method"></code> [`create_app`][hopsworks_common.core.app_api.AppApi.create_app]
     - <code class="doc-symbol doc-symbol-class"></code> [`SemanticProject`][hopsworks_common.semantic_layer.SemanticProject]
-        - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.SemanticProject.query]
-        - <code class="doc-symbol doc-symbol-method"></code> [`catalog`][hopsworks_common.semantic_layer.SemanticProject.catalog]
+        - <code class="doc-symbol doc-symbol-method"></code> [`for_member`][hopsworks_common.semantic_layer.SemanticProject.for_member]
+    - <code class="doc-symbol doc-symbol-class"></code> [`MemberSemanticProject`][hopsworks_common.semantic_layer.MemberSemanticProject]
+        - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.MemberSemanticProject.query]
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

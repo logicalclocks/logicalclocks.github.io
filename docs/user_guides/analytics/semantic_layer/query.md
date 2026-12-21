@@ -262,7 +262,7 @@ FROM "delta"."shop_featurestore"."orders_1" AS "orders"
 | `saved_query` | The name of a [saved query][semantic-saved-queries] to run in place of `sql`; give exactly one of them. |
 | `cache` | `False` runs the query on Trino even when the [result cache][semantic-result-cache] holds it; `True` by default. |
 | `dataframe_type` | `pandas` (default), `polars`, `pyarrow`, or `python` for a list of dicts. |
-| `as_member` | A member token, to run the query as the member who sent an app's request, see [Query from an app][semantic-apps]. |
+| `as_member` | A member token, to run the query as the member who sent an app's request; an app binds each request's token with `for_member` instead, see [Query from an app][semantic-apps]. |
 
 Results come back as an Arrow stream when `pyarrow` is installed, which keeps the column types, and as JSON otherwise.
 The client works from outside the cluster with an API key, through the same host as `hopsworks.login()`.
