@@ -22,7 +22,7 @@ A service without lines in the last 24 hours shows instead:
 
 | Shown | Meaning |
 | --- | --- |
-| No lines in 24 h | The service wrote no line in the last 24 hours. |
+| No lines in 24 h | No line of the service was indexed in the last 24 hours: the service wrote none, it wrote only lines that Hopsworks drops as noise, such as health checks, or its lines did not reach OpenSearch. |
 | No lines in 24 h, followed by `olk.filebeat.extraNamespaces` and namespaces | The service runs outside the Hopsworks namespace and no line of it was indexed in the last 24 hours: if it runs, check that its namespaces are in `olk.filebeat.extraNamespaces`, see [Services outside the Hopsworks namespace][services-logs-other-namespaces]. |
 | Disabled | The service is turned off on this cluster. |
 
@@ -68,6 +68,7 @@ These lines belong to the Hopsworks backend service and are kept apart from the 
 ### Kubernetes events { #services-logs-kubernetes-events }
 
 **Kubernetes events** opens the **Events** page of the [cluster overview][cluster-overview-kubernetes] on the namespace of the service: the Hopsworks namespace, or the first namespace of a [service outside it][services-logs-other-namespaces].
+The Events page shows a namespace outside the Hopsworks namespace only when `hopsworks.adminCluster.namespaces` in the Helm values lists it.
 The page lists the events of the whole namespace.
 Some failures show only as events, such as a pod that cannot be scheduled or an image that cannot be pulled.
 
@@ -142,6 +143,8 @@ olk:
 | Run:ai | `runai`; `runai-backend` for the control plane; `kai-scheduler` for KAI Scheduler installed alone |
 | OpenCost | `opencost` |
 | Backups (Velero) | `velero` |
+
+Service Logs recognises these services only in these namespaces, and gives the lines of one installed in another namespace the service `other`.
 
 When several Hopsworks releases share a Kubernetes cluster, collect these namespaces in one release only.
 These services serve every release on the cluster, so their lines name the workloads and projects of every tenant, and each release that collects them shows those lines to its own administrators.

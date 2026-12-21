@@ -1479,25 +1479,39 @@ Before the upgrade, check these values if you set them:
   Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
 - `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map is dropped, so rename into `[attrs][<name>]` instead, see [Services you add][services-logs-extend].
   An entry for a service that Service Logs now covers no longer applies.
+- `olk.logstash.extraPipelines` entries with `logType: service`: these pipelines now get each JSON line as written, in `message`, rather than decoded into the event, so a condition on a key of the line no longer matches.
+  Decode the line in the pipeline first, with a `json` filter on `message`.
 - `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
 - `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
 
 During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
 Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and Filebeat then ships the lines written meanwhile from the container log files.
 Filebeat takes over the read positions of the `log` input, so it goes on from where that input stopped in each file, and the current day's `.services-*` index gets the new fields.
-Delivery is at least once: a line sent but not yet acknowledged when a Filebeat or Logstash pod restarts is indexed twice, and a line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
+A line sent but not yet acknowledged when a Filebeat or Logstash pod restarts can be indexed twice, and the lines a Logstash pod held in memory when it was killed are lost.
+A line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
 
-A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it until then, so they are not indexed; this lists such fields:
+A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it with an incompatible value until then, so they are not indexed; this lists such fields:
 
 ```bash
 kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
 ```
 
-Logstash collects its pipeline statistics again, on port 9600 of the Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused:
+Logstash starts once the `install-opensearch-templates` init container of OpenSearch Dashboards has installed the index templates: until then the Logstash pods wait in `Init`, restarting the wait every 30 minutes, and collection pauses.
+If they stay there, read the logs of both init containers:
 
 ```bash
-kubectl port-forward -n <namespace> deploy/logstash-deployment 9600:9600 &
-curl -s localhost:9600/_node/stats/pipelines/services.conf | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates
+kubectl logs -n <namespace> deploy/logstash-deployment -c logstash-init
+```
+
+Logstash collects its pipeline statistics again, on port 9600 of each Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused; this reads them from every pod:
+
+```bash
+for pod in $(kubectl get pods -n <namespace> -l app=logstash -o name); do
+  echo "$pod"
+  kubectl exec -n <namespace> "$pod" -- curl -s localhost:9600/_node/stats/pipelines/services.conf \
+    | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+done
 ```
 
 Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
