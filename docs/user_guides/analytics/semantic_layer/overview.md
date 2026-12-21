@@ -129,14 +129,14 @@ These answers are not computed for the member who asks:
 | A query answered from an export | As the owner, when the export last ran. The read of the export's feature group runs on Trino as the member who asks, and an export answers only while no Trino row filter, column mask or denied column applies to its sources or its feature group, see [When an export answers][semantic-exports-serving-rules]. |
 | A query answered from the result cache | Earlier, by the same member's own query over the same feature group commits and Trino rules; nothing runs, see [Result cache][semantic-result-cache]. |
 
-The names, labels, descriptions and definitions of metrics, dimensions and saved queries come from the build, without Trino, for every member who may read the semantic project.
+The names, labels, descriptions and definitions of metrics, dimensions and saved queries come from the build, without Trino, for every member who may query through the gateway.
 
 ## Prerequisites { #semantic-overview-prerequisites }
 
 - The semantic layer is installed: the Helm value `global._hopsworks.semanticLayer.enabled`, `true` by default, installs the semantic gateway and adds **Semantic Layer** to the project sidebar, see [Semantic Layer administration][semantic-admin].
   While an administrator has it off, the semantic layer endpoints answer 404 `SEMANTIC_LAYER_DISABLED`.
 - Data owners and data scientists of a project create, compile, promote and delete semantic projects, edit their definitions and tags, and query their metrics.
-  Observers list and read semantic projects and their definitions; Trino gives an Observer no access to the project's feature groups, so their metric queries fail on Trino.
+  Observers view semantic projects and validate their definitions, and cannot query through the semantic gateway, since the gateway runs queries on Trino as the member, which is compute.
   Feature store restricted members are refused every semantic layer request with 403 `SEMANTIC_LAYER_FORBIDDEN`, since a semantic project reads every feature of a feature group.
 - Only data owners run [metric exports][semantic-exports] by hand, and an export's job runs as the semantic project's [owner][semantic-builds-owner], who must be a data owner.
 - [Roles and Permissions][semantic-roles] lists each action with the roles that may take it and the custom role permission it needs.

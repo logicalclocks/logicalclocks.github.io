@@ -189,27 +189,11 @@ The chart writes them on every install and upgrade, so a change made on the [Clu
 
 The [query history][semantic-query-history] is the table `hopsworks.semantic_query`, in RonDB's disk tablespace `ts_1`, so the history takes little DataMemory.
 Its keys, its indexed columns and the start time stay in memory; the request, the SQL and the error are on disk.
-Disk columns have a fixed width, so each record reserves about 13,000 bytes of `ts_1`, and the default 2 GB data file holds about 150,000 records, next to the other tables that store columns on disk, such as feature groups with disk columns.
+Disk columns have a fixed width, so each record reserves about 13,000 bytes of `ts_1`, and the default 16 GiB tablespace holds about 1.3 million records, or about 160,000 on a cluster installed before 5.3.1 with 2 GiB, next to the other tables that store columns on disk, such as feature groups with disk columns.
 
 A record expires 30 days after its query started, by a time to live in the table's definition: RonDB stops returning it, and purges it.
-At about 150,000 records per 2 GB, the history alone needs more than the default data file on a cluster that runs more than 5,000 metric queries a day: add room to `ts_1`, or shorten the time to live.
+At about 80,000 records per GiB, the history alone needs more than the default 16 GiB on a cluster that runs more than 40,000 metric queries a day, or more than 2 GiB at 5,000 a day: [grow `ts_1`][rondb-disk-storage-grow], or shorten the time to live.
 Every query is recorded, those answered from the result cache included, so count each chart refresh of a Superset dashboard.
-
-Check the free space from a MySQL server of RonDB:
-
-```sql
-SELECT FILE_NAME,
-       FREE_EXTENTS * EXTENT_SIZE / 1024 / 1024 AS free_mb,
-       TOTAL_EXTENTS * EXTENT_SIZE / 1024 / 1024 AS total_mb
-FROM INFORMATION_SCHEMA.FILES
-WHERE TABLESPACE_NAME = 'ts_1' AND FILE_TYPE = 'DATAFILE';
-```
-
-Add a data file to `ts_1`, with a name no other data file has:
-
-```sql
-ALTER TABLESPACE ts_1 ADD DATAFILE 'ts_1_data_file_1.dat' INITIAL_SIZE = 1G ENGINE ndbcluster;
-```
 
 Change the time to live, in seconds, such as 14 days:
 
@@ -218,7 +202,7 @@ ALTER TABLE hopsworks.semantic_query COMMENT = 'NDB_TABLE=TTL=1209600@started';
 ```
 
 When `ts_1` has no free extent, the history records that do not fit are lost, and the gateway counts them in `semantic_query_records_dropped_total`; queries keep running.
-The `LowDiskDataFileExtents` alert fires when less than 20% of `ts_1` has been free for 5 minutes.
+The `LowDiskDataFileExtents` alert fires when less than 20% of `ts_1` has been free for 5 minutes; [RonDB disk storage][rondb-disk-storage-watch] shows where to check the free space.
 
 ## Monitoring { #semantic-admin-monitoring }
 
