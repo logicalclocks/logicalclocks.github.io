@@ -340,8 +340,15 @@ Complex-typed value features (arrays, maps, structs, and binary) cannot be colle
 The value of `n` must be a positive integer and cannot exceed the maximum configured by the Hopsworks administrator.
 The product of `n` and the number of selected features is also capped, because point-in-time training data materializes that many values for every source event.
 
-When time-to-live is enabled on the source feature group, offline training data uses the same lookback horizon as online serving.
-An explicit event-time or partition lookback can narrow that horizon but cannot make it wider than the feature group's time-to-live.
+When time-to-live is enabled on the source feature group, training data leaves out the events that online serving would have expired.
+In point-in-time training data, each row collects or aggregates only the events younger than the time-to-live at the row's own event time, so rows older than the time-to-live keep the history they had then.
+Without point-in-time joins, the time-to-live is measured from the creation of the training dataset.
+Every training dataset version keeps the time-to-live the feature group had when the version was created.
+An explicit event-time or partition lookback can narrow the history further but cannot make it wider than the time-to-live.
+
+A row whose history has expired entirely reads as if it had no match: a `left` join keeps it and an `inner` join drops it.
+Creating point-in-time training data fails if a history with a time-to-live is joined with a `right` or `full` join.
+It also fails for an aggregation with a time-to-live but no `window` in the cases where a windowed aggregation is not supported.
 
 !!! api "API reference"
 
