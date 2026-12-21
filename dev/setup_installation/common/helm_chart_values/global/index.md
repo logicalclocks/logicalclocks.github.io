@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.3.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1797846344` (Hopsworks `5.4.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -31,7 +31,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.
           image:
             pullPolicy: IfNotPresent
             repository: hopsworks/hopsfs-csi
-            tag: 0.3.0-SNAPSHOT
+            tag: 0.4.0-SNAPSHOT
         executor_uid: 1235
         full_platform: true
         grafana:
@@ -126,7 +126,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.
         tolerations: []
         toolbox:
           image: hwutils
-          tag: 1.11-SNAPSHOT
+          tag: 1.12-SNAPSHOT
         topologySpreadConstraint:
           maxSkew: 1
           nodeAffinityPolicy: Honor
@@ -206,7 +206,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.
         image:
           pullPolicy: IfNotPresent
           repository: hopsworks/hopsfs-csi
-          tag: 0.3.0-SNAPSHOT
+          tag: 0.4.0-SNAPSHOT
         ```
 
 `global._hopsworks.csi.driverName` <a class="headerlink" href="#helm.global._hopsworks.csi.driverName" title="Permanent link">#</a> { #helm.global._hopsworks.csi.driverName }
@@ -439,7 +439,7 @@ _Generated from the Hopsworks Helm chart `5.3.0-alpha-1797607526` (Hopsworks `5.
 :   Type `string`, default `"hwutils"`.
 
 `global._hopsworks.toolbox.tag` <a class="headerlink" href="#helm.global._hopsworks.toolbox.tag" title="Permanent link">#</a> { #helm.global._hopsworks.toolbox.tag }
-:   Type `string`, default `"1.11-SNAPSHOT"`.
+:   Type `string`, default `"1.12-SNAPSHOT"`.
 
 `global._hopsworks.topologySpreadConstraint` <a class="headerlink" href="#helm.global._hopsworks.topologySpreadConstraint" title="Permanent link">#</a> { #helm.global._hopsworks.topologySpreadConstraint }
 :   Type `object`.
