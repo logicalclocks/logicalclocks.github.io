@@ -97,5 +97,5 @@ The LLM writes the query, never the answer:
 - the query runs through the semantic layer as the member who asks.
 
 Each member sees only what they can read themselves, the listed field values included, whoever started the app.
-The build creates the app with `--semantic-access`, and the app reads the member's token from each request, see [Query from an app][semantic-apps].
+The build creates the app with `--semantic-access`, which only a Data owner can turn on, and the app reads the member's token from each request, see [Query from an app][semantic-apps].
 A request without a token is answered 401 with a message: a visitor with a public link to the app can open its page and reads no data.

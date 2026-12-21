@@ -37,6 +37,8 @@ An app created with `semantic_access` gets a short-lived token for the member be
     The app's job configuration takes `"semanticAccess": true`, `false` by default.
 
 The app's `semantic_access` property says whether the app has it, see [Apps][apps].
+Only a Data owner of the project can turn semantic access on, when creating the app or changing its configuration.
+The app then queries the semantic layer as each member who opens it, with that member's token, and the member's [query history][semantic-query-history] holds those queries.
 
 !!! warning "Streamlit apps get no token"
 
