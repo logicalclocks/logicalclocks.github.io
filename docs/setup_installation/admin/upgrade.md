@@ -17,13 +17,13 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 
 | Step | Sections to read |
 | ---- | ---------------- |
-| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]. |
-| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
-| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
-| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]. |
-| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]; crossing 5.0.17 or 5.1.4 with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade. |
+| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], to 5.1.4 or later with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade, and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
+| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
+| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -31,6 +31,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 [docs-52-upgrade-changes-from-525]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-525
 [docs-52-upgrade-changes-from-526]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-526
 [docs-52-upgrade-changes-from-527]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-527
+[docs-52-upgrade-changes-from-5210]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-5210
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
@@ -234,7 +235,7 @@ To recover a cluster in that state, contact Hopsworks support.
 
 OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
-An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531].
+An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531], and to 5.3.2 or later the [changes from 5.3.2][upgrade-changes-from-532].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
 Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], the [RonDB disk tablespace][upgrade-53-rondb-tablespace] of a cluster installed before 5.3.0, and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
@@ -1383,6 +1384,92 @@ Before upgrading, check that all members have joined, cluster health is green an
 An index with no replicas can be unavailable while its primary restarts.
 If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
 
+### Existing Triton runtime { #upgrade-triton-runtime }
+
+With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on NVIDIA's image.
+Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
+
+5.4 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.
+`helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
+Before the upgrade, print the owner as `<namespace>/<release>`:
+
+```bash
+kubectl get clusterservingruntime kserve-tritonserver --ignore-not-found \
+  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}/{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+```
+
+No output, or this release, needs no action.
+Another name is the release that owns the runtime; a single `/` means that it was created without Helm.
+Agree with its owner on when to move it, then:
+
+1. Save the runtime under another name:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o json \
+      | jq '.metadata = {name: "custom-tritonserver"}' > custom-tritonserver.json
+    kubectl apply -f custom-tritonserver.json
+    ```
+
+2. List the InferenceServices that run on it:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.status.servingRuntimeName == null
+          and ([.spec.predictor.model.runtime, .status.clusterServingRuntimeName] | map(values) | unique)
+            == ["kserve-tritonserver"])
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    Move each one to the copy, which can restart its pods:
+
+    ```bash
+    kubectl patch inferenceservice <name> -n <namespace> --type merge \
+      -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
+    ```
+
+    Services that name another runtime are not listed.
+
+3. List the InferenceServices whose `spec` names another runtime than the one KServe has recorded, when one of the two is `kserve-tritonserver`:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | .spec.predictor.model.runtime as $spec
+      | (.status.clusterServingRuntimeName // .status.servingRuntimeName) as $recorded
+      | select($spec != null and $recorded != null and $spec != $recorded
+          and ($spec == "kserve-tritonserver" or $recorded == "kserve-tritonserver"))
+      | "\(.metadata.namespace)/\(.metadata.name) spec=\($spec) recorded=\($recorded)"'
+    ```
+
+    KServe records the runtime once it has validated a change, so these services have a change that is pending or that failed.
+    Do not patch them from this list.
+    Settle each one with its owner, and repeat steps 2 and 3 until this step lists none, before you remove the runtime in step 5.
+
+4. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.modelFormat.name == "triton" and .spec.predictor.model.runtime == null
+          and .status.clusterServingRuntimeName == null and .status.servingRuntimeName == null)
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    KServe chose a runtime for each of them, which can be another one.
+    Compare the image of each service with the image of `kserve-tritonserver`, and move only the services that run it, with the `kubectl patch` of step 2:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o jsonpath='{.spec.containers[0].image}{"\n"}'
+    kubectl get deployment -n <namespace> -l serving.kserve.io/inferenceservice=<name> \
+      -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
+    ```
+
+5. Remove `kserve-tritonserver`.
+    When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
+    Without a release, delete it:
+
+    ```bash
+    kubectl delete clusterservingruntime kserve-tritonserver
+    ```
+
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
 These changes ship in 5.0.16 and 5.1.4.
@@ -1567,3 +1654,63 @@ rondb:
 
 - **To give an existing cluster more room**, grow its data node volumes and then [grow the tablespace][rondb-disk-storage-grow].
   A cluster installed before 5.3.0 keeps its extents of 16 MiB, see [RonDB disk tablespace][upgrade-53-rondb-tablespace].
+
+## Changes from 5.3.2 { #upgrade-changes-from-532 }
+
+These changes ship in 5.3.2.
+They apply to an upgrade to 5.3.2 or later from 5.2.x, 5.3.0 or 5.3.1.
+[Project Observers][upgrade-project-observers] also applies to an upgrade to 5.0.17, 5.1.4 or 5.2.10, or a later release of the same line.
+
+### Project Observers { #upgrade-project-observers }
+
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
+
+From 5.3.2, and from 5.0.17, 5.1.4 and 5.2.10 in the earlier releases, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
+
+### Superset content of Observers { #upgrade-observer-superset-content }
+
+This section applies to a cluster with Superset whose projects have [Observers][observer-role].
+
+After the upgrade, Hopsworks deletes the Superset connections of members who are Observers, with the datasets, charts, alerts and reports built on them, as changing a member to Observer does, see [What happens to a member's Superset content][member-superset-content].
+On 5.3.0 or 5.3.1, check before upgrading what each Observer would lose, with a Data owner's API key that has the `SUPERSET` scope:
+
+```bash
+curl "https://<hopsworks>/hopsworks-api/api/project/<project id>/superset/members/<email>/connection-impact?change=REMOVE" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers the number of connections, and of the datasets, charts, alerts and reports on them, and of the dashboards that lose charts.
+5.2 has no such check.
+Before upgrading, export from Superset what an Observer built that should be kept.
+
+### Custom project roles { #upgrade-532-custom-roles }
+
+This section applies to a cluster with [custom project roles][custom-project-roles].
+
+Some actions move to another permission, so a custom role created before the upgrade can do things it could not before:
+
+| Action | Before | From 5.3.2 |
+| --- | --- | --- |
+| Switching a deployment's tracing on or off | _Model deployments: Create & edit_ | The base role: no custom role can remove it |
+| Issuing the key another agent sends notifications to a deployment with | _Model deployments: Create & edit_ | _Model inference: Send predictions_, which follows the base role |
+| Creating or customizing a deployment's chat app | _Model deployments: Create & edit_ | _Jobs: Create & edit_ |
+| Deleting a Gmail, Outlook or Confluence sync job | _Jobs: Delete_ | _Jobs: Create & edit_ |
+| Setting the compatibility level of the project's Kafka schemas | _Kafka: Manage schemas_ | _Project settings: Change_ |
+
+After the upgrade, review the permissions of each custom role, see [Change or delete a custom role][change-a-custom-project-role].
