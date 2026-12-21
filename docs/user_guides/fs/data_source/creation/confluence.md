@@ -40,6 +40,7 @@ The organization must use the centralized user management of [Atlassian Administ
 4. Copy the client ID and the client secret; Atlassian shows the secret only once.
 
 Changing the data source to another service account can leave pages unreadable; the next sync run removes those pages from the feature group.
+The new account needs access to every space the sync job copies: a run that cannot read a whole space fails and removes nothing, see [What a run copies and removes](#what-a-run-copies-and-removes).
 
 ### Confluence Data Center
 

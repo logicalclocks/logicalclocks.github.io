@@ -155,14 +155,15 @@ The other five resources are loaded whole.
 An issue has a column for each of Jira's system fields with a single value, such as `summary`, `created`, `updated` and `duedate`.
 Its objects and lists, such as `status`, `assignee`, `labels` and `fix_versions`, arrive as JSON text.
 All custom fields arrive in one JSON column, `custom_fields`, keyed by field id, such as `customfield_10016`; the `issue_fields` resource names each id.
-Any other system field arrives in the JSON column `other_fields`.
+Any other system field arrives in the JSON column `other_fields`, except `attachment`, `issuelinks`, `votes` and `watches`, which the import leaves out.
 A field added in Jira therefore does not change the schema of the feature group.
 Nested values of the other resources arrive as JSON text too.
 
 Days count back from 00:00 UTC of the day a run starts, and calendar years are UTC years.
 Each run loads the period again, so rows that leave the period leave the feature group.
-A run replaces the rows of an offline feature group in the Delta format where they are, in the default environment or in a custom environment built from Hopsworks 5.3 or later.
-Any other feature group, such as one with online storage enabled or in the Hudi format, is deleted and created again before each run.
+A run is a full load: it replaces the rows of a feature group in the Delta format where they are and keeps the feature group, in the default environment or in a custom environment built from Hopsworks 5.3 or later.
+A full load that writes online storage needs the Data owner role and empties the online table first, see [Storage][dlthub-ingestion-storage] and [Full load][full-load].
+A feature group in another format, such as Hudi, is deleted and created again before each run.
 An issue or worklog updated after the period has ended leaves a feature group that loads the previous calendar year.
 A run that finds no rows in the period leaves the feature group empty.
 A preview of an empty period says so.

@@ -197,11 +197,15 @@ Each table of an ingestion job writes its rows to one of three storages:
 | --- | --- | --- | --- |
 | `OFFLINE` | `Offline` | Offline | The offline Delta table. |
 | `ONLINE_AND_OFFLINE` | `Online and offline` | Online-enabled | The online store and the offline Delta table. |
-| `ONLINE` | `Online only` | Online-enabled | The online store only; the offline table stays empty. |
+| `ONLINE` | `Online only` | Online-enabled | The online store only; the offline table is left as it is, empty for a new feature group. |
 
 In the UI, an online option creates the feature group online-enabled.
 In the Python API, a table with no storage set writes where its feature group stores rows: offline for an offline feature group, online and offline for an online-enabled one.
 Saving a job whose storage does not match its feature group fails with error code 130109, for example `ONLINE` for a feature group that is not online-enabled.
+
+Changing a table's storage on an existing feature group keeps the rows already written.
+After a change from `ONLINE_AND_OFFLINE` to `ONLINE`, the offline table keeps the rows of the earlier runs, and readers of the offline table still see them.
+After a change from `ONLINE` to `ONLINE_AND_OFFLINE`, an incremental run continues from its checkpoint and writes only newer rows offline; run a full load to fill the offline table with the rows the source already had.
 
 Online rows expire with the feature group's [TTL][feature-group-ttl-usage-guide], which needs an event time: a row is removed from the online store once its event time is older than the TTL.
 In the UI, `TTL` is checked when you choose an online storage for a table that has a `timestamp` column, with `Expire after` set to 30 days, since the online store expires rows by a timestamp event time only.
@@ -247,7 +251,7 @@ Rows that were deleted from the source are gone from the offline table after the
 
 A full load into online storage also deletes every row of the feature group's online table, in batches, before it writes the first new row, and a source that returns no rows leaves the online table empty too.
 A row that the source no longer has is gone from the online store after the run, and the online table itself is kept.
-A table with `ONLINE` storage writes its online rows only and leaves the offline table empty.
+A table with `ONLINE` storage writes its online rows only and leaves the offline table as it is: empty for a new feature group, with the rows of earlier runs for one that was written offline before.
 Deleting the online rows needs the Data owner role of the project: a full load into online storage started by another member fails with error code 130110 before anything changes.
 
 The feature group itself is kept: it has the same ID, commit history and statistics after the run, and feature views built on it keep working.
