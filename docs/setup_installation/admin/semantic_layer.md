@@ -170,6 +170,7 @@ The gateway checks this sum against its heap when it starts, and refuses to star
 The compiler's memory grows with the definitions of the builds it keeps loaded.
 For many or large semantic projects, whose queries wait while builds are loaded again, raise `compiler.memoryLimitMb`, and `resources.requests.memory` and `resources.limits.memory` with it; the heap, a share of the limit, grows with the limit too.
 The heap, the Arrow buffers, half the heap, and the compiler must fit the limit with room for the JVM's own memory: with the default limit, `-XX:MaxRAMPercentage=50` leaves none.
+With the other defaults, the smallest memory limit that fits is 4608 MiB.
 A gateway whose heap runs out exits, and Kubernetes restarts the pod.
 
 ## Time limits and shutdown { #semantic-admin-time-limits }

@@ -88,7 +88,7 @@ Over REST, `GET /hopsworks-api/api/project/<project id>/semantic/projects/<seman
 }
 ```
 
-Data owners and Data scientists of the project read it; an API key needs the `FEATURESTORE` scope.
+Data owners, Data scientists and Observers of the project read it; an API key needs the `FEATURESTORE` scope.
 `caPem` is null when Hopsworks could not read the CA.
 
 ## The tables { #semantic-connect-tables }

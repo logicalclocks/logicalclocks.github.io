@@ -564,6 +564,9 @@ plugins:
         setup_installation/admin/oauth2/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-oauth2-group-to-project-mapping
         setup_installation/admin/ldap/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-ldapkerberos-group-to-project-mapping
         setup_installation/admin/ha-dr/intro.md: setup_installation/admin/ha-dr/index.md
+        user_guides/analytics/semantic_layer/bi_tools.md: user_guides/analytics/semantic_layer/connect_clients.md
+        user_guides/analytics/semantic_layer/metric_types.md: user_guides/analytics/semantic_layer/complex_metrics.md
+        user_guides/analytics/semantic_layer/time_spine.md: user_guides/analytics/semantic_layer/complex_metrics.md#semantic-complex-calendar
   - hopsworks-apigen:
       modules:
         - hopsworks_common

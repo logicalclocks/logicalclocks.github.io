@@ -383,7 +383,7 @@ The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semanti
 | `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits]. | Add a `LIMIT` or a `WHERE`. |
 | `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, or its Arrow buffers are full. | Run the query again. |
 | `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The gateway's compiler is starting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
-| `SEMANTIC_LAYER_INTERNAL` | 500 | The gateway failed. | The gateway's log has the cause. |
+| `SEMANTIC_LAYER_INTERNAL` | 500, 502 | The gateway failed, 500; its compiler gave an answer the gateway could not read, 502. | The gateway's log has the cause. |
 
 In Python, each is a `SemanticLayerException` with the code in `error_code`.
 The paths of `/semantic-layer/v1/`, which answered metric and group-by requests before Hopsworks 5.3.2, answer 404.
