@@ -37,6 +37,7 @@ The page of a service searches only the lines of that service:
 - **Time range**: from the last 15 minutes up to the [retention period][services-logs-retention].
 - **Levels**: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR` and `FATAL`.
   Hopsworks maps the level word each service writes to one of these, for example `SEVERE` to `ERROR`, and keeps the word as written in the `priority` field.
+  A JSON line whose level no parser finds takes it from its own `level`, `severity`, `lvl` or `levelname` key, and a line without a level word is `INFO`.
 - **Components**: the parts of the service, such as the NameNodes and DataNodes of HopsFS.
 - **Filters**: the fields of the service, such as a Kafka topic or the HTTP status of a request.
   A list offers the values found in the time range, a text field matches one value exactly, and a range takes a minimum and a maximum.
@@ -120,6 +121,7 @@ With an external OpenSearch, Hopsworks installs no dashboards and **Open dashboa
 A container in the Hopsworks namespace that none of these services claims writes its lines with the service `other`, and its container name as the component.
 In a namespace of `olk.filebeat.extraNamespaces`, such a line gets the service `other`, the component `<namespace>/<container>` and the tag `svc_unclassified`.
 Filebeat and Logstash do not collect their own lines: read them with `kubectl logs`.
+The lines of jobs, Python apps, Jupyter servers, Spark applications and deployments are not service logs, nor are those of the HopsFS FUSE mounts in their pods: they stay in the logs of the job, app, server or deployment.
 
 ## Services outside the Hopsworks namespace { #services-logs-other-namespaces }
 
@@ -144,7 +146,8 @@ olk:
 | OpenCost | `opencost` |
 | Backups (Velero) | `velero` |
 
-Service Logs recognises these services only in these namespaces, and gives the lines of one installed in another namespace the service `other`.
+Service Logs recognises Kueue, OpenCost and Velero by their labels in any namespace of `olk.filebeat.extraNamespaces`, so one installed in another namespace is recognised once that namespace is listed.
+Run:ai is recognised only in the namespaces in the table, and the lines of one installed in another namespace get the service `other`.
 
 When several Hopsworks releases share a Kubernetes cluster, collect these namespaces in one release only.
 These services serve every release on the cluster, so their lines name the workloads and projects of every tenant, and each release that collects them shows those lines to its own administrators.
@@ -169,8 +172,9 @@ olk:
 The lines of these pods get the service `payments` and their container name as the component.
 `mutateRenameFields` renames a field of the line, or a key of a JSON line, into another field.
 Rename into a common field listed under [Discover][services-logs-discover], such as `log_message`, `level` or `logger_name`, into `logdate` for a time in ISO 8601, or into `[attrs][<name>]`, quoted in YAML.
-A field renamed anywhere else is dropped.
+A rename into a field the index does not map, or into `svc`, lands under `attrs` with the same name: `code: status_code` gives `attrs.status_code`.
 The keys of a JSON line that nothing renames are kept in `attrs` under their own names.
+Entries do not apply to pods in project namespaces, whose labels the members of the project set.
 These services have no page on Service Logs: search them in [Discover][services-logs-discover].
 
 ## Retention { #services-logs-retention }

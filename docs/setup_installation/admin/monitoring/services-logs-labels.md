@@ -25,6 +25,7 @@ In this guide you will learn which labels are kept by default, and how to append
 | `component` | Component within a service. |
 | `rondbService` | RonDB process type. |
 | `user` | Owner of a job, notebook or serving instance. |
+| `deployment-type` | Marks the pod of a job or a Python app. |
 | `job-type` | Job type. |
 | `job-id` | Job identifier. |
 | `job-name` | Job name. |

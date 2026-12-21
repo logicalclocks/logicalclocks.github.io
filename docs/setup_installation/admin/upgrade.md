@@ -1477,8 +1477,8 @@ Before the upgrade, check these values if you set them:
 
 - `olk.filebeat.logs_locations`: a location of your own keeps its `logtype`, usually `log`, which leaves each line of a stack trace a line of its own.
   Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
-- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map is dropped, so rename into `[attrs][<name>]` instead, see [Services you add][services-logs-extend].
-  An entry for a service that Service Logs now covers no longer applies.
+- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map lands under `attrs`, as `attrs.<name>`, see [Services you add][services-logs-extend].
+  An entry for a service that Service Logs now covers no longer applies, and no entry applies to pods in project namespaces.
 - `olk.logstash.extraPipelines` entries with `logType: service`: these pipelines now get each JSON line as written, in `message`, rather than decoded into the event, so a condition on a key of the line no longer matches.
   Decode the line in the pipeline first, with a `json` filter on `message`.
 - `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
@@ -1514,6 +1514,7 @@ for pod in $(kubectl get pods -n <namespace> -l app=logstash -o name); do
 done
 ```
 
+The lines of jobs and Python apps no longer reach the service logs: they stay in the logs of the job or app.
 Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
 Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
 
