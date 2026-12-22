@@ -87,6 +87,10 @@ A file that is open in the editor can also be moved or deleted:
 
 - When you rename or move the file, or a folder it is in, in the file browser, the document stays open and its saves go to the file under its new name.
   Moving it to a dataset that the project of the open editor does not have counts as deleting it there.
+  In a dataset that takes no edits, such as one synced from SharePoint, the document is no longer saved to the file, and the notice says so.
+- While the editor is writing a save of the file, moving or deleting it waits for that save.
+  When the save does not end, or the editor does not answer, the file browser reports that the editor is still saving, and the file stays where it is.
+  Try again a moment later.
 - When you delete the file in the file browser, its editors are told, and changes they had not saved are dropped.
 - When the file is moved or deleted outside the file browser, for example in the terminal, the editor does not make it again: Ctrl+S reports that the file is gone, and what was not saved goes to a recovered copy when everyone has left the document.
 
@@ -108,8 +112,9 @@ The versions of `<folder>/<name>` are files in the hidden folder `<folder>/.<nam
 The editor keeps versions only in a folder it made: when a folder of that name that it did not make is in the way, saves still reach the file, and the editor says that it could not keep the version.
 The file browser shows the folder with **show hidden files** on, and you can download a version from there or copy it with a notebook or in the terminal.
 Renaming or moving a file in the file browser takes its versions with it, deleting the file deletes them, and a copy starts without versions.
+Moving a file to another dataset gives its versions the permissions of that dataset, like the file.
 Renaming, moving or deleting it in the terminal or a notebook leaves the versions folder under the old name, where the next file of that name continues it.
-When you rename or move a file to a name for which such a folder was left, the file browser keeps that folder as `.<name>-<time>.versions`, apart from the versions of your file.
+When you rename, move or copy a file to a name for which such a folder was left, the file browser keeps that folder as `.<name>-<time>.versions`, apart from the versions of your file.
 
 A file keeps up to 200 versions, unless your administrator set another number or turned version history off, and the oldest go first, also when a save or a restore adds a version.
 The versions count against the project's storage quota.
