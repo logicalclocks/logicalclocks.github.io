@@ -530,6 +530,7 @@ The details page includes:
 - App URL
 - App base path, proxy routing mode, and readiness probe path
 - Public access status
+- The [host name][apps-host-name], when apps have a domain of their own
 - Git source details, if the app is Git-backed, including the branch, the deployed commit, and whether auto-redeploy is enabled
 - Monitoring configuration
 - Whether the app scales to zero when idle, with its cooldown and cold-start timeout
@@ -538,6 +539,35 @@ The details page includes:
 - Environment variables: the per-app ones and the database and feature store access variables the platform injects
 - A `Tables` button, for an app with its own database user, which lists the app's tables (see [App tables](#app-tables)); it is disabled until the app creates a table
 - App metrics and Kubernetes health
+
+## Host name { #apps-host-name }
+
+From Hopsworks 5.4, if your administrator has set up a [domain for apps][python-apps-domain], each app is served on its own host, `a-<job id>.<domain>`.
+A data owner can give the app a name instead, so that it is served at, for example, `sales-dashboard.apps.example.com`.
+
+Set the name under **Host name** on the app's page, or with the Python client:
+
+```python
+app = project.get_app_api().get_app("my_dashboard")
+app.set_host_name("sales-dashboard")
+print(app.app_host)  # sales-dashboard.apps.example.com
+
+app.set_host_name(None)  # back to a-<job id>
+```
+
+- A name has 3 to 63 lowercase letters, digits and single hyphens.
+  It starts with a letter, does not end with a hyphen, and cannot be `a-` followed by a number.
+- It must be free in the whole cluster, and the administrator can reserve names.
+- Project members can open the app at `https://<name>.<domain>/`, after signing in to Hopsworks.
+  People without a login need the [public link](#public-access).
+- Existing links to the app keep working after a change, but people who have it open must reload it.
+- The name stays reserved for the project after you change or clear it, or delete the app.
+  Another app of the project can take it, another project cannot.
+
+Do not put anything confidential in a name: it shows up in DNS lookups and network logs.
+
+!!! warning "Reusing a name"
+    Browsers that opened the previous app may still hold its cookies and stored data, and the next app with this name can read them.
 
 ## Public access
 
@@ -654,6 +684,7 @@ Common SDK methods:
 - `app.stop()`
 - `app.delete()`
 - `app.make_public()` / `app.make_private()`
+- `app.set_host_name(name)`, `app.host_name` and `app.app_host`
 - `app.app_url`
 - `app.state`, `app.idle_scale_to_zero`, `app.idle_cooldown_seconds`, `app.cold_start_timeout_seconds`
 

@@ -526,6 +526,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `python_app_envoy_image` | String | `envoyproxy/envoy:v1.38.0` | Settings.java |
 | `python_app_envoy_memory_mb` | Integer | `128` | Settings.java |
 | `python_apps_domain` | String | *(empty string)* | Settings.java |
+| `python_apps_reserved_host_names` | String | `www,api,admin,administrator,root,system,hopsworks,login,logout,signin,signup,auth,oauth,oidc,saml,sso,idp,account,accounts,password,secure,security,support,help,status,billing,mail,smtp,imap,ftp,dns,localhost,wpad,autoconfig,autodiscover` | Settings.java |
 | `python_job_cores` | Double | `1.0` | Settings.java |
 | `python_job_gpus` | Integer | `0` | Settings.java |
 | `python_job_kube_waiting_timeout_ms` | Long | `300000` | Settings.java |

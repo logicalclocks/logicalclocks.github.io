@@ -7,7 +7,8 @@ description: Serve each Python app on a host of its own under a domain you choos
 ## Introduction
 
 From Hopsworks 5.4, you can give Python apps, such as Streamlit apps, a domain of their own.
-Each app then runs on its own host and origin, `a-<job id>.<domain>`, instead of under a path of the Hopsworks host.
+Each app then runs on its own host and origin instead of under a path of the Hopsworks host.
+The host is `a-<job id>.<domain>` until a data owner [gives the app a name][apps-host-name], then `<name>.<domain>`.
 
 The apps domain is off by default.
 With it, an app that opens at `https://hopsworks.example.com/hopsworks-api/pythonapp/<project>/<app>/` is served from, for example, `https://a-37.apps.hopsworks.example.com/hopsworks-api/pythonapp/<project>/<app>/`.
@@ -60,10 +61,11 @@ The values are listed in [Hopsworks values][helm-values-hopsworks].
 Run `helm upgrade`, which restarts Hopsworks to read the domain.
 The chart adds an Ingress for `*.<domain>`, with the annotations of `hopsworks.ingress.annotations` except those that rewrite or redirect requests.
 
-With `hopsworks.ingress.enabled: false`, route these two paths of `*.<domain>` to the Hopsworks HTTP Service yourself, and keep the `Host` header:
+With `hopsworks.ingress.enabled: false`, route these three paths of `*.<domain>` to the Hopsworks HTTP Service yourself, and keep the `Host` header:
 
 - `/hopsworks-api/pythonapp`, and every path under it
 - `/hopsworks-api/__app-launch`
+- `/`, exactly, which leads to the app
 
 If users reach the UI on another host than `hopsworks.ingress.host`, add its origin to [`guardOrigins`][security-headers-guard-origins], or apps do not open from there.
 
@@ -78,7 +80,7 @@ If users reach the UI on another host than `hopsworks.ingress.host`, add its ori
     ```
 
 2. Open a running app from its page under **Apps**.
-    The browser's address bar shows a host that starts with `a-`.
+    The browser's address bar shows a host under the domain.
 
 ## What changes for users { #python-apps-domain-users }
 
@@ -88,6 +90,31 @@ If users reach the UI on another host than `hopsworks.ingress.host`, add its ori
   After that, reloading the page opens the app again if the user is still signed in.
 - The page of an app should call only the app's own paths.
   Call Hopsworks from the app's server, with the Python client.
+
+## Host names { #python-apps-domain-names }
+
+Data owners choose the names, first come, first served across the cluster.
+Host names are not secret: they show up in DNS lookups and network logs.
+
+### Reserve names { #python-apps-domain-reserved }
+
+`hopsworks.variables.python_apps_reserved_host_names` lists, separated by commas, the names that no app can take, such as `login` and `admin`.
+Setting it replaces the default list, so include the default names you want to keep.
+An app that already has a name keeps it when you add that name to the list.
+
+### Release a name { #python-apps-domain-release }
+
+A name stays reserved for its project, also after the project is deleted.
+To let other projects use it again:
+
+1. Open **Cluster settings** > **App Host Names**, which lists the names left by deleted projects.
+2. Click **Release** next to the name and confirm.
+
+!!! warning
+    Browsers that opened the old app may still hold its cookies and stored data, and the next app with this name can read them.
+
+With the REST API, `GET /hopsworks-api/api/admin/apps/hostnames` lists the names and `DELETE /hopsworks-api/api/admin/apps/hostnames/<name>` releases one.
+Hopsworks refuses to release a name while its project exists.
 
 ## Troubleshooting { #python-apps-domain-troubleshooting }
 
