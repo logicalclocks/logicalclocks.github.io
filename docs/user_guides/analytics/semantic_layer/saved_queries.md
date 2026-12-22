@@ -31,6 +31,7 @@ GROUP BY 1
 - The file's name without `.sql` is the saved query's name, under the [naming rule][semantic-define-names], and unique among the tables of the semantic project.
 - The file starts with the `config(...)` header, then holds one MetricFlow SQL query.
 - Only a file whose header sets `metricflow=true` is a saved query; other `.sql` files, such as dbt models, are not read.
+  A compile sends a `.sql` file only when its first 64 KiB start with a `{{ config(...) }}` header that names `metricflow`, and only those count against the file limits of [Project layout][semantic-define-layout].
 
 | Header argument | Value |
 | --- | --- |
@@ -46,6 +47,7 @@ A header that calls a function or names a variable, such as `label=env_var('LABE
 A compile checks each saved query, under the `SAVED_QUERY` [rule][semantic-validation-rules], at its file:
 
 - the query does not compile: the compiler's message, as for a [query][semantic-query-sql];
+- the query is past the statement limits of a query: `the statement is too large: ...`, see [Limits][semantic-query-limits];
 - the query reads another saved query: `a saved query cannot read another saved query: revenue_by_country`;
 - two output columns have one name: `the query has more than one column named total`;
 - the file holds no query after its header;

@@ -1668,11 +1668,12 @@ The two semantic layer sections apply from 5.3.0 or 5.3.1, whose semantic layer 
 The upgrade does not convert v1 definitions, and 5.3.2 does not read them.
 
 - **Memory.** The gateway container requests 5632 MiB per replica, up from 4 GiB, since it also runs the compiler: check the node size, quotas and LimitRanges.
-  Its memory limit must be at least 4608 MiB: raise a lower `semantic-gateway.resources` memory in your values before the upgrade, in requests and limits, or the gateway does not start or runs out of memory.
-  Values that set `semantic-gateway.jvmOptions` must leave room for `semantic-gateway.compiler.memoryLimitMb`, 1536 MiB: `-XX:MaxRAMPercentage=50` no longer does, and the default is 36, see [Memory][semantic-admin-memory].
-  With `--reuse-values`, which keeps the 5.3.1 defaults of `semantic-gateway.resources` and `semantic-gateway.jvmOptions`, use `--reset-then-reuse-values`.
+  `helm upgrade` stops at render, with an error that names the values, when the heap, the Arrow buffers, the compiler and the JVM's own memory exceed the memory limit, or the heap cannot hold a JSON answer per query slot, counted at 4 times `maxJsonBytes`, see [Memory][semantic-admin-memory].
+  The 5.3 values `resources` of 4 GiB, `jvmOptions: -XX:MaxRAMPercentage=50` and `maxJsonBytes: 67108864` fail it: before the upgrade, remove them from your values, or set a memory of at least 4608 MiB in requests and limits, a `-XX:MaxRAMPercentage` of at most 36, and `maxJsonBytes: 16777216`, the new default.
+  `--reuse-values` keeps those 5.3 values, so upgrade with `--reset-then-reuse-values` instead.
 - **Ingresses.** With the dbt-compatible layout on, set `hopsworks.semanticLayer.dbtCompatibleLayout.enabled` to `false` before the upgrade, or `helm upgrade` stops with an error that names it.
   The upgrade deletes the Ingress `hopsworks-semantic-layer-graphql` and, with the layout on before, `hopsworks-semantic-layer-dbt-flight` and `hopsworks-semantic-layer-dbt-graphql`.
+  Under ArgoCD without automatic pruning, prune them in the sync, or delete them with `kubectl -n hopsworks delete ingress <name>`.
   The layout's DNS record and TLS Secret can then be removed.
   Arrow Flight SQL through nginx on port 443 goes with them: clients outside the cluster need the [Flight SQL load balancer][semantic-connect-admin-lb], `semantic-gateway.externalLoadBalancer`.
 - **Removed, with no replacement:** the REST paths under `/semantic-layer/v1/`, which answer 404; GraphQL; dbt's JDBC dialect, `{{ semantic_layer.query(...) }}`; the `metrics` table of Arrow Flight SQL; queries answered from an export's feature group.

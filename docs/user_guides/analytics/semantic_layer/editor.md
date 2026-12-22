@@ -24,7 +24,7 @@ The editor lists the `.yml`, `.yaml`, `.sql` and `.md` files under the semantic 
 - Changing the root path or repository in **Edit** opens the definitions from the new source.
   With unsaved changes, **Save** in **Edit** asks first: **Discard and save** drops the edits, **Cancel** keeps them.
 
-A file holds at most 1 MiB, and the root path at most 1,000 definition files and 32 MiB, as for a compile.
+A file holds at most 1 MiB, and a save is refused when the root path's `.yml` and `.yaml` files, with the file saved, would pass 1,000 files or 32 MiB; a compile counts its saved queries and pages too, see [Project layout][semantic-define-layout].
 A path must end in `.yml`, `.yaml`, `.sql` or `.md` and stay under the root path; symbolic links are refused.
 Files are read and written as you, so HopsFS permissions apply as in the file browser, and a saved file keeps its permissions.
 

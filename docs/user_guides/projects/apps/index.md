@@ -322,7 +322,8 @@ The variables are listed on the app details page under **Environment variables**
 
 A Python app also reads the project's semantic projects with the Python SDK, as the person who started it.
 Created with `semantic_access=True`, a Flask, Node.js or custom app gets a token for the project member behind each HTTP request in the header `X-Hopsworks-User-Token`, and queries the semantic layer as that member, see [Query from an app][semantic-apps].
-Only a Data owner of the project can turn semantic access on.
+Only a Data owner of the project can turn semantic access on, error code `130112` otherwise, and, while it is on, change the code the app runs, its app path, entrypoint, git repository or branch, app kind, environment or environment variables, error code `130113` otherwise.
+Keep such an app's files in a dataset that only Data owners write, see [Query from an app][semantic-apps-create].
 
 ### Python
 

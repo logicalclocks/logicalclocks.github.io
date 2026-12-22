@@ -44,7 +44,8 @@ The API key needs the `FEATURESTORE` and `TRINO` scopes for the semantic layer t
 
 A statement takes the forms of [MetricFlow SQL][semantic-query-sql]: `SELECT customer.country, AGG(revenue) FROM orders GROUP BY 1`.
 An agent finds what to name with `get_semantic_catalog`, `search_semantic_layer` and `get_semantic_objects`, checks a statement with `get_compiled_sql`, and runs it with `query_semantic_layer`.
-The CSV of `query_semantic_layer` and `run_saved_query` holds the first `limit` rows, and is capped in length, so a large result needs a `LIMIT` or a `WHERE` in the statement.
+The CSV of `query_semantic_layer` and `run_saved_query` holds the first `limit` rows, which the gateway cuts the result at, and is capped in length, so a large result needs a `LIMIT` or a `WHERE` in the statement.
+A `limit` below 1 is refused before the query runs.
 
 `validate_semantic_project` checks the definitions as they are in HopsFS, as a compile would, and stores nothing: the build that answers queries stays the one it was.
 `compile_semantic_project` makes them a build: files that have not changed return their existing build.
@@ -74,10 +75,12 @@ When the semantic layer is off, the semantic project has no valid build, the que
 
 After the rows of an answer, a blank line and then lines that start with `Note:` say what to know about them:
 
-- The query returned more rows than the `limit` shows.
-- The result reached the [row cap][semantic-query-limits], so there may be more rows than these. A result that exactly fills the cap is reported the same way, so this is not proof that rows are missing.
+- The result filled the `limit`, so the query may have more rows than these.
+- The result reached the [row cap][semantic-query-limits], so there may be more rows than these.
 - An older build answered, because the newest definitions have not compiled.
 - The answer was cut at 50,000 characters, so rows are missing.
+
+A result that exactly fills the `limit` or the row cap gets the same note, so neither of the first two is proof that rows are missing.
 
 An agent that parses an answer as CSV itself splits the notes off first:
 

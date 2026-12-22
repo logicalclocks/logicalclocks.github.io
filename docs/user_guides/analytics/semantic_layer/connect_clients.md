@@ -119,7 +119,7 @@ A client that sends `projectid: <Hopsworks project id>` in place of `environment
 - A statement names at least one table with its schema, `shop.orders`, and reads the tables of one schema: without a schema it is refused with `name the statement's table with its schema, the semantic project, as <schema>.<table>; the schemas are [shop]`.
   It runs as a query of that semantic project, which the result cache, the query history and the limits count it under.
 - SQL names do not tell case apart, so a statement that names one of two semantic projects whose names differ only in case is refused; connect to one of them with `environmentid` instead.
-- A semantic project without a valid build has a schema and no tables, and a project without semantic projects has no schemas.
+- A semantic project without a valid build has a schema and no tables, and so has one whose current build an earlier Hopsworks release made, until it compiles again; a project without semantic projects has no schemas.
 - Creating or deleting a semantic project changes the schemas, and needs no change to the connection.
 
 ## Statements over Arrow Flight SQL { #semantic-connect-statements }
@@ -264,12 +264,12 @@ Any replica of the gateway serves a handle, so a client can fetch from another r
 | REST, Arrow | 1,000,000 | The result stops there; `X-Semantic-Truncated: true` is set when the cut is known before the first rows are sent, and `X-Semantic-Max-Rows` gives the cap. |
 
 - Both APIs share the query slots of a gateway replica, 16 by default, and the query time, 300 seconds, of [Query the semantic layer][semantic-query-limits].
-- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with `UNAVAILABLE`.
+- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with `UNAVAILABLE`, as does one that finds no free query slot or compiler thread in time, and can be sent again.
 - A statement whose handle would be larger than 64 KiB is refused with `the statement is too large`; the other limits of a statement are those of [Query the semantic layer][semantic-query-limits].
 
 ## For administrators { #semantic-connect-admin }
 
-The semantic gateway is installed with `global._hopsworks.semanticLayer.enabled`, `true` by default.
+The semantic gateway is installed with `global._hopsworks.semanticLayer.enabled`, which by default, `null`, installs it on a full platform with Trino and the nginx ingress class, see [Install or leave it out][semantic-admin-enable].
 REST needs nothing more: the `hopsworks` chart adds an Ingress for `/semantic-layer/` on the ingress hosts.
 Clients outside the cluster reach the Flight SQL port through a load balancer.
 

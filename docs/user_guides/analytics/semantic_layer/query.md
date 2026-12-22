@@ -59,6 +59,10 @@ The gateway refuses, before anything runs:
 - `AGG` over a subquery's column: `AGG must read a metric or an aggregate calculation of the table the query selects from directly, not of a subquery`;
 - a field the table does not have: `Column 'profit' could not be resolved. Line: 1, Col: 17`;
 - a role that one fact of a constellation does not provide: `Fact "payments" does not provide role "sales"."customer", so its metrics can't be grouped or filtered by "customer".`
+- `FOR VERSION AS OF`, `FOR TIMESTAMP AS OF` and `TABLESAMPLE`, since a semantic table is read whole at its current version: `FOR VERSION AS OF is not supported: a semantic table is read at its current version`;
+- a `WINDOW` clause: `a WINDOW clause is not supported: write each window in the OVER (...) of the function that reads it`;
+- a CTE named like a table that a saved query the statement reads reads: ``the statement names a CTE `orders`, which saved query `revenue_by_country` reads as a table: give the CTE another name``;
+- a statement past the statement limits of [Limits][semantic-query-limits]: `the statement is too large: ...`, with the limit.
 
 Read a metric through `AGG`: a metric named alone, as in `SELECT revenue FROM orders`, reads as NULL.
 Over Arrow Flight SQL, a plain aggregate around a metric, such as `SUM(revenue)`, means `AGG(revenue)`, for tools that write their own aggregates, see [Statements over Arrow Flight SQL][semantic-connect-statements].
@@ -263,9 +267,12 @@ FROM "delta"."shop_featurestore"."orders_1" AS "orders"
 | `cache` | `False` runs the query on Trino even when the [result cache][semantic-result-cache] holds it; `True` by default. |
 | `dataframe_type` | `pandas` (default), `polars`, `pyarrow`, or `python` for a list of dicts. |
 | `as_member` | A member token, to run the query as the member who sent an app's request; an app binds each request's token with `for_member` instead, see [Query from an app][semantic-apps]. |
+| `max_rows` | The most rows the gateway returns, 1 or more, within its row cap; `None`, the default, for the row cap alone. A result cut at `max_rows` logs no warning. A `LIMIT` in the statement also bounds what Trino computes. |
 
 Results come back as an Arrow stream when `pyarrow` is installed, which keeps the column types, and as JSON otherwise.
 The client works from outside the cluster with an API key, through the same host as `hopsworks.login()`.
+A call the gateway answers with 503 `SEMANTIC_LAYER_BUSY` is sent again, after pauses that grow, for up to 60 seconds before it raises.
+The client waits for an answer for the gateway's query time, which the gateway sends in `X-Semantic-Query-Timeout-Seconds`, plus 120 seconds.
 
 ### How a query was answered { #semantic-query-execute }
 
@@ -288,7 +295,7 @@ df = result.rows
 | `rows` | What `query` returns, in the `dataframe_type` asked for. |
 | `sql` | The compiled statement that ran on Trino. |
 | `build_id`, `stale` | The build that answered, and whether the newest compile is invalid, failed or still running. A `PINNED` project that answers from an older build after a valid compile is not `stale`. |
-| `truncated` | Whether the [row cap][semantic-query-limits] cut the result; an Arrow result that exactly fills the cap counts as cut. |
+| `truncated` | Whether the [row cap][semantic-query-limits] or `max_rows` cut the result; an Arrow result that exactly fills either counts as cut. |
 | `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
 
 ## Query in the UI { #semantic-query-ui }
@@ -297,7 +304,7 @@ Open **Semantic Layer** in the project sidebar, pick a semantic project, and cli
 
 - The **Catalog** panel lists the tables and their fields, filtered with **Filter tables and fields**; clicking a field inserts it into the statement, a metric as `AGG(<name>)`.
 - The editor takes one MetricFlow SQL statement.
-- **Run**, or Ctrl or Cmd and Enter, shows the rows under **Results**, read on Trino as you unless the result cache answers.
+- **Run**, or Ctrl or Cmd and Enter, shows the first 1,000 rows under **Results**, read on Trino as you unless the result cache answers, and says when the result has more.
 - **Show SQL** shows the compiled statement under **Compiled SQL** without running it.
 
 The **Metrics** card of the overview lists the metrics of the current build, the **Tables** card the tables with their fields, and the **Saved queries** card the [saved queries][semantic-saved-queries].
@@ -333,12 +340,13 @@ curl -X POST -H "Authorization: ApiKey $HOPSWORKS_API_KEY" \
 | GET | `search` | `q`, `limit` (1 to 100), `offset`, `type` (repeated) | `results`, `total` and `next_offset`. |
 | GET | `objects` | `id`, repeated, 1 to 100 | Each id to its definition, or `null`. |
 | POST | `sql` | `{"sql": ...}` or `{"savedQuery": ...}` | `{"sql", "columns", "featureGroupIds"}`: the compiled statement, without running it. |
-| POST | `query` | `{"sql": ...}` or `{"savedQuery": ...}`, with `"cache": false` to skip the cache | The rows: JSON by default, an Arrow IPC stream with `Accept: application/vnd.apache.arrow.stream`, or CSV with `Accept: text/csv` or `?format=csv`. |
+| POST | `query` | `{"sql": ...}` or `{"savedQuery": ...}`, with `"cache": false` to skip the cache and `"maxRows"` for at most that many rows | The rows: JSON by default, an Arrow IPC stream with `Accept: application/vnd.apache.arrow.stream`, or CSV with `Accept: text/csv` or `?format=csv`. |
 | GET | `query` | `sql` or `savedQuery`, `cache`, `format` | The same, for clients that send only a URL and headers, such as Excel's From Web, see [Excel and ODBC][semantic-excel-web]. |
 
 `"pinVersions": true` in a `query` body reads each feature group at one version, the latest when the query starts, so a commit during the query does not mix two versions into the rows; [exports][semantic-exports-refresh] read this way.
 Its answer carries `X-Semantic-Pinned`: `true`, with the version each feature group was read at in `X-Semantic-Source-Versions`, or `false` when the query ran unpinned.
 A query runs unpinned when a feature group it reads is not a Delta one, when a feature group's log could not be read, or when Trino refused the pinned read.
+`"maxRows"` in a `query` body, a whole number of 1 or more, returns at most that many rows, within the row cap of [Limits][semantic-query-limits], and marks the answer `truncated` when the result has more; without it the row cap alone applies.
 Any other field of a `query` or `sql` body, and any other parameter of `GET query`, is refused with 400.
 Every JSON answer carries the `buildId` that answered and whether it is `stale`; an Arrow or CSV answer carries them in the `X-Semantic-Build` and `X-Semantic-Stale` headers.
 A CSV result is a header row of the column names and a line per row, with timestamps as `yyyy-MM-dd HH:mm:ss` and an empty field for null.
@@ -346,12 +354,14 @@ An Arrow result carries the compiled SQL in its schema metadata, under the key `
 
 | Header | On | Value |
 | --- | --- | --- |
-| `X-Semantic-Max-Rows` | Arrow `query` | The row cap of an Arrow result. |
-| `X-Semantic-Truncated` | `query` | `true` when the row cap cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
+| `X-Semantic-Max-Rows` | Arrow `query` | The row cap of an Arrow result, or `maxRows` when lower. |
+| `X-Semantic-Truncated` | `query` | `true` when the row cap or `maxRows` cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
 | `X-Semantic-Feature-Groups` | `query`, `sql` | The ids of the feature groups the compiled SQL reads, comma-separated. |
 | `X-Semantic-Cache` | `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
 | `X-Semantic-Definition` | `query` | The definition fingerprint of the saved query the request names. |
 | `X-Semantic-Source-Versions` | `query` | With `pinVersions`, the Delta version each feature group was read at, by its id, such as `{"11":42,"13":7}`. |
+| `X-Semantic-Query-Timeout-Seconds` | Every answer | The seconds a query may run on Trino, the gateway's `queryTimeoutSeconds`, to size a client's own timeout with. |
+| `X-Semantic-Session-Seconds` | Every answer | The seconds a replica keeps a caller's session, the gateway's `sessionCacheSeconds`: a newly current build answers a caller within it. |
 
 ## Limits { #semantic-query-limits }
 
@@ -359,14 +369,18 @@ An Arrow result carries the compiled SQL in its schema metadata, under the key `
 | --- | --- | --- |
 | Rows of an Arrow result | 1,000,000 | The result stops there; the Python client logs a warning when a result fills the cap. |
 | Rows of a JSON or CSV result | 100,000 | The result stops there and sets `truncated`. |
-| Size of a JSON or CSV result | 64 MiB, counted as JSON text | 413 `SEMANTIC_LAYER_INVALID_QUERY`; ask for the result as Arrow. |
+| Size of a JSON or CSV result | 16 MiB, counted as JSON text | 413 `SEMANTIC_LAYER_INVALID_QUERY`; ask for the result as Arrow. |
 | Query time | 300 seconds | 504 `SEMANTIC_LAYER_TIMEOUT`. |
 | Queries running at once, per gateway replica | 16 | A query waits up to 30 seconds for a slot, then gets 503 `SEMANTIC_LAYER_BUSY`. |
+| Compiles running at once, per gateway replica | 8 compiles, and 2 builds or loads of a build | A request waits up to 5 seconds for the compiler, then gets 503 `SEMANTIC_LAYER_BUSY`. |
 | Request body | 1 MiB | The request is refused. |
-| Statement size | 262,144 characters, 10,000 expressions, brackets nested 128 deep | 400 `SEMANTIC_LAYER_INVALID_QUERY`, with the limit. |
-| Compile time | 60 seconds | 504 `SEMANTIC_LAYER_TIMEOUT`. |
+| Statement text | 262,144 characters, brackets nested 128 deep | 400 `SEMANTIC_LAYER_INVALID_QUERY`, with the limit. |
+| Statement as parsed, with the saved queries it reads | 5,000 expressions; 256 levels of nesting, each operator of a chain such as `a OR b OR c` counting as a level; 32 tables and subqueries, each table, CTE reference and subquery counting once | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: ...`, with the limit. Write a long chain of `OR` as `IN (...)`. |
+| Compiled SQL | 1,000,000 characters, Trino's own limit | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it compiles to more than 1000000 characters of SQL`. |
+| Compile time | 15 seconds | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it takes more than 15 seconds to compile`. |
 
-The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds` and `queryConcurrency` change the first five limits, see [Semantic gateway values][semantic-admin-gateway-values].
+The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds`, `queryConcurrency`, `compiler.threads`, `compiler.heavyThreads` and `compiler.admissionWaitSeconds` change the first six limits, see [Semantic gateway values][semantic-admin-gateway-values]; the statement limits are fixed.
+The statement limits hold for every statement the gateway compiles, over REST and Arrow Flight SQL, and for the saved queries and calculations of a build, see [Validation rules][semantic-validation-rules].
 Add a `LIMIT`, a `WHERE` or fewer `GROUP BY` columns to stay under the row caps.
 The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semantic-connect-limits].
 
@@ -380,14 +394,14 @@ The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semanti
 | `SEMANTIC_LAYER_FORBIDDEN` | 403 | Not a member of the project, a member whose role does not allow _SQL queries: Run SQL_, such as an Observer, or an API key without the `FEATURESTORE` and `TRINO` scopes. | Add the member, give a role that runs SQL, or add the scopes. |
 | `SEMANTIC_LAYER_NOT_FOUND` | 404 | No semantic project with that id, or no saved query of that name. | `hops semantic list`, `hops semantic saved-queries <name>`. |
 | `SEMANTIC_LAYER_UNAUTHENTICATED` | 401 | No `Authorization` header, a malformed one, or a credential Hopsworks refuses. | Send the API key as `ApiKey <api key>` or `Bearer <api key>`. |
-| `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits]. | Add a `LIMIT` or a `WHERE`. |
-| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, or its Arrow buffers are full. | Run the query again. |
-| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The gateway's compiler is starting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
+| `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits], or the compiler did not answer in time. | Add a `LIMIT` or a `WHERE`. |
+| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, its Arrow buffers are full, or its compiler had no room for the request within 5 seconds. | Run the query again; the Python client does so for up to 60 seconds. |
+| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The gateway's compiler is starting or restarting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
 | `SEMANTIC_LAYER_INTERNAL` | 500, 502 | The gateway failed, 500; its compiler gave an answer the gateway could not read, 502. | The gateway's log has the cause. |
 
 In Python, each is a `SemanticLayerException` with the code in `error_code`.
 The paths of `/semantic-layer/v1/`, which answered metric and group-by requests before Hopsworks 5.3.2, answer 404.
-A replica keeps a caller's session for 60 seconds, so while Hopsworks restarts, as during an upgrade, queries keep running until the sessions they need are older than that, and then answer `SEMANTIC_LAYER_UNAVAILABLE` until Hopsworks is back.
+A replica keeps a caller's session for 60 seconds by default, as `X-Semantic-Session-Seconds` says, so while Hopsworks restarts, as during an upgrade, queries keep running until the sessions they need are older than that, and then answer `SEMANTIC_LAYER_UNAVAILABLE` until Hopsworks is back.
 
 !!! api "API reference"
 

@@ -102,12 +102,12 @@ Under `semantic-gateway:`:
 | `queryTimeoutSeconds` | `300` | Seconds a query runs on Trino before the gateway cancels it. The Ingress read timeouts must be at least this plus the 30 seconds a query may wait for a slot. |
 | `queryConcurrency` | `16` | Queries a replica runs at once; a query that finds no slot within 30 seconds gets 503. |
 | `maxRows`, `maxJsonRows` | `1000000`, `100000` | Rows of an Arrow result and of a JSON result. |
-| `maxJsonBytes` | `67108864` | Bytes of a JSON or CSV result, counted as JSON text; a larger result is refused with 413. See [Memory][semantic-admin-memory]. |
+| `maxJsonBytes` | `16777216` | Bytes of a JSON or CSV result, counted as JSON text; a larger result is refused with 413. Each query slot may hold one on the heap, counted at 4 times its size, see [Memory][semantic-admin-memory]. |
 | `sessionCacheSeconds` | `60` | Seconds a replica keeps a caller's session before it asks Hopsworks again. |
 | `flightPort` | `18446` | The Arrow Flight SQL port of the gateway and of its external load balancer; change `hopsworks.variables.semantic_gateway_flight_port` with it. Superset and other clients inside the cluster keep using port 18446 of the Service. |
 | `flight.threads`, `flight.queuedCalls` | `64`, `256` | Arrow Flight SQL calls a replica runs at once, and calls that wait for a thread; a call past both is refused. |
 | `flight.maxMessageBytes`, `flight.maxHeaderBytes` | `4194304`, `65536` | The largest request message and the largest header list of an Arrow Flight SQL call. |
-| `compiler.memoryLimitMb`, `compiler.maxBundles`, `compiler.threads`, `compiler.requestTimeoutSeconds`, `compiler.buildTimeoutSeconds` | `1536`, `64`, `8`, `60`, `110` | The compiler process, see [The compiler process][semantic-admin-compiler]. |
+| `compiler.memoryLimitMb`, `compiler.maxBundles`, `compiler.threads`, `compiler.heavyThreads`, `compiler.admissionWaitSeconds`, `compiler.requestTimeoutSeconds`, `compiler.buildTimeoutSeconds` | `1536`, `64`, `8`, `2`, `5`, `60`, `110` | The compiler process, see [The compiler process][semantic-admin-compiler]. |
 | `handleTtlSeconds` | `3600` | Seconds a Flight ticket or prepared statement stays valid. |
 | `cache.maxBytes`, `cache.ttlSeconds`, `cache.entryMaxBytes`, `cache.dataVersionSeconds` | `268435456`, `300`, `8388608`, `30` | The [result cache][semantic-result-cache-admin]. |
 | `arrowMemoryLimitBytes` | `null` | Arrow buffers a replica's queries hold at once; null is half the JVM heap. |
@@ -131,26 +131,36 @@ The gateway compiles with [MetricFlow v2](https://github.com/dbt-labs/metricflow
 - The image holds the compiler in a Python virtual environment at `/srv/hops/semantic-compiler`, and the gateway starts `/srv/hops/semantic-compiler/bin/hopsworks-semantic-compiler` when it starts.
 - The compiler listens on loopback only, and holds no credential: it compiles, and the gateway runs the SQL on Trino.
 - It runs as the container's user, with the container's file system, the mounted TLS material and signing key included, and needs no writable home, so it runs under arbitrary user ids, as on OpenShift.
-- The gateway restarts the compiler when it exits, with a backoff, and when a request overruns its time.
-  While the compiler is down, the pod is not ready, and Kubernetes sends it no requests; the JVM keeps running.
 - Each build the gateway serves is loaded into the compiler once, and kept among the `compiler.maxBundles` most recently used.
+- Compiles of statements, searches, object lookups and catalogs run on `compiler.threads`; builds, loads of a build and a build's first catalog, which infers every type, run on `compiler.heavyThreads`, so heavy work never takes the threads of compiles.
+- A request that finds no thread of its kind free within `compiler.admissionWaitSeconds` is refused, and the gateway answers it with 503 `SEMANTIC_LAYER_BUSY`, which clients retry; the compiler is not restarted for it, and the pod stays ready.
+- The compiler stops a compile after 15 seconds and refuses the statement, see [Limits][semantic-query-limits], and ends a build 10 seconds before `compiler.buildTimeoutSeconds`, as `INVALID` with a `BUILD_TOO_LARGE` issue, see [Validation rules][semantic-validation-rules].
+- The gateway restarts the compiler when it exits, with a backoff, and when a request runs past `compiler.requestTimeoutSeconds` or `compiler.buildTimeoutSeconds`, which the limits above keep compiles and builds from reaching.
+  A restart takes a few seconds, while the JVM keeps running and the gateway answers 503 `SEMANTIC_LAYER_UNAVAILABLE`.
+
+Each Hopsworks instance runs at most two background compiles at once, those the [staleness check][semantic-builds-triggers] starts; a check that finds no room compiles at a later check.
+A background compile that ends `FAILED` is not run again for the same files for a minute, the pause doubling with each failure up to 30 minutes; a compile a member asks for, or a change of the files, ends the pause.
 
 | `semantic-gateway` value | Environment | Default | Meaning |
 | --- | --- | --- | --- |
 | `compiler.memoryLimitMb` | `COMPILER_MEMORY_LIMIT_MB` | `1536` | Address space, in MiB, the compiler may reserve. At the limit it drops the builds it has loaded, and loads each again when a query needs it. It counts against the container's memory limit, see [Memory][semantic-admin-memory]. |
 | `compiler.maxBundles` | `COMPILER_MAX_BUNDLES` | `64` | Builds the compiler keeps loaded at once. Past it the least recently used build is dropped, and loaded again when a query needs it. |
-| `compiler.threads` | `COMPILER_THREADS` | `8` | Requests the compiler handles at once. |
-| `compiler.requestTimeoutSeconds` | `COMPILER_REQUEST_TIMEOUT_SECONDS` | `60` | Seconds the compiler may take to compile a statement or answer a catalog, search or object lookup. On overrun the request fails and the gateway restarts the compiler. |
-| `compiler.buildTimeoutSeconds` | `COMPILER_BUILD_TIMEOUT_SECONDS` | `110` | Seconds the compiler may take to build and validate a semantic project, and a request may wait for its build to load. On overrun the build is `FAILED` and the gateway restarts the compiler. Keep it below 120, the seconds Hopsworks waits for a compile, a catalog or the saved queries. |
+| `compiler.threads` | `COMPILER_THREADS` | `8` | Compiles of statements, searches, object lookups and typed catalogs the compiler runs at once. |
+| `compiler.heavyThreads` | `COMPILER_HEAVY_THREADS` | `2` | Builds, loads of a build and first catalogs of a build the compiler runs at once. |
+| `compiler.admissionWaitSeconds` | `COMPILER_ADMISSION_WAIT_SECONDS` | `5` | Seconds a request waits for a thread of its kind before it is refused with 503 `SEMANTIC_LAYER_BUSY`. From 1 to 118, and less than `compiler.buildTimeoutSeconds`. |
+| `compiler.requestTimeoutSeconds` | `COMPILER_REQUEST_TIMEOUT_SECONDS` | `60` | Seconds the gateway waits for the compiler to compile a statement or answer a catalog, search or object lookup. On overrun the request fails with 504 and the gateway restarts the compiler. At least `compiler.admissionWaitSeconds` plus 20: the wait for a thread, the 15 seconds a compile may run, and 5 seconds for the answer. |
+| `compiler.buildTimeoutSeconds` | `COMPILER_BUILD_TIMEOUT_SECONDS` | `110` | Seconds a build of a semantic project may take, and a request may wait for its build to load. The compiler ends a build 10 seconds before it; past it the build is `FAILED` and the gateway restarts the compiler. From 11 to 119, below the 120 seconds Hopsworks waits for a compile, a catalog or the saved queries. |
+
+The gateway refuses to start, and the chart to render, with compiler values that break these rules, and the message names them.
 
 The gateway's probes read the `metrics` port, 18445, over plain HTTP:
 
 | Probe | Path | Answers |
 | --- | --- | --- |
 | Liveness | `/health` | 200 while the JVM runs, whatever the compiler does, so a compiler restart never restarts the container. |
-| Readiness | `/ready` | 200 while the compiler answers, 503 while it starts, is down or restarts. |
+| Readiness | `/ready` | 200 once the compiler listens, a second or two after the gateway starts, and 503 while it starts or restarts. The probe starts 5 seconds after the container, runs every 10 seconds and fails the pod after 3 failures in a row, so a compiler restart of a few seconds keeps the pod in the Service's endpoints, while its requests answer 503 `SEMANTIC_LAYER_UNAVAILABLE`, and only a compiler that stays down takes the pod out. A busy compiler keeps the pod ready. |
 
-The gateway logs each restart of the compiler with its reason, such as `restarting the semantic layer compiler: ...`, and the compiler's own output with the prefix `compiler:`, so `kubectl -n hopsworks logs deployment/semantic-gateway` shows why a pod is not ready.
+The gateway logs each restart of the compiler with its reason, such as `restarting the semantic layer compiler: ...`, and the compiler's own output with the prefix `compiler:`, so `kubectl -n hopsworks logs deployment/semantic-gateway` shows why a pod is not ready or a request answered 503.
 
 ## Memory { #semantic-admin-memory }
 
@@ -164,13 +174,17 @@ The defaults add up as follows, per replica:
 | The compiler process | 1536 MiB | `compiler.memoryLimitMb` |
 | The JVM's own memory: classes, threads, buffers | The rest of the limit, about 1054 MiB | |
 
-The heap holds the result cache, 256 MiB (`cache.maxBytes`), the query history waiting to be sent, 64 MiB, and a JSON or CSV answer in each query slot, 64 MiB times 16 slots (`maxJsonBytes`, `queryConcurrency`): 1,344 MiB at the defaults, which fits the heap.
-The gateway checks this sum against its heap when it starts, and refuses to start with a message that names the values when the sum is larger: raise `resources.limits.memory` with `cache.maxBytes`, `maxJsonBytes` or `queryConcurrency`.
+The heap holds the result cache, 256 MiB (`cache.maxBytes`), the query history waiting to be sent, 64 MiB, and a JSON or CSV answer in each query slot (`maxJsonBytes`, `queryConcurrency`), counted at 4 times its size as text, since its rows take several times that on the heap: 256 + 64 + 16 × 16 MiB × 4 = 1,344 MiB at the defaults, which fits the heap.
+The gateway checks this sum against its heap when it starts, and refuses to start with a message that names the values when the sum is larger.
 
 The compiler's memory grows with the definitions of the builds it keeps loaded.
 For many or large semantic projects, whose queries wait while builds are loaded again, raise `compiler.memoryLimitMb`, and `resources.requests.memory` and `resources.limits.memory` with it; the heap, a share of the limit, grows with the limit too.
-The heap, the Arrow buffers, half the heap, and the compiler must fit the limit with room for the JVM's own memory: with the default limit, `-XX:MaxRAMPercentage=50` leaves none.
-With the other defaults, the smallest memory limit that fits is 4608 MiB.
+The heap, the Arrow buffers, half the heap, and the compiler must fit the limit with 512 MiB to spare for the JVM's own memory: with the default limit, `-XX:MaxRAMPercentage=50` leaves too little.
+With the other defaults, set a memory limit of at least 4608 MiB.
+With the default memory limit, `maxJsonBytes` fits up to about 26 MiB; a larger value needs a larger limit.
+
+The chart refuses to render values that break either sum, with a message that names the values and the sizes: raise `resources.limits.memory`, with `resources.requests.memory`, or lower `cache.maxBytes`, `maxJsonBytes`, `queryConcurrency`, `compiler.memoryLimitMb` or the heap's share in `jvmOptions`.
+It reads the heap from the last `-Xmx` in `jvmOptions`, else the last `-XX:MaxRAMPercentage`, else the JVM's default of 25% of the limit, and the memory limit as bytes or a number with `Ki`, `Mi`, `Gi`, `Ti`, `k`, `M`, `G` or `T`.
 A gateway whose heap runs out exits, and Kubernetes restarts the pod.
 
 ## Time limits and shutdown { #semantic-admin-time-limits }

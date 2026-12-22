@@ -14,8 +14,8 @@ Every issue is an `ERROR` unless the table says `WARNING`.
 
 | `RULE` | Reports |
 | --- | --- |
-| `TOO_MANY_FILES`, `FILE_TOO_LARGE`, `FILES_TOO_LARGE` | More than 1,000 files under the root path, a file over 1 MiB, or files over 32 MiB in all, see [Project layout][semantic-define-layout]. |
-| `YAML_SYNTAX` | A file that does not parse as YAML, YAML anchors and aliases, or nesting deeper than 32 levels. |
+| `TOO_MANY_FILES`, `FILE_TOO_LARGE`, `FILES_TOO_LARGE` | More than 1,000 YAML files, saved queries and markdown pages under the root path, a file over 1 MiB, or files over 32 MiB in all, see [Project layout][semantic-define-layout]. |
+| `YAML_SYNTAX` | A YAML file with a `knowledge:` key or a MetricFlow v1 key that does not parse as YAML, YAML anchors and aliases, or nesting deeper than 32 levels. |
 | `NO_DEFINITIONS` | No file under the root path declares anything under a top-level `knowledge:` key. |
 | `UNSUPPORTED_FORMAT` | A MetricFlow v1 definition: a `semantic_manifest.json`, or YAML with a top-level `semantic_models:`, `metrics:` or `saved_queries:` key. |
 | `KNOWLEDGE` | A `knowledge:` that is not a mapping of collections, a collection that is not a list, or an entry without a `name`. |
@@ -25,13 +25,14 @@ Every issue is an `ERROR` unless the table says `WARNING`.
 | `NAMING` | A name that does not start with a lowercase letter, holds anything but lowercase letters, digits and `_`, or is longer than 100 characters, see [Names][semantic-define-names]. |
 | `UNIQUE_NAMES` | A table name declared as two kinds, such as a constellation and a dataset, or a saved query named as a table; a dataset with a source in more than one file. |
 | `LIMIT` | More tables, fields or saved queries than a semantic project may define, see [Limits][semantic-validation-limits]. |
-| `RELATION` | A dataset whose feature group does not exist, at the version `meta.hopsworks` pins, or is in a feature store neither the project's nor shared with it; a dataset no file gives a source, see [Bind a dataset to a feature group][semantic-define-binding]. |
+| `RELATION` | A dataset whose feature group does not exist, at the version `meta.hopsworks` pins, or is in a feature store neither the project's nor shared with it; a dataset no file gives a source, see [Bind a dataset to a feature group][semantic-define-binding]; a feature group whose features are named unlike its columns, and whose table, feature or column names hold `{{`, `{%` or `{#`, see [Mounted tables][semantic-define-mounted]. |
 | `DEFINITIONS` | What MetricFlow refuses when it loads the definitions, with its message: an unknown key, such as ``unknown field `grain` ``, or SQL that does not parse, such as `Failed to parse 'COUNT(*'`. |
 | `REFERENCE` | A relationship whose target is not declared; a fact or an entity source that is not a declared dataset. |
-| `EXPR` | A definition that does not compile in a query that reads it, or reads a column its feature group does not have, such as `SUM(amont)`; an expression that reads a table itself; an expression too large to compile, more than 10,000 expressions. |
+| `EXPR` | A definition that does not compile in a query that reads it, or reads a column its feature group does not have, such as `SUM(amont)`; an expression that reads a table itself; an expression past the statement limits of [Limits][semantic-query-limits], more than 5,000 expressions, 256 levels of nesting or 32 tables and subqueries, as `the expression is too large: ...`, or a check of it that takes more than 15 seconds to compile. |
 | `INTEGER_DIVISION` | A `WARNING`: a calculation or metric that divides whole numbers, such as two counts, whose fraction Trino drops, see [Ratios][semantic-complex-ratios]. |
-| `CHECK_BUDGET` | A `WARNING`: checking stopped after 30 seconds and names how many definitions it did not check; a mistake in one of them shows when a query reads it. |
-| `SAVED_QUERY` | A saved query whose header cannot be read, which holds no query, does not compile, reads another saved query, reads a table of no dataset, or returns two columns of one name, see [Define a saved query][semantic-saved-queries-define]. |
+| `CHECK_BUDGET` | A `WARNING`: checking stopped after 60 seconds, or sooner to keep time for the saved queries, and names how many definitions it did not check; a mistake in one of them shows when a query reads it. |
+| `SAVED_QUERY` | A saved query whose header cannot be read, which holds no query, does not compile, is past the statement limits of [Limits][semantic-query-limits], reads another saved query, reads a table of no dataset, or returns two columns of one name, see [Define a saved query][semantic-saved-queries-define]. |
+| `BUILD_TOO_LARGE` | The build ran out of time, 10 seconds before the semantic gateway's build timeout, 100 seconds by default, and stopped: the only issue, naming the step it reached, such as ``the build stopped while compiling saved query `revenue_by_country` after 100 seconds``. Also, beside the other issues, when a check or a saved query stopped part way, as one that takes more than 15 seconds to compile does. Split the semantic project, or remove definitions or saved queries. |
 | `EXPORT`, `EXPORT_TARGET`, `EXPORT_SCHEDULE`, `EXPORT_LOOKBACK`, `EXPORT_KEYS` | A saved query's export, see [Validation of exports][semantic-exports-validation]. |
 | `METRIC_TAGS_NOT_A_MAP`, `METRIC_TAG_UNKNOWN_SCHEMA`, `METRIC_TAG_INVALID_VALUE`, `METRIC_TAG_MANDATORY_MISSING` | A metric's tags, see [Tag a metric][semantic-tags-metrics]. |
 | `SAVED_QUERY_TAGS_NOT_A_MAP`, `SAVED_QUERY_TAG_UNKNOWN_SCHEMA`, `SAVED_QUERY_TAG_INVALID_VALUE` | A saved query's tags, checked as a metric's are. |

@@ -33,10 +33,13 @@ A compile reads, under the root path:
 - each `.sql` file whose first statement is a `{{ config(metricflow=true, ...) }}` header, a [saved query][semantic-saved-queries-define];
 - each `.md` file a `pages:` entry names.
 
-Nothing else enters the build: a YAML file without `knowledge:`, a `.sql` file without the header, such as a dbt model, and markdown no page names are not read, so the definitions can live in a dbt project or any other repository.
+Nothing else enters the build: a `.sql` file without the header, such as a dbt model, and markdown no page names are not read, so the definitions can live in a dbt project or any other repository.
+A YAML file that holds neither a `knowledge:` key nor a MetricFlow v1 key, `semantic_models:`, `metrics:` or `saved_queries:`, at any level, is not parsed.
 The semantic layer needs no `dbt_project.yml` and runs no Jinja or dbt: the files are data.
-Hidden folders, and the root's `target`, `dbt_packages` and `logs` folders, where dbt writes its output and packages, are skipped.
-A compile reads at most 1,000 files, each of at most 1 MiB and 32 MiB in all; past that, the build is `INVALID` with a `TOO_MANY_FILES`, `FILE_TOO_LARGE` or `FILES_TOO_LARGE` error.
+Hidden folders are skipped, and so are the `target`, `dbt_packages` and `logs` folders, where dbt writes its output and packages, at the root and in every folder that holds a `dbt_project.yml`.
+
+A compile sends at most 1,000 files, each of at most 1 MiB and 32 MiB in all; past that, the build is `INVALID` with a `TOO_MANY_FILES`, `FILE_TOO_LARGE` or `FILES_TOO_LARGE` error.
+These limits count every `.yml` and `.yaml` file, the saved queries, found by the header in the first 64 KiB of each `.sql` file, and the `.md` files at or under the paths the `pages:` entries name; other SQL and markdown is neither sent nor counted.
 
 Files that name the same dataset, entity or constellation are merged: a dataset declared without a `source` adds calculations and relationships to the dataset whose `source` another file declares.
 
@@ -166,6 +169,7 @@ A catalog counts when it is a project catalog of the project, or one another pro
 
 Through a share narrowed to columns, a dataset reads the shared columns without a mask: a masked column is not a column of the dataset.
 A feature whose `column_name` names another column of the table, such as `paid` over `Paid Amount`, is read from that column, and expressions name the feature.
+Such a feature group is read through a query that MetricFlow renders as a template, so none of its table, feature and column names may hold `{{`, `{%` or `{#`: the build is `INVALID` with a `RELATION` error that names them, and they are renamed in the data source.
 A mounted table has no commits, so no result that reads it is cached, see [What is never cached][semantic-result-cache-never].
 
 ## Calculations { #semantic-define-calculations }

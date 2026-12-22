@@ -36,7 +36,7 @@ The built-in roles are Data owner, Data scientist, Observer and Feature store re
 - Feature store restricted members are refused every semantic layer request with 403 `SEMANTIC_LAYER_FORBIDDEN`, since a semantic project reads every feature of a feature group.
 - A query runs on Trino as the member who asks, so each member sees only the rows and columns their own Trino rules allow, see [Who a query runs as][semantic-overview-identity].
   An app created with `semantic_access` queries as the member who sends each request, with that member's role, see [Query from an app][semantic-apps].
-  Only Data owners can turn semantic access on for an app.
+  Only Data owners can turn semantic access on for an app, and change the code an app runs while it has it.
 
 ## Owner { #semantic-roles-owner }
 

@@ -140,6 +140,7 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Backend**: The semantic gateway, over Arrow Flight SQL
 - **Purpose**: Access to the datasets, entities, constellations and saved queries of the project's semantic projects, as tables, with one schema per semantic project
 - **Use cases**: Dashboards of metrics, charts on metrics, and MetricFlow SQL in SQL Lab
+- **SQL dialect**: Superset parses the connection's SQL Lab statements and custom SQL in Trino's dialect, which keeps `AGG(...)` and relationship paths and refuses `PER`, `WITH FILL` and `PARTITION BY EXCLUDING`; see [Build charts on the tables][semantic-superset-charts]
 - **Created when**: The project has a semantic project and [`superset_semantic_enabled`](#superset_semantic_enabled) is on, for each Data owner and Data scientist; see [Dashboards in Superset][semantic-superset-access]
 
 ### Connection Properties

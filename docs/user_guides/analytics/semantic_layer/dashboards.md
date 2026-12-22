@@ -178,6 +178,10 @@ A [saved query's table][semantic-saved-queries-superset-table] has the saved que
 
 SQL Lab runs MetricFlow SQL on the connection, with each table named with its schema, such as `SELECT customer.country, AGG(revenue) FROM shop.orders GROUP BY 1`.
 
+Superset parses a SQL Lab statement, and the custom SQL of a chart's columns and metrics, in Trino's SQL dialect before it sends it.
+`AGG(...)`, relationship paths such as `customer.country`, and Trino's functions pass.
+Superset's parser refuses `PER`, `WITH FILL` and `PARTITION BY EXCLUDING`, which Trino's dialect does not have: put them in a calculation of the definitions, see [Complex metrics][semantic-complex-metrics], or in a [saved query][semantic-saved-queries-define], and chart or select that.
+
 ## Who can see what { #semantic-superset-access }
 
 Hopsworks keeps these per member and project:

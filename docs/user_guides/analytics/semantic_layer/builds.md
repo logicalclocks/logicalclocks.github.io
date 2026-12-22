@@ -45,12 +45,15 @@ Registering starts the first compile in the background.
 | --- | --- |
 | Explicit | `hops semantic compile`, `SemanticProject.compile()`, or **Compile** on the semantic project's page. |
 | Hopsworks git | A clone, pull, checkout, reset or file checkout through Hopsworks git, in the UI or the REST API, on the repository that holds the root path. |
-| Staleness check | When a data owner or data scientist reads the catalog of the semantic project or queries it, Hopsworks checks, at most once every 30 seconds, whether the files, the features of the feature groups they bind to, or the compiler's version changed since the last build, and compiles them in the background. |
+| Staleness check | When a data owner or data scientist reads the catalog of the semantic project or queries it, Hopsworks checks, at most once every 30 seconds, whether the files, the feature groups the project can read and their features, or the compiler's version changed since the last build, and compiles them in the background. |
 | Settings | Registering a semantic project, and changing its root path. |
 
 The staleness check finds the edits that Hopsworks git does not see: files changed in Jupyter, in a terminal, in the file browser, or pulled with `git` in a terminal.
 Compile explicitly to see the result of an edit at once.
 The `semantic_layer_staleness_check_seconds` cluster setting changes the interval.
+
+Each Hopsworks instance runs at most two background compiles at once; a check that finds no room compiles at a later check.
+A background compile that ends `FAILED` is not run again for the same files for a minute, then for two, the pause doubling up to 30 minutes; an explicit compile, or a change of the files, ends the pause.
 
 ## Compile and read the issues { #semantic-builds-compile }
 
@@ -111,7 +114,12 @@ except SemanticBuildException as err:
 
 A `WARNING` does not make a build invalid.
 A metric that divides whole numbers, which drops the fraction, is an `INTEGER_DIVISION` warning, see [Ratios][semantic-complex-ratios].
-A build that could not check every definition within 30 seconds says so in a `CHECK_BUDGET` warning, and a mistake in the unchecked ones shows when a query reads them.
+A build that could not check every definition within 60 seconds, or sooner when it keeps time for its saved queries, says so in a `CHECK_BUDGET` warning, and a mistake in the unchecked ones shows when a query reads them.
+
+A build has 100 seconds, 10 seconds less than the semantic gateway's build timeout, `compiler.buildTimeoutSeconds`: one that runs longer stops, and is `INVALID` with a single `BUILD_TOO_LARGE` error that names the step it reached.
+Split such a semantic project into smaller ones, or remove definitions or saved queries.
+The saved queries and calculations of a build are held to the statement limits of a query, see [Limits][semantic-query-limits].
+
 A `FAILED` compile could not run, for example because the definition files could not be read or the semantic gateway did not answer.
 Its build has one `COMPILE_FAILED` error whose message says what stopped it.
 When the compile stopped without recording why, for example because its Hopsworks instance restarted, the message says so.

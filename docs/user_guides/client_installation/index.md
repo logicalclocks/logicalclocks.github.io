@@ -472,8 +472,9 @@ The vectors store holds the text each object was embedded as, the columns' sampl
   The app's pages in Hopsworks do not need it.
 - **Your home folder**: build the system in your home folder, which no other member can read: keep the form's **Location** on **My home folder**, or run `hops factory run ontology` in it from the CLI.
   The graph store and the vectors store in the system's directory hold the columns' sample values, which a shared folder, such as one in `Resources`, shows to every member who can read it.
-- **A Data owner**: a Data owner builds the system: the sales example creates tables and a catalog, which a Data scientist cannot, the ingest job reads a data source's declared keys only in a Data owner's run, and deleting a system's assets needs a Data owner.
-  A Data scientist can build a system whose catalogs exist, when `Resources` is editable by members, since the semantic project's root is under it and a confirmed drafted metric is saved there as the member who runs the app.
+- **A Data owner**: only a Data owner of the project builds the system, since its app queries the semantic layer as each member who opens it, see [Query from an app][semantic-apps-create].
+  `hops factory run ontology`, and **Create** on the form, which runs it, refuse anyone else before asking anything, with a message that names the factory and the project.
+  The sales example also creates tables and a catalog, the ingest job reads a data source's declared keys only in a Data owner's run, and deleting a system's assets needs a Data owner.
 
 #### Models from the Model Registry { #ontology-models-from-the-model-registry }
 
@@ -1616,7 +1617,7 @@ A Data owner moves such a system to the environment of its pin:
 Hopsworks 5.3.2 moves the semantic layer to MetricFlow v2, which reads none of the definitions an earlier ontology app wrote.
 Once the system runs the upgraded app:
 
-1. Give its app semantic access, `semantic_access=True` of [`AppApi.create_app`][hopsworks_common.core.app_api.AppApi.create_app]: the chat and the dashboard refuse a question that comes without a member's token.
+1. As a Data owner, give its app semantic access, `semantic_access=True` of [`AppApi.create_app`][hopsworks_common.core.app_api.AppApi.create_app]: the chat and the dashboard refuse a question that comes without a member's token.
 2. Delete the old files under the semantic project's root, `dbt_project.yml`, `models/time_spine.yml` and the drafted metrics in `models/drafted/`, and rewrite in v2 the definitions members added.
 3. Run the compile job, which writes `models/generated.yml` again and publishes it.
 

@@ -15,6 +15,9 @@ The build creates:
 
 ## Build it { #semantic-ecommerce-blueprint-build }
 
+Only a Data owner of the project builds it, since its chat app queries the semantic layer as each member who opens it, see [Query from an app][semantic-apps-create].
+For anyone else the build stops before it asks anything, with a message that names the factory and the project.
+
 === "UI"
 
     In the project's **Factory**, open **New > Analytics > Blueprints** and pick **Ecommerce orders semantic layer**.

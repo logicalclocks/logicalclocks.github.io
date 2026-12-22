@@ -165,5 +165,5 @@ in
 ```
 
 The URL takes `sql` or `savedQuery`, `cache` (`true` or `false`) and `format`, see [Query over REST][semantic-query-rest].
-A CSV answer holds at most the gateway's JSON row cap, 100,000 rows by default, and 64 MiB counted as JSON text; a larger answer is refused with 413 `SEMANTIC_LAYER_INVALID_QUERY`, see [Limits][semantic-query-limits].
+A CSV answer holds at most the gateway's JSON row cap, 100,000 rows by default, and 16 MiB counted as JSON text; a larger answer is refused with 413 `SEMANTIC_LAYER_INVALID_QUERY`, see [Limits][semantic-query-limits].
 A cut answer carries the header `X-Semantic-Truncated: true`, which Excel does not show: a query that may return more rows needs a `LIMIT`, a coarser grain or a `WHERE`.

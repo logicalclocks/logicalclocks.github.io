@@ -172,7 +172,7 @@ The names, labels, descriptions and expressions of the definitions come from the
 
 ## Prerequisites { #semantic-overview-prerequisites }
 
-- The semantic layer is installed: the Helm value `global._hopsworks.semanticLayer.enabled`, `true` by default, installs the semantic gateway and adds **Semantic Layer** to the project sidebar, see [Semantic Layer administration][semantic-admin].
+- The semantic layer is installed: the Helm value `global._hopsworks.semanticLayer.enabled` installs the semantic gateway and adds **Semantic Layer** to the project sidebar, by default on a full platform with Trino and the nginx ingress class, see [Semantic Layer administration][semantic-admin].
   While an administrator has it off, the semantic layer endpoints answer 404 `SEMANTIC_LAYER_DISABLED`.
 - Data owners and Data scientists of a project create, compile, promote and delete semantic projects, edit their definitions and tags, and query them.
   Observers view semantic projects and validate their definitions, and cannot use the semantic gateway, since the gateway runs queries on Trino as the member, which is compute.
