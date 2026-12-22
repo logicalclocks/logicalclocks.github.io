@@ -52,6 +52,14 @@ Use the `Read` action to reveal the stored value at any time.
   </figure>
 </p>
 
+### Update a Secret
+
+To change a secret, use the `Edit` action on its row in the list.
+The name cannot be changed, so everything that refers to the secret keeps working.
+Provide the new value as `Text` or as a `File`, or leave the value empty to keep the current one.
+You can also change the visibility and the project the secret is shared with.
+Click `Save secret` to apply the change.
+
 ## Code
 
 ### Step 1: Get secrets API
@@ -85,12 +93,25 @@ raw_bytes = base64.b64decode(secrets_api.get("my_ssh_key"))
 
 Reads return the base64 string, so the caller is responsible for decoding it back to bytes.
 
+### Step 3: Update secret
+
+Replace the value of an existing secret:
+
+```python
+secret = secrets_api.update_secret("my_secret", "aNewValue")
+```
+
+The secret keeps its name and its visibility.
+To share it with a project, pass the project name as `project`.
+Updating a secret that does not exist raises an error instead of creating it.
+
 !!! api "API reference"
 
     - <code class="doc-symbol doc-symbol-function"></code> [`hopsworks.get_secrets_api`][hopsworks.get_secrets_api]
     - <code class="doc-symbol doc-symbol-class"></code> [`SecretsApi`][hopsworks_common.core.secret_api.SecretsApi]
         - <code class="doc-symbol doc-symbol-method"></code> [`create_secret`][hopsworks_common.core.secret_api.SecretsApi.create_secret]
         - <code class="doc-symbol doc-symbol-method"></code> [`create_secret_from_file`][hopsworks_common.core.secret_api.SecretsApi.create_secret_from_file]
+        - <code class="doc-symbol doc-symbol-method"></code> [`update_secret`][hopsworks_common.core.secret_api.SecretsApi.update_secret]
         - <code class="doc-symbol doc-symbol-method"></code> [`get`][hopsworks_common.core.secret_api.SecretsApi.get]
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
