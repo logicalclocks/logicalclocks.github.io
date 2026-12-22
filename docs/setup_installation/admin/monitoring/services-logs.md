@@ -55,7 +55,8 @@ The page address holds the search, so another administrator who opens a copy of 
 A relative time range in the address, such as **Last hour**, counts back from the moment the address is opened.
 When some of the log indices do not answer, the pages show what the others returned, with the warning "Some log indices did not answer; the results may be incomplete."
 
-Select a line to open it in a side panel, with the whole message, its stack trace, its fields, and the lines the same container wrote just before and after it.
+Select a line to open it in a side panel, with its message, its stack trace, its fields, and the lines the same container wrote just before and after it.
+A message and a stack trace are stored up to 65,536 characters each; a longer one is cut and its line has the tag `svc_truncated`.
 The fields are the level as written, the component, logger, pod, container, host, project and user, the columns of the service, the other `svc.<service>.*` fields of the service, and, under `attrs`, the keys of a JSON line that no parser took.
 Other fields a parser takes from a line are in [Discover][services-logs-discover].
 **Copy link** in the side panel copies an address that opens the line with the absolute time range of the current results.
