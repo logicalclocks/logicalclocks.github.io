@@ -1061,10 +1061,11 @@ Its definitions are MetricFlow v2 YAML and saved-query `.sql` files, see [Write 
 | --- | --- |
 | `models/generated.yml` | Compile, replaced whole at each run in one save, so that no build serves half of it |
 | `models/saved/<name>.sql` | Compile: the suggested questions members certified, as [saved queries][semantic-saved-queries] |
-| `models/drafted/<dataset>.<metric>.yml` | The app, when a member confirms a drafted metric |
+| `models/drafted/<dataset>.<metric>.yml` | The app, when a member confirms a drafted metric; compile deletes one whose dataset no file declares any more, as when its feature group was deleted, or that the semantic layer refuses, and its log says so |
 | Any other file under `models/` | Members, in Hopsworks; compile never touches it |
 
-`models/generated.yml` holds a dataset per feature group, bound to it by name and version, with its primary key, a relationship for each join compile found, and the metrics the LLM proposes from its columns, aggregates and ratios or other expressions over them, each kept only when the project still validates and the metric answers a query of one row.
+`models/generated.yml` holds a dataset per feature group version, bound to it by name and version, with its primary key, a relationship for each join compile found, and the metrics the LLM proposes from its columns, aggregates and ratios or other expressions over them, each kept only when the project still validates and Trino accepts a query of the metric.
+A dataset keeps its name from one compile to the next, and so do its metrics; a new dataset is named after its feature group, the newest version taking the plain name and an older one `<name>_v<version>`, and a new version that replaces the one a dataset read takes over that dataset.
 A dataset whose rows have a date also gets a calculation `metric_time`, the date its metrics are reported by: the feature group's event time, one of its dates, or the date of a related table.
 The **Analysis** page lists the questions compile suggests, and a certified one becomes a saved query.
 A column tagged as personal data is a column of its dataset like any other.
@@ -1215,7 +1216,7 @@ The plan is one of:
 - a **drafted metric**, when no metric answers the question ([Drafted metrics in an ontology][drafted-metrics-in-an-ontology]);
 - or a statement that the semantic project has no field or relationship for the question, which says what compile or a member would have to add.
 
-A query whose names the build does not hold is repaired at most three times.
+A query whose names the build does not hold, a filter value that is not of its field's type, such as text for a number or a date, and a query Trino's analysis refuses as written, such as one that compares a date with text, are repaired at most three times: the LLM is told why and plans again.
 
 While a question is answered, **Send** turns into **Stop**.
 **Stop** ends the question: the app stops its work on it, so it makes no further LLM call or query for it, and keeps nothing of it as an answer.
@@ -1281,6 +1282,7 @@ Only a count has a number to draw: asked for as a chart, in the question or late
 The **Chat** page is the chat of the system's agent, an [agent deployment][share-an-agent-through-a-chat-app] the build creates beside the app.
 The agent keeps each member's conversations, listed beside the chat, so a conversation left and opened again continues where it stopped.
 It runs no model of its own: for each question it asks the app, which plans and answers it, and shows the app's steps as they are taken.
+The agent answers a question only with the member's session the app keeps for the **Chat** page, so that the question runs as that member: a question from the Hopsworks agent panel, another agent or an evaluation carries none, and gets a reply that says to ask on the app's **Chat** page, with the page's address once the app has started.
 Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
 A question a new conversation offers, one of the questions the ontology suggested, is answered by its saved query without a plan, and is a turn of the conversation like any other, so the next question can change it or ask about its result.
 While the agent's chat app is not serving, the **Chat** page is the app's own chat, which answers the same way and records no trace or feedback.
@@ -1381,13 +1383,14 @@ hops ontology draft confirm sales-ontology <draft id> --hash <hash>         # ad
 
 | State | Meaning |
 | --- | --- |
-| `pending_confirmation` | Drafted, waiting for its asker |
+| `pending_confirmation` | Drafted, waiting for its asker; also a confirmed draft whose query no served build ran in time, with the message why |
 | `confirming` | Being saved and compiled |
 | `completed` | Served: the question is answered with it, and the answer is added to the conversation |
 | `pending_promotion` | Valid, in a `PINNED` project: a Data owner promotes the build in Hopsworks before it answers |
 | `failed` | The semantic layer refused the build; the message says why, and the file is deleted again |
 
-A confirmation saves the definition, compiles the project and, in `FOLLOW`, waits until the semantic layer serves the build that holds it, up to about a minute.
+A confirmation saves the definition, compiles the project and, in `FOLLOW`, waits until the semantic layer serves the asker a build that holds it, that build or a later one, for the gateway's session time plus 30 seconds, 90 seconds by default.
+When no served build runs the draft's question by then, the draft goes back to `pending_confirmation` with the reason, and confirming it again checks the served build once more.
 Repeating it, after a lost connection for example, answers with where the first one left the draft and runs nothing again.
 One draft is added at a time per system: while another is being added, the confirmation answers HTTP 409 with `Retry-After`.
 `hops ontology draft confirm --json` prints `draft` and `answer`, and the command exits 1 when the draft ends `failed`.
