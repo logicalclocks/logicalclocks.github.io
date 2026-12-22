@@ -29,6 +29,15 @@ The editor opens a file when the editor is on, one file is selected, and the fil
 It is not offered for a file in another member's home folder or in a dataset synced from SharePoint.
 A file that you may read but not change opens for viewing only, and so does a file in a folder that the editor cannot write to.
 
+## Create a document { #office-editor-new }
+
+On the project's home page, above the usage statistics, choose **Document**, **Spreadsheet** or **Presentation** next to **New**, and give it a name.
+Hopsworks creates an empty file of that name in the `Resources` dataset, where the members of the project can open it, and opens it in the editor.
+A name that is in use in `Resources` is refused.
+To keep the file elsewhere, move it in the file browser.
+
+The buttons are there when the editor is on and you may upload files to the project.
+
 ## Change a file with Claude Code { #office-editor-chat }
 
 When the [terminal][terminal] is on, the editor page has a chat on its left; **Chat** above it hides and shows it.
@@ -166,5 +175,4 @@ The next file opened in the project starts the editor again.
   Attach them again after editing.
 - **File names.** The editor reads and writes files through the HopsFS mount, which handles names in Latin-1 characters only.
   A file whose name has other characters does not open in the editor.
-- **No new documents.** The editor opens files that exist in the project, so create a document elsewhere and upload it.
 - **No macros.** Macros are not supported, and macro-enabled files (`.docm`, `.xlsm`, `.pptm`) do not open in the editor.
