@@ -46,6 +46,7 @@ Since the app reads as every member who opens it, Data owners decide what it run
   Anyone else gets 403 with error code `130113`, and can turn semantic access off first, which a Data owner then turns on again.
   Other changes, such as the app's resources, are open to every member who may edit the app.
 - Keep the app's files in a dataset that only Data owners write, with the permission `EDITABLE_BY_OWNERS`, since the app runs what its files hold.
+- A library installed into the app's Python environment also changes what the app runs, whoever installs it: give the app an environment of its own, and check what is installed in it before turning semantic access on.
 - The factories whose system has such an app, the ontology factory and the analytics semantic layer factory, `analytics-semantic`, and their clones, build for a Data owner only: `hops factory run`, and **Create** in the Factory, which runs it, refuse anyone else before asking anything, with a message that names the factory and the project.
 
 !!! warning "Streamlit apps get no token"
