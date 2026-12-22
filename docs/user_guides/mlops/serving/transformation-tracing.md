@@ -179,15 +179,16 @@ The deployment's Grafana dashboard, opened with `View in Grafana` in the `Metric
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `hopsworks_transformations_calls_total`, `hopsworks_transformations_seconds_total` | `feature_view`, `feature_view_version`, `kind` | Count and total time of all on-demand (`kind="on_demand"`) or all model-dependent (`kind="model_dependent"`) transformations, run once for a feature vector or for a batch of them |
-| `hopsworks_transformations_window_min_seconds`, `hopsworks_transformations_window_max_seconds` | the above | Fastest and slowest of these runs in the last complete 60 second window |
+| `hopsworks_transformations_calls_total`, `hopsworks_transformations_seconds_total` | `feature_view`, `feature_view_version`, `kind` | Count and total time of all on-demand (`kind="on_demand"`) or all model-dependent (`kind="model_dependent"`) transformations of one feature vector |
+| `hopsworks_transformations_window_min_seconds`, `hopsworks_transformations_window_max_seconds` | the above | Fastest and slowest feature vector in the last complete 60 second window |
 | `hopsworks_transformation_function_calls_total`, `hopsworks_transformation_function_seconds_total`, `hopsworks_transformation_function_errors_total` | the above, `transformation`, `outputs` | The same per transformation function, and the calls that raised |
 | `hopsworks_transformation_function_window_min_seconds`, `hopsworks_transformation_function_window_max_seconds` | the above | Fastest and slowest call of the function in the last complete 60 second window |
 | `hopsworks_transformation_dag_edge` | the above, `depends_on` | 1 for each edge of the transformation DAG |
 | `hopsworks_prediction_stage_seconds` | `stage`, `name` | Histogram of the time one request spent in a stage, `feature_lookup`, `transformations`, `model_predict` or `feature_log`, of the feature view or model `name` (`<name>:<version>`), with buckets ten a decade from 10 µs to 10 s |
 | `hopsworks_prediction_stage_window_min_seconds`, `hopsworks_prediction_stage_window_max_seconds` | `stage`, `name` | Fastest and slowest request in the stage in the current and the last complete 60 second window |
 
-A request for a batch of feature vectors counts as one call of each transformation function, unless a Pandas UDF is attached, see [Performance tuning](../../fs/transformation_functions.md#transformation-functions-performance-tuning).
+A request for a batch of feature vectors runs each transformation function once for all of them, unless a Pandas UDF is attached, see [Performance tuning](../../fs/transformation_functions.md#transformation-functions-performance-tuning).
+The batch counts as one call per feature vector, each taking the average time of the batch, so counts and times stay per feature vector.
 The average time is `rate(..._seconds_total[5m]) / rate(..._calls_total[5m])`.
 `outputs` identifies a function, since one function can be attached to several features.
 

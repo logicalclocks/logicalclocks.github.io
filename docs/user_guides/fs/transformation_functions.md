@@ -263,7 +263,8 @@ It receives a `pyarrow.Array` for each argument, also for a single feature vecto
   An array has the Arrow type of its feature, for example `int64` for `bigint`, in training data, batch data and online inference alike.
   A value that does not fit that type, such as `1.5` in a `bigint` feature, raises an exception that names the function and the feature.
   In training or batch data read into pandas, a `bigint` column with missing values holds floats, so an integer above 2^53 in it has lost precision before any transformation function runs.
-  Strings are `large_string` when the data comes from a Polars DataFrame and `string` otherwise, and timestamps can be in microseconds or nanoseconds, with or without a time zone; `pyarrow.compute` functions accept all of these.
+  Strings are `large_string` when the data comes from a Polars DataFrame and `string` otherwise; `pyarrow.compute` functions accept both.
+  A timestamp is wall-clock time in UTC, in microseconds and without a time zone, as `timestamp[us]`, also in PySpark, which passes it with the time zone UTC, so compare it with timestamps without a time zone.
   A `struct` has the field names of its feature type, and a value with a field that the type lacks raises an exception.
   A `map` is a `pyarrow.MapArray` of the declared key and value types.
   A [request parameter](feature_group/on_demand_transformations.md#computing-on-demand-features) has the type of the value in the request, so cast it when the type matters: `pc.cast(budget, pa.float64())`.
