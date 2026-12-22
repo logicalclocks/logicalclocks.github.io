@@ -1389,7 +1389,7 @@ hops ontology draft confirm sales-ontology <draft id> --hash <hash>         # ad
 | `pending_promotion` | Valid, in a `PINNED` project: a Data owner promotes the build in Hopsworks before it answers |
 | `failed` | The semantic layer refused the build; the message says why, and the file is deleted again |
 
-A confirmation saves the definition, compiles the project and, in `FOLLOW`, waits until the semantic layer serves the asker a build that holds it, that build or a later one, for the gateway's session time plus 30 seconds, 90 seconds by default.
+A confirmation saves the definition, compiles the project and, in `FOLLOW`, waits until the semantic layer serves the asker a build that holds it, the one it compiled or a later one, for the gateway's session time plus 30 seconds, 90 seconds by default.
 When no served build runs the draft's question by then, the draft goes back to `pending_confirmation` with the reason, and confirming it again checks the served build once more.
 Repeating it, after a lost connection for example, answers with where the first one left the draft and runs nothing again.
 One draft is added at a time per system: while another is being added, the confirmation answers HTTP 409 with `Retry-After`.

@@ -25,9 +25,9 @@ The semantic layer is:
 
 A satellite and a release with Trino off install none of it by default.
 With another ingress class, such as the AWS Load Balancer Controller or the OpenShift router, the default leaves out the Ingress and the backend side, while the gateway subchart, which cannot read the ingress class, is still installed and serves nothing.
-`helm install` and `helm upgrade` then print a warning, `The semantic gateway runs but serves nothing`, that names the two ways out: `false` removes the gateway, and `true`, with the controller's Ingress annotations, serves the semantic layer.
 The chart's `values.aws.yaml` and `values.openshift.yaml` therefore set `false`.
 To serve the semantic layer behind another controller, set `true` and give the Ingress that controller's settings, see [Ingress annotations][semantic-admin-ingress].
+With neither set, `helm install` and `helm upgrade` print a warning, `The semantic gateway runs but serves nothing`, that names both ways out.
 
 To leave the semantic layer out:
 
@@ -197,7 +197,7 @@ The Arrow buffers and the rest of the compiler processes' address space are take
 The compiler's memory grows with the definitions of the builds it keeps loaded.
 For many or large semantic projects, whose queries wait while builds are loaded again, raise `compiler.memoryLimitMb`, and `resources.limits.memory` with it.
 The heap, a share of the limit, grows with the limit, so raise `resources.requests.memory` by 36% of what the limit grows, and by 324 MiB for each compiler process added.
-`compiler.memoryLimitMb` gives each process at least 512 MiB: with more processes, raise it to at least 512 × `compiler.processes`.
+Each process needs at least 512 MiB of `compiler.memoryLimitMb`: with more processes, raise it to at least 512 × `compiler.processes`.
 The heap, the Arrow buffers, half the heap, and the compiler processes must fit the limit with 512 MiB to spare for the JVM's own memory: with the default limit, `-XX:MaxRAMPercentage=50` leaves too little.
 With the other defaults, set a memory limit of at least 4608 MiB.
 With the default memory limit, `maxJsonBytes` fits up to about 25 MiB; a larger value needs a larger limit.

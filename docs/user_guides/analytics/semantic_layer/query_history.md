@@ -38,8 +38,8 @@ One record per execution attempt of a query that runs, or would run, on Trino:
 | `sql` | The compiled SQL that ran. |
 
 The gateway sends its records to Hopsworks in batches, every 5 seconds or every 200 records.
-A query a member runs through an [app with semantic access][semantic-apps] is recorded for that member also when it ends after the member's five-minute token expired: the gateway records it up to 20 minutes after the token expired, the cluster variable `semantic_layer_history_grace_seconds`.
-A record can be lost: when the gateway's queue is full, when a batch keeps failing after retries, when the caller's credential expires before the batch is sent, past those 20 minutes for an app's member token, or when a gateway replica stops abruptly.
+A query a member runs through an [app with semantic access][semantic-apps] is recorded for that member also when it ends after the member's five-minute token expired: the gateway records it up to 20 minutes after the token expired by default, the cluster variable `semantic_layer_history_grace_seconds`.
+A record can be lost: when the gateway's queue is full, when a batch keeps failing after retries, when the caller's credential expires before the batch is sent, past that time for an app's member token, or when a gateway replica stops abruptly.
 The gateway's metrics port counts sent records in `semantic_query_records_sent_total`, and lost ones in `semantic_query_records_dropped_total` by reason: `full`, `oversized`, `credential`, `failed` and `rejected`.
 
 ## Who reads which records { #semantic-query-history-access }
