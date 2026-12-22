@@ -215,7 +215,7 @@ Without a TTL, online rows stay until they are deleted, and the online table gro
 A full load empties the online table before it writes, see [Full load](#full-load).
 
 !!! note "Jobs in a customized environment"
-    Writing to the online store needs the ingestion image of Hopsworks 5.3 or later.
+    Writing to the online store needs the ingestion image of Hopsworks 5.4 or later.
     If a table writes online storage and the job runs in an environment that was customized on an earlier version, the execution fails before writing anything, with error code 130108.
     Recreate the environment from the current base image.
 
