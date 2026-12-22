@@ -264,7 +264,8 @@ Any replica of the gateway serves a handle, so a client can fetch from another r
 | REST, Arrow | 1,000,000 | The result stops there; `X-Semantic-Truncated: true` is set when the cut is known before the first rows are sent, and `X-Semantic-Max-Rows` gives the cap. |
 
 - Both APIs share the query slots of a gateway replica, 16 by default, and the query time, 300 seconds, of [Query the semantic layer][semantic-query-limits].
-- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with `UNAVAILABLE`, as does one that finds no free query slot or compiler thread in time, and can be sent again.
+- A replica's Arrow buffers are bounded, half the JVM heap by default; a query that finds them full fails with `UNAVAILABLE`, as does one that finds no free query slot or compiler thread in time, or whose user already has 4 requests to the compiler in flight, and can be sent again.
+- A client that cancels a statement's stream, or disconnects, ends the statement's query on Trino and frees its query slot at once; the [query history][semantic-query-history] records it `CANCELLED`.
 - A statement whose handle would be larger than 64 KiB is refused with `the statement is too large`; the other limits of a statement are those of [Query the semantic layer][semantic-query-limits].
 
 ## For administrators { #semantic-connect-admin }

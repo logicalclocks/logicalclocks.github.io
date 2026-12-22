@@ -13,7 +13,7 @@ The semantic layer runs [MetricFlow v2](https://github.com/dbt-labs/metricflow/t
 The semantic layer is a Hopsworks service with two parts:
 
 - the control plane, in Hopsworks: semantic projects, their builds, the definitions editor, tags, exports and the query history;
-- the semantic gateway, a Deployment of its own, which runs the MetricFlow compiler as a child process, compiles the definitions and every query, and runs the queries on Trino as the caller.
+- the semantic gateway, a Deployment of its own, which runs the MetricFlow compiler as child processes, compiles the definitions and every query, and runs the queries on Trino as the caller.
 
 --8<-- "user_guides/analytics/semantic_layer/overview/semantic-gateway.html"
 

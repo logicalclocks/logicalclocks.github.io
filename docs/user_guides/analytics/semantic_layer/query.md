@@ -372,14 +372,15 @@ An Arrow result carries the compiled SQL in its schema metadata, under the key `
 | Size of a JSON or CSV result | 16 MiB, counted as JSON text | 413 `SEMANTIC_LAYER_INVALID_QUERY`; ask for the result as Arrow. |
 | Query time | 300 seconds | 504 `SEMANTIC_LAYER_TIMEOUT`. |
 | Queries running at once, per gateway replica | 16 | A query waits up to 30 seconds for a slot, then gets 503 `SEMANTIC_LAYER_BUSY`. |
-| Compiles running at once, per gateway replica | 8 compiles, and 2 builds or loads of a build | A request waits up to 5 seconds for the compiler, then gets 503 `SEMANTIC_LAYER_BUSY`. |
+| Compiles running at once, per gateway replica | 8 compiles, and 2 builds or loads of a build, in each of 2 compiler processes | A request waits up to 5 seconds for the compiler process of its build, then gets 503 `SEMANTIC_LAYER_BUSY`. |
+| Requests of one member to the compiler at once, per gateway replica | 4 | A further one waits up to 5 seconds for one of them to end, then gets 503 `SEMANTIC_LAYER_BUSY`. A statement the replica compiled before on the same build is answered from its compile cache, and does not count. |
 | Request body | 1 MiB | The request is refused. |
 | Statement text | 262,144 characters, brackets nested 128 deep | 400 `SEMANTIC_LAYER_INVALID_QUERY`, with the limit. |
 | Statement as parsed, with the saved queries it reads | 5,000 expressions; 256 levels of nesting, each operator of a chain such as `a OR b OR c` counting as a level; 32 tables and subqueries, each table, CTE reference and subquery counting once | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: ...`, with the limit. Write a long chain of `OR` as `IN (...)`. |
 | Compiled SQL | 1,000,000 characters, Trino's own limit | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it compiles to more than 1000000 characters of SQL`. |
 | Compile time | 15 seconds | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it takes more than 15 seconds to compile`. |
 
-The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds`, `queryConcurrency`, `compiler.threads`, `compiler.heavyThreads` and `compiler.admissionWaitSeconds` change the first six limits, see [Semantic gateway values][semantic-admin-gateway-values]; the statement limits are fixed.
+The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds`, `queryConcurrency`, `compiler.threads`, `compiler.heavyThreads`, `compiler.processes`, `compiler.maxPerCaller` and `compiler.admissionWaitSeconds` change the first seven limits, see [Semantic gateway values][semantic-admin-gateway-values]; the statement limits are fixed.
 The statement limits hold for every statement the gateway compiles, over REST and Arrow Flight SQL, and for the saved queries and calculations of a build, see [Validation rules][semantic-validation-rules].
 Add a `LIMIT`, a `WHERE` or fewer `GROUP BY` columns to stay under the row caps.
 The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semantic-connect-limits].
@@ -395,8 +396,8 @@ The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semanti
 | `SEMANTIC_LAYER_NOT_FOUND` | 404 | No semantic project with that id, or no saved query of that name. | `hops semantic list`, `hops semantic saved-queries <name>`. |
 | `SEMANTIC_LAYER_UNAUTHENTICATED` | 401 | No `Authorization` header, a malformed one, or a credential Hopsworks refuses. | Send the API key as `ApiKey <api key>` or `Bearer <api key>`. |
 | `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits], or the compiler did not answer in time. | Add a `LIMIT` or a `WHERE`. |
-| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, its Arrow buffers are full, or its compiler had no room for the request within 5 seconds. | Run the query again; the Python client does so for up to 60 seconds. |
-| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The gateway's compiler is starting or restarting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
+| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, its Arrow buffers are full, its compiler had no room for the request within 5 seconds, the member's own requests to the compiler stayed at 4 for 5 seconds, or every thread of the replica's HTTP server was taken. | Run the query again; the Python client does so for up to 60 seconds. |
+| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The compiler process that holds the build is starting or restarting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
 | `SEMANTIC_LAYER_INTERNAL` | 500, 502 | The gateway failed, 500; its compiler gave an answer the gateway could not read, 502. | The gateway's log has the cause. |
 
 In Python, each is a `SemanticLayerException` with the code in `error_code`.

@@ -33,6 +33,7 @@ Every issue is an `ERROR` unless the table says `WARNING`.
 | `CHECK_BUDGET` | A `WARNING`: checking stopped after 60 seconds, or sooner to keep time for the saved queries, and names how many definitions it did not check; a mistake in one of them shows when a query reads it. |
 | `SAVED_QUERY` | A saved query whose header cannot be read, which holds no query, does not compile, is past the statement limits of [Limits][semantic-query-limits], reads another saved query, reads a table of no dataset, or returns two columns of one name, see [Define a saved query][semantic-saved-queries-define]. |
 | `BUILD_TOO_LARGE` | The build ran out of time, 10 seconds before the semantic gateway's build timeout, 100 seconds by default, and stopped: the only issue, naming the step it reached, such as ``the build stopped while compiling saved query `revenue_by_country` after 100 seconds``. Also, beside the other issues, when a check or a saved query stopped part way, as one that takes more than 15 seconds to compile does. Split the semantic project, or remove definitions or saved queries. |
+| `TOO_MANY_METRICS` | More metrics, saved queries and exports together than the cluster allows a build, 6,000 by default: the only error, naming each count and the limit. Split the definitions over several semantic projects, or ask an administrator to raise the limit, see [Metrics per build][semantic-admin-max-metrics]. |
 | `EXPORT`, `EXPORT_TARGET`, `EXPORT_SCHEDULE`, `EXPORT_LOOKBACK`, `EXPORT_KEYS` | A saved query's export, see [Validation of exports][semantic-exports-validation]. |
 | `METRIC_TAGS_NOT_A_MAP`, `METRIC_TAG_UNKNOWN_SCHEMA`, `METRIC_TAG_INVALID_VALUE`, `METRIC_TAG_MANDATORY_MISSING` | A metric's tags, see [Tag a metric][semantic-tags-metrics]. |
 | `SAVED_QUERY_TAGS_NOT_A_MAP`, `SAVED_QUERY_TAG_UNKNOWN_SCHEMA`, `SAVED_QUERY_TAG_INVALID_VALUE` | A saved query's tags, checked as a metric's are. |
@@ -51,8 +52,9 @@ A semantic project defines at most, over all its files:
 | Datasets, entities and constellations | 2,000 |
 | Fields: calculations, relationships, attributes, metrics and roles | 50,000 |
 | Saved queries | 1,000 |
+| Metrics, saved queries and exports together | 6,000, the cluster variable `max_metrics_per_build` |
 
-The first element over a limit is a `LIMIT` error, and the build reads no more of its kind.
+The first element over one of the first three limits is a `LIMIT` error, and the build reads no more of its kind; a build past the last is `INVALID` with a `TOO_MANY_METRICS` error.
 A build lists at most 1,000 errors and 1,000 warnings; a build's error and warning counts count every issue found, and can be larger than the list.
 The files under the root path are limited too, see [Project layout][semantic-define-layout].
 

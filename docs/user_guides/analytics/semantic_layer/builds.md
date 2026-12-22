@@ -118,6 +118,7 @@ A build that could not check every definition within 60 seconds, or sooner when 
 
 A build has 100 seconds, 10 seconds less than the semantic gateway's build timeout, `compiler.buildTimeoutSeconds`: one that runs longer stops, and is `INVALID` with a single `BUILD_TOO_LARGE` error that names the step it reached.
 Split such a semantic project into smaller ones, or remove definitions or saved queries.
+A build that defines more metrics, saved queries and exports together than the cluster allows, 6,000 by default, is `INVALID` with a single `TOO_MANY_METRICS` error that names each count and the limit: split the semantic project, or ask an administrator to raise `max_metrics_per_build`, see [Metrics per build][semantic-admin-max-metrics].
 The saved queries and calculations of a build are held to the statement limits of a query, see [Limits][semantic-query-limits].
 
 A `FAILED` compile could not run, for example because the definition files could not be read or the semantic gateway did not answer.

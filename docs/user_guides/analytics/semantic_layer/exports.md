@@ -73,7 +73,9 @@ For `revenue_by_country_daily`:
 - Each successful run links it to the feature groups the saved query reads as its provenance parents.
 
 Later runs write the feature group the first run created, and no other.
-A change of `feature_group` or `version` points the export at a new feature group, which its next run creates; the old one stays.
+A change of `feature_group` or `version` points the export at another feature group, which its next run creates; the old one stays.
+A feature group an export created stays its semantic project's when the export goes, as when its saved query is renamed or its export is removed and added back: an export of the semantic project that names the same `feature_group` and `version` writes it as its own, unless another export of the build names them too.
+It stays the semantic project's until the feature group or the semantic project is deleted.
 A change of the saved query's output columns changes the features, which the existing feature group refuses: raise `version` with it.
 Raise it with a change of `primary_key` or `event_time` too: the feature group keeps those it was created with, and a run refuses to write it.
 A deleted export feature group is created again by the next run.
@@ -108,7 +110,7 @@ It replaces rows of the feature group in one commit that keeps the feature group
 - The first run, into a feature group without rows, writes every row.
 - Rows before the window keep what earlier runs wrote, also after the export's definition changes: to rewrite them, run the export once without `lookback`, or give it a new `version`.
 
-A run writes nothing when the result reaches the gateway's row cap, `TRUNCATED`, since the rows may be incomplete, or when the target feature group exists and the export did not create it, `TARGET_EXISTS`.
+A run writes nothing when the result reaches the gateway's row cap, `TRUNCATED`, since the rows may be incomplete, or when the target feature group exists and no export of the semantic project created it, `TARGET_EXISTS`.
 
 ## Who runs an export { #semantic-exports-owner }
 
@@ -173,7 +175,7 @@ A saved query's sheet shows its export with its feature group and status.
 | `SUCCEEDED` | The last run wrote the rows; the message says which. | |
 | `FAILED` | The saved query or the write failed, and the message holds the error; or a run of an earlier definition wrote the feature group, and the message says so. | Fix the cause and run again. |
 | `TRUNCATED` | The saved query returned as many rows as the gateway's row cap, so the run wrote nothing. | Narrow the saved query with a `WHERE` or a coarser grain, or raise the `semantic-gateway` value `maxRows`. |
-| `TARGET_EXISTS` | A feature group of the target's name and version exists that the export did not create, so the run wrote nothing. | See [Target exists][semantic-exports-target-exists]. |
+| `TARGET_EXISTS` | A feature group of the target's name and version exists that no export of the semantic project created, so the run wrote nothing. | See [Target exists][semantic-exports-target-exists]. |
 | `OWNER_NOT_DATA_OWNER` | The semantic project has no owner, or its owner is not a Data owner of the project or has a custom project role that removes _Semantic layer: Run exports_, so the export has no job. | [Transfer the semantic project][semantic-builds-owner-transfer] to a Data owner whose role allows _Run exports_, or give the owner such a role. |
 | `JOB_ERROR` | Hopsworks could not create or update the job; the message says why, and it tries again every two minutes. | Fix the cause, such as a job of the export's name that the export did not create. |
 | `DISABLED` | The definition sets `enabled: false`: the job has no schedule and runs are refused. | |
@@ -217,7 +219,7 @@ A run that wrote nothing fails its job execution: with `--wait`, the CLI exits w
 
 ## Target exists { #semantic-exports-target-exists }
 
-An export writes only a feature group it created, so a feature group of the same name and version that it did not create stops it, and its message names the feature group.
+An export writes only a feature group that an export of its semantic project created, so a feature group of the same name and version that a user, a job or another semantic project created stops it, and its message names the feature group, see [The feature group][semantic-exports-feature-group].
 
 - Delete that feature group when nothing needs it, then run the export again.
 - Or change the export's `feature_group` or `version` and compile; the next run creates the new feature group.
