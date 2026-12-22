@@ -311,6 +311,12 @@ A comparison on a boolean feature cannot be applied online either, because the o
 In a feature view with nested joins, no filter can be applied to a collected or aggregated feature group online yet.
 Online serving refuses such a feature view when it is initialised, with the error that names the filter.
 
+String comparisons in the filters of a collected or aggregated feature group are case-sensitive online, as they are in training data: a filter on `"grocery"` does not match `"Grocery"`.
+Trailing spaces and accents count as well.
+Such a filter requires the SQL client, because the online store compares strings in REST requests without regard to case.
+The REST client also cannot serve a collected or aggregated feature that was added to the feature group with a default value, because the online store does not hold the default of the earlier rows.
+In both cases the REST client raises an error that points to the SQL client.
+
 ```python
 transactions_fg = fs.get_feature_group(name="transactions", version=1)
 customers_fg = fs.get_feature_group(name="customers", version=1)
@@ -362,6 +368,7 @@ Use `aggregate` to define scalar features computed from all matching rows for ea
 The operation supports `count`, `sum`, `min`, `max`, and `avg`.
 Use the special `"*"` key with `count` to count rows.
 Use a comma-separated feature key with `greatest` or `least` to aggregate the row-wise greatest or least value.
+A row in which one of those features is missing does not take part.
 
 ```python
 from datetime import timedelta
@@ -388,6 +395,7 @@ The functions are type-checked when the feature view is created: `sum` and `avg`
 The event-time feature is consumed by the aggregation and is not an output, and labels and helper columns cannot be aggregated.
 The output types are the same on every engine and path: `count` outputs are `bigint`; `sum` widens integer sources to `bigint`, float sources to `double`, and `decimal(p,s)` sources to `decimal(p+10,s)`; `avg` returns `double`, or `decimal(p+4,s+4)` for decimal sources; `min` and `max` keep the source feature type, and `greatest` and `least` return the widest of their features' types.
 Decimal precision and scale are capped at 38.
+A row without matching history has a `count` of 0 and missing values for the other functions, in training data and online.
 
 The optional `window` is a trailing event-time interval, given as a whole number of seconds or a timedelta.
 A windowed aggregation requires the feature group to declare a TIMESTAMP event-time feature.

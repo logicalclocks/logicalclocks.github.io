@@ -81,6 +81,7 @@ recent_rows = feature_view.scan_vectors(
 
 The optional `limit` must be a positive integer and can narrow, but cannot widen, the N configured by `collect`.
 Set `return_type` to `"list"`, `"pandas"`, or `"polars"`.
+The columns have the names of the source features, without a join prefix.
 
 !!! api "API reference"
 
@@ -406,7 +407,7 @@ Perfect if you want to avoid exposing ports of your database cluster directly to
 This implementation is available as of Hopsworks 3.7.
 Collected rows use an ordered RonDB index scan, while aggregate and supported nested-join queries are pushed down through RonSQL.
 Snowflake feature views can use the REST client when every nested hop joins the complete primary key, all nested joins use the same join type (all inner or all left), and the subtree stays within one feature store.
-Use the SQL client for right or full joins, subtrees mixing inner and left joins, cross-feature-store nested joins, or another query shape that cannot be served through REST.
+Use the SQL client for right or full joins, subtrees mixing inner and left joins, cross-feature-store nested joins, collected or aggregated feature groups with a filter on a string feature, or another query shape that cannot be served through REST.
 
 Initialise the client by calling the `init_serving` method on the Feature View object before starting to fetch feature vectors.
 This will initialise the chosen client, test the connection, and initialise the transformation functions registered with the Feature View.
