@@ -64,6 +64,9 @@ Hopsworks sends the client ID and secret only to the token URL you set; readers 
 This needs [Snowflake External OAuth](https://docs.snowflake.com/en/user-guide/oauth-ext-overview) with an identity provider such as Microsoft Entra ID or Okta: Snowflake's own OAuth server does not issue tokens for client credentials.
 
 - **Token URL:** the identity provider's token endpoint, such as `https://login.microsoftonline.com/<tenant id>/oauth2/v2.0/token` for Entra ID.
+  Its host must resolve to public addresses.
+  For an identity provider on a private network, an administrator lists its host in the cluster configuration variable `oauth_token_private_hosts`, a comma-separated list that is empty by default.
+  A listed host may resolve to private-network addresses, never to loopback or link-local ones.
 - **Client ID** and **Client secret:** the OAuth client that may get tokens for Snowflake.
 - **Scope:** the scope the token is requested with.
   Left empty, it is `session:role:<role>` with the data source's role, so set a role or a scope.
