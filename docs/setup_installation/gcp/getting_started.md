@@ -273,11 +273,17 @@ kserve:
 hw-envoy-gateway:
   gatewayApiCrds:
     enabled: false
+
+# GKE nodes keep time with the metadata server: monitor the node clocks only.
+docker-registry:
+  nodeTimeSync:
+    enabled: false
 ```
 
 During the install, the chart issues the Ingress TLS certificate for `HOST_DOMAIN` from the Hopsworks certificate authority, so set the host before you install.
 Browsers do not trust that authority, so they show a certificate warning.
 The `corsAllowedOrigins` entry lets the Hopsworks UI call the model serving endpoints.
+`docker-registry.nodeTimeSync.enabled: false` keeps the node clocks monitored without changing the nodes, as described in [Node Clock Synchronisation][node-time-sync].
 
 `admin_password` sets the password of the administrator account, `admin@hopsworks.ai`.
 Without it the password is `admin`, which is public, so set it before you install.
