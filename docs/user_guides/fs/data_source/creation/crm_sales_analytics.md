@@ -161,7 +161,8 @@ Nested values of the other resources arrive as JSON text too.
 
 Days count back from 00:00 UTC of the day a run starts, and calendar years are UTC years.
 Each run loads the period again, so rows that leave the period leave the feature group.
-A run is a full load: it replaces the rows of a feature group in the Delta format where they are and keeps the feature group, in the default environment or in a custom environment built from Hopsworks 5.3 or later.
+A run is a full load: it replaces the rows of a feature group in the Delta format where they are and keeps the feature group.
+Jira needs the ingestion image of Hopsworks 5.4 or later, so a job in a custom environment built from an earlier release is refused before it changes anything; create the environment again, or run the job in the default environment.
 A full load that writes online storage needs the Data owner role and empties the online table first, see [Storage][dlthub-ingestion-storage] and [Full load][full-load].
 A feature group in another format, such as Hudi, is deleted and created again before each run.
 An issue or worklog updated after the period has ended leaves a feature group that loads the previous calendar year.

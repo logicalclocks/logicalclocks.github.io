@@ -72,7 +72,7 @@ This needs [Snowflake External OAuth](https://docs.snowflake.com/en/user-guide/o
 
 A token lasts as long as the identity provider allows, about an hour for Entra ID and Okta.
 A Snowflake session that started with it keeps running after it expires, but a job that opens a new connection after that fails.
-Reading Snowflake with OAuth client credentials from Spark needs the Hopsworks 5.3 Python or Java client.
+Reading Snowflake with OAuth client credentials from Spark needs the Python or Java client of Hopsworks 5.4 or later, which fetches a new access token for each read.
 
 ## Creation in the UI
 
