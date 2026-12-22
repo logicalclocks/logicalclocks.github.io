@@ -83,6 +83,34 @@ The optional `limit` must be a positive integer and can narrow, but cannot widen
 Set `return_type` to `"list"`, `"pandas"`, or `"polars"`.
 The columns have the names of the source features, without a join prefix.
 
+#### Recent rows with the joined features
+
+`scan_vectors` also reads a feature view that does not use `collect`.
+It then returns one feature vector per row of the root feature group, newest first by event time, with the features of the joined feature groups.
+The REST client reads the rows and the joined features in one request to the `feature_store_scan` endpoint of the RonDB REST server.
+
+```python
+feature_view.init_serving(init_rest_client=True)
+
+recent_vectors = feature_view.scan_vectors(
+    serving_keys={"card_id": 7},
+    limit=100,
+    force_rest_client=True,
+)
+```
+
+The vectors are not transformed and contain no on-demand features.
+A joined row that does not exist leaves its features empty.
+
+Reading a feature view this way requires:
+
+- RonDB 26.10 and the REST client.
+- A `limit`, which the REST server caps at 10000 by default.
+- A root feature group whose primary key ends in its event time, after the entity key columns.
+- An ordered online index on that primary key, set when creating the feature group with `OnlineConfig(primary_key_index_type="ORDERED")`. Feature groups with TTL enabled have one by default.
+- Every joined feature group joined on the entity key.
+- No filters, aggregations or embedding features in the feature view.
+
 !!! api "API reference"
 
     - <code class="doc-symbol doc-symbol-method"></code> [`FeatureView.get_feature_vector`][hsfs.feature_view.FeatureView.get_feature_vector]
