@@ -301,3 +301,11 @@ The gateway's metrics port reports, among others:
 | `semantic_query_records_dropped_total{reason}` | History records lost: `full`, `oversized`, `credential`, `failed` or `rejected`. |
 
 The [result cache][semantic-result-cache-admin] lists its other metrics.
+
+Where the semantic gateway is installed, the chart's Prometheus loads these alerts (group `SemanticGateway`):
+
+| Alert | Severity | Fires when |
+| --- | --- | --- |
+| `SemanticGatewayCompilerRestarting` | warning | A compiler process restarted more than twice in 15 minutes; its builds are loaded again, and the gateway's log names the cause. |
+| `SemanticGatewayCompilerDown` | critical | A compiler process has not listened for 5 minutes; the queries of its builds fail and the pod is not ready. |
+| `SemanticGatewayCompilerBusy` | warning | Requests have been refused with 503 `SEMANTIC_LAYER_BUSY` for 15 minutes; `reason="compiler"` asks for more replicas or `compiler.processes`, `reason="caller"` for one caller's load to be found in the gateway's log. |
