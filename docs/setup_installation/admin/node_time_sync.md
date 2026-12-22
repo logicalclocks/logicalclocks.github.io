@@ -17,15 +17,16 @@ Its values are listed in [Docker registry values][helm-values-docker-registry].
 
 With `docker-registry.nodeTimeSync.enabled: true`, the default, an init container reads the node's time service with `timedatectl` each time the pod starts:
 
-- A time service that runs and has synchronised the clock is left alone.
+- A node whose clock is synchronised is left alone, whatever keeps it so: an NTP service, PTP or the hypervisor.
   This covers the nodes of the cloud providers and of most Linux distributions.
-- A running chrony or ntpd that has not synchronised the clock is left alone, and the alerts report the node.
+- A running chrony, ntpd or PTP daemon that has not synchronised the clock is left alone, and the alerts report the node.
 - A running systemd-timesyncd that has not synchronised the clock gets the servers in `docker-registry.nodeTimeSync.servers`, when they are set, and a restart.
 - On a node where no time service runs, it writes those servers for systemd-timesyncd, turns time synchronisation on with `timedatectl set-ntp true`, and checks that a service runs.
 - A node without `timedatectl`, such as Talos or Bottlerocket, or without any time service installed, is left alone.
 
 The init container runs privileged, as root, in a pod with `hostPID`, at the `system-node-critical` priority.
 The pods tolerate every taint, so they run on control-plane nodes too.
+`docker-registry.nodeTimeSync.nodeSelector` and `docker-registry.nodeTimeSync.affinity` narrow the nodes; a node left out has no clock measurement, so `NodeClockMeasurementMissing` fires for it.
 Where Kyverno enforces its policies, the chart adds a policy exception for these pods, `hw-kyverno.policyExceptions.nodeTimeSync`.
 
 ### Internal NTP servers { #node-time-sync-servers }
@@ -43,12 +44,12 @@ docker-registry:
 Each entry is a host name or an IPv4 or IPv6 address.
 The servers are written to `/etc/systemd/timesyncd.conf.d/hopsworks.conf`, and only on nodes whose clock is not synchronised and that use systemd-timesyncd.
 A node whose clock is synchronised is never changed, and a node that runs chrony or ntpd keeps its own configuration.
-The file stays on a node when remediation is turned off.
+The file, and a time service the DaemonSet turned on, stay on a node when remediation is turned off or Hopsworks is uninstalled.
 
 ### When a change fails { #node-time-sync-failure }
 
-A change that fails, or a node command that takes over 20 seconds, leaves the node's pod unready, and the pod's log says why.
-`helm upgrade --wait` and Argo CD report the unready pod, and with Helm 4 the upgrade waits for it until it times out.
+A change that fails, or a node command that takes over 20 seconds, raises the `NodeTimeSyncFailed` alert for the node, and the log of the pod's `sync` container says why.
+The pod stays ready, so it holds up neither `helm upgrade --wait` nor Argo CD.
 Fix the node's time service and delete the pod, which runs the check again, or turn remediation off as described below.
 
 ## Turning remediation off { #node-time-sync-off }
@@ -82,6 +83,7 @@ Prometheus scrapes it with the `node-clock` job, and the `Node-Clock` rule group
 | `NodeClockTimexMissing` | Prometheus has no kernel clock status for a Linux node, so `NodeClockNotSynchronised` cannot cover it. |
 | `NodeClockInventoryMissing` | Prometheus lists no Linux node at all, so the two alerts above cannot tell which nodes are missing. |
 | `NodeClockDuplicateTargets` | More than one `node-clock` pod is scraped on a node. |
+| `NodeTimeSyncFailed` | For 5 minutes, the node-time-sync pod of a node has reported that it could not turn on or configure the node's time service. |
 
 The container's image is the node_exporter image of the Prometheus chart, pulled from `global._hopsworks.imageRegistry`, so a registry mirrored for an air-gapped install already holds it.
 
