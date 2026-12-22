@@ -334,6 +334,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `jupyter_host` | String | `localhost` | Settings.java |
 | `jupyter_hour_shutdown_options` | String | `8,24,72` | Settings.java |
 | `jupyter_origin_scheme` | String | `https` | Settings.java |
+| `jupyter_proxy_identity_ttl_ms` | Long | `604800000` | Settings.java |
 | `jupyter_remote_fs_driver` | String | `hdfscontentsmanager` | Settings.java |
 | `jupyter_shell_command` | String | `/bin/bash` | Settings.java |
 | `jupyter_shutdown_timer_interval` | String | `30m` | Settings.java |
@@ -524,6 +525,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `python_app_envoy_cpu` | Double | `0.1` | Settings.java |
 | `python_app_envoy_image` | String | `envoyproxy/envoy:v1.38.0` | Settings.java |
 | `python_app_envoy_memory_mb` | Integer | `128` | Settings.java |
+| `python_apps_domain` | String | *(empty string)* | Settings.java |
 | `python_job_cores` | Double | `1.0` | Settings.java |
 | `python_job_gpus` | Integer | `0` | Settings.java |
 | `python_job_kube_waiting_timeout_ms` | Long | `300000` | Settings.java |
