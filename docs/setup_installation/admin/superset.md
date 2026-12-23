@@ -59,6 +59,9 @@ The users list displays:
 
 Superset users are automatically synchronized with Hopsworks project members.
 When users are added to a project, their accounts are created automatically with appropriate permissions.
+Superset runs queries, which is compute, so Observers cannot query project data in it even though they can read feature groups.
+An Observer's Superset account has only the project's public role, which shows the dashboards members made public to the project, and no connections.
+Changing a member to Observer deletes their connections, with the datasets and charts built on them, as removing the member does, and keeps their account with only that role.
 
 For each Hopsworks user in a project, a corresponding Superset user is created with the naming pattern `<project_name>__<username>_superset`.
 This per-user-per-project mapping ensures proper data isolation and access control between projects.
@@ -87,7 +90,7 @@ Superset in Hopsworks includes several pre-configured roles:
 
 ### Project- and User-Specific Roles
 
-Each Hopsworks project user has a dedicated Superset role with the naming pattern `HW_role_<project_name>__<username>_superset` that controls access to that project's data sources.
+Each Hopsworks project user, except Observers, has a dedicated Superset role with the naming pattern `HW_role_<project_name>__<username>_superset` that controls access to that project's data sources.
 These roles are automatically created and managed by Hopsworks to maintain proper access control and data isolation.
 
 With the semantic layer enabled, the role of a Data owner or Data scientist also has access to that member's semantic connection of the project, named `Semantic__<project_name>__<username>_superset`, as described in [Dashboards in Superset][semantic-superset-access].
@@ -118,7 +121,7 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Purpose**: Access to the Online Feature Store for exploration
 - **Use cases**: Real-time dashboards, monitoring online features
 - **Created when**: The project has an Online Feature Store, for each Data owner and Data scientist, and for each Feature store restricted member who holds a grant on an online feature group
-- **Deleted when**: The member loses access to the project's online database: they are removed, their role changes to Observer or to Feature store restricted without a grant on an online feature group, or their last such grant is revoked or its feature group is deleted or stops serving online
+- **Deleted when**: The member is removed or their role changes to Observer, or they lose access to the project's online database: their role changes to Feature store restricted without a grant on an online feature group, or their last such grant is revoked or its feature group is deleted or stops serving online
 
 #### Offline Feature Store Connection (Trino)
 
@@ -126,7 +129,8 @@ Each project member has up to two database connections to the Feature Store, cre
 - **Backend**: Trino
 - **Purpose**: Access to the Offline Feature Store for analytical queries
 - **Use cases**: Historical analysis, training data exploration, complex aggregations
-- **Created when**: Trino is enabled for the project
+- **Created when**: Trino is enabled for the project, for each member except Observers
+- **Deleted when**: The member is removed or their role changes to Observer
 - **Multi-catalog**: Enabled.
   The connection is created with Superset's **Allow changing catalogs** option turned on, so users can pick any Trino catalog (`hive`, `delta`, `iceberg`, `hudi`) from the **Catalog** selector in SQL Lab and when adding a dataset, rather than being limited to the one set in [`trino_default_catalog`][trino_default_catalog].
 
