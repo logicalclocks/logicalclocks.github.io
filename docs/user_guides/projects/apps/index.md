@@ -528,9 +528,9 @@ The details page includes:
 
 - App details, type, and description
 - App URL
+- The [host name][apps-host-name], when apps have a domain of their own
 - App base path, proxy routing mode, and readiness probe path
 - Public access status
-- The [host name][apps-host-name], when apps have a domain of their own
 - Git source details, if the app is Git-backed, including the branch, the deployed commit, and whether auto-redeploy is enabled
 - Monitoring configuration
 - Whether the app scales to zero when idle, with its cooldown and cold-start timeout
@@ -545,7 +545,9 @@ The details page includes:
 From Hopsworks 5.4, if your administrator has set up a [domain for apps][python-apps-domain], each app is served on its own host, `a-<job id>.<domain>`.
 A data owner can give the app a name instead, so that it is served at, for example, `sales-dashboard.apps.example.com`.
 
-Set the name under **Host name** on the app's page, or with the Python client:
+The app's page shows the host under **App details**.
+To change the name, stop the app, open its settings with the edit button and fill in **Host name**.
+With the Python client the app can keep running:
 
 ```python
 app = project.get_app_api().get_app("my_dashboard")
