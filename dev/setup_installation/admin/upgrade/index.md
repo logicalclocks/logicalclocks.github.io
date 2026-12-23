@@ -1466,6 +1466,39 @@ Agree with its owner on when to move it, then:
     kubectl delete clusterservingruntime kserve-tritonserver
     ```
 
+### Built-in transformation functions in Arrow mode { #upgrade-54-arrow-transformation-functions }
+
+5.4 adds the [`arrow` execution mode](../../user_guides/fs/transformation_functions.md#arrow-mode) for transformation functions, and the built-in functions run in it.
+Feature views and feature groups that exist keep the functions they were created with, and so do the functions stored in the feature store of an existing project.
+
+- **Update cloned Python environments first.**
+  A client older than 5.4 cannot load a feature view or feature group with an Arrow function, which includes one created with a built-in function imported from the 5.4 library.
+  Before you create one, update the Hopsworks library in each environment and external client that trains, runs jobs or serves with it.
+  In a project created after the upgrade, such a client cannot list the stored transformation functions either, since the built-in ones are among them.
+- **Results that change.**
+  With a 32-bit float feature, the scalers compute in double precision.
+  `top_k_categorical_binner`, `impute_mode` and `impute_category` return strings, as they declare, for a feature of another type.
+- **Going back to 5.3.**
+  5.3 cannot read Arrow functions, and a project created on 5.4 stores the built-in functions as Arrow functions.
+  Going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore], which loses everything created or changed after the upgrade, in every project.
+
+### Columns of dropped and overwritten features { #upgrade-54-transformed-columns }
+
+With the 5.4 Python library, training data, its schema, feature vectors and batch data of a feature view have the same columns.
+They differed in two cases:
+
+- **A transformation function drops the output of another one.**
+  Feature vectors, the schema, and batch data created with Spark contained that output.
+  So did training data created with Spark, which includes `create_training_data` in a Python client, unless a function in the feature view needs statistics of another one's output.
+  They no longer do, as data created with the Python engine.
+- **The output of a transformation function has the name of its input.**
+  Feature vectors and the schema contained the feature twice, and now contain it once, after the features that are not transformed.
+  If the function also drops that input, data created with the Python engine lacked the output, and now contains it.
+
+Training data that is already written keeps its columns.
+Before updating the library of a deployment, check whether its model was trained on data with a column that this changes.
+If it was, create a new version of the training data with the 5.4 library, retrain the model on it, and serve it with that library.
+
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
 These changes ship in 5.0.16 and 5.1.4.

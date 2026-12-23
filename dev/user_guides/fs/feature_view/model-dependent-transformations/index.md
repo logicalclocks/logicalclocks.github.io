@@ -12,6 +12,10 @@ Additionally, Hopsworks offers built-in model-dependent transformation functions
 - Binning: `equal_width_binner`, `equal_frequency_binner`, `quantile_binner`, and `top_k_categorical_binner`.
 - Imputation: `impute_mean`, `impute_median`, `impute_constant`, `impute_mode`, and `impute_category`.
 
+From Hopsworks 5.4 the built-in functions run in [`arrow` mode](../transformation_functions.md#arrow-mode).
+Imported from `hopsworks.hsfs.builtin_transformations`, they always do.
+Retrieved with `get_transformation_function`, they do in a feature store created on 5.4 or later, while one created before keeps the versions it stored when it was created.
+
 ## Model Dependent Transformation Function Creation
 
 Hopsworks allows you to create a model-dependent transformation function by attaching a [transformation function](../transformation_functions.md) to a feature view.
@@ -58,6 +62,35 @@ Additionally, Hopsworks also allows users to specify custom names for transforme
             query=query,
             labels=["fraud_label"],
             transformation_functions=[add_two, add_one_multiple],
+        )
+        ```
+
+A model-dependent transformation can be an Arrow UDF and use training dataset statistics:
+
+!!! example "Creating a model-dependent transformation from an Arrow UDF"
+    === "Python"
+
+        ```python
+        import pyarrow.compute as pc
+        from hopsworks import udf
+        from hsfs.transformation_statistics import TransformationStatistics
+
+
+        amount_statistics = TransformationStatistics("amount")
+
+
+        @udf(return_type=float, drop=["amount"], mode="arrow")
+        def centre(amount, statistics=amount_statistics):
+            return pc.divide(
+                pc.subtract(amount, statistics.amount.mean), statistics.amount.std_dev
+            )
+
+
+        feature_view = fs.create_feature_view(
+            name="transactions_view",
+            query=query,
+            labels=["fraud_label"],
+            transformation_functions=[centre("amount")],
         )
         ```
 
