@@ -1483,11 +1483,8 @@ Feature views and feature groups that exist keep the functions they were created
   With a 32-bit float feature, the scalers compute in double precision.
   `top_k_categorical_binner`, `impute_mode` and `impute_category` return strings, as they declare, for a feature of another type.
 - **Going back to 5.3.**
-  5.3 cannot read Arrow functions.
-  A project created on 5.4 stores the built-in functions as Arrow functions, and they cannot be deleted, so once such a project exists, going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore].
-  That restore loses everything created or changed after the upgrade, in every project.
-  To keep a way back without it, create no project until you accept the upgrade.
-  Without such a project, delete the feature views, feature groups and stored transformation functions that have an Arrow function first.
+  5.3 cannot read Arrow functions, and a project created on 5.4 stores the built-in functions as Arrow functions.
+  Going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore], which loses everything created or changed after the upgrade, in every project.
 
 ### Columns of dropped and overwritten features { #upgrade-54-transformed-columns }
 
