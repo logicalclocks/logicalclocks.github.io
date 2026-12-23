@@ -488,6 +488,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `oauth_group_mapping_sync_enabled` | Boolean | `false` | Settings.java |
 | `oauth_logout_redirect_uri` | String | `hopsworks/` | Settings.java |
 | `oauth_redirect_uri` | String | `hopsworks/callback` | Settings.java |
+| `oauth_token_private_hosts` | String | *(empty string)* | Settings.java |
 | `ongoing_backup` | Boolean | `false` | Settings.java |
 | `online_ingestion_max_per_featuregroup` | Integer | `1000` | Settings.java |
 | `onlinefs_deployment_name` | String | `onlinefs-deployment` | Settings.java |
