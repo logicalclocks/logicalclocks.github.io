@@ -42,11 +42,32 @@ jobs:
             if [ -n "$files" ]; then git checkout origin/main -- $files; fi
           fi
 
+      # The API reference comes from hopsworks-api. A change to both repos has a
+      # PR in each, from branches of one name and owner: the docs are built with
+      # that open API PR merged into its base, since they link what it adds.
+      - name: Find the API PR this PR goes with
+        id: api
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_OWNER: ${{ github.event.pull_request.head.repo.owner.login }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          number=$(gh api --method GET repos/logicalclocks/hopsworks-api/pulls \
+            -f state=open -f head="$HEAD_OWNER:$HEAD_REF" -f base="$BASE_REF" \
+            --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            echo "::warning::Built with logicalclocks/hopsworks-api#$number, which is not merged: merge it before this PR."
+            echo "ref=refs/pull/$number/merge" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout the API repo
         uses: actions/checkout@v4
         with:
           repository: logicalclocks/hopsworks-api
-          ref: ${{ github.base_ref }}
+          ref: ${{ steps.api.outputs.ref }}
           path: hopsworks-api
 
       - uses: actions/setup-python@v5
