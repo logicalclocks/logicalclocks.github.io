@@ -306,6 +306,7 @@ This preserves the relationship between values in the same source row, including
 
 `collect` is a non-terminal query operation, so you can filter the source rows before collecting them and join other feature groups afterward.
 Filters are applied before the row limit, which means the result contains the most recent N rows that match the filter.
+When a collected or aggregated feature group is joined to the root with a point-in-time join, its filter can only compare its own features: conditions on the features of another feature group belong in the filter of the query, and creating the feature view fails otherwise.
 For online serving, filters on a collected or aggregated feature group must be AND-combined comparisons of a feature against a value, because OR conditions and feature-to-feature comparisons cannot be applied to the online statement without breaking the match with offline training data.
 A comparison on a boolean feature cannot be applied online either, because the online clients represent boolean values differently.
 In a feature view with nested joins, no filter can be applied to a collected or aggregated feature group online yet.
