@@ -53,7 +53,7 @@ These guides cover signing in, creating and running a project, and the settings 
 - [Git providers](git/configure_git_provider.md)
   Connect GitHub, GitLab or Bitbucket, then clone and push from the project.
 - [Dataset sharing](datasets/sharing.md)
-  Share datasets across projects.
+  Share datasets across projects, and [edit Office documents][office-editor] from the file browser.
 - [AWS IAM roles](iam_role/iam_role_chaining.md)
   Assume roles from the project to reach AWS resources.
 - [Alerts](alerts/index.md)

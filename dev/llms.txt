@@ -183,6 +183,7 @@
 - [Project Costs](https://docs.hopsworks.ai/latest/user_guides/projects/project/costs/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/project/costs/index.md))
 - [Search](https://docs.hopsworks.ai/latest/user_guides/projects/search/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/search/index.md))
 - [Dataset Sharing](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/sharing/index.md))
+- [Edit Office Documents](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/office_documents/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/datasets/office_documents/index.md))
 
 #### Kafka
 - [Create Schema](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/) ([md](https://docs.hopsworks.ai/latest/user_guides/projects/kafka/create_schema/index.md))
@@ -440,6 +441,7 @@
 - [Superset](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/superset/index.md))
 - [Semantic Layer](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/semantic_layer/index.md))
 - [Airflow 3](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/airflow3/index.md))
+- [Office Editor](https://docs.hopsworks.ai/latest/setup_installation/admin/office_editor/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/office_editor/index.md))
 
 ### Users and Access
 - [Users and Access](https://docs.hopsworks.ai/latest/setup_installation/admin/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/index.md))
