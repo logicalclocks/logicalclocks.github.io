@@ -179,6 +179,7 @@ nav:
               - Project Costs: user_guides/projects/project/costs.md
           - Search: user_guides/projects/search.md
           - Dataset Sharing: user_guides/projects/datasets/sharing.md
+          - Edit Office Documents: user_guides/projects/datasets/office_documents.md
           - Kafka:
               - Create Schema: user_guides/projects/kafka/create_schema.md
               - Create Topic: user_guides/projects/kafka/create_topic.md
@@ -403,6 +404,7 @@ nav:
           - Superset: setup_installation/admin/superset.md
           - Semantic Layer: setup_installation/admin/semantic_layer.md
           - Airflow 3: setup_installation/admin/airflow3.md
+          - Office Editor: setup_installation/admin/office_editor.md
       - Users and Access:
           - setup_installation/admin/index.md
           - Users: setup_installation/admin/user.md
