@@ -19,7 +19,7 @@ A single click selects the file.
 
 The file opens in the editor, in the same browser tab; the browser's back button returns to the folder.
 The document stays open while you move around Hopsworks, with a button for it in the Hopsworks header that brings it back.
-To close it, right-click that button and choose **Close**.
+To close it, click **Close** (the X) at the top right of the editor, which returns to the file's folder, or right-click that button and choose **Close**.
 **Maximize** above the editor hides the chat and the file name, so the editor fills the page apart from the Hopsworks header and the menu on the left.
 The first file opened in a project takes longer, because Hopsworks starts the project's editor first.
 The page shows the progress of that start.
@@ -31,7 +31,7 @@ A file that you may read but not change opens for viewing only, and so does a fi
 
 ## Create a document { #office-editor-new }
 
-On the project's home page, above the usage statistics, choose **Document**, **Spreadsheet** or **Presentation** next to **New**, and give it a name.
+On the project's home page, above the project quota and the usage statistics, choose **Document**, **Spreadsheet** or **Presentation** next to **New**, and give it a name.
 Hopsworks creates an empty file of that name in the `Resources` dataset, where the members of the project can open it, and opens it in the editor.
 A name that is in use in `Resources` is refused.
 To keep the file elsewhere, move it in the file browser.
