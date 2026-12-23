@@ -16,7 +16,7 @@ Each kind of response gets its own set:
 | Hopsworks error pages, such as the page that renews an expired session | The UI's headers, with `Cache-Control: no-store` |
 | Services Hopsworks proxies, such as Jupyter, Grafana or Airflow | `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy: same-origin`; the service's own `Content-Security-Policy` and `Cache-Control`, or the UI's `frame-ancestors` and `private, no-cache` when it sends none; a `304 Not Modified` gets neither fallback, so the browser keeps the headers it cached with the response |
 
-The UI's Content-Security-Policy allows scripts and connections from the Hopsworks origin only, frames from the Hopsworks origin, `blob:` URLs and `https://www.youtube-nocookie.com`, and lets no other site frame the UI.
+The UI's Content-Security-Policy allows scripts and connections from the Hopsworks origin only, frames from the Hopsworks origin, `blob:` URLs, `https://www.youtube-nocookie.com` and, when one is set, the [Python apps domain][python-apps-domain], and lets no other site frame the UI.
 Other sites cannot embed the UI's files or the REST responses, and a page of another site that the UI opens in a new tab gets no handle to the UI's window.
 Browsers check the UI's entry page with Hopsworks on every load, and keep its versioned assets for a year.
 No response names the application server or its version.
@@ -37,6 +37,7 @@ hopsworks:
       extraSources:
         connect-src: []
         frame-ancestors: []
+      guardOrigins: []
       hsts:
         maxAge: 31536000
         includeSubDomains: true
@@ -48,6 +49,7 @@ hopsworks:
 - `extraSources`: sources added to a directive of the UI's policy, one list per directive.
   The directives are `connect-src`, `frame-src`, `img-src`, `font-src`, `script-src`, `style-src`, `form-action` and `frame-ancestors`.
   A source is one CSP source expression, such as `https://serving.example.com:32443`, without spaces, `;` or `,`.
+- `guardOrigins`: from 5.4, more origins that users reach Hopsworks on, see [Behind a proxy that changes the host][security-headers-guard-origins].
 - `hsts.maxAge` and `hsts.includeSubDomains`: the `Strict-Transport-Security` header.
   The defaults match what ingress-nginx sends by default.
 
@@ -88,14 +90,59 @@ hopsworks:
 Browsers check every ancestor of a frame, so the frames the UI opens allow the same sites: the page that shows a system health report, and the services Hopsworks proxies that send no `Content-Security-Policy` of their own.
 A proxied service that sends its own policy keeps it.
 
-## When a page does not work { #security-headers-troubleshooting }
+## Behind a proxy that changes the host { #security-headers-guard-origins }
 
-A browser blocks what the policy forbids and logs a `Content-Security-Policy` error in its developer console.
-To find what a page needs:
+From 5.4, Hopsworks answers HTTP 403 to browser requests for sign-in, terminals, notebooks, apps and the services it proxies when it does not recognize the origin they come from.
+It takes its own origin from the `Host`, `X-Forwarded-Host`, `X-Original-Forwarded-Host` and `X-Original-Host` headers.
 
-1. Set `cspMode: report-only` and run `helm upgrade`.
-1. Reload the page until its response carries `Content-Security-Policy-Report-Only` instead of `Content-Security-Policy`, which can take up to two and a half minutes, then read the console: each violation names the directive and the blocked source.
-1. Add the sources the page needs to `extraSources`, set `cspMode: enforce` again and run `helm upgrade`.
+Most proxies keep `Host` or send the original value in one of the other headers, and need no change.
+A proxy that changes `Host`, or drops its port, and sends the original value in none of them, such as an nginx with a plain `proxy_pass`, stops WebSockets from connecting: terminals, notebooks and Streamlit apps.
+Configure it to keep `Host` or to send `X-Forwarded-Host`.
+If it cannot, list the origin users see in their browser:
+
+```yaml
+hopsworks:
+  payara:
+    securityHeaders:
+      guardOrigins:
+        - https://hopsworks.example.com
+```
+
+An origin is a scheme, a host and, unless it is the default, a port, without a path or a wildcard.
+List only origins that serve the Hopsworks UI, because Hopsworks trusts them as its own.
+
+## When the browser blocks part of a page { #security-headers-troubleshooting }
+
+A standard installation does not need this.
+It can happen when another site embeds Hopsworks, a proxy adds scripts to its pages, or a customized UI uses another host, because the browser blocks what the Content-Security-Policy does not allow.
+The browser's developer console then shows a `Content-Security-Policy` error.
+An administrator can find out what the page needs and allow it in the Helm values:
+
+1. Report instead of block, and run `helm upgrade`:
+
+    ```yaml
+    hopsworks:
+      payara:
+        securityHeaders:
+          cspMode: report-only
+    ```
+
+2. Reload the page until its response carries `Content-Security-Policy-Report-Only` instead of `Content-Security-Policy`, which can take up to two and a half minutes.
+    Then read the console: each violation names the directive, such as `connect-src`, and the blocked source.
+
+3. Add each source under its directive, block again, and run `helm upgrade`:
+
+    ```yaml
+    hopsworks:
+      payara:
+        securityHeaders:
+          cspMode: enforce
+          extraSources:
+            connect-src:
+              - https://serving.example.com:32443
+    ```
+
+Add only sources you trust.
 
 ## Strict-Transport-Security { #security-headers-hsts }
 
