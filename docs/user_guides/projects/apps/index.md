@@ -520,7 +520,7 @@ Things to know:
 <p align="center">
   <figure>
     <img src="../../../assets/images/guides/apps/app_details.png" alt="App details page">
-    <figcaption>The app details page: lifecycle actions, source and URL</figcaption>
+    <figcaption>The app details page: lifecycle actions, source, URL and host name</figcaption>
   </figure>
 </p>
 
