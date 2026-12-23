@@ -31,12 +31,14 @@ A file that you may read but not change opens for viewing only, and so does a fi
 
 ## Create a document { #office-editor-new }
 
-On the project's home page, above the project quota and the usage statistics, choose **Document**, **Spreadsheet** or **Presentation** next to **New**, and give it a name.
-Hopsworks creates an empty file of that name in the `Resources` dataset, where the members of the project can open it, and opens it in the editor.
-A name that is in use in `Resources` is refused.
-To keep the file elsewhere, move it in the file browser.
+On the project's home page, above the project quota and the usage statistics, choose **Document**, **Spreadsheet** or **Presentation**.
+The editor opens on an empty document.
+The project gets a file once the document has a change and is saved, see [Save][office-editor-save]; one that you close without a change leaves no file.
 
-The buttons are there when the editor is on and you may upload files to the project.
+The file goes to the `Resources` dataset, where the members of the project can open it, and is named after its type and the time you opened it, for example `Document 2026-01-31 14.05.09.docx`.
+To give it another name or keep it elsewhere, rename or move it in the file browser.
+
+The buttons are there when the editor is on and you are a Data owner or Data scientist in the project.
 
 ## Change a file with Claude Code { #office-editor-chat }
 
