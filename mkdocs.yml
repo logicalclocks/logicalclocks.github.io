@@ -250,21 +250,20 @@ nav:
               - Roles and Permissions: user_guides/analytics/semantic_layer/roles.md
               - Get Started: user_guides/analytics/semantic_layer/get_started.md
               - Ecommerce Blueprint: user_guides/analytics/semantic_layer/ecommerce_blueprint.md
-              - Define Metrics: user_guides/analytics/semantic_layer/define_metrics.md
-              - Metric Types: user_guides/analytics/semantic_layer/metric_types.md
-              - Time Spine: user_guides/analytics/semantic_layer/time_spine.md
+              - Write Definitions: user_guides/analytics/semantic_layer/define_metrics.md
+              - Complex Metrics: user_guides/analytics/semantic_layer/complex_metrics.md
               - Edit Definitions in the UI: user_guides/analytics/semantic_layer/editor.md
               - Compile and Builds: user_guides/analytics/semantic_layer/builds.md
               - Validation Rules: user_guides/analytics/semantic_layer/validation_rules.md
               - Tags: user_guides/analytics/semantic_layer/tags.md
-              - Query Metrics: user_guides/analytics/semantic_layer/query.md
+              - Query: user_guides/analytics/semantic_layer/query.md
               - Saved Queries: user_guides/analytics/semantic_layer/saved_queries.md
+              - Query from an App: user_guides/analytics/semantic_layer/apps.md
               - Result Cache: user_guides/analytics/semantic_layer/caching.md
               - Query History: user_guides/analytics/semantic_layer/query_history.md
-              - Connect dbt Clients: user_guides/analytics/semantic_layer/connect_clients.md
-              - Connect BI Tools: user_guides/analytics/semantic_layer/bi_tools.md
+              - Connect Flight SQL Clients: user_guides/analytics/semantic_layer/connect_clients.md
               - Excel and ODBC: user_guides/analytics/semantic_layer/excel_odbc.md
-              - Metric Exports: user_guides/analytics/semantic_layer/exports.md
+              - Exports: user_guides/analytics/semantic_layer/exports.md
               - Dashboards in Superset: user_guides/analytics/semantic_layer/dashboards.md
               - Agent Tools: user_guides/analytics/semantic_layer/agent_tools.md
           - Superset: user_guides/projects/superset/superset.md
@@ -567,6 +566,9 @@ plugins:
         setup_installation/admin/oauth2/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-oauth2-group-to-project-mapping
         setup_installation/admin/ldap/configure-project-mapping.md: setup_installation/admin/configure-project-mapping.md#configure-ldapkerberos-group-to-project-mapping
         setup_installation/admin/ha-dr/intro.md: setup_installation/admin/ha-dr/index.md
+        user_guides/analytics/semantic_layer/bi_tools.md: user_guides/analytics/semantic_layer/connect_clients.md
+        user_guides/analytics/semantic_layer/metric_types.md: user_guides/analytics/semantic_layer/complex_metrics.md
+        user_guides/analytics/semantic_layer/time_spine.md: user_guides/analytics/semantic_layer/complex_metrics.md#semantic-complex-calendar
   - hopsworks-apigen:
       modules:
         - hopsworks_common
