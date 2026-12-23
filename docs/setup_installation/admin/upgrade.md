@@ -1392,10 +1392,19 @@ With the former name, a request gets HTTP 401 and a WebSocket closes as soon as 
 
 ### Proxy in front of Hopsworks { #upgrade-54-front-proxy }
 
-Because of a security fix, Hopsworks must know the origin that users see in their browser.
-A proxy in front of it that changes `Host`, or drops its port, must pass the original value in `X-Forwarded-Host`.
-If it cannot, set [`guardOrigins`][security-headers-guard-origins] in the values of the 5.4 upgrade; a 5.3 chart does not know the value.
-Without either, signing in and opening terminals, notebooks, apps and proxied services can fail with HTTP 403, depending on the browser and on whether it uses HTTPS.
+Most installations need no change.
+Check this only if a proxy or load balancer in front of Hopsworks replaces the `Host` header, or drops its port, without sending the original value in `X-Forwarded-Host` or `X-Original-Host`.
+An nginx with a plain `proxy_pass` does; Apache and Azure Application Gateway send the original value.
+
+Behind such a proxy, terminals, notebooks and apps that use WebSockets, such as Streamlit apps, stop connecting after the upgrade.
+Over plain HTTP, or in an old browser, signing in can fail too, with HTTP 403.
+
+Because of a security fix, Hopsworks must know the address that users see in their browser.
+Do one of these:
+
+- Keep the `Host` header, in nginx with `proxy_set_header Host $http_host;`.
+- Send the original value in `X-Forwarded-Host`, in nginx with `proxy_set_header X-Forwarded-Host $http_host;`.
+- Set [`guardOrigins`][security-headers-guard-origins] in the values of the 5.4 upgrade; a 5.3 chart does not know the value.
 
 ### Python apps on their own domain { #upgrade-54-python-apps-domain }
 

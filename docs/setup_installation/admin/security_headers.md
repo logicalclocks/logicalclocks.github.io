@@ -93,9 +93,11 @@ A proxied service that sends its own policy keeps it.
 ## Behind a proxy that changes the host { #security-headers-guard-origins }
 
 From 5.4, Hopsworks answers HTTP 403 to browser requests for sign-in, terminals, notebooks, apps and the services it proxies when it does not recognize the origin they come from.
-It takes its own origin from the `Host`, `X-Forwarded-Host` and `X-Original-Forwarded-Host` headers.
+It takes its own origin from the `Host`, `X-Forwarded-Host`, `X-Original-Forwarded-Host` and `X-Original-Host` headers.
 
-A proxy in front of Hopsworks that changes `Host`, or drops its port, must pass the original value in `X-Forwarded-Host`.
+Most proxies keep `Host` or send the original value in one of the other headers, and need no change.
+A proxy that changes `Host`, or drops its port, and sends the original value in none of them, such as an nginx with a plain `proxy_pass`, stops WebSockets from connecting: terminals, notebooks and Streamlit apps.
+Configure it to keep `Host` or to send `X-Forwarded-Host`.
 If it cannot, list the origin users see in their browser:
 
 ```yaml
