@@ -1390,6 +1390,11 @@ This change does not affect the rest of an older client.
 A script of your own that sends a Hopsworks proxy token in a cookie must name the cookie `__Host-proxy_session`.
 With the former name, a request gets HTTP 401 and a WebSocket closes as soon as it opens.
 
+### Open Jupyter tabs { #upgrade-54-jupyter-tabs }
+
+Because of a security fix, a Jupyter tab that was open during the upgrade gets HTTP 401 afterwards.
+Tell users to save their notebooks before the upgrade, and to open Jupyter again from the Hopsworks UI after it.
+
 ### Proxy in front of Hopsworks { #upgrade-54-front-proxy }
 
 Most installations need no change.
