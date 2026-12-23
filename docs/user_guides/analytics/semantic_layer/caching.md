@@ -1,10 +1,10 @@
 ---
-description: How the semantic gateway caches metric query results, what invalidates a cached result, how fresh a cached answer is, and how to skip the cache.
+description: How the semantic gateway caches query results, what invalidates a cached result, how fresh a cached answer is, what is never cached, and how to skip the cache.
 ---
 
 # Result Cache { #semantic-result-cache }
 
-Each replica of the semantic gateway keeps the results of metric queries in memory, and answers a repeated query from there instead of running it on Trino.
+Each replica of the semantic gateway keeps the results of queries in memory, and answers a repeated query from there instead of running it on Trino.
 A cached result is never served after a feature group it read has a new commit, or once the project can no longer read that feature group, within the bounds under [Freshness][semantic-result-cache-freshness].
 
 ## What is cached { #semantic-result-cache-what }
@@ -13,21 +13,20 @@ The cache holds the results of the queries that run on Trino, from every surface
 
 | Surface | Cached |
 | --- | --- |
-| REST | `query`, as JSON and as Arrow, and `dimension-values`: the Python client, the `hops` CLI, the query workbench in the UI and the agent tools. |
-| Arrow Flight SQL | `semantic_layer.query(...)` and `semantic_layer.dimension_values(...)`: dbt-sl-sdk queries, ADBC and JDBC, and SQL over the [BI tables][semantic-bi-tools], which Superset charts send. |
+| REST | `query`, as JSON, CSV and Arrow: the Python client, the `hops` CLI, the query page in the UI, apps and the agent tools. |
+| Arrow Flight SQL | Statements of JDBC, ADBC and ODBC clients, BI tools and Superset charts. |
 
-Listings of metrics, dimensions, entities and saved queries, and the SQL of a query, over REST, Arrow Flight SQL and GraphQL, come from the build without running anything, so they are not cached.
+The catalog, saved queries, search, object lookups and the compiled SQL of a statement come from the build without running anything, so they are not cached.
 
 A result is cached under a key made of:
 
 - the surface, so a JSON and an Arrow answer to one query are two entries;
-- the build that planned the query, so a newly served build starts with no entries;
-- the request as the surface received it, and any SQL around a dbt JDBC call;
-- the row cap of the answer;
+- the build that compiled the query, so a newly served build starts with no entries;
+- the compiled SQL, so two statements that compile alike share an entry;
+- the format and the row cap of the answer;
 - the caller's Trino user, `<project>__<user>`, so two users never share an entry;
 - the revision of the cluster's Trino access rules, so a row filter, column mask or denied column that is added, changed or removed starts with no entries;
-- the time of the latest commit of every feature group the query reads, the time spine included;
-- for an answer read from an [export][semantic-exports-serving], the commit of the export's feature group.
+- the time of the latest commit of every feature group the compiled SQL reads.
 
 Each replica keeps its own cache: a repeated query that reaches another replica runs on Trino.
 A replica keeps up to 256 MiB of results, each for up to 300 seconds, and drops the least recently used first when it is full.
@@ -62,9 +61,10 @@ A query that runs on Trino reads the data and the access of that moment, as with
 
 - A query over a feature group shared with the project with only some of its features: the shared features can change without a commit, so Hopsworks reports it as not readable for the cache, and every such query runs on Trino.
 - A query over a feature group without commits, such as one without time travel or a [mounted table][semantic-define-mounted]: it has no commit time to key on.
+- A query whose result depends on when it runs: one that calls a function of the current time or a random one, such as `current_date`, `now()`, `random()` or `uuid()`.
 - A result larger than 8 MiB: it streams to the client and is not kept.
 - A query while Hopsworks cannot answer for commits, access or the Trino rules revision: it runs on Trino.
-- The runs of [metric exports][semantic-exports], which always read the data as it is.
+- The runs of [exports][semantic-exports], which always read the data as it is.
 
 An answer of the REST `query` endpoint says in its `X-Semantic-Cache` header whether the cache answered it, and [`SemanticProject.execute`][hopsworks_common.semantic_layer.SemanticProject.execute] returns it as `cache`:
 
@@ -72,7 +72,7 @@ An answer of the REST `query` endpoint says in its `X-Semantic-Cache` header whe
 | --- | --- |
 | `hit` | The gateway pod answered from its cache. |
 | `miss` | The query ran on Trino, and the pod keeps its result when it fits in the cache. |
-| `bypass` | The query ran on Trino without the cache: `"cache": false`, or a feature group whose version Hopsworks could not tell. |
+| `bypass` | The query ran on Trino without the cache: `"cache": false`, a query whose result depends on when it runs, or a feature group whose version Hopsworks could not tell. |
 
 Each gateway pod has its own cache, so with several pods a repeated query can be a `miss` on a pod that has not run it yet.
 
@@ -82,22 +82,19 @@ Each surface takes an option that runs the query on Trino and leaves the cache a
 
 | Client | Option |
 | --- | --- |
-| Python | `sales.query(..., read_cache=False)` |
-| CLI | `hops semantic query sales --metrics revenue --no-cache` |
-| REST | `"cache": false` in the `query` or `dimension-values` body |
-| dbt's JDBC dialect | `{{ semantic_layer.query(..., read_cache=False) }}` |
-| dbt-sl-sdk | `client.query(..., read_cache=False)` |
+| Python | `shop.query(..., cache=False)` |
+| CLI | `hops semantic query shop "<statement>" --no-cache` |
+| REST | `"cache": false` in the `query` body, or `cache=false` on `GET query` |
 
 ```bash
-hops semantic query sales --metrics revenue --group-by customer__country --no-cache
+hops semantic query shop "SELECT customer.country AS country, AGG(revenue) AS revenue FROM orders GROUP BY 1" --no-cache
 ```
 
 ```text
-customer__country  revenue
------------------  -------
-SE                 190.75
-US                 125.75
-DE                 75.5
+country  revenue
+-------  -------
+SE       78.0
+NO       8.0
 ```
 
 ## For administrators { #semantic-result-cache-admin }

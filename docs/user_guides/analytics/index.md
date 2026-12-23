@@ -48,14 +48,14 @@ Start with a query, then define metrics or turn it into a dashboard.
 { .hops-role-cap }
 
 - [Semantic layer][semantic-layer-overview]
-  Metrics defined once in YAML over feature groups, queried by name.
-- [Define metrics][semantic-define-metrics]
-  Semantic models, and simple, ratio, derived, cumulative and conversion metrics.
-- [Query metrics][semantic-query-metrics]
-  From Python, the CLI, the UI or an agent, as SQL or rows, or by saved query.
-- [Connect dbt clients and BI tools][semantic-bi-tools]
-  dbt-sl-sdk, JDBC, ADBC and GraphQL, and semantic projects as tables for BI tools.
-- [Metric exports][semantic-exports]
+  Metrics defined once in MetricFlow YAML over feature groups, queried with MetricFlow SQL.
+- [Write definitions][semantic-define-metrics]
+  Datasets, calculations, relationships, constellations and entities.
+- [Query the semantic layer][semantic-query-metrics]
+  `AGG(revenue)` and `customer.country`, from Python, the CLI, the UI, an app or an agent.
+- [Connect Arrow Flight SQL clients][semantic-connect-clients]
+  JDBC, ADBC and ODBC clients and BI tools over the semantic project's tables.
+- [Exports][semantic-exports]
   Saved queries kept in feature groups by scheduled jobs.
 
 </div>
@@ -66,7 +66,7 @@ Start with a query, then define metrics or turn it into a dashboard.
 
 - [Superset](../projects/superset/superset.md)
   SQL Lab, datasets, charts and dashboards inside the project.
-- [Dashboards from metrics][semantic-superset-dashboards]
+- [Dashboards of metrics][semantic-superset-dashboards]
   Superset dashboards built from a semantic project's metrics.
 - [Share a dashboard](../projects/superset/superset.md#sharing-and-collaboration)
   Give project members access to a dashboard.
