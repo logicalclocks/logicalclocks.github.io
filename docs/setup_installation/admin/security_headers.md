@@ -109,14 +109,38 @@ hopsworks:
 An origin is a scheme, a host and, unless it is the default, a port, without a path or a wildcard.
 List only origins that serve the Hopsworks UI, because Hopsworks trusts them as its own.
 
-## When a page does not work { #security-headers-troubleshooting }
+## When the browser blocks part of a page { #security-headers-troubleshooting }
 
-A browser blocks what the policy forbids and logs a `Content-Security-Policy` error in its developer console.
-To find what a page needs:
+A standard installation does not need this.
+It can happen when another site embeds Hopsworks, a proxy adds scripts to its pages, or a customized UI uses another host, because the browser blocks what the Content-Security-Policy does not allow.
+The browser's developer console then shows a `Content-Security-Policy` error.
+An administrator can find out what the page needs and allow it in the Helm values:
 
-1. Set `cspMode: report-only` and run `helm upgrade`.
-1. Reload the page until its response carries `Content-Security-Policy-Report-Only` instead of `Content-Security-Policy`, which can take up to two and a half minutes, then read the console: each violation names the directive and the blocked source.
-1. Add the sources the page needs to `extraSources`, set `cspMode: enforce` again and run `helm upgrade`.
+1. Report instead of block, and run `helm upgrade`:
+
+    ```yaml
+    hopsworks:
+      payara:
+        securityHeaders:
+          cspMode: report-only
+    ```
+
+2. Reload the page until its response carries `Content-Security-Policy-Report-Only` instead of `Content-Security-Policy`, which can take up to two and a half minutes.
+    Then read the console: each violation names the directive, such as `connect-src`, and the blocked source.
+
+3. Add each source under its directive, block again, and run `helm upgrade`:
+
+    ```yaml
+    hopsworks:
+      payara:
+        securityHeaders:
+          cspMode: enforce
+          extraSources:
+            connect-src:
+              - https://serving.example.com:32443
+    ```
+
+Add only sources you trust.
 
 ## Strict-Transport-Security { #security-headers-hsts }
 

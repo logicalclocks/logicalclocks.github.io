@@ -1377,8 +1377,18 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 
 ### Clients of the proxied services { #upgrade-54-proxy-cookie }
 
-Because of a security fix, upgrade the Python client to 5.4 together with the cluster: attaching to a terminal with the `hops` CLI and the client's ontology API need the same minor version on both sides.
-A script of your own that sends a Hopsworks proxy token in a cookie must name the cookie `__Host-proxy_session`; with the former name it gets HTTP 401.
+Because of a security fix, two features of the Python client need the same minor version as the cluster.
+Upgrade the client to 5.4 together with the cluster wherever you use them:
+
+| Feature | With a client older than 5.4 |
+| --- | --- |
+| `hops session mirror`, which attaches to a terminal | `Mirror connection lost` |
+| The ontology API and the `hops ontology` commands | HTTP 401 |
+
+This change does not affect the rest of an older client.
+
+A script of your own that sends a Hopsworks proxy token in a cookie must name the cookie `__Host-proxy_session`.
+With the former name, a request gets HTTP 401 and a WebSocket closes as soon as it opens.
 
 ### Proxy in front of Hopsworks { #upgrade-54-front-proxy }
 
