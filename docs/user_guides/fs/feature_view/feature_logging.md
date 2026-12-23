@@ -86,7 +86,8 @@ If you have On-Demand features as well, call `feature_view.compute_on_demand_fea
 Predictions can be optionally provided as one or more columns in the DataFrame containing the features or separately in the `predictions` argument.
 There must be the same number of prediction columns as there are labels in the feature view.
 It is required to provide predictions in the `predictions` argument if you provide the features as `list` instead of pandas `dataframe`.
-The training dataset version will also be logged if you have called either `feature_view.init_serving(...)` or `feature_view.init_batch_scoring(...)` or if the provided model has a training dataset version.
+A feature vector or batch retrieved with `logging_data=True` is logged with the training dataset version that transformed it.
+Otherwise, the training dataset version will be logged if you have called either `feature_view.init_serving(...)` or `feature_view.init_batch_scoring(...)` or if the provided model has a training dataset version.
 
 The wallclock time of calling `feature_view.log` is automatically logged, enabling filtering by logging time when retrieving logs.
 

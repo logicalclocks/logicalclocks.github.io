@@ -29,7 +29,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `agent_deployment_otel_input_token_price_per_million` | Double | `0.0` | Settings.java |
 | `agent_deployment_otel_memory_mb` | Integer | `2048` | Settings.java |
 | `agent_deployment_otel_output_token_price_per_million` | Double | `0.0` | Settings.java |
-| `agent_deployment_otel_ttl_seconds` | Integer | `86400` | Settings.java |
+| `agent_deployment_otel_ttl_seconds` | Integer | `604800` | Settings.java |
 | `agent_deployment_push_allowed_hosts` | String | *(empty string)* | Settings.java |
 | `agent_deployment_push_internal_allow` | String | *(empty string)* | Settings.java |
 | `agent_deployment_task_drain_seconds` | Integer | `600` | Settings.java |
@@ -391,6 +391,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_serving_apikey_reaper_interval_minutes` | Integer | `15` | Settings.java |
 | `kube_serving_max_num_instances` | Integer | `-1` | Settings.java |
 | `kube_serving_min_num_instances` | Integer | `-1` | Settings.java |
+| `kube_serving_triton_admin_settings` | String | *(empty string)* | Settings.java |
+| `kube_serving_triton_default_image` | String | *(empty string)* | Settings.java |
 | `kube_serving_triton_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_omni_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_versions` | String | *(empty string)* | Settings.java |
