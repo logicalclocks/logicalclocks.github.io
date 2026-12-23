@@ -15,11 +15,11 @@ The examples use two tag schemas: `ownership`, an object with `owner` and `certi
 === "CLI"
 
     ```bash
-    hops semantic tag set sales ownership '{"owner": "finance", "certified": true}'
-    hops semantic tag set sales domain sales
-    hops semantic tag list sales
-    hops semantic tag get sales ownership
-    hops semantic tag delete sales domain
+    hops semantic tag set shop ownership '{"owner": "finance", "certified": true}'
+    hops semantic tag set shop domain sales
+    hops semantic tag list shop
+    hops semantic tag get shop ownership
+    hops semantic tag delete shop domain
     ```
 
 === "Python"
@@ -29,11 +29,11 @@ The examples use two tag schemas: `ownership`, an object with `owner` and `certi
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    sales.add_tag("ownership", {"owner": "finance", "certified": True})
-    print(sales.get_tag("ownership"))
-    print(sales.get_tags())
-    sales.delete_tag("ownership")
+    shop = project.get_semantic_layer_api().get_project("shop")
+    shop.add_tag("ownership", {"owner": "finance", "certified": True})
+    print(shop.get_tag("ownership"))
+    print(shop.get_tags())
+    shop.delete_tag("ownership")
     ```
 
 `tag set` takes the value as JSON, or as a plain string when it does not parse as JSON.
@@ -45,7 +45,7 @@ Tags can also be attached when the semantic project is created, in the same requ
 === "CLI"
 
     ```bash
-    hops semantic create sales --path Resources/semantic/sales \
+    hops semantic create shop --path Resources/semantic/shop \
       --tag 'ownership={"owner": "finance", "certified": true}' --tag domain=sales
     ```
 
@@ -57,9 +57,9 @@ Tags can also be attached when the semantic project is created, in the same requ
 
     project = hopsworks.login()
     sl = project.get_semantic_layer_api()
-    sales = sl.create_project(
-        "sales",
-        "Resources/semantic/sales",
+    shop = sl.create_project(
+        "shop",
+        "Resources/semantic/shop",
         tags={"ownership": {"owner": "finance", "certified": True}, "domain": "sales"},
     )
     ```
@@ -68,21 +68,23 @@ Tags can also be attached when the semantic project is created, in the same requ
 
 ## Tag a metric { #semantic-tags-metrics }
 
-A metric sets its tags in `config.meta.hopsworks.tags`, a map of tag schema name to value:
+A metric, an aggregate calculation of a dataset or a metric of a constellation, sets its tags in `meta.hopsworks.tags`, a map of tag schema name to value:
 
 ```yaml
-metrics:
-  - name: revenue
-    label: Revenue
-    type: simple
-    type_params:
-      measure: revenue
-    config:
-      meta:
-        hopsworks:
-          tags:
-            ownership: {"owner": "finance", "certified": true}
-            domain: "sales"
+knowledge:
+  datasets:
+    - name: orders
+      source: ref('orders')
+      primary_key: [order_id]
+      calculations:
+        - name: revenue
+          label: Revenue
+          expr: SUM(amount)
+          meta:
+            hopsworks:
+              tags:
+                ownership: {"owner": "finance", "certified": true}
+                domain: "sales"
 ```
 
 The value is any YAML value, checked against its schema as JSON.
@@ -98,7 +100,7 @@ Hopsworks checks every metric's tags before it stores a build, and each problem 
 An error makes the build `INVALID`, so the last valid build keeps answering queries until the tags are fixed.
 A metric's tags change only with a new build: edit the YAML and compile.
 
-A [saved query][semantic-saved-queries-define] sets its tags the same way, and they are checked against their schemas under `SAVED_QUERY_TAGS_NOT_A_MAP`, `SAVED_QUERY_TAG_UNKNOWN_SCHEMA` and `SAVED_QUERY_TAG_INVALID_VALUE`.
+A [saved query][semantic-saved-queries-define] sets its tags under `meta={'hopsworks': {'tags': {...}}}` in its header, and they are checked against their schemas under `SAVED_QUERY_TAGS_NOT_A_MAP`, `SAVED_QUERY_TAG_UNKNOWN_SCHEMA` and `SAVED_QUERY_TAG_INVALID_VALUE`.
 Mandatory tag rules do not apply to saved queries.
 
 ## Find metrics by tag { #semantic-tags-filter }
@@ -106,8 +108,8 @@ Mandatory tag rules do not apply to saved queries.
 === "CLI"
 
     ```bash
-    hops semantic metrics sales --tag ownership
-    hops semantic metrics sales --tag ownership --tag domain
+    hops semantic metrics shop --tag ownership
+    hops semantic metrics shop --tag ownership --tag domain
     ```
 
 === "Python"
@@ -117,14 +119,14 @@ Mandatory tag rules do not apply to saved queries.
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    for metric in sales.list_metrics(tag="ownership"):
-        print(metric.name, metric.tags)
+    shop = project.get_semantic_layer_api().get_project("shop")
+    for metric in shop.list_metrics(tags="ownership"):
+        print(metric["name"], metric["tags"])
     ```
 
-`--tag` and `tag=` keep the metrics whose definitions set every named schema.
-`hops semantic metrics` lists the schemas each metric sets under `TAGS`, and `SemanticMetric.tags` holds the values.
-The REST API takes the same filter, `GET /semantic-layer/v1/projects/<id>/metrics?tag=ownership`, repeated for several schemas.
+`--tag` and `tags=` keep the metrics whose definitions set every named schema.
+`hops semantic metrics` lists the schemas each metric sets under `TAGS`, and the `tags` of each metric `list_metrics` returns hold the values.
+Over REST, the gateway's [catalog][semantic-query-discover] carries each metric's `tags`.
 In the UI, the **Metrics** card shows a **Tags** column and a filter by tag schema when any metric is tagged.
 
 ## Mandatory tags { #semantic-tags-mandatory }
@@ -143,10 +145,11 @@ A new rule for metrics is checked by the next build of each semantic project, wh
 ## Search { #semantic-tags-search }
 
 ```bash
-hops search --type semantic_project sales
+hops search --type semantic_project shop
 hops search --type metric revenue
 hops search --type saved_query revenue
 ```
 
-Search finds semantic projects by name, with their root path, metrics by name, label and description, with their semantic project, and saved queries, with their semantic project.
+Search finds semantic projects by name, with their root path, metrics by name, such as `orders.revenue`, label and description, with their semantic project, and saved queries, with their semantic project.
+Searching within one semantic project's definitions and pages is [`hops semantic search`][semantic-query-discover].
 Semantic projects and metrics carry their tags in the search index, so the tag filters of `hops search --tag` and of the search box in the UI header apply to them, as described in [Search][search-guide].

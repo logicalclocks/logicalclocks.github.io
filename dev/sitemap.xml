@@ -669,7 +669,7 @@
          <lastmod>2026-12-23</lastmod>
     </url>
     <url>
-         <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/bi_tools/</loc>
+         <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/apps/</loc>
          <lastmod>2026-12-23</lastmod>
     </url>
     <url>
@@ -678,6 +678,10 @@
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/caching/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/complex_metrics/</loc>
          <lastmod>2026-12-23</lastmod>
     </url>
     <url>
@@ -713,10 +717,6 @@
          <lastmod>2026-12-23</lastmod>
     </url>
     <url>
-         <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/metric_types/</loc>
-         <lastmod>2026-12-23</lastmod>
-    </url>
-    <url>
          <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/overview/</loc>
          <lastmod>2026-12-23</lastmod>
     </url>
@@ -738,10 +738,6 @@
     </url>
     <url>
          <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/tags/</loc>
-         <lastmod>2026-12-23</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.hopsworks.ai/latest/user_guides/analytics/semantic_layer/time_spine/</loc>
          <lastmod>2026-12-23</lastmod>
     </url>
     <url>

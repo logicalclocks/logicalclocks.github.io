@@ -206,10 +206,10 @@ An agent answers questions about business numbers from the project's [semantic l
 ```python
 from hopsworks_agents.protocol import semantic_tools
 
-agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "sales")])
+agent = create_react_agent(llm, [*my_tools, *semantic_tools("langgraph", "shop")])
 ```
 
-The tools list the metrics of a semantic project, the dimensions they can be grouped by, and query them.
+The tools find the metrics and fields of a semantic project and query them with MetricFlow SQL, which holds no join or aggregation of the model's own.
 Queries run as the member who last started or updated the deployment, for every person who talks to the agent, see [In an agent deployment][semantic-agent-tools-deployment].
 
 ### Deploy from a Git repository
