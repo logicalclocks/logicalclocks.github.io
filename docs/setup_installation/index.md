@@ -71,6 +71,8 @@ The guides follow a cluster's lifecycle: install, configure, add optional servic
   Manage the dashboards and data exploration service.
 - [Semantic layer][semantic-admin]
   What the semantic layer installs and how to configure it.
+- [Office editor][office-editor-admin]
+  Let project members edit Word, Excel and PowerPoint files in the browser.
 
 </div>
 
