@@ -23,7 +23,7 @@ A pod is ready once every compiler process listens, at `/ready` on the metrics p
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1797846344` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 

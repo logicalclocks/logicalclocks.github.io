@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1797846344` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -1944,6 +1944,80 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
           - hopsworks.ai.local
           secretName: hopsworks-ingress-crypto-material
         ```
+
+</div>
+
+## office { #helm-values-hopsworks-office }
+
+??? example "Defaults as YAML"
+
+    ```yaml
+    hopsworks:
+      office:
+        converterWorkers: 2
+        enabled: true
+        extensions: docx,xlsx,pptx
+        host: ''
+        idleTimeoutMinutes: 30
+        image: office
+        maxFileSizeMb: 100
+        maxVersions: 200
+        resources:
+          cores: 0.5
+          memoryMb: 2048
+        tag: '0.1'
+        tlsSecretName: ''
+    ```
+
+<div class="hops-values" markdown>
+
+`hopsworks.office.converterWorkers` <a class="headerlink" href="#helm.hopsworks.office.converterWorkers" title="Permanent link">#</a> { #helm.hopsworks.office.converterWorkers }
+:   Type `int`, default `2`.
+    Document converter processes in an editor server. Written to office_converter_workers.
+
+`hopsworks.office.enabled` <a class="headerlink" href="#helm.hopsworks.office.enabled" title="Permanent link">#</a> { #helm.hopsworks.office.enabled }
+:   Type `bool`, default `true`.
+    Include the Euro-Office editor, in which project members open office documents from the file browser. The backend starts one editor server per project when a member opens a document, a pod in the project's namespace with the project mounted from HopsFS, and stops it when idle. Written to enable_office. Off, the release includes nothing of the editor: it writes no other office variable, renders nothing for it, lists no editor image, and the About page does not list Euro-Office. With global._hopsworks.kyverno.enabled it also renders the Kyverno PolicyException that admits the editor pod under the restricted Pod Security policies, so turn the editor on and off here and not on the admin variables page. The editor reads the project through the HopsFS mount, so enable_office is written false without hopsfsMount.enabled or global._hopsworks.csi.enabled. The project admission policy keeps project members off the editor pod and its Secret, so enable_office is also written false without global._hopsworks.projectPodSecurity.enabled. Not supported on OpenShift: enable_office is written false with global._hopsworks.openshift.enabled, or with global._hopsworks.securityContextEnabled false.
+
+`hopsworks.office.extensions` <a class="headerlink" href="#helm.hopsworks.office.extensions" title="Permanent link">#</a> { #helm.hopsworks.office.extensions }
+:   Type `string`, default `"docx,xlsx,pptx"`.
+    File types the file browser offers to open in the editor: a comma-separated list, without dots or spaces, of docx, xlsx and pptx, the types the editor opens. Written to office_extensions.
+
+`hopsworks.office.host` <a class="headerlink" href="#helm.hopsworks.office.host" title="Permanent link">#</a> { #helm.hopsworks.office.host }
+:   Type `string`, default `""`.
+    Host name of its own to serve the editor under, such as `office.hopsworks.example.com`, so that the editor's scripts run in another origin than the Hopsworks UI. It needs a DNS record to the address of the Hopsworks ingress, has to be under the same registrable domain as the hosts of the UI and be none of them, and is reached at the UI's port. Written to office_host. With ingress.enabled the release renders an Ingress for it, with the class and annotations of `ingress`, and the UI's security policy allows it. If empty, the editor is served under the UI's host.
+
+`hopsworks.office.idleTimeoutMinutes` <a class="headerlink" href="#helm.hopsworks.office.idleTimeoutMinutes" title="Permanent link">#</a> { #helm.hopsworks.office.idleTimeoutMinutes }
+:   Type `int`, default `30`.
+    Minutes a project's editor server runs with no document open before the backend stops it. Written to office_idle_timeout_minutes.
+
+`hopsworks.office.image` <a class="headerlink" href="#helm.hopsworks.office.image" title="Permanent link">#</a> { #helm.hopsworks.office.image }
+:   Type `string`, default `"office"`.
+    Image name under the registry's hopsworks project, for the editor server pods; see docker-images/office.
+
+`hopsworks.office.maxFileSizeMb` <a class="headerlink" href="#helm.hopsworks.office.maxFileSizeMb" title="Permanent link">#</a> { #helm.hopsworks.office.maxFileSizeMb }
+:   Type `int`, default `100`.
+    Largest file, in MB, that can be opened in the editor. Written to office_max_file_size_mb.
+
+`hopsworks.office.maxVersions` <a class="headerlink" href="#helm.hopsworks.office.maxVersions" title="Permanent link">#</a> { #helm.hopsworks.office.maxVersions }
+:   Type `int`, default `200`.
+    Earlier versions kept per document, which members reach from the editor's version history. A save keeps the revision it writes and the one it replaces, as whole files in a hidden folder beside the document, counted against the project's quota; past the limit the oldest go. 0 keeps none. Written to office_max_versions.
+
+`hopsworks.office.resources.cores` <a class="headerlink" href="#helm.hopsworks.office.resources.cores" title="Permanent link">#</a> { #helm.hopsworks.office.resources.cores }
+:   Type `float`, default `0.5`.
+    CPU request of the editor container, in cores. It has no CPU limit. Written to office_cores.
+
+`hopsworks.office.resources.memoryMb` <a class="headerlink" href="#helm.hopsworks.office.resources.memoryMb" title="Permanent link">#</a> { #helm.hopsworks.office.resources.memoryMb }
+:   Type `int`, default `2048`.
+    Memory request and limit of the editor container, in MB. Written to office_memory_mb.
+
+`hopsworks.office.tag` <a class="headerlink" href="#helm.hopsworks.office.tag" title="Permanent link">#</a> { #helm.hopsworks.office.tag }
+:   Type `string`, default `"0.1"`.
+    Image tag. Written, with the registry and name, to office_image while the editor is on. The image is about 1 GB and no manifest of the release names it, so `vendor_images.sh` vendors it unless the values files given with `-f` turn the editor off.
+
+`hopsworks.office.tlsSecretName` <a class="headerlink" href="#helm.hopsworks.office.tlsSecretName" title="Permanent link">#</a> { #helm.hopsworks.office.tlsSecretName }
+:   Type `string`, default `""`.
+    TLS Secret of the Ingress for `host`, in the release namespace. Browsers refuse the editor inside the UI without asking when they do not trust its certificate, so use one they trust. If empty, and ingress.tls is set, the Hopsworks CA issues one.
 
 </div>
 
