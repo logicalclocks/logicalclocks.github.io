@@ -1392,8 +1392,10 @@ With the former name, a request gets HTTP 401 and a WebSocket closes as soon as 
 
 ### Open Jupyter tabs { #upgrade-54-jupyter-tabs }
 
-Because of a security fix, a Jupyter tab that was open during the upgrade gets HTTP 401 afterwards.
-Tell users to save their notebooks before the upgrade, and to open Jupyter again from the Hopsworks UI after it.
+Because of a security fix, users are signed out by the upgrade, and a Jupyter tab that was open during it gets HTTP 401 afterwards.
+The Jupyter server and its kernels keep running.
+Tell users to save their notebooks before the upgrade.
+After it, they sign in to Hopsworks again in the same browser, and the open tab works again.
 
 ### Proxy in front of Hopsworks { #upgrade-54-front-proxy }
 
