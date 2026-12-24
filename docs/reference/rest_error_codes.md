@@ -1592,11 +1592,12 @@ Do not hand-edit the tables below; regenerate them instead.
 | 600009 | `SEMANTIC_LAYER_STORAGE_ERROR` | 500 INTERNAL_SERVER_ERROR | Failed to read or write the semantic layer files |
 | 600010 | `SEMANTIC_LAYER_GATEWAY_ERROR` | 502 BAD_GATEWAY | The semantic layer gateway could not compile the files |
 | 600011 | `SEMANTIC_LAYER_SETTINGS_CHANGED` | 409 CONFLICT | The semantic project's settings changed while its files were read; compile again |
-| 600012 | `SEMANTIC_LAYER_INVALID_QUERY` | 400 BAD_REQUEST | Unknown metric or group-by, or the metrics share no time dimension |
+| 600012 | `SEMANTIC_LAYER_INVALID_QUERY` | 400 BAD_REQUEST | The query names an unknown table, metric or column, or is refused |
 | 600013 | `SEMANTIC_LAYER_NO_VALID_BUILD` | 409 CONFLICT | The semantic project has no valid build |
 | 600014 | `SEMANTIC_LAYER_DASHBOARDS_DISABLED` | 503 SERVICE_UNAVAILABLE | Superset dashboards from the semantic layer are not enabled |
 | 600015 | `SEMANTIC_LAYER_SUPERSET_ERROR` | 503 SERVICE_UNAVAILABLE | Superset did not answer |
 | 600016 | `SEMANTIC_LAYER_PROJECT_NAME_BUSY` | 409 CONFLICT | A deleted project of this name is still being cleaned up; try again shortly |
+| 600017 | `SEMANTIC_LAYER_DATASET_CONFLICT` | 409 CONFLICT | Superset has a dataset of the table that the semantic layer did not generate |
 | 600020 | `SEMANTIC_LAYER_EXPORT_NOT_FOUND` | 404 NOT_FOUND | Export not found in the semantic project's current build |
 | 600021 | `SEMANTIC_LAYER_EXPORT_NOT_RUNNABLE` | 409 CONFLICT | The export has no job that can run |
 | 600022 | `SEMANTIC_LAYER_EXPORT_STATUS_REFUSED` | 403 FORBIDDEN | Only the running execution of the export's job reports its status |
