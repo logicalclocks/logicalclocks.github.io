@@ -1374,6 +1374,23 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
 
+### Node time synchronisation { #upgrade-54-node-time-sync }
+
+The `node-time-sync` DaemonSet is new and runs on every Linux node.
+By default it also turns on network time synchronisation on nodes that have none, from a privileged init container, as described in [Node Clock Synchronisation][node-time-sync].
+On OpenShift and GCP it only monitors the clocks.
+
+To only monitor them elsewhere, set this before upgrading:
+
+```yaml
+docker-registry:
+  nodeTimeSync:
+    enabled: false
+```
+
+An air-gapped installation that upgrades with its own copy of an earlier `values.airgap.yaml` needs this setting, or the current overlay, which carries it.
+Turning remediation off later leaves what it changed on a node in place.
+
 ### OpenSearch rolling updates { #upgrade-54-opensearch }
 
 Before installing or upgrading a multi-node OpenSearch cluster with chart 5.4 or later, allow the OpenSearch pods to reach the Kubernetes API over HTTPS.
