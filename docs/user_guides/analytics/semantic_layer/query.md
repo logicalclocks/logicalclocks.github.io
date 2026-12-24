@@ -1,40 +1,85 @@
 ---
-description: How to find metrics and query them by dimension and time grain from Python, the hops CLI, the UI query workbench and the REST API, and the limits that apply.
+description: How to query a Hopsworks semantic project with MetricFlow SQL, AGG and relationship paths, from Python, the hops CLI, the UI and the REST API, how to find its tables and metrics, and the limits and errors of a query.
 ---
 
-# Query Metrics { #semantic-query-metrics }
+# Query the Semantic Layer { #semantic-query-metrics }
 
-A metric query names metrics, the group-bys to split them by, and optional filters, ordering and a row limit.
-The semantic layer generates the SQL from the current build and runs it on Trino as the caller, or answers it from its [result cache][semantic-result-cache] or from an [export][semantic-exports-serving], see [Who a query runs as][semantic-overview-identity].
-The examples query the `sales` semantic project from [Compile and builds][semantic-compile-builds].
-dbt Semantic Layer clients, such as dbt-sl-sdk and the Arrow Flight SQL JDBC driver, query the same metrics, see [Connect dbt clients][semantic-connect-clients], and so do BI tools, through tables, see [Connect BI tools][semantic-bi-tools].
+A query is one statement of MetricFlow SQL: SQL over the semantic project's tables, with `AGG(<metric>)` for a metric and `<relationship>.<field>` across a relationship.
+The semantic gateway compiles it against the current build to Trino SQL and runs it on Trino as the caller, or answers it from its [result cache][semantic-result-cache], see [Who a query runs as][semantic-overview-identity].
+The examples query the `shop` semantic project of [Write definitions][semantic-define-metrics], with id 7, in the project `shop` with id 119.
+JDBC, ADBC and ODBC clients and BI tools send the same statements over Arrow Flight SQL, see [Connect Arrow Flight SQL clients][semantic-connect-clients].
 
-## Group-by names { #semantic-query-names }
+## MetricFlow SQL { #semantic-query-sql }
 
-| Group-by | Example |
+```sql
+SELECT customer.country AS country, AGG(revenue) AS revenue
+FROM orders
+GROUP BY 1
+ORDER BY 2 DESC
+```
+
+| country | revenue |
 | --- | --- |
-| A dimension, `<entity>__<dimension>` | `customer__country`, `order__status` |
-| A time dimension with a grain | `order__order_ts__week` |
-| The metric time with a grain | `metric_time__day`, `metric_time__month` |
-| A date part | `metric_time__extract_dow` |
-| A custom granularity of the [time spine][semantic-time-spine-custom] | `metric_time__fiscal_quarter` |
+| SE | 78.0 |
+| NO | 8.0 |
 
-A time group-by takes the `time_granularity` of its time dimension or any coarser grain, up to `year`.
-The date parts are `year`, `quarter`, `month`, `day`, `dow` and `doy`.
-A group-by is its column name in the result.
-A cumulative metric with a window and a metric read at an offset need `metric_time` in every query, see [Metric types][semantic-metric-types-requirements].
+- **Tables** are the semantic project's datasets, entities, constellations and saved queries, named `<table>`, `<semantic project>.<table>` such as `shop.orders`, or `semantic_layer.<semantic project>.<table>`.
+  A statement reads one semantic project.
+- **Columns and scalar calculations** are selected, grouped and filtered by name: `status`, `ordered_day`, `WHERE is_large`.
+- **Metrics** are read with `AGG`, aggregated at the grain of the `GROUP BY`, or over all rows without one: `AGG(revenue)`, and `AGG(revenue) FILTER (WHERE status = 'returned')` for some of the rows.
+- **Relationships** are followed with a dot: `customer.country`, `customer.region.region`, and `AGG(payments.paid_total)` across a one-to-many relationship.
+- **Saved queries** are tables: `SELECT country, revenue FROM revenue_by_country WHERE country = 'SE'`.
+- Around these, a statement is SQL in Trino's dialect: functions such as `DATE_TRUNC`, `WHERE`, `HAVING`, `ORDER BY`, `LIMIT`, common table expressions, and window functions, also over `AGG`.
 
-## Find metrics and dimensions { #semantic-query-discover }
+A query of a constellation groups by its roles and reads its metrics:
+
+```sql
+SELECT order_id, AGG(revenue) AS revenue, AGG(paid) AS paid, AGG(unpaid) AS unpaid
+FROM sales
+GROUP BY 1
+ORDER BY 1
+```
+
+| order_id | revenue | paid | unpaid |
+| --- | --- | --- | --- |
+| 1 | 12.0 | 12.00 | 0.0 |
+| 2 | 30.0 | 30.00 | 0.0 |
+| 3 | 8.0 | 8.00 | 0.0 |
+| 4 | 21.0 | | 21.0 |
+| 5 | 15.0 | | 15.0 |
+
+[MetricFlow's SQL extensions](https://github.com/dbt-labs/metricflow/blob/v2/docs/sql_extensions.md) are the full reference of `AGG`, `PER`, `WITH FILL`, `PARTITION BY EXCLUDING` and relationship traversal, and [Complex metrics][semantic-complex-metrics] shows them in definitions.
+
+The gateway refuses, before anything runs:
+
+- more than one statement, or one that is not a query: `Only one query statement is supported`;
+- a table of another catalog, or of another semantic project: `delta.shop_featurestore.salaries_1 is not a table of this semantic project: a statement reads one semantic project, and may name its tables as <semantic project>.<table>`;
+- an aggregate other than `AGG` around a metric: `Only AGG can aggregate an aggregate calculation: SUM("orders"."revenue")`;
+- `COUNT(*)` or another plain aggregate over a constellation: `Only AGG(metric) can aggregate over a constellation: COUNT(*)`;
+- `AGG` over a subquery's column: `AGG must read a metric or an aggregate calculation of the table the query selects from directly, not of a subquery`;
+- a field the table does not have: `Column 'profit' could not be resolved. Line: 1, Col: 17`;
+- a role that one fact of a constellation does not provide: `Fact "payments" does not provide role "sales"."customer", so its metrics can't be grouped or filtered by "customer".`
+- `FOR VERSION AS OF`, `FOR TIMESTAMP AS OF` and `TABLESAMPLE`, since a semantic table is read whole at its current version: `FOR VERSION AS OF is not supported: a semantic table is read at its current version`;
+- a `WINDOW` clause: `a WINDOW clause is not supported: write each window in the OVER (...) of the function that reads it`;
+- a CTE named like a table that a saved query the statement reads reads: ``the statement names a CTE `orders`, which saved query `revenue_by_country` reads as a table: give the CTE another name``;
+- a statement past the statement limits of [Limits][semantic-query-limits]: `the statement is too large: ...`, with the limit.
+
+Read a metric through `AGG`: a metric named alone, as in `SELECT revenue FROM orders`, reads as NULL.
+Over Arrow Flight SQL, a plain aggregate around a metric, such as `SUM(revenue)`, means `AGG(revenue)`, for tools that write their own aggregates, see [Statements over Arrow Flight SQL][semantic-connect-statements].
+The compiled SQL reads only the feature groups the build is bound to.
+
+## Find tables and metrics { #semantic-query-discover }
 
 === "CLI"
 
     ```bash
-    hops semantic metrics sales
-    hops semantic metrics sales --group-by customer__country
-    hops semantic dimensions sales --metrics revenue,revenue_per_order
-    hops semantic entities sales
-    hops semantic dimension-values sales customer__country --limit 20
-    hops search --type metric revenue
+    hops semantic catalog shop                  # every table and its fields
+    hops semantic catalog shop --table orders   # one table
+    hops semantic metrics shop                  # every metric, as <table>.<field>
+    hops semantic metrics shop --tag owner      # the metrics that carry the tag owner
+    hops semantic search shop revenue           # definitions by name, label and description; --type, --limit, --offset
+    hops semantic objects shop calculation:orders:revenue metric:sales:unpaid
+    hops search --type metric revenue           # metrics of every semantic project of the project
     ```
 
 === "Python"
@@ -44,58 +89,151 @@ A cumulative metric with a window and a metric read at an offset need `metric_ti
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    print([m.name for m in sales.list_metrics()])
-    print([g.name for g in sales.group_bys(metrics=["revenue"])])
-    print(sales.compatible_metrics(["customer__country"]))
-    print(sales.dimension_values("customer__country", limit=100))
+    shop = project.get_semantic_layer_api().get_project("shop")
+    for table in shop.catalog()["tables"]:
+        print(table["name"], table["type"], [field["name"] for field in table["fields"]])
+    for metric in shop.list_metrics():
+        print(metric["name"], metric["datatype"], metric["expr"])
+    found = shop.search("revenue", limit=3)
+    print(shop.get_objects([hit["id"] for hit in found["results"]]))
     ```
 
-`dimensions` and `group_bys` list only what every listed metric can be grouped by, and `metrics --group-by` lists only the metrics that can be grouped by every listed group-by.
-`hops search --type metric` finds metrics by name, label and description, each with its semantic project, as does the search box in the UI header.
+```text
+TABLE     METRIC                  LABEL    DATATYPE        TAGS
+--------  ----------------------  -------  --------------  -----
+orders    orders.revenue          Revenue  DOUBLE          owner
+orders    orders.order_count      -        BIGINT          -
+orders    orders.avg_order_value  -        -               -
+orders    orders.running_revenue  -        -               -
+payments  payments.paid_total     -        DECIMAL(10, 2)  -
+sales     sales.paid              -        DECIMAL(10, 2)  -
+sales     sales.revenue           -        DOUBLE          -
+sales     sales.unpaid            Unpaid   DECIMAL(10, 2)  -
+```
+
+The catalog lists each table with its fields, and each field's `kind` says how a query reads it:
+
+| `kind` | Read as |
+| --- | --- |
+| `column`, `calculation`, `attribute`, `key`, `role` | Its name, in `SELECT`, `WHERE` and `GROUP BY`. |
+| `metric` | `AGG(<name>)`. |
+| `relationship`, and a `role` with a `target` | `<name>.<field>`, a field of the `target` table. |
+
+The catalog of `orders`, `GET catalog?table=orders` on the gateway, starts with:
+
+```json
+{
+  "buildId": 12,
+  "stale": false,
+  "tables": [
+    {
+      "name": "orders",
+      "type": "dataset",
+      "label": "Orders",
+      "fields": [
+        {"name": "order_id", "kind": "column", "datatype": "BIGINT"},
+        {"name": "amount", "kind": "column", "datatype": "DOUBLE"},
+        {"name": "revenue", "kind": "metric", "datatype": "DOUBLE", "label": "Revenue", "description": "What customers were charged.", "expr": "SUM(amount)", "tags": {"owner": "finance"}},
+        {"name": "avg_order_value", "kind": "metric", "expr": "CAST(AGG(revenue) AS DOUBLE) / NULLIF(AGG(order_count), 0)"},
+        {"name": "ordered_day", "kind": "calculation", "datatype": "DATE", "expr": "CAST(ordered_at AS DATE)"},
+        {"name": "customer", "kind": "relationship", "target": "customers"}
+      ]
+    }
+  ]
+}
+```
+
+`datatype` is a Trino type, and is left out where MetricFlow cannot infer it, as for `avg_order_value`.
+`list_metrics` reads the `metric` fields of the catalog, each as a dict with `name`, such as `orders.revenue`, `table`, `field`, `label`, `description`, `datatype`, `expr`, `tags` and `group_by`, which is set for a [window metric][semantic-complex-windows].
+
+Search finds definitions and [pages][semantic-define-pages] by name, label and description; `GET search?q=revenue&limit=3` answers:
+
+```json
+{
+  "buildId": 12,
+  "stale": false,
+  "results": [
+    {"id": "f:public:orders:revenue", "type": "Calculation", "label": "Revenue", "description": "What customers were charged.", "parent": "t:public:orders", "score": 2.0},
+    {"id": "f:public:sales:revenue", "type": "Metric", "label": null, "description": null, "parent": "t:public:sales", "score": 1.0},
+    {"id": "f:public:orders:running_revenue", "type": "Calculation", "label": null, "description": null, "parent": "t:public:orders", "score": 1.0}
+  ],
+  "total": 3,
+  "next_offset": null
+}
+```
+
+Object lookups return the definitions behind ids; `GET objects?id=metric:sales:unpaid&id=dataset:returns` answers:
+
+```json
+{
+  "buildId": 12,
+  "stale": false,
+  "objects": {
+    "metric:sales:unpaid": {
+      "id": "f:public:sales:unpaid",
+      "type": "Metric",
+      "label": "Unpaid",
+      "description": null,
+      "meta": {},
+      "spec": {"constellation": "\"public\".\"sales\"", "name": "\"unpaid\"", "expr": "AGG(revenue) - AGG(paid)", "datatype": null}
+    },
+    "dataset:returns": null
+  }
+}
+```
+
+An object id is a search result's `id`, or written by kind and name, such as `dataset:orders`, `calculation:orders:revenue` or `metric:sales:unpaid`; an id that names nothing maps to `null`.
 
 ## Query from the CLI { #semantic-query-cli }
 
 ```bash
-hops semantic query sales --metrics revenue,orders --group-by customer__country --order-by -revenue
+hops semantic query shop "SELECT customer.country AS country, AGG(revenue) AS revenue FROM orders GROUP BY 1 ORDER BY 2 DESC"
 ```
 
 ```text
-customer__country  revenue  orders
------------------  -------  ------
-SE                 190.75   4
-US                 125.75   2
-DE                 75.5     2
+country  revenue
+-------  -------
+SE       78.0
+NO       8.0
 ```
 
 ```bash
-hops semantic query sales --metrics revenue_per_order,completed_revenue_per_order \
-  --group-by customer__country --order-by customer__country -o csv
+hops semantic query shop "SELECT DATE_TRUNC('month', ordered_at) AS month, AGG(revenue) AS revenue, AGG(avg_order_value) AS aov FROM orders GROUP BY 1 ORDER BY 1" -o csv
 ```
 
 ```text
-customer__country,revenue_per_order,completed_revenue_per_order
-DE,37.75,7.75
-SE,47.6875,35.0625
-US,62.875,27.875
+month,revenue,aov
+2026-01-01 00:00:00,50.0,16.666666666666668
+2026-02-01 00:00:00,36.0,18.0
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `--metrics` | Metric names, comma-separated or repeated. |
-| `--saved-query` | A [saved query][semantic-saved-queries] to run in place of `--metrics`. |
-| `--group-by` | Group-bys, comma-separated or repeated. |
-| `--where` | A filter, repeated for `AND`: `--where "{{ Dimension('customer__country') }} = 'SE'"`, see [Filters][semantic-query-filters]. |
-| `--order-by` | Metric or group-by names; a leading `-` sorts descending. |
-| `--limit` | The most rows to return. |
-| `--start-time`, `--end-time` | Bounds on `metric_time`, both inclusive, each truncated to the query's time grain. |
-| `-o` | `table` (default), `json` or `csv`. |
-| `--explain` | Print the SQL instead of running it. |
+| `--saved-query` | A [saved query][semantic-saved-queries] to run, in place of the statement. |
+| `-o`, `--output` | `table` (default), `json` or `csv`. |
 | `--no-cache` | Run the query on Trino even when the [result cache][semantic-result-cache] holds it. |
 
-`hops semantic sql` takes the same options except `-o`, `--explain` and `--no-cache`, and prints the SQL without running it.
-A monthly query with `--end-time 2026-02-01` includes all of February, since the bound is truncated to the month.
-NULLs sort last.
+`hops semantic sql shop "<statement>"` prints the compiled Trino SQL without running it:
+
+```bash
+hops semantic sql shop "SELECT customer.country AS country, AGG(revenue) AS revenue FROM orders GROUP BY 1"
+```
+
+```sql
+SELECT
+  "orders"."country" AS "country",
+  "orders"."revenue" AS "revenue"
+FROM (
+  SELECT
+    "customer"."country" AS "country",
+    SUM("orders"."amount") AS "revenue"
+  FROM "delta"."shop_featurestore"."orders_1" AS "orders"
+  LEFT JOIN "delta"."shop_featurestore"."customers_2" AS "customer"
+    ON "customer"."customer_id" = "orders"."customer_id"
+  GROUP BY
+    "customer"."country"
+) AS "orders"
+```
 
 ## Query from Python { #semantic-query-python }
 
@@ -104,111 +242,37 @@ import hopsworks
 
 
 project = hopsworks.login()
-sales = project.get_semantic_layer_api().get_project("sales")
-
-df = sales.query(
-    metrics=["revenue", "revenue_per_order"],
-    group_by=["metric_time__month", "customer__country"],
-    filters=[("order__status", "IN", ["completed", "shipped"])],
-    having=[("revenue", ">", 100)],
-    order_by=["-revenue"],
-    time_range=("2026-01-01", "2026-03-31"),
-    group_limit={"group_by": ["customer__country"], "top": 2, "metric": "revenue"},
-    dataframe_type="pandas",
+shop = project.get_semantic_layer_api().get_project("shop")
+df = shop.query(
+    "SELECT customer.country AS country, AGG(revenue) AS revenue "
+    "FROM orders GROUP BY 1 ORDER BY 2 DESC"
 )
-sql = sales.sql(metrics=["revenue"], group_by=["metric_time__month"])
+print(df)
+print(shop.sql("SELECT AGG(revenue) FROM orders"))
+```
+
+```text
+  country  revenue
+0      SE     78.0
+1      NO      8.0
+SELECT
+  SUM("orders"."amount") AS "revenue"
+FROM "delta"."shop_featurestore"."orders_1" AS "orders"
 ```
 
 | Argument | Meaning |
 | --- | --- |
-| `where` | Text filters, combined with `AND`, see [Filters][semantic-query-filters]. |
-| `filters` | Structured filters, `(group_by, op, value)`, with `op` one of `=`, `!=`, `<`, `<=`, `>`, `>=`, `IN`, `NOT IN`, `IS NULL`, `IS NOT NULL` and `LIKE`. The values are bound as literals and never parsed as SQL. |
-| `having` | Filters on metric values, `(metric, op, value)`. |
-| `order_by` | Metric or group-by names; a leading `-` sorts descending. |
-| `limit`, `offset` | The most rows to return, and the rows to skip. |
-| `time_range` | `(start, end)` bounds on `metric_time`, both inclusive, each truncated to the query's time grain; either may be `None`. |
-| `group_limit` | Keep the top groups by a metric, such as the two countries with the most revenue. |
+| `sql` | One MetricFlow SQL statement. |
+| `saved_query` | The name of a [saved query][semantic-saved-queries] to run in place of `sql`; give exactly one of them. |
+| `cache` | `False` runs the query on Trino even when the [result cache][semantic-result-cache] holds it; `True` by default. |
 | `dataframe_type` | `pandas` (default), `polars`, `pyarrow`, or `python` for a list of dicts. |
-| `saved_query` | A [saved query][semantic-saved-queries] to run in place of `metrics`. |
-| `read_cache` | `False` runs the query on Trino even when the [result cache][semantic-result-cache] holds it; `True` by default. |
+| `as_member` | A member token, to run the query as the member who sent an app's request; an app binds each request's token with `for_member` instead, see [Query from an app][semantic-apps]. |
+| `max_rows` | The most rows the gateway returns, 1 or more, within its row cap; `None`, the default, for the row cap alone. A result cut at `max_rows` logs no warning. A `LIMIT` in the statement also bounds what Trino computes. |
 
-A group-by can also be a dict, `{"name": "metric_time", "grain": "month"}` or `{"name": "metric_time", "date_part": "dow"}`.
 Results come back as an Arrow stream when `pyarrow` is installed, which keeps the column types, and as JSON otherwise.
 The client works from outside the cluster with an API key, through the same host as `hopsworks.login()`.
-
-### Filters { #semantic-query-filters }
-
-A text filter is a SQL condition over group-bys.
-It names a group-by with a call, `{{ Dimension('customer__country') }}`, `{{ TimeDimension('metric_time', 'month') }}` or `{{ Entity('customer') }}`, or by its column name alone, `customer__country` or `metric_time__month`, which means the same group-by:
-
-```bash
-hops semantic query sales --metrics revenue --group-by customer__country \
-  --where "customer__country IN ('SE', 'DE')" --order-by -revenue
-```
-
-```text
-customer__country  revenue
------------------  -------
-SE                 190.75
-DE                 75.5
-```
-
-- A filter reads the group-bys it names and nothing else: a name that is not a group-by, such as a feature's, and a qualified name, such as `orders.amount`, are refused with `SEMANTIC_LAYER_INVALID_QUERY`.
-- A group-by in a filter need not be a group-by of the query: a filter on `order__status` keeps the rows of that status, whatever the query groups by.
-- `{{ TimeDimension('metric_time') }}` without a grain takes the grain `metric_time` would have as a group-by of the query, the same for every metric of the query.
-- String values take any Unicode text, such as `'Malmö'`, `'Łódź'` or `'東京'`, in text filters, structured filters and metric filters alike.
-- A filter on a metric's value is a `having`, or a [`Metric()` filter][semantic-metric-types-metric-filters].
-
-### Query without metrics { #semantic-query-no-metrics }
-
-A query without metrics returns the distinct values of its group-bys under its filters:
-
-```python
-import hopsworks
-
-
-project = hopsworks.login()
-sales = project.get_semantic_layer_api().get_project("sales")
-print(
-    sales.query(
-        group_by=["customer__country", "order__status"],
-        order_by=["customer__country", "order__status"],
-    )
-)
-```
-
-```text
-  customer__country order__status
-0                DE     completed
-1                DE       shipped
-2                SE     cancelled
-3                SE     completed
-4                SE       shipped
-5                US     cancelled
-6                US     completed
-```
-
-The rows come from the semantic model that reaches every group-by and filter with the fewest joins, and `metric_time` from the time spine.
-`apply_group_by=False` returns every row of that semantic model instead of the distinct combinations, which lists rows and not aggregates:
-
-```python
-import hopsworks
-
-
-project = hopsworks.login()
-sales = project.get_semantic_layer_api().get_project("sales")
-rows = sales.query(
-    group_by=["order", "order__status", "order__order_ts__day"],
-    filters=[("order__status", "=", "shipped")],
-    apply_group_by=False,
-    limit=100,
-)
-```
-
-Only entities and dimensions can be listed, so a feature to list, such as an amount, is declared as a dimension under another name than its measure.
-With `metric_time` among the group-bys, each row repeats once per period of the time spine, so group by the semantic model's own time dimension, such as `order__order_ts__day`, to keep one per row.
-Over REST the query body takes `"applyGroupBy": false`, and `"minMaxOnly": true` for the smallest and largest value of its one group-by.
-The CLI's `hops semantic query` needs `--metrics` or `--saved-query`; `hops semantic dimension-values` lists the values of one group-by.
+A call the gateway answers with 503 `SEMANTIC_LAYER_BUSY` is sent again, after pauses that grow, for up to 60 seconds before it raises.
+The client waits for an answer for the gateway's query time, which the gateway sends in `X-Semantic-Query-Timeout-Seconds`, plus 120 seconds.
 
 ### How a query was answered { #semantic-query-execute }
 
@@ -219,121 +283,126 @@ import hopsworks
 
 
 project = hopsworks.login()
-sales = project.get_semantic_layer_api().get_project("sales")
-result = sales.execute(metrics=["revenue"], group_by=["customer__country"])
+shop = project.get_semantic_layer_api().get_project("shop")
+result = shop.execute("SELECT customer.country, AGG(revenue) FROM orders GROUP BY 1")
 print(result.sql)
 print(result.build_id, result.stale, result.truncated, result.cache)
-print(result.served_from)
 df = result.rows
 ```
 
 | Field | Value |
 | --- | --- |
 | `rows` | What `query` returns, in the `dataframe_type` asked for. |
-| `sql` | The statement that ran on Trino. |
+| `sql` | The compiled statement that ran on Trino. |
 | `build_id`, `stale` | The build that answered, and whether the newest compile is invalid, failed or still running. A `PINNED` project that answers from an older build after a valid compile is not `stale`. |
-| `truncated` | Whether the [row cap][semantic-query-limits] cut the result; an Arrow result that exactly fills the cap counts as cut. |
-| `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. A result too large for the cache is never kept, so it is a `miss` on every run. |
-| `served_from` | `export:<export>` when the rows were read from an [export][semantic-exports-serving], else `None`. |
+| `truncated` | Whether the [row cap][semantic-query-limits] or `max_rows` cut the result; an Arrow result that exactly fills either counts as cut. |
+| `cache` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
 
 ## Query in the UI { #semantic-query-ui }
 
-Open **Semantic Layer** in the project sidebar, pick a semantic project, and click **Query metrics**.
-The **Metrics** card of the overview lists the metrics of the current build; clicking a metric shows its definition, its type, and what it can be grouped by.
-The **Saved queries** card lists the [saved queries][semantic-saved-queries], each with **Run**, which opens the query workbench on it.
+Open **Semantic Layer** in the project sidebar, pick a semantic project, and click **Query**.
 
-The query workbench takes:
+- The **Catalog** panel lists the tables and their fields, filtered with **Filter tables and fields**; clicking a field inserts it into the statement, a metric as `AGG(<name>)`.
+- The editor takes one MetricFlow SQL statement.
+- **Run**, or Ctrl or Cmd and Enter, shows the first 1,000 rows under **Results**, read on Trino as you unless the result cache answers, and says when the result has more.
+- **Show SQL** shows the compiled statement under **Compiled SQL** without running it.
 
-- **Metrics**, one or more;
-- **Group by**, offered only from what every picked metric can be grouped by, with a **Grain** for each time group-by; picking a metric that needs `metric_time` puts it first, at the metric's grain;
-- **Filters**, a group-by, an operator and a value each; numbers and `true` or `false` are sent as such, a quoted value is sent as text, and `IN` values are separated with commas;
-- **Order by**, a metric or group-by and a direction;
-- **Limit**, from 1 to 1,000 rows, 100 by default.
-
-**Run** shows the rows under **Results**, and **Show SQL** shows the generated SQL under **SQL** without running it.
-The rows are read on Trino as you, unless the result cache or an export answers the query.
+The **Metrics** card of the overview lists the metrics of the current build, the **Tables** card the tables with their fields, and the **Saved queries** card the [saved queries][semantic-saved-queries].
+**Run** in a saved query's sheet opens the query page on its SQL; edits there do not change its file.
 
 ## Query over REST { #semantic-query-rest }
 
-Other clients query the gateway at `https://<hopsworks host>/semantic-layer/v1/projects/<semantic project id>/`, with an API key:
+Other clients query the gateway at `https://<hopsworks host>/semantic-layer/v2/projects/<semantic project id>/`, with `Authorization: ApiKey <api key>`, `Bearer <api key>`, or `Bearer <jwt>`:
 
 ```bash
-curl -H "Authorization: ApiKey $HOPSWORKS_API_KEY" \
-  "https://<hopsworks host>/semantic-layer/v1/projects/7/metrics"
-
 curl -X POST -H "Authorization: ApiKey $HOPSWORKS_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"metrics": ["revenue"], "groupBy": ["customer__country"], "orderBy": [{"name": "revenue", "descending": true}]}' \
-  "https://<hopsworks host>/semantic-layer/v1/projects/7/query"
+  -d '{"sql": "SELECT customer.country AS country, AGG(revenue) AS revenue FROM orders GROUP BY 1 ORDER BY 2 DESC"}' \
+  "https://hopsworks.example.com/semantic-layer/v2/projects/7/query"
 ```
 
-| Method | Path | Returns |
-| --- | --- | --- |
-| GET | `metrics` | The metrics of the current build. |
-| GET | `dimensions?metrics=a,b` | The dimensions every listed metric can be grouped by. |
-| GET | `entities?metrics=a,b` | The entities every listed metric can be grouped by. |
-| GET | `group-bys?metrics=a,b` | Dimensions, entities and `metric_time`. |
-| POST | `compatible-metrics` | The metrics that can be grouped by every group-by in `{"groupBy": [...]}`. |
-| POST | `sql` | The SQL of a query, without running it. |
-| POST | `query` | The rows of a query: JSON by default, an Arrow IPC stream with `Accept: application/vnd.apache.arrow.stream`, or CSV with `Accept: text/csv`. |
-| GET | `query?metrics=a,b&groupBy=c&format=csv` | The same with URL parameters, for clients that send only a URL and headers, such as Excel's From Web, see [Excel and ODBC][semantic-excel-web]. |
-| POST | `dimension-values` | The distinct values of `{"groupBy": ..., "limit": 1000}`. |
-| GET | `saved-queries` | The [saved queries][semantic-saved-queries-list] of the current build. |
+```json
+{
+  "buildId": 12,
+  "stale": false,
+  "columns": [{"name": "country", "type": "varchar"}, {"name": "revenue", "type": "double"}],
+  "rows": [["SE", 78.0], ["NO", 8.0]],
+  "rowCount": 2,
+  "truncated": false,
+  "sql": "SELECT\n  \"orders\".\"country\" AS \"country\", ..."
+}
+```
 
-The query body takes `metrics`, `savedQuery`, `groupBy`, `where`, `filters`, `having`, `timeRange`, `orderBy`, `limit`, `offset` and `groupLimit`, in the camel case of the Python arguments, and `minMaxOnly` and `applyGroupBy` for a [query without metrics][semantic-query-no-metrics].
-`"cache": false` in a `query` or `dimension-values` body skips the [result cache][semantic-result-cache].
-`"useExports": false` in a `query` body computes the rows from the sources even when an [export][semantic-exports-serving] holds them.
-A JSON result carries `columns`, `rows`, `rowCount`, `truncated` and `sql`.
-An Arrow result carries the SQL that ran in its schema metadata, under the key `hopsworks.semantic.sql`.
-A CSV result, with `format=csv` or `Accept: text/csv`, is a header row of the column names and a line per row, with timestamps as `yyyy-MM-dd HH:mm:ss` and an empty field for null.
-On `GET`, `metrics`, `groupBy` and `orderBy` are comma-separated or repeated, and given empty (`groupBy=`) to give a saved query none; `where` is repeated; `limit`, `offset`, `savedQuery`, `cache` and `useExports` (`true` or `false`) take one value; and `format=csv` asks for CSV.
-Any other parameter is refused with `400`, so `filters`, `having`, `timeRange` and the other fields of a body need a POST.
-Every response carries the `buildId` that answered and whether it is `stale`; an Arrow result carries them in the `X-Semantic-Build` and `X-Semantic-Stale` headers.
+| Method | Path | Request | Answer |
+| --- | --- | --- | --- |
+| GET | `catalog` | `table`, optional | The tables and their fields. |
+| GET | `saved-queries` | | The [saved queries][semantic-saved-queries-list] of the current build. |
+| GET | `search` | `q`, `limit` (1 to 100), `offset`, `type` (repeated) | `results`, `total` and `next_offset`. |
+| GET | `objects` | `id`, repeated, 1 to 100 | Each id to its definition, or `null`. |
+| POST | `sql` | `{"sql": ...}` or `{"savedQuery": ...}` | `{"sql", "columns", "featureGroupIds"}`: the compiled statement, without running it. |
+| POST | `query` | `{"sql": ...}` or `{"savedQuery": ...}`, with `"cache": false` to skip the cache and `"maxRows"` for at most that many rows | The rows: JSON by default, an Arrow IPC stream with `Accept: application/vnd.apache.arrow.stream`, or CSV with `Accept: text/csv` or `?format=csv`. |
+| GET | `query` | `sql` or `savedQuery`, `cache`, `format` | The same, for clients that send only a URL and headers, such as Excel's From Web, see [Excel and ODBC][semantic-excel-web]. |
+
+`"pinVersions": true` in a `query` body reads each feature group at one version, the latest when the query starts, so a commit during the query does not mix two versions into the rows; [exports][semantic-exports-refresh] read this way.
+Its answer carries `X-Semantic-Pinned`: `true`, with the version each feature group was read at in `X-Semantic-Source-Versions`, or `false` when the query ran unpinned.
+A query runs unpinned when a feature group it reads is not a Delta one, when a feature group's log could not be read, or when Trino refused the pinned read.
+`"maxRows"` in a `query` body, a whole number of 1 or more, returns at most that many rows, within the row cap of [Limits][semantic-query-limits], and marks the answer `truncated` when the result has more; without it the row cap alone applies.
+Any other field of a `query` or `sql` body, and any other parameter of `GET query`, is refused with 400.
+Every JSON answer carries the `buildId` that answered and whether it is `stale`; an Arrow or CSV answer carries them in the `X-Semantic-Build` and `X-Semantic-Stale` headers.
+A CSV result is a header row of the column names and a line per row, with timestamps as `yyyy-MM-dd HH:mm:ss` and an empty field for null.
+An Arrow result carries the compiled SQL in its schema metadata, under the key `hopsworks.semantic.sql`.
 
 | Header | On | Value |
 | --- | --- | --- |
-| `X-Semantic-Max-Rows` | Arrow `query` | The row cap of an Arrow result. |
-| `X-Semantic-Truncated` | `query` | `true` when the row cap cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
-| `X-Semantic-Feature-Groups` | `query`, `sql` | The ids of the feature groups the query reads through its semantic models, comma-separated. |
-| `X-Semantic-Cache` | `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. An Arrow result carries it from Hopsworks 5.3. |
-| `X-Semantic-Served-From`, `X-Semantic-Export-Feature-Group` | `query` | The export, and its feature group, an answer was read from, see [Answer queries from an export][semantic-exports-serving]. |
-| `X-Semantic-Source-Versions` | `query` | The Delta version of each source feature group the rows were computed from, on an answer read from an export. |
+| `X-Semantic-Max-Rows` | Arrow `query` | The row cap of an Arrow result, or `maxRows` when lower. |
+| `X-Semantic-Truncated` | `query` | `true` when the row cap or `maxRows` cut the result. An Arrow result carries it only when the cut is known before the first rows are sent, so treat one with `X-Semantic-Max-Rows` rows as cut. |
+| `X-Semantic-Feature-Groups` | `query`, `sql` | The ids of the feature groups the compiled SQL reads, comma-separated. |
+| `X-Semantic-Cache` | `query` | `hit`, `miss` or `bypass`, see [Result cache][semantic-result-cache-never]. |
 | `X-Semantic-Definition` | `query` | The definition fingerprint of the saved query the request names. |
+| `X-Semantic-Source-Versions` | `query` | With `pinVersions`, the Delta version each feature group was read at, by its id, such as `{"11":42,"13":7}`. |
+| `X-Semantic-Query-Timeout-Seconds` | Every answer | The seconds a query may run on Trino, the gateway's `queryTimeoutSeconds`, to size a client's own timeout with. |
+| `X-Semantic-Session-Seconds` | Every answer | The seconds a replica keeps a caller's session, the gateway's `sessionCacheSeconds`: a newly current build answers a caller within it. |
 
 ## Limits { #semantic-query-limits }
 
 | Limit | Default | When it is reached |
 | --- | --- | --- |
 | Rows of an Arrow result | 1,000,000 | The result stops there; the Python client logs a warning when a result fills the cap. |
-| Rows of a JSON result | 100,000 | The result stops there and sets `truncated`. |
-| Size of a JSON or CSV result | 64 MiB, counted as JSON text | 413 `SEMANTIC_LAYER_INVALID_QUERY`: `the result is larger than 67108864 bytes as JSON (MAX_JSON_BYTES); add a limit or filters, or ask for it as Arrow (Accept: application/vnd.apache.arrow.stream)`. |
+| Rows of a JSON or CSV result | 100,000 | The result stops there and sets `truncated`. |
+| Size of a JSON or CSV result | 16 MiB, counted as JSON text | 413 `SEMANTIC_LAYER_INVALID_QUERY`; ask for the result as Arrow. |
 | Query time | 300 seconds | 504 `SEMANTIC_LAYER_TIMEOUT`. |
 | Queries running at once, per gateway replica | 16 | A query waits up to 30 seconds for a slot, then gets 503 `SEMANTIC_LAYER_BUSY`. |
+| Compiles running at once, per gateway replica | 8 compiles, and 2 builds or loads of a build, in each of 2 compiler processes | A request waits up to 5 seconds for the compiler process of its build, then gets 503 `SEMANTIC_LAYER_BUSY`. |
+| Requests of one member to the compiler at once, per gateway replica | 4 | A further one waits up to 5 seconds for one of them to end, then gets 503 `SEMANTIC_LAYER_BUSY`. A statement the replica compiled before on the same build is answered from its compile cache, and does not count. |
 | Request body | 1 MiB | The request is refused. |
-| Rows in the UI workbench | 1,000 | The limit field accepts no more. |
+| Statement text | 262,144 characters, brackets nested 128 deep | 400 `SEMANTIC_LAYER_INVALID_QUERY`, with the limit. |
+| Statement as parsed, with the saved queries it reads | 5,000 expressions; 256 levels of nesting, each operator of a chain such as `a OR b OR c` counting as a level; 32 tables and subqueries, each table, CTE reference and subquery counting once | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: ...`, with the limit. Write a long chain of `OR` as `IN (...)`. |
+| Compiled SQL | 1,000,000 characters, Trino's own limit | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it compiles to more than 1000000 characters of SQL`. |
+| Compile time | 15 seconds | 400 `SEMANTIC_LAYER_INVALID_QUERY`: `the statement is too large: it takes more than 15 seconds to compile`. |
 
-The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds` and `queryConcurrency` change the first five limits, see [Semantic gateway values][semantic-admin-gateway-values].
-Add a `limit`, a filter or fewer group-bys to stay under the row caps.
-The limits of GraphQL and Arrow Flight SQL are in [Connect dbt clients][semantic-connect-limits].
+The `semantic-gateway` Helm values `maxRows`, `maxJsonRows`, `maxJsonBytes`, `queryTimeoutSeconds`, `queryConcurrency`, `compiler.threads`, `compiler.heavyThreads`, `compiler.processes`, `compiler.maxPerCaller` and `compiler.admissionWaitSeconds` change the first seven limits, see [Semantic gateway values][semantic-admin-gateway-values]; the statement limits are fixed.
+The statement limits hold for every statement the gateway compiles, over REST and Arrow Flight SQL, and for the saved queries and calculations of a build, see [Validation rules][semantic-validation-rules].
+Add a `LIMIT`, a `WHERE` or fewer `GROUP BY` columns to stay under the row caps.
+The limits of Arrow Flight SQL are in [Connect Arrow Flight SQL clients][semantic-connect-limits].
 
 ## Errors { #semantic-query-errors }
 
 | Error | Status | Meaning | Fix |
 | --- | --- | --- | --- |
-| `SEMANTIC_LAYER_NO_VALID_BUILD` | 409 | No build has compiled valid yet. | `hops semantic compile <name> --wait`, and fix the issues. |
-| `SEMANTIC_LAYER_INVALID_QUERY` | 400 | An unknown metric, group-by or filter, a group-by the metrics cannot reach, a metric that needs `metric_time` without it, or a shape under [Limits][semantic-metric-types-limits]. | `hops semantic dimensions <name> --metrics ...` lists what they can reach. |
-| `SEMANTIC_LAYER_EXECUTION_FAILED` | 502 | Trino refused or failed the generated SQL; its message follows. | `hops semantic sql` shows the SQL. |
-| `SEMANTIC_LAYER_FORBIDDEN` | 403 | Not a member of the project, or an API key without the `FEATURESTORE` and `TRINO` scopes. | Add the member or the scopes. |
+| `SEMANTIC_LAYER_NO_VALID_BUILD` | 409 | No build has compiled valid yet, or an earlier Hopsworks made the current build and the message says to compile the semantic project again. | `hops semantic compile <name> --wait`, and fix the issues. |
+| `SEMANTIC_LAYER_INVALID_QUERY` | 400 | The gateway refused the statement, with the reason, see [MetricFlow SQL][semantic-query-sql]. | `hops semantic catalog <name>` lists what a statement can name. |
+| `SEMANTIC_LAYER_EXECUTION_FAILED` | 502 | Trino refused or failed the compiled SQL; its message follows. | `hops semantic sql` shows the SQL. |
+| `SEMANTIC_LAYER_FORBIDDEN` | 403 | Not a member of the project, a member whose role does not allow _SQL queries: Run SQL_, such as an Observer, or an API key without the `FEATURESTORE` and `TRINO` scopes. | Add the member, give a role that runs SQL, or add the scopes. |
 | `SEMANTIC_LAYER_NOT_FOUND` | 404 | No semantic project with that id, or no saved query of that name. | `hops semantic list`, `hops semantic saved-queries <name>`. |
 | `SEMANTIC_LAYER_UNAUTHENTICATED` | 401 | No `Authorization` header, a malformed one, or a credential Hopsworks refuses. | Send the API key as `ApiKey <api key>` or `Bearer <api key>`. |
-| `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits]. | Add a `limit` or filters, or fewer group-bys. |
-| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, or its Arrow buffers are full. | Run the query again. |
-| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The gateway could not reach Hopsworks, 503, or Hopsworks answered with an error, 502. | Run the query again once Hopsworks answers. |
-| `SEMANTIC_LAYER_INVALID_BUILD` | 502 | The gateway could not load the build that answers queries. | The gateway's log has the cause. |
-| `SEMANTIC_LAYER_INTERNAL` | 500 | The gateway failed. | The gateway's log has the cause. |
+| `SEMANTIC_LAYER_TIMEOUT` | 504 | The query ran longer than the query time of [Limits][semantic-query-limits], or the compiler did not answer in time. | Add a `LIMIT` or a `WHERE`. |
+| `SEMANTIC_LAYER_BUSY` | 503 | Every query slot of the gateway replica stayed taken for 30 seconds, its Arrow buffers are full, its compiler had no room for the request within 5 seconds, the member's own requests to the compiler stayed at 4 for 5 seconds, or every thread of the replica's HTTP server was taken. | Run the query again; the Python client does so for up to 60 seconds. |
+| `SEMANTIC_LAYER_UNAVAILABLE` | 503, 502 | The compiler process that holds the build is starting or restarting, or the gateway could not reach Hopsworks, 503; Hopsworks answered with an error, 502. | Run the query again shortly. |
+| `SEMANTIC_LAYER_INTERNAL` | 500, 502 | The gateway failed, 500; its compiler gave an answer the gateway could not read, 502. | The gateway's log has the cause. |
 
 In Python, each is a `SemanticLayerException` with the code in `error_code`.
-A replica keeps a caller's session for 60 seconds, so while Hopsworks restarts, as during an upgrade, queries keep running until the sessions they need are older than that, and then answer `SEMANTIC_LAYER_UNAVAILABLE` until Hopsworks is back.
+The paths of `/semantic-layer/v1/`, which answered metric and group-by requests before Hopsworks 5.3.2, answer 404.
+A replica keeps a caller's session for 60 seconds by default, as `X-Semantic-Session-Seconds` says, so while Hopsworks restarts, as during an upgrade, queries keep running until the sessions they need are older than that, and then answer `SEMANTIC_LAYER_UNAVAILABLE` until Hopsworks is back.
 
 !!! api "API reference"
 
@@ -341,15 +410,13 @@ A replica keeps a caller's session for 60 seconds, so while Hopsworks restarts, 
         - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.SemanticProject.query]
         - <code class="doc-symbol doc-symbol-method"></code> [`execute`][hopsworks_common.semantic_layer.SemanticProject.execute]
         - <code class="doc-symbol doc-symbol-method"></code> [`sql`][hopsworks_common.semantic_layer.SemanticProject.sql]
+        - <code class="doc-symbol doc-symbol-method"></code> [`catalog`][hopsworks_common.semantic_layer.SemanticProject.catalog]
         - <code class="doc-symbol doc-symbol-method"></code> [`list_metrics`][hopsworks_common.semantic_layer.SemanticProject.list_metrics]
         - <code class="doc-symbol doc-symbol-method"></code> [`list_saved_queries`][hopsworks_common.semantic_layer.SemanticProject.list_saved_queries]
-        - <code class="doc-symbol doc-symbol-method"></code> [`dimensions`][hopsworks_common.semantic_layer.SemanticProject.dimensions]
-        - <code class="doc-symbol doc-symbol-method"></code> [`entities`][hopsworks_common.semantic_layer.SemanticProject.entities]
-        - <code class="doc-symbol doc-symbol-method"></code> [`group_bys`][hopsworks_common.semantic_layer.SemanticProject.group_bys]
-        - <code class="doc-symbol doc-symbol-method"></code> [`compatible_metrics`][hopsworks_common.semantic_layer.SemanticProject.compatible_metrics]
-        - <code class="doc-symbol doc-symbol-method"></code> [`dimension_values`][hopsworks_common.semantic_layer.SemanticProject.dimension_values]
+        - <code class="doc-symbol doc-symbol-method"></code> [`search`][hopsworks_common.semantic_layer.SemanticProject.search]
+        - <code class="doc-symbol doc-symbol-method"></code> [`get_objects`][hopsworks_common.semantic_layer.SemanticProject.get_objects]
         - <code class="doc-symbol doc-symbol-method"></code> [`serving`][hopsworks_common.semantic_layer.SemanticProject.serving]
-    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticMetric`][hopsworks_common.semantic_layer.SemanticMetric]
-    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticGroupBy`][hopsworks_common.semantic_layer.SemanticGroupBy]
+    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticQueryResult`][hopsworks_common.semantic_layer.SemanticQueryResult]
+    - <code class="doc-symbol doc-symbol-docs"></code> [MetricFlow SQL extensions](https://github.com/dbt-labs/metricflow/blob/v2/docs/sql_extensions.md)
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>

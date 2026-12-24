@@ -22,7 +22,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
-| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2 with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532], whose members check comes before the upgrade. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled. |
 | [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
@@ -673,21 +673,22 @@ On a cluster upgraded from a 6.0.0p4 database it ran 6 migrations in about a min
 
 5.3 adds the semantic layer and installs it by default on a full platform with Trino and the nginx ingress class, see [Install or leave it out][semantic-admin-enable].
 A satellite and a release with Trino off get none of it by default.
-A release with another ingress class, such as the AWS Load Balancer Controller or the OpenShift router, gets the gateway, which serves nothing there, but not its Ingresses or the backend side; the chart's `values.aws.yaml` and `values.openshift.yaml` set `global._hopsworks.semanticLayer.enabled: false` to leave it out entirely.
+A release with another ingress class, such as the AWS Load Balancer Controller or the OpenShift router, gets the gateway, which serves nothing there, but not its Ingresses or the backend side, and `helm upgrade` prints a warning that says so; the chart's `values.aws.yaml` and `values.openshift.yaml` set `global._hopsworks.semanticLayer.enabled: false` to leave it out entirely.
 To serve the semantic layer behind such a controller, set `global._hopsworks.semanticLayer.enabled: true` and give its Ingresses that controller's settings, see [Ingress annotations][semantic-admin-ingress].
 Check the following before the upgrade, or leave the semantic layer out with `global._hopsworks.semanticLayer.enabled: false`:
 
 - **Room in `ts_1`.**
   The query history is the table `hopsworks.semantic_query` in RonDB's disk tablespace `ts_1`, which feature groups with disk columns share, and keeps each query for 30 days at about 13,000 bytes.
   Check the free space of `ts_1` and add a data file when the history will need it, see [Query history storage][semantic-admin-history-storage].
-- **The 5.3 library in `python-feature-pipeline`.**
-  Metric export jobs run in each project's `python-feature-pipeline` environment, and fail before they write with an older Hopsworks library there, see [Who runs an export][semantic-exports-owner].
-- **Memory for the gateway.**
-  The semantic gateway runs one replica of 4 GiB by default, see [Memory][semantic-admin-memory].
+- **The release's library in `python-feature-pipeline`.**
+  Export jobs run in each project's `python-feature-pipeline` environment, and fail before they write with an older Hopsworks library there, see [Who runs an export][semantic-exports-owner].
+- **Memory and limits.**
+  The semantic gateway runs one replica with a memory limit of 5632 MiB and a request of 3200 MiB by default, its MetricFlow compiler processes included, see [Memory][semantic-admin-memory].
+  `helm upgrade` stops at render, naming the values, when `rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction` is below 30002, which the new cluster variable `max_metrics_per_build` needs at its default, see [Metrics per build][semantic-admin-max-metrics].
 - **Arrow Flight SQL from outside the cluster.**
   The gateway's Flight SQL load balancer is off by default, so BI tools and other Flight SQL clients outside the cluster reach the gateway only after `semantic-gateway.externalLoadBalancer.enabled: true`, see [The Flight SQL load balancer][semantic-connect-admin-lb].
   Until then, the connection details give the gateway's Service, which clients inside the cluster reach.
-  REST and GraphQL go through the Hopsworks ingress and need nothing.
+  REST goes through the Hopsworks ingress and needs nothing.
 
 The upgrade runs a new pre-upgrade hook Job, `semantic-gateway-signing-init`.
 It creates the Secret `semantic-gateway-signing` with a random key when the Secret holds none, and leaves a key that exists alone.
@@ -1562,7 +1563,43 @@ rondb:
 
 These changes ship in 5.3.2.
 They apply to an upgrade to 5.3.2 or later from 5.2.x, 5.3.0 or 5.3.1.
+The two semantic layer sections apply from 5.3.0 or 5.3.1, whose semantic layer runs MetricFlow v1.
 [Project Observers][upgrade-project-observers] also applies to an upgrade to 5.0.17, 5.1.4 or 5.2.10, or a later release of the same line.
+
+### Semantic layer on MetricFlow v2 { #upgrade-semantic-layer-v2 }
+
+5.3.2 moves the semantic layer from MetricFlow v1 to MetricFlow v2: definitions become `knowledge:` YAML of datasets, calculations, relationships and constellations, and queries become MetricFlow SQL, see [Write definitions][semantic-define-metrics] and [Query the semantic layer][semantic-query-metrics].
+The upgrade does not convert v1 definitions, and 5.3.2 does not read them.
+
+- **Memory.** The gateway container's memory limit is 5632 MiB per replica, up from 4 GiB, since it also runs the compiler processes, and its request 3200 MiB: check the node size, quotas and LimitRanges.
+  `helm upgrade` stops at render, with an error that names the values, when the heap, the Arrow buffers, the compiler processes and the JVM's own memory exceed the memory limit, or the heap cannot hold the caches and a JSON answer per query slot, counted at 4 times `maxJsonBytes`, see [Memory][semantic-admin-memory].
+  The 5.3 values `resources` of 4 GiB, `jvmOptions: -XX:MaxRAMPercentage=50` and `maxJsonBytes: 67108864` fail it: before the upgrade, remove them from your values, or set a memory limit of at least 4608 MiB, a `-XX:MaxRAMPercentage` of at most 36, and `maxJsonBytes: 16777216`, the new default.
+  `--reuse-values` keeps those 5.3 values and leaves out the new `compiler` values, which also stops it at render, so upgrade with `--reset-then-reuse-values` instead.
+- **Limits.** `helm upgrade` also stops at render, naming the values, when `rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction` is below 30002, which the new cluster variable `max_metrics_per_build` needs at its default, see [Metrics per build][semantic-admin-max-metrics], or when `semantic-gateway.queryTimeoutSeconds` is above 400 or `httpResponseTimeoutSeconds` above 1100, which the new `semantic_layer_history_grace_seconds` does not cover at its default, see [Cluster variables][semantic-admin-variables].
+- **Ingresses.** With the dbt-compatible layout on, set `hopsworks.semanticLayer.dbtCompatibleLayout.enabled` to `false` before the upgrade, or `helm upgrade` stops with an error that names it.
+  The upgrade deletes the Ingress `hopsworks-semantic-layer-graphql` and, with the layout on before, `hopsworks-semantic-layer-dbt-flight` and `hopsworks-semantic-layer-dbt-graphql`.
+  Under ArgoCD without automatic pruning, prune them in the sync, or delete them with `kubectl -n hopsworks delete ingress <name>`.
+  The layout's DNS record and TLS Secret can then be removed.
+  Arrow Flight SQL through nginx on port 443 goes with them: clients outside the cluster need the [Flight SQL load balancer][semantic-connect-admin-lb], `semantic-gateway.externalLoadBalancer`.
+- **Removed, with no replacement:** the REST paths under `/semantic-layer/v1/`, which answer 404; GraphQL; dbt's JDBC dialect, `{{ semantic_layer.query(...) }}`; the `metrics` table of Arrow Flight SQL; queries answered from an export's feature group.
+  dbt Semantic Layer clients, such as `dbt-sl-sdk` and dbt's Tableau and Power BI connectors, no longer connect: use an [Arrow Flight SQL client][semantic-connect-clients].
+- **Kept:** semantic projects, with their settings, owners and tags, their builds, the feature groups exports wrote, and the query history, whose v1 records keep their requests as they were.
+- **Clients.** Use the Hopsworks Python library 5.3.2 or later, with its MetricFlow SQL methods, such as `SemanticProject.query(sql)` and `catalog()`, in clients and in each project's `python-feature-pipeline` environment, which runs the export jobs; the v1 methods, such as `dimensions()` and `query(metrics=..., group_by=...)`, are removed.
+  The Superset image moves to 6.1.0.4, whose driver reads the v2 tables.
+
+### Semantic projects after the upgrade { #upgrade-semantic-projects-v2 }
+
+- **Rewrite each semantic project's definitions in v2, and compile it.**
+  Until it compiles, a semantic project whose current build is v1 answers every query with 409 and a message to compile the semantic project again, and a compile of v1 files is `INVALID` with an `UNSUPPORTED_FORMAT` issue.
+  [MetricFlow's v1 to v2 guide](https://github.com/dbt-labs/metricflow/blob/v2/docs/from_v1.md) maps the concepts: a semantic model becomes a dataset, a metric a calculation, `metric_time` a time column with `DATE_TRUNC`, and a saved query a [`.sql` file][semantic-saved-queries-define].
+- **Exports** move into the saved query's header, with `primary_key` and `event_time` named, see [Define an export][semantic-exports-define].
+  A v1 export's job stops once a build without it is served, and its feature group stays.
+  A v2 export with the `feature_group` and `version` of a v1 export of the same semantic project goes on writing that feature group, which refuses other columns: give it a `version` of its own, or delete the v1 export's feature group first.
+- **Superset.** Datasets, charts and dashboards on the v1 tables stop working: delete them, and create the dashboards again, see [Dashboards in Superset][semantic-superset-dashboards].
+  A new dashboard of a table that still has a v1 dataset, such as a saved query's, is refused with `SEMANTIC_LAYER_DATASET_CONFLICT` until that dataset is deleted.
+- **Ontology systems** need the ontology app of 5.3.2, semantic access for their app and their old definitions removed, see [Upgrade an ontology system][upgrade-an-ontology-system].
+- **Rollback.** Keep the v1 definition files, in a git branch or a folder of their own, until the cluster stays on 5.3.2.
+  5.3.1 does not read the builds 5.3.2 makes: after a rollback to 5.3.1, point each semantic project at its v1 files and compile it again.
 
 ### Project Observers { #upgrade-project-observers }
 
