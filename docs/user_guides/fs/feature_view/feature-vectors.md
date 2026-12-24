@@ -67,7 +67,7 @@ most_recent_event_time = transactions[0]["event_time"]
 
 The array contains at most the N rows configured by the feature-view query.
 It is ordered newest first unless the query used `ascending=True`.
-An entity with no matching history returns an empty collected array.
+An entity with no matching history returns an empty collected array, the value its rows have in training data.
 
 Use `scan_vectors` when you need the collected source rows as a table instead of one folded feature.
 
