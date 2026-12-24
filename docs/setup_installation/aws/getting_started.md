@@ -471,6 +471,9 @@ kserve:
 Without it the password is `admin`, which is public, so set it before you install.
 The value only takes effect on the first install; change the password in the UI after that.
 
+The chart installs the [Office editor][office-editor-admin], in which project members edit Word, Excel and PowerPoint files in the browser.
+To install without it, set `hopsworks.office.enabled: false` in the values file.
+
 ### Step 2.4: Install the Helm chart
 
 To pull the images from your own registry or an Amazon ECR pull-through cache, install as described in [Private registries and air-gapped installs][private-registry] instead, which writes a registry values file and installs from the unpacked chart.

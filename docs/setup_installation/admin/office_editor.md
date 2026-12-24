@@ -12,13 +12,19 @@ Turned off, a Hopsworks installation includes none of it: no editor image is pul
 ## Turn it on or off { #office-editor-enable }
 
 The chart turns the editor on, except on a cluster where the [requirements][office-editor-requirements] say it keeps the editor off.
-To turn it off, set `hopsworks.office.enabled` to `false` in the values of the Hopsworks chart and run `helm upgrade`:
+To turn it off, set `hopsworks.office.enabled` to `false` in the values file of the installation:
 
 ```yaml
 hopsworks:
   office:
     enabled: false
 ```
+
+- **On a new installation**, add it before `helm install`.
+- **On an upgrade from 5.3**, add it to the values of the upgrade to 5.4, see [Office editor][upgrade-54-office-editor] in the upgrade guide.
+- **On a running cluster**, add it and run `helm upgrade` with the chart version that is installed.
+
+Keep the value in the file, because an upgrade without it turns the editor on again.
 
 Turn the editor on and off with this value and not by changing `enable_office` on the configuration page, because the chart writes `enable_office` again on every upgrade and also installs what the editor's pods need on a cluster with [Kyverno][office-editor-requirements].
 
