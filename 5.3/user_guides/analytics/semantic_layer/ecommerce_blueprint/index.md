@@ -6,10 +6,13 @@ It is the canonical example of a semantic layer on Hopsworks: metrics defined on
 The build creates:
 
 - four feature groups of generated orders, written by a backfill of two years and a daily job;
-- the semantic project named after `<name>` with hyphens turned into underscores, such as `ecommerce_semantic` for `ecommerce-semantic`, the blueprint's dbt project with four semantic models, 26 metrics and three saved queries;
-- the app `<name>-chat`, where questions in plain language are translated by an LLM into metric queries.
+- the semantic project named after `<name>` with hyphens turned into underscores, such as `ecommerce_semantic` for `ecommerce-semantic`, with the blueprint's definitions: four datasets, a constellation and three saved queries;
+- the app `<name>-chat`, where questions in plain language are translated by an LLM into MetricFlow SQL.
 
 ## Build it { #semantic-ecommerce-blueprint-build }
+
+Only a Data owner of the project builds it, since its chat app queries the semantic layer as each member who opens it, see [Query from an app][semantic-apps-create].
+For anyone else the build stops before it asks anything, with a message that names the factory and the project.
 
 === "UI"
 
@@ -29,8 +32,8 @@ The build runs six phases, recorded in the system's `system.yaml`:
 | --- | --- |
 | Test the generator and app | Runs the tests of the generator and of the app's translator. |
 | Backfill history | Writes two years of history up to the last midnight (UTC) with the job `<name>-backfill`. |
-| Register and compile metrics | Writes the time spine, registers the dbt project as the semantic project and compiles it; `hops semantic test` runs every metric once. |
-| Reconcile metrics | Checks that the totals of nine metrics equal SQL over the feature groups, and runs the saved queries. |
+| Register and compile metrics | Registers the definitions as the semantic project and compiles it; `hops semantic test` runs every metric once. |
+| Reconcile metrics | Checks that the totals of nine metrics equal SQL over the feature groups, to the cent, and runs the saved queries. |
 | Deploy the chat app | Deploys `<name>-chat` and smoke-tests it. |
 | Schedule the daily job | Schedules `<name>-daily`, which writes each new day. |
 
@@ -54,27 +57,23 @@ Every row is a function of its day, so a replayed day rewrites the same rows.
 All money is in USD, without shipping, and relates as `gross_sales - discounts - returns = revenue` and `revenue - cost_of_goods_sold = gross_profit`.
 Cancelled orders count in no money metric; a returned order is refunded in full.
 
-| Metric | Type | Meaning |
+| Table | Kind | Metrics |
 | --- | --- | --- |
-| `revenue` | simple | Net revenue: what customers paid for the items they kept. |
-| `gross_sales`, `discounts`, `returns` | simple | List value before discounts, discounts given, and refunds. |
-| `cost_of_goods_sold`, `gross_profit` | simple | Cost of the units kept, and revenue minus that cost. |
-| `gross_margin` | ratio | Gross profit over net revenue. |
-| `orders`, `completed_orders`, `returned_orders`, `cancelled_orders`, `all_orders` | simple | Orders by status; `orders` excludes cancelled ones. |
-| `average_order_value`, `units_per_order` | ratio | Net revenue and units per completed order. |
-| `units_sold`, `buyers`, `revenue_per_buyer` | simple, ratio | Units kept, distinct customers who ordered, and revenue per buyer. |
-| `discount_rate`, `return_rate`, `cancellation_rate` | ratio | Shares from 0 to 1. |
-| `shipping_revenue`, `new_customers` | simple | Shipping charged on completed orders, and signups by signup date. |
-| `revenue_month_to_date`, `revenue_trailing_28d` | cumulative | Month to date and trailing 28 days; grouped by `metric_time`. |
-| `revenue_last_year`, `revenue_growth_yoy` | derived, offset | The same period a year earlier, and the growth against it; grouped by `metric_time`. |
+| `order_items`, a dataset of order lines | Money and units | `revenue` (net revenue), `gross_sales`, `discounts`, `returns`, `cost_of_goods_sold`, `gross_profit`, `units_sold` |
+| `order_items` | Ratios | `gross_margin`, `discount_rate` |
+| `order_items` | Windows, grouped by `ordered_date` | `revenue_trailing_28d`, `revenue_last_year`, `revenue_growth_yoy` |
+| `orders`, a dataset of orders | Counts | `orders` (not cancelled), `completed_orders`, `returned_orders`, `cancelled_orders`, `all_orders`, `buyers` |
+| `orders` | Ratios and money | `return_rate`, `cancellation_rate`, `shipping_revenue` |
+| `customers` | Counts | `new_customers`, by `signup_ts` |
+| `sales`, a constellation of order lines and orders | Metrics that divide one by the other | `revenue`, `units_sold`, `orders`, `completed_orders`, `buyers`, `average_order_value`, `units_per_order`, `revenue_per_buyer` |
 
-The dimensions are `metric_time` at any grain, the customer's `customer__region`, `customer__country`, `customer__city`, `customer__segment`, `customer__loyalty_tier`, `customer__acquisition_channel` and `customer__signup_month`, the order's `order__channel`, `order__payment_method`, `order__promotion`, `order__status` and `order__customer_type`, and the product's `product__category`, `product__subcategory`, `product__brand` and `product__price_band`.
-The order metrics cannot be grouped by product, since an order has several.
+An order line reaches its order, customer and product in one hop: `order.channel`, `customer.region`, `product.category`.
+The `sales` constellation groups by the roles `ordered_at`, `customer`, `channel`, `payment_method`, `promotion` and `customer_type`, and not by product, which orders do not have.
+The saved queries are `revenue_by_region_monthly`, `category_performance_quarterly` and `segment_overview_quarterly`.
 
 ```bash
-hops semantic query ecommerce_semantic --metrics revenue,average_order_value \
-  --group-by metric_time__quarter,customer__segment --start-time 2026-01-01
-hops semantic query ecommerce_semantic --metrics revenue_growth_yoy --group-by metric_time__month
+hops semantic query ecommerce_semantic "SELECT DATE_TRUNC('quarter', ordered_at) AS quarter, customer.segment AS segment, AGG(revenue) AS revenue, AGG(average_order_value) AS aov FROM sales WHERE ordered_at >= TIMESTAMP '2026-01-01 00:00:00' GROUP BY 1, 2 ORDER BY 1, 2"
+hops semantic query ecommerce_semantic "SELECT DATE_TRUNC('month', ordered_date) AS month, AGG(revenue_growth_yoy) AS growth FROM order_items GROUP BY 1 ORDER BY 1"
 hops semantic query ecommerce_semantic --saved-query category_performance_quarterly
 ```
 
@@ -91,7 +90,11 @@ A Data owner sets the project default model and registers providers in the proje
 
 The LLM writes the query, never the answer:
 
-- it sees the semantic project's metrics and dimensions, with the values of the small dimensions, and the question, never a data row;
-- it answers with a JSON query of metrics, group-bys, filters, a time range, an order and a limit;
-- the app refuses a name the catalog lacks, a filter value a dimension does not take and a group-by a metric cannot reach, and sends the reason back to the LLM once;
-- the query runs through the semantic layer as the member who started the app, with the filter values bound as literals, never as SQL.
+- it sees the semantic project's catalog, each table's metrics and the fields they are grouped and filtered by, with the values of each text field that has at most 60 of them, and the question, and no other data;
+- it answers with a JSON plan of a table, metrics, group-bys, filters, a time range, an order and a limit;
+- the app refuses a name the catalog lacks and a filter value a field does not take, writes the plan as MetricFlow SQL itself, with names from the catalog and values as literals, and has the semantic layer compile it before it runs; a refused plan or statement goes back to the LLM once, with the reason;
+- the query runs through the semantic layer as the member who asks.
+
+Each member sees only what they can read themselves, the listed field values included, whoever started the app.
+The build creates the app with `--semantic-access`, which only a Data owner can turn on, and the app reads the member's token from each request, see [Query from an app][semantic-apps].
+A request without a token is answered 401 with a message: a visitor with a public link to the app can open its page and reads no data.

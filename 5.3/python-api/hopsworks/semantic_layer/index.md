@@ -5,6 +5,11 @@
       show_root_full_path: true
       show_root_heading: true
 
+::: hopsworks_common.semantic_layer.MemberSemanticProject
+    options:
+      heading_level: 2
+      show_root_heading: true
+
 ::: hopsworks_common.semantic_layer.SemanticBuild
     options:
       heading_level: 2
@@ -20,17 +25,7 @@
       heading_level: 2
       show_root_heading: true
 
-::: hopsworks_common.semantic_layer.SemanticGroupBy
-    options:
-      heading_level: 2
-      show_root_heading: true
-
 ::: hopsworks_common.semantic_layer.SemanticIssue
-    options:
-      heading_level: 2
-      show_root_heading: true
-
-::: hopsworks_common.semantic_layer.SemanticMetric
     options:
       heading_level: 2
       show_root_heading: true
@@ -41,11 +36,6 @@
       show_root_heading: true
 
 ::: hopsworks_common.semantic_layer.SemanticQueryResult
-    options:
-      heading_level: 2
-      show_root_heading: true
-
-::: hopsworks_common.semantic_layer.SemanticSavedQuery
     options:
       heading_level: 2
       show_root_heading: true
