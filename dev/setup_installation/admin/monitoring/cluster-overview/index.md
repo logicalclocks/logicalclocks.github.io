@@ -41,7 +41,7 @@ Select a project namespace in **Workloads**, **Pods**, **Events**, or **Storage*
 Pod logs and resource recommendations are available for platform namespaces.
 
 For a custom Kubernetes role, check the [cluster overview upgrade permissions][upgrade-cluster-overview-access].
-For indexed logs across services and time ranges, see [Services Logs][services-logs].
+For indexed logs across services and time ranges, see [Service Logs][services-logs].
 
 ## Review alerts and changes { #cluster-overview-alerts }
 

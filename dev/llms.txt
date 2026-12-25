@@ -473,7 +473,7 @@
 - [Services Dashboards](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/grafana/index.md))
 - [Costs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/costs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/costs/index.md))
 - [Export Metrics](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/export-metrics/index.md))
-- [Services Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))
+- [Service Logs](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs/index.md))
 - [Service Log Labels](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/services-logs-labels/index.md))
 - [WebSocket Proxy Pool](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/monitoring/websocket-pool/index.md))
 - [Alerts](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/) ([md](https://docs.hopsworks.ai/latest/setup_installation/admin/alert/index.md))

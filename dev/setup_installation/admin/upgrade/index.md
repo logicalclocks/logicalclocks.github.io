@@ -1467,6 +1467,57 @@ Agree with its owner on when to move it, then:
     kubectl delete clusterservingruntime kserve-tritonserver
     ```
 
+### Service logs { #upgrade-54-service-logs }
+
+5.4 changes how service logs are collected and indexed, for the [Service Logs][services-logs] pages.
+Before the upgrade, check these values if you set them:
+
+- `olk.filebeat.logs_locations`: a location of your own keeps its `logtype`, usually `log`, which leaves each line of a stack trace a line of its own.
+  Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
+- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map lands under `attrs`, as `attrs.<name>`, see [Services you add][services-logs-extend].
+  An entry for a service that Service Logs now covers no longer applies, and no entry applies to pods in project namespaces.
+- `olk.logstash.extraPipelines` entries with `logType: service`: these pipelines now get each JSON line as written, in `message`, rather than decoded into the event, so a condition on a key of the line no longer matches.
+  Decode the line in the pipeline first, with a `json` filter on `message`.
+- `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
+- `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
+
+During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
+Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and Filebeat then ships the lines written meanwhile from the container log files.
+Filebeat takes over the read positions of the `log` input, so it goes on from where that input stopped in each file, and the current day's `.services-*` index gets the new fields.
+A line sent but not yet acknowledged when a Filebeat or Logstash pod restarts can be indexed twice, and the lines a Logstash pod held in memory when it was killed are lost.
+A line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
+
+A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it with an incompatible value until then, so they are not indexed; this lists such fields:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
+```
+
+Logstash starts once the `install-opensearch-templates` init container of OpenSearch Dashboards has installed the index templates: until then the Logstash pods wait in `Init`, restarting the wait every 30 minutes, and collection pauses.
+If they stay there, read the logs of both init containers:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates
+kubectl logs -n <namespace> deploy/logstash-deployment -c logstash-init
+```
+
+Logstash collects its pipeline statistics again, on port 9600 of each Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused; this reads them from every pod:
+
+```bash
+for pod in $(kubectl get pods -n <namespace> -l app=logstash -o name); do
+  echo "$pod"
+  kubectl exec -n <namespace> "$pod" -- curl -s localhost:9600/_node/stats/pipelines/services.conf \
+    | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+done
+```
+
+The lines of jobs and Python apps no longer reach the service logs: they stay in the logs of the job or app.
+Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
+Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
+
+A rollback to a release whose Filebeat uses the `log` input, such as 5.3, needs the registry from before the take-over, or Filebeat ships each node's current container logs again.
+Filebeat keeps it as `registry/filebeat/log.json-<timestamp>.bak` in `/var/lib/filebeat-data/<namespace>` on each node; contact Hopsworks support to restore it before the rollback.
+
 ### Built-in transformation functions in Arrow mode { #upgrade-54-arrow-transformation-functions }
 
 5.4 adds the [`arrow` execution mode](../../user_guides/fs/transformation_functions.md#arrow-mode) for transformation functions, and the built-in functions run in it.
