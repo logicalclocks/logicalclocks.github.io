@@ -15,13 +15,17 @@ In this guide you will learn which labels are kept by default, and how to append
 
 | Label | Purpose |
 | --- | --- |
-| `name` | Excludes Filebeat's own logs from collection. |
+| `name` | Identifies some services, such as the Strimzi operator, and Filebeat's own pods. |
 | `app` | Service identification, read by most pipelines. |
 | `app.kubernetes.io/name` | Service identification for charts using the recommended Kubernetes labels. |
+| `app.kubernetes.io/component` | Component within a service, for charts using the recommended Kubernetes labels. |
+| `strimzi.io/broker-role` | Marks a Kafka broker. |
+| `strimzi.io/controller-role` | Marks a Kafka controller. |
 | `service` | Service name. |
 | `component` | Component within a service. |
 | `rondbService` | RonDB process type. |
 | `user` | Owner of a job, notebook or serving instance. |
+| `deployment-type` | Marks the pod of a job or a Python app. |
 | `job-type` | Job type. |
 | `job-id` | Job identifier. |
 | `job-name` | Job name. |
@@ -49,12 +53,13 @@ In this guide you will learn which labels are kept by default, and how to append
 | `hopsworks.ai/onlinefs-cluster` | Marks an online feature store namespace. |
 
 Filebeat collects logs from the release namespace, from namespaces carrying either of these two labels, and from any namespace listed in `olk.filebeat.extraNamespaces`.
+With a namespace selector, `olk.filebeat.namespaceSelector` or the one `global._hopsworks.tenant.id` sets, such a labelled namespace must also match it.
 
 ## Default node labels
 
 | Label | Purpose |
 | --- | --- |
-| `kubernetes.io/hostname` | Node name, read by the services, Spark, Python and serving pipelines. |
+| `kubernetes.io/hostname` | Node name. |
 
 ## How labels appear in a log document
 
@@ -68,27 +73,12 @@ Filebeat collects logs from the release namespace, from namespaces carrying eith
 }
 ```
 
-Dots in a label key are replaced by underscores.
+Filebeat replaces the dots in a label key with underscores, in pod, namespace and node labels alike, and keeps the slash.
 In OpenSearch Dashboards, search for `kubernetes.labels.app_kubernetes_io/name`, not `kubernetes.labels.app.kubernetes.io/name`.
 
 ## Labels Hopsworks' log filtering reads
 
-Four defaults are unioned into the effective set whatever the lists below say, because losing one breaks log collection rather than degrading a field:
-
-| Label | Dimension | What breaks without it |
-| --- | --- | --- |
-| `name` | pod | Filebeat collects its own logs. It logs every OpenSearch rejection with the document embedded, so this feeds back on itself. |
-| `hopsworks.ai/project` | namespace | Project namespaces are no longer collected. |
-| `hopsworks.ai/onlinefs-cluster` | namespace | Online feature store namespaces are no longer collected. |
-| `kubernetes.io/hostname` | node | The services, Spark, Python and serving pipelines lose the node field. |
-
-`name` and `hopsworks.ai/onlinefs-cluster` are read by the chart's own Filebeat configuration rather than by a pipeline.
-`hopsworks.ai/project` is read by both: the Filebeat namespace gate and the `discriminator.conf` pipeline, which derives the project field from it.
-They cost eight fields of the 1000-field budget, not four: a dynamically mapped string label is indexed as `text` plus a `.keyword` sub-field, so every key counts twice.
-The same doubling applies to any label you append, which halves the effective budget.
-
-Every default is in this category: the audit of the shipped set found no key that is collected without something reading it.
-They live in the `logFiltering*` values, so the set is visible and auditable:
+The defaults above are the `logFiltering*` values, the labels that Filebeat's collection rules and the Logstash pipelines read:
 
 ```yaml
 olk:
@@ -102,11 +92,23 @@ olk:
         - "kubernetes.io/hostname"
 ```
 
-The effective set for a dimension is `logFiltering*` plus `extra*`, de-duplicated.
-Removing a key from `logFiltering*` is possible, since Helm cannot make a value read-only, and breaks whatever reads it: the four above stop log collection, and the rest stop a Logstash routing or enrichment branch from matching.
-A location that genuinely needs different metadata should set `addKubernetesMetadata: false` and supply its own processors instead.
+The labels Filebeat keeps for a dimension are its `logFiltering*` list and its `extra*` list, de-duplicated, and also:
 
-A log location that genuinely needs different metadata should instead set `addKubernetesMetadata: false` and supply its own processors, as described below.
+- for pods, the `serviceLabelKey` of each `olk.logstash.extendServicesPipeline` entry;
+- for namespaces, the label keys of the namespace selector.
+
+Nothing else is added: a key removed from a `logFiltering*` list is not kept, and whatever reads it stops matching.
+These defaults decide what is collected or where it is filed:
+
+| Label | Dimension | Without it |
+| --- | --- | --- |
+| `hopsworks.ai/project` | namespace | Project namespaces are not collected, and lines lose their project. |
+| `hopsworks.ai/onlinefs-cluster` | namespace | Online feature store namespaces are not collected. |
+| `name` | pod | The lines of the services the pipelines identify by it, such as the Strimzi operator and Velero, are no longer filed under them. |
+
+Each kept label key costs two fields of the 1000-field limit, since a string label is indexed as `text` with a `.keyword` sub-field.
+
+A log location that needs different metadata sets `addKubernetesMetadata: false` and supplies its own processors, as described below.
 
 ## Metadata collection per log location
 
@@ -121,7 +123,7 @@ olk:
         mountPaths:
           - /var/log/containers
           - /var/log/pods
-        logtype: log
+        logtype: filestream
         glob: "/*.log"
         addKubernetesMetadata: true
         processors: []
@@ -155,12 +157,13 @@ olk:
 The extra lists are appended to the defaults and de-duplicated, so repeating a default is harmless.
 Label keys named by `olk.logstash.extendServicesPipeline` are added automatically and do not need an entry here.
 
-An appended label is stored on the log document and is searchable and aggregatable in OpenSearch Dashboards.
+A kept label of any dimension is searchable in OpenSearch Dashboards, and aggregatable through its `.keyword` sub-field.
 Routing and field extraction are done by the Logstash pipelines, which read a fixed set of keys, so an appended label does not change how a log line is parsed.
 
 ## Replace the filtering set
 
-Override `logFiltering*` to replace the set that Hopsworks' filtering reads. Only do this if you know what stops working:
+Override a `logFiltering*` list to replace its labels.
+A key left out is no longer kept, and whatever reads it stops matching, as listed above:
 
 ```yaml
 olk:
@@ -170,8 +173,6 @@ olk:
         - "app"
         - "my.corp/team"
 ```
-
-The `logFiltering*` lists hold the keys Hopsworks' own log filtering reads, so removing one silently breaks whatever reads it.
 
 ## Collect annotations
 
@@ -215,4 +216,4 @@ Set a toggle to `true` to add the field, `false` to drop it, or leave it unset t
 
 ## Going Further
 
-See [Services Logs](services-logs.md) for accessing the collected logs in OpenSearch Dashboards.
+See [Service Logs][services-logs] for searching the collected logs and opening their dashboards.
