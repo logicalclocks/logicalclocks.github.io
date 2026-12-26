@@ -4,7 +4,7 @@ Values under `onlinefs` configure OnlineFS, which consumes feature rows from Kaf
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798287676` (Hopsworks `5.4.0`)._
 
 Always deployed.
 

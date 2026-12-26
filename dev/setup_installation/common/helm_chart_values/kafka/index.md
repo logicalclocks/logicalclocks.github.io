@@ -4,7 +4,7 @@ Values under `kafka` configure Kafka, run by the Strimzi operator, which carries
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798287676` (Hopsworks `5.4.0`)._
 
 Deployed when [`global._hopsworks.kafka.enabled`](global.md#helm.global._hopsworks.kafka.enabled) is `true`.
 

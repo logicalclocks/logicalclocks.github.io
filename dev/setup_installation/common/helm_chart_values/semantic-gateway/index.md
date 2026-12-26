@@ -23,7 +23,7 @@ A pod is ready once every compiler process listens, at `/ready` on the metrics p
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798287676` (Hopsworks `5.4.0`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -80,8 +80,8 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         registry: null
         repository: hopsworks/semantic-gateway
         tag: null
-      jvmOptions: -XX:MaxRAMPercentage=50
-      maxJsonBytes: 67108864
+      jvmOptions: -XX:MaxRAMPercentage=36
+      maxJsonBytes: 16777216
       maxJsonRows: 100000
       maxRows: 1000000
       networkPolicy:
@@ -96,10 +96,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
       resources:
         limits:
           cpu: '2'
-          memory: 4Gi
+          memory: 5632Mi
         requests:
           cpu: 500m
-          memory: 4Gi
+          memory: 3200Mi
       security:
         runAsGroup: 1000
         runAsUser: 1000
@@ -120,15 +120,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `semantic-gateway.arrowMemoryLimitBytes` <a class="headerlink" href="#helm.semantic-gateway.arrowMemoryLimitBytes" title="Permanent link">#</a> { #helm.semantic-gateway.arrowMemoryLimitBytes }
 :   Type `string`, default `nil`.
-    bytes of Arrow buffers the queries of a replica hold at once (ARROW_MEMORY_LIMIT_BYTES); a query that needs more fails. Null leaves the gateway's default, half the JVM heap (1 GiB with the default memory limit). The buffers sit outside the heap, so heap + this + the JVM's own memory must fit the memory limit (resources.limits)
-
-`semantic-gateway.biTables.enabled` <a class="headerlink" href="#helm.semantic-gateway.biTables.enabled" title="Permanent link">#</a> { #helm.semantic-gateway.biTables.enabled }
-:   Type `bool`, default `true`.
-    show each semantic project over Flight SQL as tables (a metrics table and one per saved query) and translate BI tools' SQL over them into metric queries (BI_TABLES_ENABLED). Experimental
-
-`semantic-gateway.buildCacheEntries` <a class="headerlink" href="#helm.semantic-gateway.buildCacheEntries" title="Permanent link">#</a> { #helm.semantic-gateway.buildCacheEntries }
-:   Type `int`, default `100`.
-    compiled builds each replica keeps in memory (BUILD_CACHE_ENTRIES)
+    bytes of Arrow buffers the queries of a replica hold at once (ARROW_MEMORY_LIMIT_BYTES); a query that needs more fails. Null leaves the gateway's default, half the JVM heap (1014 MiB with the default memory limit). The buffers sit outside the heap, so heap + this + compiler.memoryLimitMb + the JVM's own memory must fit the memory limit (resources.limits)
 
 `semantic-gateway.cache.dataVersionSeconds` <a class="headerlink" href="#helm.semantic-gateway.cache.dataVersionSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.cache.dataVersionSeconds }
 :   Type `int`, default `30`.
@@ -145,10 +137,6 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `semantic-gateway.cache.ttlSeconds` <a class="headerlink" href="#helm.semantic-gateway.cache.ttlSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.cache.ttlSeconds }
 :   Type `int`, default `300`.
     seconds a cached result is served before the query runs on Trino again (CACHE_TTL_SECONDS)
-
-`semantic-gateway.cors.allowedOrigins` <a class="headerlink" href="#helm.semantic-gateway.cors.allowedOrigins" title="Permanent link">#</a> { #helm.semantic-gateway.cors.allowedOrigins }
-:   Type `list`, default `[]`.
-    Browser origins whose pages may call the GraphQL API (CORS_ALLOWED_ORIGINS), such as a spreadsheet add-in's, for example <https://addin.example.com>; "*" allows any. Requests authenticate with the Authorization header, never cookies. None by default
 
 `semantic-gateway.dependencies.hopsworks` <a class="headerlink" href="#helm.semantic-gateway.dependencies.hopsworks" title="Permanent link">#</a> { #helm.semantic-gateway.dependencies.hopsworks }
 :   Type `object`.
@@ -213,11 +201,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `semantic-gateway.flightPort` <a class="headerlink" href="#helm.semantic-gateway.flightPort" title="Permanent link">#</a> { #helm.semantic-gateway.flightPort }
 :   Type `int`, default `18446`.
-    Port of the Arrow Flight SQL server (FLIGHT_PORT), which dbt's JDBC dialect, ADBC and dbt-sl-sdk clients query, and of externalLoadBalancer, which serves it outside the cluster. hopsworks.variables.semantic_gateway_flight_port tells those clients the port, so change both together. Inside the cluster the ClusterIP Service serves it at 18446 whatever this is.
-
-`semantic-gateway.graphql.maxFields` <a class="headerlink" href="#helm.semantic-gateway.graphql.maxFields" title="Permanent link">#</a> { #helm.semantic-gateway.graphql.maxFields }
-:   Type `int`, default `500`.
-    most fields a GraphQL operation may select, each alias counted (GRAPHQL_MAX_FIELDS). A larger operation is refused before it runs
+    Port of the Arrow Flight SQL server (FLIGHT_PORT), which Flight SQL JDBC and ADBC clients query, and of externalLoadBalancer, which serves it outside the cluster. hopsworks.variables.semantic_gateway_flight_port tells those clients the port, so change both together. Inside the cluster the ClusterIP Service serves it at 18446 whatever this is.
 
 `semantic-gateway.handleTtlSeconds` <a class="headerlink" href="#helm.semantic-gateway.handleTtlSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.handleTtlSeconds }
 :   Type `int`, default `3600`.
@@ -264,12 +248,12 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     image tag. If not set, the chart's appVersion, the Hopsworks version the gateway is built with
 
 `semantic-gateway.jvmOptions` <a class="headerlink" href="#helm.semantic-gateway.jvmOptions" title="Permanent link">#</a> { #helm.semantic-gateway.jvmOptions }
-:   Type `string`, default `"-XX:MaxRAMPercentage=50"`.
-    JVM options of the gateway, passed as JAVA_TOOL_OPTIONS. -XX:MaxRAMPercentage=50 makes the heap half the memory limit, leaving the other half for the Arrow buffers and the JVM's own memory (resources.limits). The image adds -XX:+ExitOnOutOfMemoryError, so the pod restarts on an OutOfMemoryError whatever this holds
+:   Type `string`, default `"-XX:MaxRAMPercentage=36"`.
+    JVM options of the gateway, passed as JAVA_TOOL_OPTIONS. -XX:MaxRAMPercentage=36 makes the heap 36% of the memory limit, leaving the rest for the Arrow buffers, the compiler process and the JVM's own memory (resources.limits). The image adds -XX:+ExitOnOutOfMemoryError, so the pod restarts on an OutOfMemoryError whatever this holds
 
 `semantic-gateway.maxJsonBytes` <a class="headerlink" href="#helm.semantic-gateway.maxJsonBytes" title="Permanent link">#</a> { #helm.semantic-gateway.maxJsonBytes }
-:   Type `int`, default `67108864`.
-    most bytes, counted as JSON text, a JSON or CSV query result holds (MAX_JSON_BYTES). A larger result is refused with 413. Each query slot may hold one on the heap, so queryConcurrency x maxJsonBytes must fit the heap with the cache (resources.limits)
+:   Type `int`, default `16777216`.
+    most bytes, counted as JSON text, a JSON or CSV query result holds (MAX_JSON_BYTES). A larger result is refused with 413. Each query slot may hold one on the heap, where it takes up to several times its size as text, so queryConcurrency x maxJsonBytes x 4 must fit the heap with the cache (resources.limits)
 
 `semantic-gateway.maxJsonRows` <a class="headerlink" href="#helm.semantic-gateway.maxJsonRows" title="Permanent link">#</a> { #helm.semantic-gateway.maxJsonRows }
 :   Type `int`, default `100000`.
@@ -297,23 +281,23 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `semantic-gateway.queryConcurrency` <a class="headerlink" href="#helm.semantic-gateway.queryConcurrency" title="Permanent link">#</a> { #helm.semantic-gateway.queryConcurrency }
 :   Type `int`, default `16`.
-    queries each replica runs at once (QUERY_CONCURRENCY). A query that finds no free slot within 30 s is refused with 503. Each slot may hold a JSON answer of maxJsonBytes on the heap (resources.limits)
+    queries each replica runs at once (QUERY_CONCURRENCY). A query that finds no free slot within 30 s is refused with 503. Each slot may hold a JSON answer of maxJsonBytes on the heap, counted at 4 times its size (resources.limits)
 
 `semantic-gateway.queryTimeoutSeconds` <a class="headerlink" href="#helm.semantic-gateway.queryTimeoutSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.queryTimeoutSeconds }
 :   Type `int`, default `300`.
-    seconds a query may run on Trino before the gateway cancels it (QUERY_TIMEOUT_SECONDS), counted after the up to 30 s it may wait for a slot. The read and send timeouts of the Ingresses in front of the gateway (hopsworks.semanticLayer) must exceed this plus 30, or nginx answers 504 for a query that then succeeds: raise them with it
+    seconds a query may run on Trino before the gateway cancels it (QUERY_TIMEOUT_SECONDS), counted after the up to 30 s it may wait for a slot. The read and send timeouts of the Ingress in front of the gateway (hopsworks.semanticLayer.ingress) must exceed this plus 30, or nginx answers 504 for a query that then succeeds: raise them with it
 
 `semantic-gateway.replicas` <a class="headerlink" href="#helm.semantic-gateway.replicas" title="Permanent link">#</a> { #helm.semantic-gateway.replicas }
 :   Type `int`, default `1`.
     Number of replicas. One by default, since every full platform install gets the gateway; two or more keep queries running through a pod's restart. Not rendered while the HPA is enabled: the HPA then owns spec.replicas and this value is its minReplicas.
 
 `semantic-gateway.resources.limits` <a class="headerlink" href="#helm.semantic-gateway.resources.limits" title="Permanent link">#</a> { #helm.semantic-gateway.resources.limits }
-:   Type `object`, default `{"cpu":"2","memory":"4Gi"}`.
-    resource limits of the gateway container. With the defaults, the 4Gi memory limit is a 2 GiB heap (jvmOptions), 1 GiB of Arrow buffers outside the heap (arrowMemoryLimitBytes) and 1 GiB for the JVM's own memory (metaspace, thread stacks, gRPC buffers). The heap holds the result cache (cache.maxBytes, 256 MiB), the query history queue (64 MiB) and a JSON answer in each query slot (queryConcurrency x maxJsonBytes, 16 x 64 MiB): 1344 MiB, leaving the rest of the heap for compiled builds and the queries' working memory. The gateway refuses to start when cache.maxBytes + 64 MiB + queryConcurrency x maxJsonBytes exceeds the heap, so raising queryConcurrency, maxJsonBytes or cache.maxBytes past that needs a larger memory limit, in requests and limits together
+:   Type `object`, default `{"cpu":"2","memory":"5632Mi"}`.
+    resource limits of the gateway container. With the defaults, the 5632Mi memory limit is a heap of 2028 MiB (jvmOptions, 36% of the limit), 1014 MiB of Arrow buffers outside the heap (arrowMemoryLimitBytes, half the heap), 1536 MiB for the compiler processes together (compiler.memoryLimitMb) and the remaining 1054 MiB for the JVM's own memory (metaspace, thread stacks, gRPC buffers). The heap holds the result cache (cache.maxBytes, 256 MiB), the query history queue (64 MiB), the compile cache (compiler.cacheMaxBytes, 64 MiB) and a JSON answer in each query slot, counted at 4 times its size as text (queryConcurrency x maxJsonBytes x 4): 256 + 64 + 64 + 16 x 16 x 4 = 1408 MiB, leaving the rest of the heap for the queries' working memory. The gateway refuses to start when cache.maxBytes + 64 MiB + compiler.cacheMaxBytes + queryConcurrency x maxJsonBytes x 4 exceeds the heap, and the chart refuses to render when it does or when heap + Arrow buffers + compiler.memoryLimitMb + 512 MiB exceeds the memory limit. Raising queryConcurrency, maxJsonBytes, cache.maxBytes, compiler.cacheMaxBytes or compiler.memoryLimitMb past that needs a larger memory limit, and a larger heap a larger memory request. With the other defaults, the least memory limit is 4608Mi
 
 `semantic-gateway.resources.requests` <a class="headerlink" href="#helm.semantic-gateway.resources.requests" title="Permanent link">#</a> { #helm.semantic-gateway.resources.requests }
-:   Type `object`, default `{"cpu":"500m","memory":"4Gi"}`.
-    resource requests of the gateway container. Keep the memory request equal to the limit: the JVM sizes itself from the limit
+:   Type `object`, default `{"cpu":"500m","memory":"3200Mi"}`.
+    resource requests of the gateway container. The memory request is what the gateway holds between query peaks, below the limit; the chart README gives its sizes
 
 `semantic-gateway.security.runAsGroup` <a class="headerlink" href="#helm.semantic-gateway.security.runAsGroup" title="Permanent link">#</a> { #helm.semantic-gateway.security.runAsGroup }
 :   Type `int`, default `1000`.
@@ -347,6 +331,85 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `nil`.
     Seconds the semantic-gateway-signing-init hook Job is kept after it finishes. Null uses global._hopsworks.jobs.ttlSecondsAfterFinished
 
+`semantic-gateway.biTables.enabled` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.semantic-gateway.biTables.enabled" title="Permanent link">#</a> { #helm.semantic-gateway.biTables.enabled }
+:   Type `bool`, default `true`.
+    DEPRECATED and read by nothing: Arrow Flight SQL no longer shows a metrics table and a table per saved query. Kept so values carried from 5.3.1 still validate.
+
+`semantic-gateway.buildCacheEntries` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.semantic-gateway.buildCacheEntries" title="Permanent link">#</a> { #helm.semantic-gateway.buildCacheEntries }
+:   Type `int`, default `100`.
+    DEPRECATED and read by nothing: the compiler keeps the builds it loads (compiler.maxBundles). Kept so values carried from 5.3.1 still validate.
+
+`semantic-gateway.cors.allowedOrigins` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.semantic-gateway.cors.allowedOrigins" title="Permanent link">#</a> { #helm.semantic-gateway.cors.allowedOrigins }
+:   Type `list`, default `[]`.
+    DEPRECATED and read by nothing: the GraphQL API these origins could call is removed. Kept so values carried from 5.3.1 still validate.
+
+`semantic-gateway.graphql.maxFields` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.semantic-gateway.graphql.maxFields" title="Permanent link">#</a> { #helm.semantic-gateway.graphql.maxFields }
+:   Type `int`, default `500`.
+    DEPRECATED and read by nothing: the GraphQL API is removed. Kept so values carried from 5.3.1 still validate.
+
+</div>
+
+## compiler { #helm-values-semantic-gateway-compiler }
+
+??? example "Defaults as YAML"
+
+    ```yaml
+    semantic-gateway:
+      compiler:
+        admissionWaitSeconds: 5
+        buildTimeoutSeconds: 110
+        cacheMaxBytes: 67108864
+        heavyThreads: 2
+        maxBundles: 64
+        maxPerCaller: 4
+        memoryLimitMb: 1536
+        processes: 2
+        requestTimeoutSeconds: 60
+        threads: 8
+    ```
+
+<div class="hops-values" markdown>
+
+`semantic-gateway.compiler.admissionWaitSeconds` <a class="headerlink" href="#helm.semantic-gateway.compiler.admissionWaitSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.admissionWaitSeconds }
+:   Type `int`, default `5`.
+    Seconds a compiler request may wait for a free thread of its kind (COMPILER_ADMISSION_WAIT_SECONDS). A request that waits longer is refused, and the gateway answers it with 503 SEMANTIC_LAYER_BUSY, which the client may retry. Less than compiler.buildTimeoutSeconds, and raising it raises the least compiler.requestTimeoutSeconds
+
+`semantic-gateway.compiler.buildTimeoutSeconds` <a class="headerlink" href="#helm.semantic-gateway.compiler.buildTimeoutSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.buildTimeoutSeconds }
+:   Type `int`, default `110`.
+    Seconds the compiler may take to build and validate a semantic project, and a request may wait for its build to load (COMPILER_BUILD_TIMEOUT_SECONDS). The compiler ends a build 10 s before it and answers it as too large; on overrun the gateway restarts the compiler. Below 120, the seconds the backend waits for a compile, a catalog or the saved queries, so the backend learns why the request ended, and above compiler.admissionWaitSeconds
+
+`semantic-gateway.compiler.cacheMaxBytes` <a class="headerlink" href="#helm.semantic-gateway.compiler.cacheMaxBytes" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.cacheMaxBytes }
+:   Type `int`, default `67108864`.
+    Bytes of compile answers each replica keeps (COMPILE_CACHE_MAX_BYTES), so a statement compiled once for a build is not compiled again; 0 keeps none. The cache is on the heap (resources.limits)
+
+`semantic-gateway.compiler.heavyThreads` <a class="headerlink" href="#helm.semantic-gateway.compiler.heavyThreads" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.heavyThreads }
+:   Type `int`, default `2`.
+    Heavy requests each compiler process handles at once: builds, loads of a build and typed catalogs (COMPILER_HEAVY_THREADS)
+
+`semantic-gateway.compiler.maxBundles` <a class="headerlink" href="#helm.semantic-gateway.compiler.maxBundles" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.maxBundles }
+:   Type `int`, default `64`.
+    Builds each compiler process keeps loaded at once (COMPILER_MAX_BUNDLES). Past it the least recently used build is dropped, and loaded again when a query needs it
+
+`semantic-gateway.compiler.maxPerCaller` <a class="headerlink" href="#helm.semantic-gateway.compiler.maxPerCaller" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.maxPerCaller }
+:   Type `int`, default `4`.
+    Compiler requests one caller may have in flight on a replica (COMPILER_MAX_PER_CALLER). A caller past it waits up to compiler.admissionWaitSeconds for one of them to end, then gets 503 SEMANTIC_LAYER_BUSY, so one caller cannot take every compiler thread
+
+`semantic-gateway.compiler.memoryLimitMb` <a class="headerlink" href="#helm.semantic-gateway.compiler.memoryLimitMb" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.memoryLimitMb }
+:   Type `int`, default `1536`.
+    Address space, in MiB, the compiler processes may reserve together (COMPILER_MEMORY_LIMIT_MB), split evenly between them (768 MiB each with the defaults), which bounds the memory they use. A process at its share drops the builds it has loaded, and loads each again when a query needs it. Each process needs at least 512 MiB, so this is at least 512 x compiler.processes. The gateway runs the compiler processes as child processes in the gateway container, so the container's memory limit must hold this next to the heap, the Arrow buffers and the JVM's own memory (resources.limits)
+
+`semantic-gateway.compiler.processes` <a class="headerlink" href="#helm.semantic-gateway.compiler.processes" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.processes }
+:   Type `int`, default `2`.
+    Compiler processes the gateway runs (COMPILER_PROCESSES). Each build is loaded in one of them, chosen by its build id, and a request that runs too long restarts only its own process, so the builds of the others stay loaded. Each process has compiler.threads and compiler.heavyThreads of its own and a share of compiler.memoryLimitMb
+
+`semantic-gateway.compiler.requestTimeoutSeconds` <a class="headerlink" href="#helm.semantic-gateway.compiler.requestTimeoutSeconds" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.requestTimeoutSeconds }
+:   Type `int`, default `60`.
+    Seconds the gateway waits for the compiler to compile a statement or answer a catalog, search or object lookup (COMPILER_REQUEST_TIMEOUT_SECONDS). On overrun the gateway restarts the compiler. At least compiler.admissionWaitSeconds + 20: the compiler stops a compile after 15 s itself, so a request still running past this one is stuck
+
+`semantic-gateway.compiler.threads` <a class="headerlink" href="#helm.semantic-gateway.compiler.threads" title="Permanent link">#</a> { #helm.semantic-gateway.compiler.threads }
+:   Type `int`, default `8`.
+    Requests each compiler process handles at once besides the heavy ones (compiler.heavyThreads), such as statement compiles (COMPILER_THREADS)
+
 </div>
 
 ## externalLoadBalancer { #helm-values-semantic-gateway-externalloadbalancer }
@@ -377,7 +440,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 `semantic-gateway.externalLoadBalancer.enabled` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.enabled" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.enabled }
 :   Type `bool`, default `false`.
-    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. Off by default, since REST and GraphQL reach the gateway through the Hopsworks ingress; null follows global._hopsworks.externalLoadBalancers.enabled
+    Expose the Arrow Flight SQL port outside the cluster on the Service semantic-gateway-external. Off by default, since REST reaches the gateway through the Hopsworks ingress; null follows global._hopsworks.externalLoadBalancers.enabled
 
 `semantic-gateway.externalLoadBalancer.hostname` <a class="headerlink" href="#helm.semantic-gateway.externalLoadBalancer.hostname" title="Permanent link">#</a> { #helm.semantic-gateway.externalLoadBalancer.hostname }
 :   Type `string`, default `nil`.

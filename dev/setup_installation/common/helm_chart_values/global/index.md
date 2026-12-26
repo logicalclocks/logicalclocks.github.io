@@ -4,7 +4,7 @@ Values under `global` are shared by every subchart: image registry and pull secr
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.4.0`)._
+_Generated from the Hopsworks Helm chart `5.4.0-alpha-1798287676` (Hopsworks `5.4.0`)._
 
 ## General { #helm-values-global-general }
 
@@ -379,7 +379,7 @@ _Generated from the Hopsworks Helm chart `5.4.0-alpha-1798064042` (Hopsworks `5.
 
 `global._hopsworks.semanticLayer.enabled` <a class="headerlink" href="#helm.global._hopsworks.semanticLayer.enabled" title="Permanent link">#</a> { #helm.global._hopsworks.semanticLayer.enabled }
 :   Type `string`, default `nil`.
-    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled). Its queries run on Trino. Null, the default, installs it with the full platform (global._hopsworks.full_platform) and Trino (global._hopsworks.trino.enabled), and serves it when the Hopsworks ingress class is nginx; true installs and serves it with any ingress class, failing the render without Trino or on a satellite; false leaves it out.
+    Install the semantic layer: the semantic-gateway subchart (the hosted query service), its /semantic-layer/ path on the Hopsworks ingress hosts, and the backend and UI side (hopsworks.variables.semantic_layer_enabled). Its queries run on Trino. Null, the default, installs it with the full platform (global._hopsworks.full_platform) and Trino (global._hopsworks.trino.enabled), and serves it when the Hopsworks ingress class is nginx (with another class only the gateway is installed, serving nothing, so set true or false there); true installs and serves it with any ingress class, failing the render without Trino or on a satellite; false leaves it out.
 
 `global._hopsworks.serviceAccount.annotations` <a class="headerlink" href="#helm.global._hopsworks.serviceAccount.annotations" title="Permanent link">#</a> { #helm.global._hopsworks.serviceAccount.annotations }
 :   Type `object`, default `{}`.
