@@ -392,7 +392,7 @@ The page URL keeps the window, the grouping, the filters and the chart view (`?w
 The summary bar above the chart shows:
 
 - **Total**: the cost of the whole cluster over the window, idle capacity included.
-- **Idle**: the cost of node capacity no pod requested.
+- **Idle**: the cost of node capacity no pod requested, plus that of pods in [namespaces Prometheus does not collect][costs-limitations].
 - **GPU workloads** and **CPU workloads**: the cost of the workloads in each class, as defined in [GPU and CPU workloads][costs-gpu-cpu-workloads].
 - **Efficiency**: the cost-weighted efficiency of all namespaces, see [Efficiency][costs-efficiency].
 - **Window**: the start and end of the window in UTC.
@@ -430,9 +430,9 @@ The table lists one row per namespace (or department), sorted by total cost, mos
 
 Three rows are not projects:
 
-- **Idle capacity**: node capacity that no pod requested.
-- **Unmounted volumes**: persistent volumes and load balancers that no pod uses.
-- **Not a project** (department grouping only): namespaces that belong to no project, such as the Hopsworks namespace, `kube-system`, `opencost` and the namespaces of deleted projects, plus namespaces shared by projects of different departments.
+- **Idle capacity**: node capacity that no pod requested, plus that of pods in [namespaces Prometheus does not collect][costs-limitations].
+- **Unmounted volumes**: persistent volumes and load balancers that no pod uses, plus the volumes of those namespaces.
+- **Not a project** (department grouping only): namespaces that belong to no project, such as the Hopsworks namespace, the platform namespaces Prometheus collects and the namespaces of deleted projects, plus namespaces shared by projects of different departments.
 
 When the table is narrower than 1248 pixels, the GPU, Network and Other columns are hidden.
 Below 1024 pixels, Department and the workload columns are hidden too.
@@ -575,6 +575,8 @@ Hopsworks jobs, notebooks, deployments and apps all have controllers.
 
 ### Limitations { #costs-limitations }
 
+- Only the namespaces that [Prometheus collects][prometheus-namespace-scope] get a cost of their own.
+  The nodes and volumes of the cluster are still counted in full, so for any other namespace the cost of its pods appears as idle capacity and the cost of its volumes as unmounted volumes.
 - OpenCost samples Prometheus every 5 minutes.
   A pod that starts and finishes between two samples, such as a job that runs for 30 seconds, may get no cost at all.
 - Costs can be slightly negative on a fresh OpenCost install, because of OpenCost's adjustments; they are shown as they are.
