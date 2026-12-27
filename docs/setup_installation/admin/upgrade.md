@@ -1569,6 +1569,7 @@ On the upgrade:
   Before the upgrade, list the namespaces with their label, `kubectl get namespaces -L hopsworks.ai/project`, and label each project namespace that lacks it, `kubectl label namespace <namespace> hopsworks.ai/project=<namespace>`.
 - On a cluster shared by several Hopsworks installations, add the tenant label to the selector, and label each installation's namespace with its tenant.
   Otherwise each Prometheus collects the projects, or the namespace, of every installation.
+  Upgrade the installation that runs the prometheus-adapter last, with `global._hopsworks.tenant.id` set: it reads the autoscaling metrics of the other installations from their Prometheus, which it finds only once they run 5.4.
 - Workloads outside these namespaces are no longer collected; their stored series remain until the retention period ends.
   The alerts on pods and workloads no longer cover them, except Kueue's when it is enabled, and OpenCost no longer attributes their costs.
 - `prometheus.prometheus.server.configFromSecret` and `prometheus.prometheus.server.configMapOverrideName` fail rendering, because the helper generates the Prometheus configuration from the chart's values.

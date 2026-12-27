@@ -25,6 +25,9 @@ Hopsworks adds `project_namespace_labels` when it creates project namespaces.
 Existing and externally provisioned project namespaces must also carry the selector's labels.
 For externally provisioned namespaces, a tenant selector such as `hopsworks.ai/tenant=tenant-a` can be used on its own when that label identifies exactly the intended project namespaces.
 Testing only for the presence of `hopsworks.ai/project` includes labelled projects from every Hopsworks installation in the cluster.
+
+A cluster has one prometheus-adapter, which serves the autoscaling metrics of every installation.
+Set `global._hopsworks.tenant.id` on the installation that runs it: its Prometheus then federates those metrics from the Prometheus of the other installations.
 A project namespace the selector misses loses its metrics, including the model deployment metrics that autoscaling reads.
 
 Namespace changes reload the configuration without restarting Prometheus.
