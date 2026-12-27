@@ -1567,7 +1567,7 @@ On the upgrade:
   By default these are the labels of project pod admission, so check them as described in [Additional upgrade prerequisites][upgrade-additional-prerequisites], also when you have turned that admission off.
   A project namespace the selector misses loses its metrics, including those that model deployment autoscaling reads.
   Give namespaces you provision in advance a label of your own, as described there, not `hopsworks.ai/project`: uninstalling Hopsworks deletes the namespaces that carry it.
-- On a cluster shared by several Hopsworks installations, set `global._hopsworks.tenant.id` in each, which adds the tenant label to the default selector.
+- On a cluster shared by several Hopsworks installations, set `global._hopsworks.tenant.id` in each, which adds the tenant label to the default selector unless you set `namespaceMatchLabels`.
   Label the namespaces of each installation, its projects and its satellites with their tenant, `kubectl label namespace <namespace> hopsworks.ai/tenant=<tenant-id>`.
   Otherwise each Prometheus collects the projects, or the namespace, of every installation.
   Upgrade the installation that runs the prometheus-adapter last: it reads the autoscaling metrics of the other installations from their Prometheus, which it finds only once they run 5.4.

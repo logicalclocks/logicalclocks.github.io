@@ -38,7 +38,7 @@ global:
       id: tenant-a
 ```
 
-The default selector then becomes `hopsworks.ai/project,hopsworks.ai/tenant=tenant-a`, and Hopsworks adds the tenant label to the project namespaces it creates.
+The default selector then becomes `hopsworks.ai/project,hopsworks.ai/tenant=tenant-a`, unless you set `namespaceMatchLabels`, whose labels it then uses instead of the tenant's, and Hopsworks adds the tenant label to the project namespaces it creates.
 Label the namespace of each installation, and of each of its satellites, with its tenant, `kubectl label namespace <namespace> hopsworks.ai/tenant=tenant-a`.
 An installation's or satellite's namespace without the tenant label is a platform namespace for every installation, so each Prometheus collects it.
 Existing and externally provisioned project namespaces must also carry the selector's labels.
@@ -59,6 +59,7 @@ An empty selector result still includes the installation namespace.
 
 The namespace selection limits the pod and service targets of `serverFiles.prometheus.yml.scrape_configs` and templated `extraScrapeConfigs`.
 Prometheus discovers each selected namespace on its own, so it holds only their pods in memory and a new project leaves the targets of the others alone.
+With more than 250 selected namespaces it discovers the whole cluster at once instead, which then takes less memory, and drops the targets outside the selection.
 A job whose discovery already names its namespaces keeps it, and a relabel rule drops the targets outside the selection; static targets remain configured.
 Node-discovery jobs retain samples for the selected namespaces and samples without a namespace label, preserving node metrics.
 Node discovery and node metrics remain cluster-wide.
@@ -116,6 +117,7 @@ A fixed memory limit can be insufficient on a large shared cluster even when Hop
 As a starting point for the limits on such a cluster:
 
 - **Prometheus memory**: 2 GiB, plus 2.5 GiB for every 10,000 pods outside the scope and 0.5 GiB for every 100 nodes.
+  With more than 250 selected namespaces, add 1 GiB for every 10,000 pods of the cluster.
   In a test with 20,000 such pods on 150 nodes Prometheus used 6.4 GiB soon after its start, and ran out of memory at the default limit.
 - **Prometheus CPU**: 2 cores from about 5,000 pods outside the scope.
   The same test used 1.5 cores; with too little CPU, scrapes time out and metrics are missing.
