@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], a [proxy in front of Hopsworks][upgrade-54-front-proxy] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1374,6 +1374,49 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+
+### Clients of the proxied services { #upgrade-54-proxy-cookie }
+
+Because of a security fix, two features of the Python client need the same minor version as the cluster.
+Upgrade the client to 5.4 together with the cluster wherever you use them:
+
+| Feature | With a client older than 5.4 |
+| --- | --- |
+| `hops session mirror`, which attaches to a terminal | `Mirror connection lost` |
+| The ontology API and the `hops ontology` commands | HTTP 401 |
+
+This change does not affect the rest of an older client.
+
+A script of your own that sends a Hopsworks proxy token in a cookie must name the cookie `__Host-proxy_session`.
+With the former name, a request gets HTTP 401 and a WebSocket closes as soon as it opens.
+
+### Open Jupyter tabs { #upgrade-54-jupyter-tabs }
+
+Because of a security fix, users are signed out by the upgrade, and a Jupyter tab that was open during it gets HTTP 401 afterwards.
+The Jupyter server and its kernels keep running.
+Tell users to save their notebooks before the upgrade.
+After it, they sign in to Hopsworks again in the same browser, and the open tab works again.
+
+### Proxy in front of Hopsworks { #upgrade-54-front-proxy }
+
+Most installations need no change.
+Check this only if a proxy or load balancer in front of Hopsworks replaces the `Host` header, or drops its port, without sending the original value in `X-Forwarded-Host` or `X-Original-Host`.
+An nginx with a plain `proxy_pass` does; Apache and Azure Application Gateway send the original value.
+
+Behind such a proxy, terminals, notebooks and apps that use WebSockets, such as Streamlit apps, stop connecting after the upgrade.
+Over plain HTTP, or in an old browser, signing in can fail too, with HTTP 403.
+
+Because of a security fix, Hopsworks must know the address that users see in their browser.
+Do one of these:
+
+- Keep the `Host` header, in nginx with `proxy_set_header Host $http_host;`.
+- Send the original value in `X-Forwarded-Host`, in nginx with `proxy_set_header X-Forwarded-Host $http_host;`.
+- Set [`guardOrigins`][security-headers-guard-origins] in the values of the 5.4 upgrade; a 5.3 chart does not know the value.
+
+### Python apps on their own domain { #upgrade-54-python-apps-domain }
+
+5.4 can serve each Python app on a host of its own.
+It is off after the upgrade, and turning it on needs a wildcard DNS record and a certificate, see [Python Apps Domain][python-apps-domain].
 
 ### OpenSearch rolling updates { #upgrade-54-opensearch }
 

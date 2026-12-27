@@ -381,6 +381,7 @@ nav:
               - Model Serving Ingress Gateway: setup_installation/admin/model_serving_gateway.md
               - Private CA Trust: setup_installation/admin/private_ca.md
               - Security Response Headers: setup_installation/admin/security_headers.md
+              - Python Apps Domain: setup_installation/admin/python_apps_domain.md
           - Compute and Scheduling:
               - Dedicated Node Pools: setup_installation/admin/node_pools.md
               - Compute Allocation: setup_installation/admin/compute_allocation.md
