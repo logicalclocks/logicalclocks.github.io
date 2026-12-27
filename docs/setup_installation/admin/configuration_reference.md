@@ -267,6 +267,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `fs_storage_connector_session_duration` | Integer | `3600` | Settings.java |
 | `git_bitbucket_http_proxy` | String | *(empty string)* | Settings.java |
 | `git_bitbucket_https_proxy` | String | *(empty string)* | Settings.java |
+| `git_command_cpu_limit` | String | `4` | Settings.java |
 | `git_command_timeout_minutes` | Integer | `60` | Settings.java |
 | `git_custom_ca_configmap` | String | *(empty string)* | Settings.java |
 | `git_custom_ca_configmap_key` | String | `ca-bundle.crt` | Settings.java |
@@ -363,6 +364,10 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_client_keyfile` | String | `/srv/hops/certs-dir/kube/hopsworks/hopsworks.key.pem` | Settings.java |
 | `kube_client_keypass` | String | `adminpw` | Settings.java |
 | `kube_cluster_domain` | String | `.svc.cluster.local` | KubeSettings.java |
+| `kube_container_cpu_limit` | String | `1` | Settings.java |
+| `kube_container_cpu_request` | String | `100m` | Settings.java |
+| `kube_container_memory_limit` | String | `2Gi` | Settings.java |
+| `kube_container_memory_request` | String | `128Mi` | Settings.java |
 | `kube_hopsworks_default_service_account` | String | `hopsworks-default` | Settings.java |
 | `kube_hopsworks_user` | String | `hopsworks` | Settings.java |
 | `kube_image_builder_service_account` | String | `image-builder` | Settings.java |
@@ -379,10 +384,10 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_kserve_tensorflow_version` | String | *(empty string)* | Settings.java |
 | `kube_master_url` | String | `https://192.168.68.102:6443` | Settings.java |
 | `kube_remove_job_when_completed` | Boolean | `true` | Settings.java |
-| `kube_scheduling_hopsfsmount_cpu_limits` | Double | `-1.0` | Settings.java |
+| `kube_scheduling_hopsfsmount_cpu_limits` | Double | `4.0` | Settings.java |
 | `kube_scheduling_hopsfsmount_cpu_requests` | Double | `1.0` | Settings.java |
 | `kube_scheduling_hopsfsmount_memory_limits_mb` | Double | `2024.0` | Settings.java |
-| `kube_scheduling_jobinit_cpu_limits` | Double | `-1.0` | Settings.java |
+| `kube_scheduling_jobinit_cpu_limits` | Double | `1.0` | Settings.java |
 | `kube_scheduling_jobinit_cpu_requests` | Double | `0.5` | Settings.java |
 | `kube_scheduling_jobinit_memory_limits_mb` | Double | `512.0` | Settings.java |
 | `kube_scheduling_jobinit_memory_requests_mb` | Double | `256.0` | Settings.java |

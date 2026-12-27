@@ -26,7 +26,7 @@ For each component, you can set minimum (requests) and maximum (limits) resource
 
 !!! note "HopsFS mount"
     With a [loading strategy][loading-strategy-guide] that mounts HopsFS, every predictor and transformer instance runs its own HopsFS mount container.
-    Per component you can set its memory (limit in MB, 512 to 1048576), cores (CPU request, 0.001 to 64) and namenode connections (1 to 32); an empty setting uses the cluster default, 0.5 cores for a model mount (`kube_scheduling_model_hopsfsmount_cpu_requests` in the [cluster configuration][cluster-configuration]).
+    Per component you can set its memory (limit in MB, 512 to 1048576), cores (CPU request, 0.001 to 64 and at most the cluster's mount CPU limit) and namenode connections (1 to 32); an empty setting uses the cluster default, 0.5 cores for a model mount (`kube_scheduling_model_hopsfsmount_cpu_requests` in the [cluster configuration][cluster-configuration]).
     The mount's memory and cores count towards the project's resource quota.
 
 !!! tip "Automatic downscale of inactive instances"
