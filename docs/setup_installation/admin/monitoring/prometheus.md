@@ -20,6 +20,9 @@ prometheus:
 Use it for a namespace where only the pods carry the `prometheus.io/scrape: "true"` annotation, such as that of an NVIDIA DCGM exporter installed without the GPU operator.
 Only the pods and Services with that annotation are scraped there, as in every other namespace.
 
+A `*` matches any characters, anywhere in a name: `gpu-*`, `"*-metrics"` or `team-*-prod`.
+Namespaces created later that match are collected too.
+Quote an entry that starts with `*`, which has a meaning of its own in YAML.
 `extraNamespaces: ["*"]` collects from every namespace of the cluster, for example when you also monitor other workloads with this Prometheus.
 Prometheus then needs memory for the whole cluster, see [Memory sizing][prometheus-memory-sizing].
 Avoid it on a cluster shared by several Hopsworks installations, where it also collects the metrics of the other installations.
