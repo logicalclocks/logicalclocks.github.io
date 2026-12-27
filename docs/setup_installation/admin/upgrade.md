@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch], an existing [Triton runtime][upgrade-triton-runtime] and the [container resource requests and limits][upgrade-54-container-resources], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1554,6 +1554,45 @@ They differed in two cases:
 Training data that is already written keeps its columns.
 Before updating the library of a deployment, check whether its model was trained on data with a column that this changes.
 If it was, create a new version of the training data with the 5.4 library, retrain the model on it, and serve it with that library.
+
+### Container resource requests and limits { #upgrade-54-container-resources }
+
+5.4 adds CPU and memory resource defaults for platform helpers and workloads created by Hopsworks.
+Resource values apply to the containers exposed by each component chart.
+The pinned upstream charts still omit CPU and memory fields on the Consul locality init and test containers, and Grafana and Trino test Pods.
+Review the component CPU and memory values before upgrading.
+Kubernetes rejects a Pod whose request is above its limit, so if you raised a component's request above its new default limit, raise the limit with it.
+
+- The model-serving webhook has its own resource map under `kserve.servingWebhook.resources`.
+  The Superset web server now has its own resource map under `superset.superset.supersetNode.resources`, with a `250m` CPU and `512Mi` memory request and a `4` CPU and `12Gi` memory limit.
+  It takes precedence over the shared `superset.superset.resources`, so move any web-server sizing you set there to the new map.
+  Registry node-configuration init containers accept partial resource overrides under `docker-registry.tamperContainerEngine.initContainerResources`.
+  The backup namespace-filter Job accepts partial resource overrides under `hopsworks.velero.backup.dynamicNamespaceFilter.resources`, with a `256Mi` memory request and a `1Gi` memory limit.
+- Review existing JVM heap customizations before accepting the new memory limits.
+  A container limit needs room above the heap for native and direct memory, metaspace and thread stacks.
+  The memory limits of the HopsFS namenode and datanode and OpenSearch follow their heap settings, and a larger configured limit is kept.
+  The namenode and datanode get their heap and direct memory plus a third of the heap, at least `768Mi`, and OpenSearch gets twice its heap.
+  These limits follow the chart's own heap settings: with a larger `-Xmx` or `-XX:MaxDirectMemorySize` in a `jvmOpts` value, set the memory limit yourself.
+  The Hive metastore's limit is its heap plus 20%: raise `hive.metastore.deployment.jvm_resources.xmx` to raise it, since `hive.metastore.deployment.resources.limits.memory` is ignored while `jvm_resources` is set.
+  Kafka brokers default to a `6Gi` limit; when `jvmOptions` sets no heap, Strimzi sets it to half the limit, up to 5GiB.
+  Logstash keeps its image's `1g` heap with a `3Gi` limit.
+  For Kafka, keep your existing heap, and set a larger limit explicitly for a heap that does not fit, validated under representative load.
+  Set both `kafka.cluster.kafka.resources.limits.memory` and `kafka.cluster.zookeeper.resources.limits.memory`: the controller pool uses the latter resource map and inherits `kafka.cluster.kafka.jvmOptions`.
+  JVM `G` and `m` heap suffixes are binary units; Kubernetes memory `G` is decimal, so use `Gi` or `Mi` when matching them.
+- For generated workload containers, the four `hopsworks.variables.kube_container_*` settings supply missing CPU and memory fields.
+  Their CPU defaults are a `100m` request and a `1` limit, and memory defaults are `128Mi` and `2Gi`.
+  Each must be a positive Kubernetes quantity, such as `500m` or `4Gi`; the chart refuses other values.
+  Positive per-workload resource settings take priority.
+  A missing memory limit is raised to at least twice an existing memory request to leave headroom for containers that were previously unlimited.
+  For CPU and memory, an existing limit supplies a missing request, matching standard Kubernetes defaulting, and an explicit `0` request is kept.
+  Spark executors started from a terminal get a CPU limit equal to their CPU request, `spark.kubernetes.executor.request.cores` or else `spark.executor.cores`, unless `spark.kubernetes.executor.limit.cores` is set.
+- The HopsFS mount CPU limit defaults to `hopsworks.variables.kube_scheduling_hopsfsmount_cpu_limits: 4`, and the job-init CPU limit to `hopsworks.variables.kube_scheduling_jobinit_cpu_limits: 1`.
+  A negative request now takes the limit, or the `kube_container_*` request when the limit is negative too.
+  A negative limit takes the `kube_container_*` limit, raised above a request as described above, so set positive values for workloads that need other limits.
+  A saved HopsFS mount CPU request above the mount CPU limit is lowered to the limit, and the backend logs a warning; a job-init CPU request above its limit is lowered the same way.
+  To keep a larger mount reservation, raise `kube_scheduling_hopsfsmount_cpu_limits` to at least that request before upgrading.
+- Supply your usual values files with `helm upgrade` so Helm merges the new chart defaults.
+  With `--reuse-values`, explicitly add missing CPU and memory fields to retained component resource maps; shared init-container helpers supply compatibility defaults, but custom container lists and dependency resource maps still need complete settings.
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
