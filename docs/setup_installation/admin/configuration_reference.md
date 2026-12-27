@@ -267,6 +267,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `fs_storage_connector_session_duration` | Integer | `3600` | Settings.java |
 | `git_bitbucket_http_proxy` | String | *(empty string)* | Settings.java |
 | `git_bitbucket_https_proxy` | String | *(empty string)* | Settings.java |
+| `git_command_cpu_limit` | String | `4` | Settings.java |
 | `git_command_timeout_minutes` | Integer | `60` | Settings.java |
 | `git_custom_ca_configmap` | String | *(empty string)* | Settings.java |
 | `git_custom_ca_configmap_key` | String | `ca-bundle.crt` | Settings.java |
