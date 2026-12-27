@@ -8,6 +8,18 @@ A helper container in the Prometheus pod evaluates the selector, `hopsworks.ai/p
 Project creation, deletion and label changes update monitoring automatically; no namespace list or Helm upgrade is needed.
 The helper checks the namespaces and Services every 30 seconds by default, and the configuration reload adds a few seconds.
 
+To collect from more namespaces, whatever their labels, list them in your `my-values.yaml`:
+
+```yaml
+prometheus:
+  namespaceScope:
+    extraNamespaces:
+      - gpu-monitoring
+```
+
+Use it for a namespace where only the pods carry the `prometheus.io/scrape: "true"` annotation, such as that of an NVIDIA DCGM exporter installed without the GPU operator.
+Only the pods and Services with that annotation are scraped there, as in every other namespace.
+
 When multiple Hopsworks installations share a cluster, give each a tenant ID in its `my-values.yaml`:
 
 ```yaml

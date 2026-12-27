@@ -1573,6 +1573,7 @@ On the upgrade:
   Upgrade the installation that runs the prometheus-adapter last: it reads the autoscaling metrics of the other installations from their Prometheus, which it finds only once they run 5.4.
 - Workloads outside these namespaces are no longer collected; their stored series remain until the retention period ends.
   The alerts on pods and workloads no longer cover them, except Kueue's when it is enabled, and OpenCost no longer attributes their costs.
+  To keep collecting a namespace, for example that of an NVIDIA DCGM exporter installed without the GPU operator, add it to `prometheus.namespaceScope.extraNamespaces`.
 - `prometheus.prometheus.server.configFromSecret` and `prometheus.prometheus.server.configMapOverrideName` fail rendering, because the helper generates the Prometheus configuration from the chart's values.
   So do a disabled config reloader (`prometheus.prometheus.configmapReload.prometheus.enabled: false`), `prometheus.prometheus.server.defaultFlagsOverride`, a `config.file` in `prometheus.prometheus.server.extraArgs`, another `prometheus.prometheus.server.configPath`, and a selector that is not a valid Kubernetes label selector.
 - Values that set `server.extraInitContainers`, `server.extraVolumes` or `server.extraVolumeMounts`, or `extraVolumeMounts` or `extraVolumeDirs` of `configmapReload.prometheus`, under `prometheus.prometheus`, must restate the chart's entries, which wire in the helper; rendering fails otherwise.
