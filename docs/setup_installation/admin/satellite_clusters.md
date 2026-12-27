@@ -230,7 +230,7 @@ kubectl label namespace onlinefs-sat1 hopsworks.ai/onlinefs-cluster=onlinefs-sat
 helm install onlinefs-sat1 hopsworks/hopsworks --version VERSION --namespace onlinefs-sat1 --values values.aws.yaml --values values.sat1.yaml --values values.sat1-access.yaml --wait --timeout=3600s
 ```
 
-The label adds the satellite's namespace to central's log collection and to central's Kubernetes backup.
+The label adds the satellite's namespace to central's log and metrics collection and to central's Kubernetes backup.
 That backup needs Velero and `hopsworks.velero.backup.enabled: true` in central's values, as described in [Disaster Recovery][disaster-recovery]; the AWS getting started guide sets it to `false`.
 Central adds the namespace to its backup schedule when it is upgraded, or within the hour once central has a project.
 Check that the namespace is in the schedule:
