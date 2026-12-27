@@ -59,7 +59,8 @@ An empty selector result still includes the installation namespace.
 
 The namespace selection limits the pod and service targets of `serverFiles.prometheus.yml.scrape_configs` and templated `extraScrapeConfigs`.
 Prometheus discovers each selected namespace on its own, so it holds only their pods in memory and a new project leaves the targets of the others alone.
-With more than 250 selected namespaces it discovers the whole cluster at once instead, which then takes less memory, and drops the targets outside the selection.
+With more than 250 selected namespaces, which `prometheus.namespaceScope.maxNamespaceDiscoveries` changes, it discovers the whole cluster at once instead and drops the targets outside the selection.
+With that many namespaces, discovering each one makes Prometheus slow to start and to pick up a new project.
 A job whose discovery already names its namespaces keeps it, and a relabel rule drops the targets outside the selection; static targets remain configured.
 Node-discovery jobs retain samples for the selected namespaces and samples without a namespace label, preserving node metrics.
 Node discovery and node metrics remain cluster-wide.
