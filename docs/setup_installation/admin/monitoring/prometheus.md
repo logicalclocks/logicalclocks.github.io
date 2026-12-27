@@ -20,6 +20,10 @@ prometheus:
 Use it for a namespace where only the pods carry the `prometheus.io/scrape: "true"` annotation, such as that of an NVIDIA DCGM exporter installed without the GPU operator.
 Only the pods and Services with that annotation are scraped there, as in every other namespace.
 
+`extraNamespaces: ["*"]` collects from every namespace of the cluster, for example when you also monitor other workloads with this Prometheus.
+Prometheus then needs memory for the whole cluster, see [Memory sizing][prometheus-memory-sizing].
+Avoid it on a cluster shared by several Hopsworks installations, where it also collects the metrics of the other installations.
+
 When multiple Hopsworks installations share a cluster, give each a tenant ID in its `my-values.yaml`:
 
 ```yaml
@@ -73,7 +77,7 @@ The helper is wired through the Prometheus chart's `server.extraInitContainers`,
 Helm replaces lists instead of merging them, so values that set one of these lists must restate the chart's entries; rendering fails otherwise.
 `values.airgap.yaml` restates `server.extraInitContainers`, because the helper's image does not follow `global._hopsworks.imageRegistry`.
 
-## Memory sizing
+## Memory sizing { #prometheus-memory-sizing }
 
 The chart defaults are starting points, not capacity guarantees:
 
