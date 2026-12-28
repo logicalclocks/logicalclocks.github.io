@@ -210,6 +210,14 @@ Bad Request, e.g., when PK name-value pair for FG2 not provided or the correspon
 }
 ```
 
+#### Collected and aggregated features
+
+The feature server does not compute the features of a [collected](./query.md#collect-recent-rows) or [aggregated](./query.md#aggregate-rows-by-entity) feature group.
+They are `null` in the response, and the status of the feature vector is `MISSING`.
+Detailed status has no entry for such a feature group, because it is not read.
+The same applies to each feature vector of a batch response.
+The Python client reads these features in a second request and returns the complete feature vector.
+
 ## Batch Feature Vectors
 
 ### Batch Feature Vectors Request
