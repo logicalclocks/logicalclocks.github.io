@@ -387,7 +387,7 @@ With the Python engine, the Hopsworks Query Service stops reading once it has `l
 With the Spark engine, the limit is applied to the Spark DataFrame.
 
 Pass `start_time` and `end_time` to read only the rows whose event time is at or after `start_time` and before `end_time`.
-In a scheduled or backfill run, `read` without them reads the run's time window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
+In a backfill run, or a scheduled run of a job with the [time window turned on][turn-the-window-on-for-a-job], `read` without them reads the run's time window, from `HOPS_START_TIME` to `HOPS_END_TIME`.
 A run that receives only one of the two variables applies only that bound.
 Pass `all_rows=True` to read every row in such a run, for example a lookup table or the full set of entities.
 `all_rows=True` cannot be combined with `start_time` or `end_time`, because they set the window it removes.

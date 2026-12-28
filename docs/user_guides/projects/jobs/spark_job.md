@@ -319,7 +319,7 @@ df = spark.read.parquet(f"s3a://{bucket}/events/")
 df.printSchema()
 ```
 
-Scheduled and backfill runs also receive `HOPS_LOGICAL_DATE`, `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval the run should process.
+Backfill runs, and scheduled runs of a job with the [time window turned on][turn-the-window-on-for-a-job], also receive `HOPS_START_TIME` and `HOPS_END_TIME` describing the data interval the run should process, and the scheduled runs also `HOPS_LOGICAL_DATE`.
 See [Scheduling][logical-time-and-data-intervals] and [Batch feature pipelines][batch-feature-pipelines].
 
 !!! warning "Reserved names"
