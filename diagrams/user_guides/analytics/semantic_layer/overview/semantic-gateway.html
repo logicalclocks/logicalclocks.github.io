@@ -1,5 +1,5 @@
 <figure class="hops-diagram hops-viz hops-viz-static">
-<svg viewBox="0 0 800 340" role="img" aria-label="How the semantic layer serves a metric query. Python, the CLI and the UI call the semantic gateway over REST, dbt clients over GraphQL for metadata and Arrow Flight SQL for queries, and BI tools and Superset over Arrow Flight SQL tables. The gateway reads the caller's session and the build from Hopsworks, which stores the builds, and posts the query history back to it. It runs the SQL it plans on Trino as the caller, over the feature groups, or reads the result from an export feature group." xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 800 340" role="img" aria-label="How the semantic layer serves a MetricFlow SQL query. Python, the CLI, the UI and apps call the semantic gateway over REST, JDBC, ADBC and ODBC clients over Arrow Flight SQL, and Superset and BI tools over Arrow Flight SQL tables. The gateway reads the caller's session and the build from Hopsworks, which stores the builds, and posts the query history back to it. Its MetricFlow compiler compiles the query to Trino SQL, which the gateway runs on Trino as the caller, over the feature groups the build is bound to." xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="sg-arrow" viewBox="0 0 11 11" refX="11" refY="5.5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="viz-edge-arrow" d="M0 0 L11 5.5 L0 11 z"/></marker>
     <marker id="sg-knob" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><circle class="viz-edge-knob" cx="5" cy="5" r="3"/></marker>
@@ -25,13 +25,13 @@
   </g>
   <g>
     <rect class="viz-node" x="16" y="148" width="160" height="52" rx="4"/>
-    <text class="viz-node-title" x="96" y="170" text-anchor="middle">dbt clients</text>
-    <text class="viz-node-subtitle" x="96" y="188" text-anchor="middle">GraphQL, Flight</text>
+    <text class="viz-node-title" x="96" y="170" text-anchor="middle">SQL clients</text>
+    <text class="viz-node-subtitle" x="96" y="188" text-anchor="middle">JDBC, ADBC, ODBC</text>
   </g>
   <g>
     <rect class="viz-node" x="16" y="224" width="160" height="52" rx="4"/>
-    <text class="viz-node-title" x="96" y="246" text-anchor="middle">BI tools</text>
-    <text class="viz-node-subtitle" x="96" y="264" text-anchor="middle">Flight SQL tables</text>
+    <text class="viz-node-title" x="96" y="246" text-anchor="middle">Superset, BI</text>
+    <text class="viz-node-subtitle" x="96" y="264" text-anchor="middle">Flight SQL</text>
   </g>
   <g>
     <rect class="viz-node" x="264" y="64" width="176" height="52" rx="4"/>
@@ -41,7 +41,7 @@
   <g data-tone="data">
     <rect class="viz-node" x="264" y="148" width="176" height="52" rx="4"/>
     <text class="viz-node-title" x="352" y="170" text-anchor="middle">Semantic gateway</text>
-    <text class="viz-node-subtitle" x="352" y="188" text-anchor="middle">plans the SQL</text>
+    <text class="viz-node-subtitle" x="352" y="188" text-anchor="middle">MetricFlow compiler</text>
   </g>
   <g>
     <rect class="viz-node" x="504" y="148" width="160" height="52" rx="4"/>
@@ -51,7 +51,7 @@
   <g>
     <rect class="viz-node" x="504" y="240" width="160" height="52" rx="4"/>
     <text class="viz-node-title" x="584" y="262" text-anchor="middle">Feature groups</text>
-    <text class="viz-node-subtitle" x="584" y="280" text-anchor="middle">Delta, exports</text>
+    <text class="viz-node-subtitle" x="584" y="280" text-anchor="middle">bound by the build</text>
   </g>
 </svg>
 </figure>

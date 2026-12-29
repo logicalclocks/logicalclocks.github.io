@@ -283,6 +283,9 @@ rondb:
           enabled: false
 ```
 
+The chart installs the [Office editor][office-editor-admin], in which project members edit Word, Excel and PowerPoint files in the browser.
+To install without it, set `hopsworks.office.enabled: false` in the values file.
+
 ## Step 5: Deploy Hopsworks
 
 Deploy Hopsworks in the created namespace.
