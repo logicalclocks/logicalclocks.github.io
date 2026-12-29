@@ -15,8 +15,9 @@ There are two main use cases for sharing features:
 
 Open the project that owns the feature store.
 In `Project Settings`, the `Feature store sharing` section lists everything the feature store shares, and a sentence at the top summarizes it.
-Only data owners can share, unshare and revoke, so only they get the `Share` button and the trash icons.
-Observers see the same lists read-only, and other members see a note instead, because only data owners and observers can read a project's sharing.
+Only data owners can share, unshare and revoke, so the `Share` button and the trash icons are enabled only for them.
+Data scientists and observers see the same lists read-only.
+Feature store restricted members see a note instead, because the lists name features they have no grant for.
 
 The `Projects` tab lists every project the feature store is shared with.
 A project marked `Entire feature store` can read every feature group, including feature groups created after the share.

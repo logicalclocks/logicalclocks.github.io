@@ -1,5 +1,11 @@
 ---
 releases:
+  "5.3.2":
+    released: "2026-12-29"
+    python_client: "5.3.2"
+  "5.3.1":
+    released: "2026-12-17"
+    python_client: "5.3.1"
   "5.3.0":
     released: "2026-12-15"
     python_client: "5.3.0"
@@ -8,6 +14,123 @@ releases:
 # Release notes { #hopsworks-5-3 }
 
 The releases of Hopsworks 5.3, newest first.
+
+## 5.3.2 { #hopsworks-5-3-2 }
+
+### What's changed
+
+- [API] Addressed vulnerabilities in the Java client dependencies.
+- [API] [FRONTEND] Addressed vulnerabilities in project permissions.
+- [API] [FRONTEND] Added MetricFlow SQL to the semantic layer, which now runs MetricFlow v2: definitions are `knowledge:` YAML of datasets, calculations, relationships and constellations, saved queries are `.sql` files, and a query such as `SELECT customer.country, AGG(revenue) FROM orders GROUP BY 1` runs from the Python client (`SemanticProject.query`), `hops semantic query`, agents, Arrow Flight SQL clients and the **Query** page of a semantic project ([query the semantic layer][docs-semantic-query]).
+- [API] [FRONTEND] Added access to a project's feature data for Observers from their own machine: they download their project certificates and read feature groups and feature views, offline and online, with the Python client, the `hops` CLI or the REST API ([Observer][docs-observer-role]).
+- [API] Fixed `get_feature_view`, `get_feature_group` and `get_transformation_functions` failing on a transformation function saved without an execution mode, such as one created in the UI, or with the execution mode of a newer client; one with a newer mode can now be read, and raises `TransformationFunctionException` only when it runs.
+- [API] Added semantic access for Python apps, which a Data owner turns on with `semantic_access=True` in `AppApi.create_app` or with `hops app create --semantic-access`: the app queries the semantic layer as the member who sends each request, with `SemanticProject.for_member` ([query from an app][docs-semantic-apps]).
+  Streamlit apps get no token of the member: use a Flask, Node.js or custom app.
+- [API] [FRONTEND] Changed what giving a member the Observer role does: as when the member is removed, it stops the member's running jobs and Jupyter server and deletes their Superset connections, with the datasets, charts, alerts and reports built on them ([what happens to a member's Superset content][docs-member-superset-content]).
+- [API] Added looking up what a semantic project defines, with `SemanticProject.catalog`, `search` and `get_objects`, `hops semantic catalog`, `search` and `objects`, and the agent tools `get_semantic_catalog`, `search_semantic_layer` and `get_semantic_objects` ([agent tools][docs-semantic-agent-tools-list]).
+- [API] [FRONTEND] Added two permissions that a custom project role can remove: _Test & fetch_ of data sources and _View costs_ of the project settings ([custom project roles][docs-project-roles]).
+- [API] [FRONTEND] Changed the lists of feature store shares, feature group shares and fine-grained access grants to be readable by Data scientists too, with `FeatureStore.shared_with`, `FeatureGroup.shared_with` and `FeatureGroup.get_restricted_access`, and in the UI.
+- [API] Added leaving a project for Observers, with `project.get_members_api().remove_member` and their own email address ([Observer][docs-observer-role]).
+- [API] Added `state` to `Agent.chat` and `Agent.chat_stream` of the agent evaluation SDK, which the agent reads as `request.state` and its trace doesn't record.
+- [API] Changed `POST /hopsworks-api/api/admin/projects/<id>/fix-permission` to answer HTTP 500 with error code 150134 when it couldn't fix some of the project's permissions, instead of HTTP 204.
+- [FRONTEND] Added Superset for Observers, who open the dashboards that members made public to the project ([Observer][docs-observer-role]).
+- [FRONTEND] Fixed the download of project certificates failing for Data scientists and Feature store restricted members who sign in with LDAP, Kerberos or OAuth.
+- [FRONTEND] Fixed Data scientists not being able to edit their own private Trino catalogs ([private catalogs][docs-trino-private-catalogs]).
+- [FRONTEND] Fixed the **Debug terminal** of the cluster overview not connecting when a proxy in front of Hopsworks rewrites the `Host` header: it now also accepts the host in `X-Forwarded-Host` or `X-Original-Forwarded-Host`, and the origins in `hopsworks.adminDebug.allowedOrigins` ([values][values-admin-debug-origins]).
+- [FRONTEND] Fixed the **Analytics** tab of **Compute Allocation** counting the CPU and memory requests of running workloads twice when Prometheus also scrapes OpenCost.
+- [FRONTEND] Fixed **New role chaining** under **IAM Role Chaining** refusing the role it preselects.
+- [HELM] Fixed OpenSearch tenants created through its security REST API being deleted when an OpenSearch pod starts.
+- [HELM] Added the Prometheus alerts `SemanticGatewayCompilerDown`, `SemanticGatewayCompilerRestarting` and `SemanticGatewayCompilerBusy` for the compiler processes of the semantic gateway ([monitoring][docs-semantic-monitoring]).
+- Addressed vulnerabilities in the UI dependencies.
+
+### Breaking changes
+
+- [API] [FRONTEND] Rewrite the definitions of each semantic project for MetricFlow v2 after the upgrade, and compile it: the semantic layer no longer reads the MetricFlow v1 definitions of 5.3.1, so until then a semantic project answers every query with HTTP 409 ([semantic projects after the upgrade][docs-upgrade-semantic-projects-v2]).
+  Keep the v1 files until the cluster stays on 5.3.2, because after a rollback 5.3.1 needs them to compile the semantic project again.
+- [API] [FRONTEND] Move each export of a semantic project into the header of its saved query, with a `primary_key`, and an `event_time` if it has a `lookback`, instead of the v1 definitions: the job of a v1 export stops once a build without it is served, while its feature group stays ([define an export][docs-semantic-exports]).
+  Give an export whose columns, primary key or event time differ from those of the v1 export a `version` of its own, or delete the feature group of the v1 export first, because a run refuses to write it otherwise.
+- [API] Upgrade the clients that query the semantic layer, cloned Python environments included, to the Hopsworks Python library 5.3.2, and query with MetricFlow SQL, `SemanticProject.query(sql)` and `hops semantic query <name> "<sql>"`, instead of metric names: the `metrics` and `group_by` arguments of `query`, `sql` and `execute`, and the methods `dimensions`, `entities`, `group_bys`, `compatible_metrics`, `dimension_values` and `SemanticLayerApi.create_time_spine` are removed, with their `hops semantic` commands and options ([query from Python][docs-semantic-query-python]).
+  Change also code that passes `format` to `create_project` or `update`, `tag` to `list_metrics`, now `tags`, a metric name to `explore_url`, now `<table>.<metric>`, or `metrics` to `create_dashboard`, which now needs their `table` too, or that reads the results of `list_metrics` and `list_saved_queries`, which are now dictionaries.
+- [API] Use the REST paths under `/semantic-layer/v2/` or an Arrow Flight SQL client instead of the REST paths under `/semantic-layer/v1/`, GraphQL, dbt's JDBC dialect `{{ semantic_layer.query(...) }}` and the `metrics` table of Arrow Flight SQL, which are removed: dbt Semantic Layer clients, such as `dbt-sl-sdk` and dbt's Tableau and Power BI connectors, no longer connect ([connect Arrow Flight SQL clients][docs-semantic-connect]).
+- [API] Update agents that name semantic layer tools, such as in `semantic_tools(include=...)`, which raises `ValueError` for an unknown name: `query_semantic_layer`, `run_saved_query` and `get_compiled_sql` replace `query_metrics`, `query_saved_query` and `get_metrics_compiled_sql`, `get_semantic_catalog` replaces `get_dimensions` and `get_entities`, and a `query_semantic_layer` statement replaces `get_dimension_values` ([agent tools][docs-semantic-agent-tools-list]).
+- [API] [FRONTEND] Before the upgrade, check the Observers in each project's members list, and remove those who should not read its feature data: with the upgrade, members who are Observers can read it from their own machine, offline and online ([project Observers][docs-upgrade-project-observers]).
+- [API] [FRONTEND] Because of a security fix, after the upgrade have a Data owner or a Data scientist restart the Python apps that an Observer was the last to start, so that they can use the online database, and have a Data owner delete and create again the scheduled jobs that an Observer created, so that they run ([project Observers][docs-upgrade-project-observers]).
+- [API] [FRONTEND] Upgrade each system of the `ontology` factory, whose chat and dashboard answer nothing until it runs the upgraded app, a Data owner gives that app semantic access, its v1 definitions are deleted and its compile job has run ([upgrade an ontology system][docs-ontology-upgrade]).
+  Building a system with the `ontology` or `analytics-semantic` factory, or a clone of them, now needs a Data owner; before, a Data scientist could build one too.
+- [API] [FRONTEND] Rewrite the definitions and the app of each system of the `analytics-semantic` factory, or have a Data owner delete it and build it again: its app queries by metric names, which the upgraded Python library and semantic layer no longer accept ([build the e-commerce blueprint][docs-semantic-blueprint-build]).
+- [API] [FRONTEND] Review your custom project roles after the upgrade: some actions need another permission than before, such as _Jobs: Create & edit_ instead of _Model deployments: Create & edit_ for a deployment's chat app ([custom project roles][docs-upgrade-532-custom-roles]).
+- [FRONTEND] Before the upgrade, export from Superset what Observers built there and you want to keep: after it, Hopsworks deletes the Superset connections of members who are Observers, with the datasets, charts, alerts and reports built on them ([Superset content of Observers][docs-upgrade-observer-superset]).
+- [FRONTEND] Delete the Superset datasets, charts and dashboards built on the semantic layer, and create the dashboards again once the semantic project compiles in v2: those on the v1 tables stop working ([dashboards in Superset][docs-semantic-dashboards]).
+- [HELM] Before the upgrade, if your values set `semantic-gateway.resources`, `semantic-gateway.jvmOptions` or `semantic-gateway.maxJsonBytes`, set them to the new defaults or to values that fit the compiler processes the gateway now also runs, and if you upgrade with `--reuse-values`, use `--reset-then-reuse-values` instead: on a cluster with the semantic layer, each of the 5.3.1 defaults stops `helm upgrade` with an error that names the values ([memory][docs-semantic-memory]).
+  Each gateway replica now needs up to 5632 MiB of memory instead of 4 GiB, so check the node size, quotas and LimitRanges.
+- [HELM] Before the upgrade, if your values set `hopsworks.semanticLayer.dbtCompatibleLayout.enabled` to `true`, set it to `false`, or `helm upgrade` stops: the layout and its Ingresses are removed, with Arrow Flight SQL on port 443, so clients outside the cluster need `semantic-gateway.externalLoadBalancer` ([Flight SQL load balancer][docs-semantic-connect-lb]).
+  Under ArgoCD without automatic pruning, prune the Ingress `hopsworks-semantic-layer-graphql`, which a cluster with the semantic layer has whatever the layout, and, with the layout on before, `hopsworks-semantic-layer-dbt-flight` and `hopsworks-semantic-layer-dbt-graphql`.
+- [HELM] Before the upgrade, on a cluster with the semantic layer, raise `rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction` to at least `30002` if your values set it lower, or lower the new `hopsworks.variables.max_metrics_per_build`: `helm upgrade` now stops otherwise ([semantic layer on MetricFlow v2][docs-upgrade-semantic-layer-v2]).
+  Changing `MaxDMLOperationsPerTransaction` restarts the RonDB data nodes, which lowering `max_metrics_per_build` avoids.
+- [HELM] Before the upgrade, on a cluster with the semantic layer, raise the new `hopsworks.variables.semantic_layer_history_grace_seconds` if your values set `semantic-gateway.queryTimeoutSeconds` above `400` or `semantic-gateway.httpResponseTimeoutSeconds` above `1100`: `helm upgrade` now stops otherwise, with an error that gives the least value ([semantic layer on MetricFlow v2][docs-upgrade-semantic-layer-v2]).
+
+### Deprecations
+
+- [HELM] Deprecated `hopsworks.semanticLayer.dbtCompatibleLayout`, whose `host`, `tlsSecret` and `timeoutSeconds` nothing reads any more and whose `enabled: true` stops the render, because the layout for dbt's Tableau and Power BI connectors is removed.
+- [HELM] Deprecated `semantic-gateway.buildCacheEntries`, which nothing reads any more, in favour of `semantic-gateway.compiler.maxBundles`.
+- [HELM] Deprecated `hopsworks.semanticLayer.graphqlIngress.annotations`, `semantic-gateway.graphql.maxFields`, `semantic-gateway.cors.allowedOrigins` and `semantic-gateway.biTables.enabled`, which nothing reads any more.
+
+### Upgrade steps
+
+Follow [Changes from 5.3.2][docs-upgrade-changes-from-532] in the upgrade guide.
+
+### Upgraded components
+
+| Component | 5.3.1 | 5.3.2 |
+| --------- | ----- | ----- |
+| Base environment images | 5.3.1 | 5.3.2 |
+| Semantic gateway | 5.3.0 | 5.3.2 |
+| Superset | 6.1.0.3 | 6.1.0.4 |
+
+### Configuration changes
+
+- [HELM] Changed the memory defaults of the semantic gateway: `semantic-gateway.resources.limits.memory` from `4Gi` to `5632Mi`, `semantic-gateway.resources.requests.memory` from `4Gi` to `3200Mi`, and `semantic-gateway.jvmOptions` from `-XX:MaxRAMPercentage=50` to `-XX:MaxRAMPercentage=36` ([memory][docs-semantic-memory]).
+- [HELM] Changed the default of `semantic-gateway.maxJsonBytes`, the largest JSON or CSV result of a semantic layer query, from `67108864` to `16777216`; a larger result is refused with HTTP 413 ([gateway values][docs-semantic-gateway-values]).
+- [HELM] Added `hopsworks.adminDebug.allowedOrigins` (default `[]`), the origins, as `scheme://host[:port]`, that a browser may open the debug terminal from besides the host its request reaches Hopsworks with ([values][values-admin-debug-origins]).
+- [HELM] Added `semantic-gateway.compiler`, the number, memory, threads and timeouts of the compiler processes of the semantic gateway ([compiler processes][docs-semantic-compiler]).
+- [HELM] Added `hopsworks.variables.max_metrics_per_build` (default `6000`), the most metrics, saved queries and exports one build of a semantic project may define together ([metrics per build][docs-semantic-max-metrics]).
+- [HELM] Added `hopsworks.variables.semantic_layer_history_grace_seconds` (default `1200`), how long after a member's semantic token expired the gateway may still record their query in the query history ([variables][docs-semantic-variables]).
+
+## 5.3.1 { #hopsworks-5-3-1 }
+
+### What's changed
+
+- [API] [FRONTEND] Fixed agent deployments that store their traces online and offline (`both`) recording none: the OTLP sidecar's offline write failed with `Connection to HopsFS failed` and took the online write with it; the offline write now works, and one that fails no longer drops the online traces.
+- [API] [FRONTEND] Changed the traces of agent deployments to expire in the online feature store, after seven days by default (`hopsworks.variables.agent_deployment_otel_ttl_seconds`), and new agent deployments, created in the UI or with the Python client without `otel_tracing_storage`, to write them to the offline feature store as well, where they are kept; an existing agent keeps the storage it has ([how long traces are kept][docs-agent-traces-kept]).
+- [API] Added `gateway_url` to each model that `ModelServing.get_llm_models` lists (`gatewayNamespace` in the REST API), and `llm` to `ModelServing.get_openai_client`, which returns a client of the LLM Gateway that serves that model: a deployment another project shares is served by the gateway of the project that owns it, and your project's own gateway answers HTTP 404 for its name ([deployments shared by other projects][docs-llm-gateway-shared]).
+- [API] [FRONTEND] Changed the error `No LLM is configured for this project`, of the LLM Gateway and of Platform Intelligence, to say that a Data Owner of the project can set the project default model in **Project settings** > **LLM Gateway**, and a cluster admin the cluster default model, where it named only a cluster admin ([project default model][docs-llm-gateway-project-default]).
+- [API] [FRONTEND] Removed the `agent_trace_features` feature group of agents, which nothing read, with the job of the Python client that wrote it and `hopsworks_agents.eval.TraceCompleteness`: Hopsworks drops the feature group from a project the next time one of its agents is saved or started, unless feature views read it.
+- [FRONTEND] Added **Disk data** to the **RonDB** page of the cluster overview, with the used, free and total space of each tablespace and of its data files and the undo log use of each data node, the known issue **RonDB tablespace below 20% free** on the **Alerts** page, and ordering **Table allocation** by memory or disk ([RonDB memory and disk][docs-cluster-overview-rondb]).
+- [HELM] Added growing RonDB's disk tablespace `ts_1` through the values: an upgrade adds the data files listed in `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB` online, restarting only the RonDB management server, and a new cluster or a restore creates them at its initial start ([Grow the tablespace][docs-rondb-disk-storage-grow]).
+
+### Breaking changes
+
+- [API] [FRONTEND] Export the traces of agent deployments that you want to keep before the upgrade: the first time an agent of a project is saved or started after it, Hopsworks drops the project's trace feature groups `otel_spans`, `otel_span_attributes`, `otel_events` and `otel_event_attributes`, which kept their rows for ever, and creates them again with rows that expire, which deletes the traces recorded until then, online and offline ([Agent trace feature groups][docs-upgrade-agent-trace-ttl]).
+  Then restart the project's other running agents, which record no traces until they are restarted.
+- [HELM] Before the upgrade, set `rondb.rondb.resources.requests.storage.diskColumnGiB` and `rondb.rondb.resources.requests.storage.ndbmtdGiB` to the sizes your cluster was installed with, `2` and `30` unless your values set them: their defaults are now `16` and `50`, while an existing cluster keeps its tablespace and volumes, so with the new defaults a sync under ArgoCD fails and an in-place restore creates a tablespace larger than its volume ([RonDB disk tablespace size][docs-upgrade-rondb-tablespace-size]).
+
+### Upgrade steps
+
+Follow [Changes from 5.3.1][docs-upgrade-changes-from-531] in the upgrade guide.
+
+### Upgraded components
+
+| Component | 5.3.0 | 5.3.1 |
+| --------- | ----- | ----- |
+| Base environment images | 5.3.0 | 5.3.1 |
+| RonDB | 26.02.16 | 26.02.17 |
+
+### Configuration changes
+
+- [HELM] Changed the default of `rondb.rondb.resources.requests.storage.diskColumnGiB`, the size of RonDB's disk tablespace `ts_1` on a new cluster, from `2` to `16`, and of `rondb.rondb.resources.requests.storage.ndbmtdGiB`, the volume of each RonDB data node, from `30` to `50` ([RonDB disk tablespace size][docs-upgrade-rondb-tablespace-size]).
+- [HELM] Added `rondb.rondb.rondbConfig.InitialTablespaceAdditionalDataFilesGiB` (default `[]`), the sizes in GiB of the data files added to `ts_1`, at most 32, and `rondb.rondb.timeoutsMinutes.tablespaceDataFiles` (default `120`), how many minutes the Job that adds them waits for its MySQL server and retries an add ([Grow the tablespace][docs-rondb-disk-storage-grow]).
+- [HELM] Added `hopsworks.variables.agent_deployment_otel_ttl_seconds` (default `604800`, seven days), how long the traces of agent deployments stay in the online feature store, at least 60, applied when a project's trace feature groups are created ([values][values-agent-otel-ttl]).
+- [HELM] Changed the descriptions of the `LowDiskDataFileExtents` and `OutOfDiskDataFileExtents` alerts to link to growing `ts_1` ([Grow the tablespace][docs-rondb-disk-storage-grow]).
 
 ## 5.3.0 { #hopsworks-5-3-0 }
 
@@ -763,6 +886,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-agent-skills-deploy]: https://docs.hopsworks.ai/5.3/user_guides/agents/deployments/#use-hopsworks-skills-in-an-agent
 [docs-agent-task-git-credentials]: https://docs.hopsworks.ai/5.3/user_guides/agents/tasks/#agent-task-environment-variables
 [docs-agent-tasks]: https://docs.hopsworks.ai/5.3/user_guides/agents/tasks/
+[docs-agent-traces-kept]: https://docs.hopsworks.ai/5.3/user_guides/agents/deployments/#how-long-traces-are-kept
 [docs-api-statistics-config]: https://docs.hopsworks.ai/5.3/python-api/hsfs/statistics_config/#hsfs.statistics_config.StatisticsConfig.incremental
 [docs-app-tables]: https://docs.hopsworks.ai/5.3/user_guides/projects/apps/#app-tables
 [docs-apps-db]: https://docs.hopsworks.ai/5.3/user_guides/projects/apps/#database-and-feature-store-access
@@ -772,6 +896,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-buildkitd-rhel8]: https://docs.hopsworks.ai/5.3/setup_installation/admin/build_performance/#buildkitd-rhel8
 [docs-cluster-diagnostics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-diagnostics/
 [docs-cluster-overview]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-overview/
+[docs-cluster-overview-rondb]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/cluster-overview/#cluster-overview-rondb
 [docs-coding-agents]: https://docs.hopsworks.ai/5.3/user_guides/agents/coding_agents/
 [docs-costs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/monitoring/costs/
 [docs-custom-commands]: https://docs.hopsworks.ai/5.3/user_guides/projects/python/custom_commands/
@@ -814,18 +939,23 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-llm-gateway-access-logs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-access-logs
 [docs-llm-gateway-default-model]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-default-model
 [docs-llm-gateway-external-providers]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-external-providers
+[docs-llm-gateway-project-default]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-project-default
 [docs-llm-gateway-rate-limits]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-rate-limits
 [docs-llm-gateway-requirements]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-requirements
 [docs-llm-gateway-reserved-names]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-reserved-names
+[docs-llm-gateway-shared]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/rest-api/#rest-api-llm-gateway-shared
 [docs-llm-gateway-tracing]: https://docs.hopsworks.ai/5.3/setup_installation/admin/llm_gateway/#llm-gateway-tracing
 [docs-llm-workloads]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/llm-workloads/
 [docs-loading-strategy]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/loading-strategy/
 [docs-mdt-builtin]: https://docs.hopsworks.ai/5.3/user_guides/fs/feature_view/model-dependent-transformations/#using-built-in-transformations
+[docs-member-superset-content]: https://docs.hopsworks.ai/5.3/user_guides/projects/project/manage_members/#member-superset-content
 [docs-mountable-secrets-catalog]: https://docs.hopsworks.ai/5.3/user_guides/projects/mountable_secrets/mountable_secrets/#referencing-a-bundle-from-a-catalog
 [docs-node-pools]: https://docs.hopsworks.ai/5.3/setup_installation/admin/node_pools/
+[docs-observer-role]: https://docs.hopsworks.ai/5.3/user_guides/projects/project/manage_members/#observer-role
 [docs-onlinefs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/onlinefs/
 [docs-onlinefs-offsets]: https://docs.hopsworks.ai/5.3/setup_installation/admin/onlinefs/#onlinefs-offsets
 [docs-onlinefs-offsets-admin]: https://docs.hopsworks.ai/5.3/setup_installation/admin/onlinefs/#onlinefs-offsets-admin
+[docs-ontology-upgrade]: https://docs.hopsworks.ai/5.3/user_guides/client_installation/#upgrade-an-ontology-system
 [docs-os-nmslib]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade_opensearch/#opensearch-nmslib-fields
 [docs-os-restore-crash-loop]: https://docs.hopsworks.ai/5.3/setup_installation/admin/ha-dr/dr/#opensearch-restore-crash-loop
 [docs-os-security]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade_opensearch/#opensearch-security-configuration
@@ -842,6 +972,7 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-python-envs]: https://docs.hopsworks.ai/5.3/user_guides/projects/python/python_env_overview/
 [docs-python-job-run]: https://docs.hopsworks.ai/5.3/user_guides/projects/jobs/python_job/#step-8-execute-the-job
 [docs-reproducible-td]: https://docs.hopsworks.ai/5.3/user_guides/fs/feature_view/training-data/#reproducible-training-data
+[docs-rondb-disk-storage-grow]: https://docs.hopsworks.ai/5.3/setup_installation/admin/rondb_disk_storage/#rondb-disk-storage-grow
 [docs-run-ai]: https://docs.hopsworks.ai/5.3/setup_installation/admin/run_ai/
 [docs-run-with-resources]: https://docs.hopsworks.ai/5.3/user_guides/projects/jobs/run_with_resources/
 [docs-satellite-projects]: https://docs.hopsworks.ai/5.3/setup_installation/admin/satellite_projects/
@@ -853,8 +984,21 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-semantic]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/
 [docs-semantic-admin]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/
 [docs-semantic-agent-tools]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/agent_tools/#semantic-agent-tools-deployment
+[docs-semantic-agent-tools-list]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/agent_tools/#semantic-agent-tools-list
+[docs-semantic-apps]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/apps/#semantic-apps
+[docs-semantic-blueprint-build]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/ecommerce_blueprint/#semantic-ecommerce-blueprint-build
+[docs-semantic-compiler]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-compiler
+[docs-semantic-connect]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/connect_clients/#semantic-connect-clients
+[docs-semantic-connect-lb]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/connect_clients/#semantic-connect-admin-lb
+[docs-semantic-dashboards]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/dashboards/#semantic-superset-dashboards
 [docs-semantic-endpoints]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-endpoints
+[docs-semantic-exports]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/exports/#semantic-exports-define
 [docs-semantic-gateway-values]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-gateway-values
+[docs-semantic-max-metrics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-max-metrics
+[docs-semantic-memory]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-memory
+[docs-semantic-monitoring]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-monitoring
+[docs-semantic-query]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/query/#semantic-query-metrics
+[docs-semantic-query-python]: https://docs.hopsworks.ai/5.3/user_guides/analytics/semantic_layer/query/#semantic-query-python
 [docs-semantic-variables]: https://docs.hopsworks.ai/5.3/setup_installation/admin/semantic_layer/#semantic-admin-variables
 [docs-serving-gateway-clusterip]: https://docs.hopsworks.ai/5.3/setup_installation/admin/model_serving_gateway/#model-serving-gateway-clusterip
 [docs-serving-resources]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/resources/
@@ -876,14 +1020,19 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-transfer-ownership]: https://docs.hopsworks.ai/5.3/user_guides/projects/project/manage_members/#transfer-ownership
 [docs-transformation-tracing]: https://docs.hopsworks.ai/5.3/user_guides/mlops/serving/transformation-tracing/
 [docs-trino-connect]: https://docs.hopsworks.ai/5.3/user_guides/projects/trino/query_engine/#connect
+[docs-trino-private-catalogs]: https://docs.hopsworks.ai/5.3/user_guides/projects/trino/catalogs/#private-catalogs
 [docs-triton-admin]: https://docs.hopsworks.ai/5.3/setup_installation/admin/triton/
 [docs-triton-model]: https://docs.hopsworks.ai/5.3/user_guides/mlops/registry/frameworks/triton/
 [docs-upgrade]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/
 [docs-upgrade-52-to-53]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-52-to-53
 [docs-upgrade-53-jupyter-settings]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-jupyter-settings
 [docs-upgrade-53-to-54]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-to-54
+[docs-upgrade-532-custom-roles]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-532-custom-roles
+[docs-upgrade-agent-trace-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-agent-trace-ttl
 [docs-upgrade-before]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-before-every-upgrade
 [docs-upgrade-byok-topics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-byok-topics
+[docs-upgrade-changes-from-531]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-changes-from-531
+[docs-upgrade-changes-from-532]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-changes-from-532
 [docs-upgrade-consul-argocd]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-53-consul-argocd-diff
 [docs-upgrade-copilot-agent-tasks]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-copilot-agent-tasks
 [docs-upgrade-coredns-hook]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-coredns-hook
@@ -903,14 +1052,19 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-upgrade-logstash-9]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-logstash-9
 [docs-upgrade-migrations-wait-rondb]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-migrations-wait-rondb
 [docs-upgrade-notification-topics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-notification-topics
+[docs-upgrade-observer-superset]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-observer-superset-content
 [docs-upgrade-onlinefs]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-onlinefs-topics
 [docs-upgrade-onlinefs-offsets]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-onlinefs-offsets
 [docs-upgrade-otlp]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-agent-otlp-sidecar
 [docs-upgrade-platform-intelligence]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-platform-intelligence
 [docs-upgrade-prerequisites]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-additional-prerequisites
+[docs-upgrade-project-observers]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-project-observers
 [docs-upgrade-python-app-envoy]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-python-app-envoy
 [docs-upgrade-ray-clusters]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-ray-clusters
 [docs-upgrade-rondb-disk-column-volume]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-rondb-disk-column-volume
+[docs-upgrade-rondb-tablespace-size]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-rondb-tablespace-size
+[docs-upgrade-semantic-layer-v2]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-semantic-layer-v2
+[docs-upgrade-semantic-projects-v2]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-semantic-projects-v2
 [docs-upgrade-statistics]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-statistics-defaults
 [docs-upgrade-statistics-defaults]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-statistics-defaults
 [docs-upgrade-storage-engines]: https://docs.hopsworks.ai/5.3/setup_installation/admin/upgrade/#upgrade-serving-storage-engines
@@ -926,10 +1080,12 @@ Follow [Before every upgrade][docs-upgrade-before] and [5.2.x to 5.3.x][docs-upg
 [docs-vector-tuning]: https://docs.hopsworks.ai/5.3/user_guides/fs/vector_similarity_search/#tune-the-index-for-recall-memory-and-scale
 [docs-vllm-disable-omni]: https://docs.hopsworks.ai/5.3/setup_installation/admin/vllm/#vllm-disable-omni
 [docs-vllm-image-tags]: https://docs.hopsworks.ai/5.3/setup_installation/admin/vllm/#vllm-image-tags
+[values-admin-debug-origins]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.adminDebug.allowedOrigins
 [values-agent-default-model]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.variables.agent_default_model
 [values-agent-drain]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.variables.agent_deployment_task_drain_seconds
 [values-agent-egress]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.agents.egressPolicy.enabled
 [values-agent-hostnames]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.agents.hostnames.domain
+[values-agent-otel-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.variables.agent_deployment_otel_ttl_seconds
 [values-agent-router-ttl]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/hopsworks/#helm.hopsworks.agentRouter.tracing.ttlSeconds
 [values-ai-gateway]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.envoyGateway.aiGateway
 [values-ai-gateway-external]: https://docs.hopsworks.ai/5.3/setup_installation/common/helm_chart_values/global/#helm.global._hopsworks.envoyGateway.aiGateway.externalProviders

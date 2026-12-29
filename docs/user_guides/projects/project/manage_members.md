@@ -54,6 +54,46 @@ They can:
 - Manage the feature views and training datasets they have created
 - Read feature groups created by Data owners
 
+### Observer { #observer-role }
+
+Observers can look at the project, but cannot change it or run anything in it.
+The role is off by default: a cluster administrator turns it on with the `enable_project_observer_role` variable in the Helm values, the same way as [custom project roles][enable-custom-project-roles].
+
+From their own machine, Observers can:
+
+- Download their project certificates
+- Read feature groups and feature views, offline and online, with the Python client, the `hops` CLI or the REST API
+- Read online data, with SELECT-only access to the project's online database
+
+In the browser, they can open the project's apps, dashboards marked public from their public link, see [Making Dashboards Public][making-dashboards-public], and in Superset the dashboards members made public to the project.
+
+They can leave the project by removing themselves with the Python client, unless a [group mapping][group-to-project-mapping] manages the project's members:
+
+```python
+project.get_members_api().remove_member("observer@example.com")
+```
+
+Observers cannot:
+
+- Create, change or delete anything in the project, except in their own home directory and in files they created before their role changed to Observer, which stay theirs
+- Run anything: start, re-run or redeploy jobs, apps, Jupyter servers, deployments or the terminal; a schedule an Observer created starts no runs
+- Query project data with Trino or Superset: both run queries, which is compute, so Observers cannot use them even though they can read feature groups.
+  An Observer's Trino login reads no project data, only Trino's sample catalogs and the private catalogs they own, and their Superset account has only the project's public role and no connections.
+  They still see the project's Trino catalogs, catalog shares, received shares, egress addresses, connector properties and query history
+- Query through the semantic layer gateway, see [Roles and Permissions][semantic-roles]
+- See stored data source credentials, so they cannot read external feature groups with the Spark engine, or read through Arrow Flight a feature group whose data source needs stored credentials.
+  Files uploaded with a data source, such as a key file or an Oracle wallet, are an exception: they are stored in the `storage_connector_resources` directory of the project's feature store dataset, which Observers read like the project's other files
+- Get an OpenSearch token, so they cannot read a feature group with embeddings online, or run a similarity search on it
+
+In the UI, Observers open the `SQL` page but cannot run queries there, and open `Superset` to the dashboards members made public to the project.
+Reading a training dataset that is computed on the fly does not save its statistics, and logs a warning when there were statistics to save.
+An inference spine cannot be used with the Python engine, since the client uploads the spine to the project first.
+
+Adding a member as Observer creates their Trino login in no Trino group, and their Superset account with only the project's public role.
+Changing a member to Observer takes their Trino login out of every Trino group, gives their Superset account only the project's public role and, as removing a member does, stops their running jobs and their Jupyter server and deletes their Superset connections, see [What happens to a member's Superset content][member-superset-content].
+For OpenSearch, a role change applies once the member's current token expires, within 10 minutes.
+For Kafka, it applies once the brokers reload their access lists, within 10 seconds.
+
 ### Feature store restricted
 
 Feature store restricted users function similarly to Data scientists but with tighter restrictions on what data they can access.
@@ -137,16 +177,18 @@ A member who owns semantic projects and leaves the project themselves names a da
 
 ### What happens to a member's Superset content { #member-superset-content }
 
-Each member reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+Each member except an Observer reaches the project's Feature Store in [Superset][superset-database-connections] through an online feature store connection and a Trino connection of their own, and the datasets they create sit on those connections.
+A Feature store restricted member has the online feature store connection only while they hold a grant on an online feature group.
 When the member loses the access a connection relies on, Hopsworks deletes it.
 Superset deletes the saved queries and SQL Lab tabs on the connection with it, so copy the SQL you want to keep before the change.
 Superset refuses to delete a connection that datasets or alerts use, or a chart that a report uses, so Hopsworks first deletes the datasets on the connection, the charts built on them, and the alerts and reports on those charts or on the connection.
 Dashboards keep their other charts.
 
-| Change | Connections deleted |
+| Change | Deleted |
 | --- | --- |
-| The member is removed | The online feature store and Trino connections |
-| The member's role changes to Observer, or to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since these roles hold no privilege in the project's online database |
+| The member is removed | Their Superset account and their connections |
+| The member's role changes to Observer | Their connections |
+| The member's role changes to Feature store restricted while they hold no grant on an online feature group | The online feature store connection, since this role holds no privilege in the project's online database without a grant |
 | A Feature store restricted member's last grant on an online feature group is revoked, see [Unsharing][unsharing], or that feature group is deleted or stops serving online | The online feature store connection |
 
 Clearing a feature group, and each full load of a DLT ingestion job, deletes the feature group and creates it again.

@@ -391,6 +391,8 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `kube_serving_apikey_reaper_interval_minutes` | Integer | `15` | Settings.java |
 | `kube_serving_max_num_instances` | Integer | `-1` | Settings.java |
 | `kube_serving_min_num_instances` | Integer | `-1` | Settings.java |
+| `kube_serving_triton_admin_settings` | String | *(empty string)* | Settings.java |
+| `kube_serving_triton_default_image` | String | *(empty string)* | Settings.java |
 | `kube_serving_triton_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_omni_versions` | String | *(empty string)* | Settings.java |
 | `kube_serving_vllm_versions` | String | *(empty string)* | Settings.java |
@@ -460,6 +462,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `max_env_var_value_length` | Integer | `8192` | Settings.java |
 | `max_env_vars_per_user` | Integer | `64` | Settings.java |
 | `max_env_yml_byte_size` | Integer | `20000` | Settings.java |
+| `max_metrics_per_build` | Integer | `6000` | Settings.java |
 | `max_mountable_secret_upload_bytes` | Long | `33554432` | Settings.java |
 | `max_num_proj_per_user` | Integer | `5` | Settings.java |
 | `max_ongoing_opensearch_doc_write` | Integer | `100` | Settings.java |
@@ -601,6 +604,7 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `semantic_layer_enabled` | Boolean | `false` | Settings.java |
 | `semantic_layer_gateway_cluster_url` | String | `https://semantic-gateway.hopsworks.svc.cluster.local:18443` | Settings.java |
 | `semantic_layer_gateway_internal_url` | String | *(empty string)* | Settings.java |
+| `semantic_layer_history_grace_seconds` | Integer | `1200` | Settings.java |
 | `semantic_layer_staleness_check_seconds` | Integer | `30` | Settings.java |
 | `semantic_query_cleaner_batch_size` | Integer | `1000` | Settings.java |
 | `semantic_query_strip_details_after_days` | Integer | `7` | Settings.java |

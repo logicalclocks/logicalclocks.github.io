@@ -483,7 +483,7 @@ Drop the table by hand when it is no longer wanted.
     - fails when `featurestore_online_tablespace` names a tablespace that does not exist, or contains characters other than letters, digits and underscores;
     - never drops or moves an existing table: changing the tablespace, or adding one after the table was created in memory, leaves the table where it is, with a warning in the Job's log, until it is dropped by hand.
 
-    The chart creates `ts_1` at install, 2 GiB by default, and grows it with more data files, as [RonDB disk storage][rondb-disk-storage] describes.
+    The chart creates `ts_1` at install, 16 GiB by default and 2 GiB before 5.3.1, and grows it with more data files, as [RonDB disk storage][rondb-disk-storage] describes.
     Size it for the spans one TTL keeps, next to what feature groups and deployment traces store there.
 
     When the tablespace has no free extent left, inserts that need new space fail, and the collector logs the failure and drops those spans, which adding space later does not bring back.

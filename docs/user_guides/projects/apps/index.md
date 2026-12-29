@@ -320,6 +320,11 @@ There is no `TRINO_CATALOG` because the catalog depends on each feature group's 
 
 The variables are listed on the app details page under **Environment variables**, next to the per-app ones.
 
+A Python app also reads the project's semantic projects with the Python SDK, as the person who started it.
+Created with `semantic_access=True`, a Flask, Node.js or custom app gets a token for the project member behind each HTTP request in the header `X-Hopsworks-User-Token`, and queries the semantic layer as that member, see [Query from an app][semantic-apps].
+Only a Data owner of the project can turn semantic access on, error code `130112` otherwise, and, while it is on, change the code the app runs, its app path, entrypoint, git repository or branch, app kind, environment or environment variables, error code `130113` otherwise.
+Keep such an app's files in a dataset that only Data owners write, see [Query from an app][semantic-apps-create].
+
 ### Python
 
 Read offline feature groups with the Hopsworks Python SDK first. It is what the rest of the platform uses, it knows the feature group's format and location, and a feature view adds point-in-time joins and the model's transformations, so a dashboard and the model it shows stay consistent.
@@ -463,8 +468,8 @@ if "score" not in columns:
 | On disk, the default | Primary-key and other indexed columns in RonDB memory, the other columns in the RonDB tablespace | A table that grows: chat history, logs, job results |
 | In memory, `in_memory=True`, Hopsworks 5.3 or later | Every column in RonDB memory | A small operational table: settings, a lease, schema versions |
 
-An on-disk table holds a whole extent of the tablespace, 16 MiB in a default installation, for every partition that has a row.
-A table of a few rows can therefore take tens of megabytes of disk, and many small on-disk tables fill the tablespace.
+An on-disk table holds a whole extent of the tablespace for every partition that has a row: 1 MiB on a cluster installed with 5.3 or later, and 16 MiB on most clusters installed with an earlier release.
+A table of a few rows can therefore take megabytes of disk, and many small on-disk tables fill the tablespace.
 An in-memory table takes no tablespace, but RonDB memory is shared by every project and bounded by the project's RonDB quota where an administrator set one, so keep in memory only tables that stay small.
 
 A table keeps the storage it was created with.

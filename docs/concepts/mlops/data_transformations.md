@@ -64,10 +64,10 @@ The figure below illustrates the different software tools supported by Hopsworks
 
 --8<-- "concepts/mlops/data_transformations/hopsworks-transformation-taxonomy.html"
 
-Additionally, Hopsworks provides a simple Python API to [create custom transformation functions](../../user_guides/fs/transformation_functions.md) as either Python or Pandas User-Defined Functions (UDFs).
-Pandas UDFs enable the vectorized execution of transformation functions, offering significantly higher throughput compared to Python UDFs for large volumes of data.
+Additionally, Hopsworks provides a simple Python API to [create custom transformation functions](../../user_guides/fs/transformation_functions.md) as Python, Pandas or Arrow User-Defined Functions (UDFs).
+Pandas and Arrow UDFs enable the vectorized execution of transformation functions, offering significantly higher throughput compared to Python UDFs for large volumes of data.
 They can also be scaled out across workers in a Spark program, allowing for scalability from gigabytes (GBs) to terabytes (TBs) or more.
-However, Python UDFs can be much faster for small volumes of data, such as in the case of online inference.
+However, Python UDFs can be much faster for small volumes of data, such as a single feature vector in online inference.
 
 Transformation functions defined in Hopsworks can then be attached to feature groups to [create on-demand transformation](../../user_guides/fs/feature_group/on_demand_transformations.md).
 On-demand transformations in feature groups are executed automatically whenever data is inserted into them to compute and backfill the on-demand features into the feature group.
@@ -85,5 +85,5 @@ These transformations get access to the same training dataset statistics during 
 Additionally, feature views through lineage get access to the on-demand transformation used to create on-demand features if any are selected during the creation of the feature view.
 
 The registration locus is the cleanest way to remember where each transformation lives: on-demand transformations are registered on feature groups, model-dependent transformations on feature views.
-A Hopsworks transformation function is also mixed-mode: the same decorated Python function runs as a Pandas UDF offline, to create training data, and as a Python UDF online, to build a single feature vector, so one definition serves both pipelines with no skew.
+A Hopsworks transformation function is also mixed-mode by default: the same decorated Python function runs as a Pandas UDF offline, to create training data, and as a Python UDF online, to build a single feature vector, so one definition serves both pipelines with no skew.
 This allows for the computation of on-demand features in real-time during online-inference.

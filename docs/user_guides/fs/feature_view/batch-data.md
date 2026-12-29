@@ -267,6 +267,8 @@ Please note that transformed batch data can only be returned in the python clien
 feature_view.init_batch_scoring(training_dataset_version=1)
 ```
 
+The feature view object keeps this version apart from the one given to `init_serving`, so it can serve feature vectors with one training dataset version and score batches with another.
+
 It is important to note that in addition to the filters defined in Feature View, [extra filters][training-data-extra-filters] will be applied if they are defined in the given training dataset version.
 
 ## Retrieving untransformed batch data

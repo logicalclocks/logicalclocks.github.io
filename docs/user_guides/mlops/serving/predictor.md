@@ -54,7 +54,7 @@ The first step is to choose a ==model server== for your model deployment.
 The model server will filter the models shown below according to the framework that the model was registered with in the model registry.
 
 For example if you registered the model as a TensorFlow model using `ModelRegistry.tensorflow.create_model(...)` you select `Tensorflow Serving` in the dropdown.
-For a model registered with `ModelRegistry.triton.create_model(...)`, select `Triton Inference Server`, which is listed only when the administrator has enabled Triton on the cluster.
+For a model registered with `ModelRegistry.triton.create_model(...)`, select `Triton Inference Server`, which is not listed when the administrator has turned Triton off.
 
 <p align="center">
   <figure>
@@ -382,8 +382,8 @@ The model server follows from the framework the model was registered with: `mr.t
     | vLLM                 | vLLM openai-compatible server                 | vLLM-supported models (see [list](https://docs.vllm.ai/en/v0.28.0/models/supported_models.html)) |
     | Triton               | Triton image configured by the administrator  | Any backend in that image, such as ONNX Runtime, PyTorch, TensorRT, OpenVINO or Python           |
 
-!!! note "Triton is enabled per cluster"
-    The Triton model server is available only on clusters where the administrator has enabled it and configured the Triton image, see [Triton Inference Server][triton-admin].
+!!! note "Triton's image"
+    The administrator can change the Triton image of the cluster or turn Triton off, see [Triton Inference Server][triton-admin].
     See the [Triton guide][triton-model-guide] for packaging and deploying a Triton model.
 
 !!! note "vLLM variants"
@@ -497,8 +497,8 @@ When the administrator moves the cluster to a new Triton image tag, existing dep
 Restarts and edits that leave the tag unchanged keep it, even after the administrator stops advertising it.
 Changing a deployment to another tag requires the new tag to be advertised.
 
-The tags are advertised by the cluster administrator through the `kube_serving_triton_versions` Hopsworks variable, see [Triton Inference Server][triton-admin].
-An empty list means Triton is not enabled on the cluster.
+The cluster administrator chooses the advertised tags, see [Triton Inference Server][triton-admin].
+An empty list means Triton is turned off, or that the cluster has no KServe.
 
 === "Python"
 

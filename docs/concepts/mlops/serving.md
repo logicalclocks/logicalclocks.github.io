@@ -9,7 +9,7 @@ A KServe model deployment can include the following components:
 **`Predictor (KServe component)`**
 
 :   A predictor runs a model server (Python, TensorFlow Serving, vLLM, or NVIDIA Triton Inference Server) that loads a trained model, handles inference requests and returns predictions.
-    Triton is available on clusters where the administrator has enabled it with a Triton image.
+    Triton is available unless the administrator has turned it off.
 
 **`Transformer (KServe component)`**
 

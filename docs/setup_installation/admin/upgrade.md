@@ -17,12 +17,13 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 
 | Step | Sections to read |
 | ---- | ---------------- |
-| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]. |
-| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
-| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
-| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
-| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, on 5.3 before the upgrade, which does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| Patch upgrade to the latest 5.0 or 5.1 release | Crossing 5.0.14 or 5.1.2, [Trino query history][upgrade-trino-query-history], with the retention set before the first nightly cleanup; crossing 5.1.2, the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.1.3 with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node]; crossing 5.0.16 or 5.1.4, [Changes from 5.0.16][upgrade-changes-from-5016], central before its satellites, [Schema migrations wait for the RonDB restart][upgrade-migrations-wait-rondb] and [RonDB disk-column volume with ArgoCD][upgrade-rondb-disk-column-volume]; crossing 5.0.17 or 5.1.4 with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade. |
+| [5.0.x to 5.1.x][upgrade-50-to-51] | The whole section, with [Kubernetes 1.34][upgrade-kubernetes-134] or later before the upgrade, a [first upgrade with Helm 4][upgrade-51-helm4], and with satellites the central cluster first ([Satellite clusters on 5.0][upgrade-50-to-51-satellites]); outside it, with the DDL SQL node disabled, [Schema migrations run on the DDL SQL node][upgrade-ddl-sql-node], to 5.1.4 or later with Observers in projects, the members check of [Project Observers][upgrade-project-observers] before the upgrade, and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll. |
+| [5.1.x to 5.2.x][upgrade-51-to-52] | The whole section, with the read-only checks in Kafka's [Before you start][kafka4-before-you-start] before the upgrade, any KEDA or OpenShift Custom Metrics Autoscaler already on the Kubernetes cluster removed before it or the chart's [KEDA][upgrade-keda] left off, and [Kubernetes 1.37][upgrade-kubernetes-137] only after it; outside it, before the upgrade, every Changes from 5.2.x section, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; for Istio 1.30, [Istio 1.30][upgrade-istio-130] on this page; with satellites, every satellite before the central cluster ([OpenSearch][opensearch-satellite-clusters], [Kafka][kafka4-before-you-start]). |
+| Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
+| [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
+| Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade turns the [Office editor][upgrade-54-office-editor] on unless its values turn it off. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -30,12 +31,14 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 [docs-52-upgrade-changes-from-525]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-525
 [docs-52-upgrade-changes-from-526]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-526
 [docs-52-upgrade-changes-from-527]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-527
+[docs-52-upgrade-changes-from-5210]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-5210
 
 ## Before every upgrade { #upgrade-before-every-upgrade }
 
 1. Take a backup and check that it completed, as described in [Disaster Recovery][disaster-recovery].
-2. Pass `helm upgrade --timeout` long enough for the hooks of that upgrade.
+2. Set `helm upgrade --timeout` long enough for the upgrade hooks.
    The upgrade from 5.1.x to 5.2.x has two that can run for hours: the [OpenSearch index pass][opensearch-set-the-timeout] and the [Kafka migration][kafka4-kraft-upgrade].
+   With `--wait` on chart 5.4 or later, also allow time for shard recovery after each OpenSearch pod restarts.
 3. If you run satellite clusters, read the order in which they upgrade relative to the central cluster, for [OpenSearch][opensearch-satellite-clusters], for [Kafka][kafka4-before-you-start] from 5.1.x to 5.2.x and for Strimzi [0.45.2][upgrade-strimzi-0452] and [1.3][upgrade-strimzi-13], and leave [KEDA][keda-satellite-clusters] out of them.
 4. If this is the first upgrade of the release with Helm 4, read [Upgrading with Helm 4][upgrading-with-helm-4] first.
 
@@ -232,9 +235,10 @@ To recover a cluster in that state, contact Hopsworks support.
 
 OpenSearch stays on 3.8.0.
 An upgrade from 5.2.0 or 5.2.1 also gets the [changes from 5.2.2][upgrade-changes-from-522].
+An upgrade to 5.3.1 or later also gets the [changes from 5.3.1][upgrade-changes-from-531], and to 5.3.2 or later the [changes from 5.3.2][upgrade-changes-from-532].
 An upgrade from 5.2.0 also crosses two changes of 5.2.1, described under 5.1.x to 5.2.x: [Feature groups shared with a subset of their features][upgrade-trino-subset-shares], and the OpenSearch [Security configuration][opensearch-security-configuration], which addresses a vulnerability.
 
-Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
+Before upgrading, review [Envoy Gateway][upgrade-envoy-gateway] and the [LLM Gateway][upgrade-llm-gateway], both on by default, the [cluster overview permissions][upgrade-cluster-overview-access], [debug terminal credentials][upgrade-debug-terminal-credentials], the [Git custom CA ConfigMap][upgrade-git-custom-ca-label], [Trino resource defaults][upgrade-trino-resource-defaults], the [RonDB disk tablespace][upgrade-53-rondb-tablespace] of a cluster installed before 5.3.0, and [Hopsworks heap with `auto_jvm: false`][upgrade-hopsworks-heap-percentage].
 Projects with traced agents lose the traces recorded so far, see [Agent trace feature groups][upgrade-53-agent-trace-ttl].
 
 ### Consul ACL initialization with ArgoCD 3.6.4 { #upgrade-53-consul-argocd-diff }
@@ -670,21 +674,22 @@ On a cluster upgraded from a 6.0.0p4 database it ran 6 migrations in about a min
 
 5.3 adds the semantic layer and installs it by default on a full platform with Trino and the nginx ingress class, see [Install or leave it out][semantic-admin-enable].
 A satellite and a release with Trino off get none of it by default.
-A release with another ingress class, such as the AWS Load Balancer Controller or the OpenShift router, gets the gateway, which serves nothing there, but not its Ingresses or the backend side; the chart's `values.aws.yaml` and `values.openshift.yaml` set `global._hopsworks.semanticLayer.enabled: false` to leave it out entirely.
+A release with another ingress class, such as the AWS Load Balancer Controller or the OpenShift router, gets the gateway, which serves nothing there, but not its Ingresses or the backend side, and `helm upgrade` prints a warning that says so; the chart's `values.aws.yaml` and `values.openshift.yaml` set `global._hopsworks.semanticLayer.enabled: false` to leave it out entirely.
 To serve the semantic layer behind such a controller, set `global._hopsworks.semanticLayer.enabled: true` and give its Ingresses that controller's settings, see [Ingress annotations][semantic-admin-ingress].
 Check the following before the upgrade, or leave the semantic layer out with `global._hopsworks.semanticLayer.enabled: false`:
 
 - **Room in `ts_1`.**
   The query history is the table `hopsworks.semantic_query` in RonDB's disk tablespace `ts_1`, which feature groups with disk columns share, and keeps each query for 30 days at about 13,000 bytes.
   Check the free space of `ts_1` and add a data file when the history will need it, see [Query history storage][semantic-admin-history-storage].
-- **The 5.3 library in `python-feature-pipeline`.**
-  Metric export jobs run in each project's `python-feature-pipeline` environment, and fail before they write with an older Hopsworks library there, see [Who runs an export][semantic-exports-owner].
-- **Memory for the gateway.**
-  The semantic gateway runs one replica of 4 GiB by default, see [Memory][semantic-admin-memory].
+- **The release's library in `python-feature-pipeline`.**
+  Export jobs run in each project's `python-feature-pipeline` environment, and fail before they write with an older Hopsworks library there, see [Who runs an export][semantic-exports-owner].
+- **Memory and limits.**
+  The semantic gateway runs one replica with a memory limit of 5632 MiB and a request of 3200 MiB by default, its MetricFlow compiler processes included, see [Memory][semantic-admin-memory].
+  `helm upgrade` stops at render, naming the values, when `rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction` is below 30002, which the new cluster variable `max_metrics_per_build` needs at its default, see [Metrics per build][semantic-admin-max-metrics].
 - **Arrow Flight SQL from outside the cluster.**
   The gateway's Flight SQL load balancer is off by default, so BI tools and other Flight SQL clients outside the cluster reach the gateway only after `semantic-gateway.externalLoadBalancer.enabled: true`, see [The Flight SQL load balancer][semantic-connect-admin-lb].
   Until then, the connection details give the gateway's Service, which clients inside the cluster reach.
-  REST and GraphQL go through the Hopsworks ingress and need nothing.
+  REST goes through the Hopsworks ingress and needs nothing.
 
 The upgrade runs a new pre-upgrade hook Job, `semantic-gateway-signing-init`.
 It creates the Secret `semantic-gateway-signing` with a random key when the Secret holds none, and leaves a key that exists alone.
@@ -1313,6 +1318,23 @@ The `agent_trace_features` feature group is retired: Hopsworks drops it from a p
 
 New agents write their traces to the offline store as well, where they are kept; agents that exist keep the storage they have.
 
+### RonDB disk tablespace { #upgrade-53-rondb-tablespace }
+
+A cluster installed with a release before 5.3.0, other than 5.0.16, created RonDB's disk tablespace `ts_1` with extents of 16 MiB, and keeps them: RonDB reads the extent size only when it creates `ts_1`, and data files added later use it too.
+A table with rows in disk columns takes at least one extent for each of its partitions, so on a cluster with 6 partitions per table the default 2 GiB holds about 20 such tables.
+5.3 adds many of them: the spans of the [LLM Gateway][upgrade-llm-gateway], which is on by default, the traces and memory of agents, evaluations, app tables and the query history of the semantic layer.
+
+Before the upgrade, or at least before projects use these, [grow `ts_1`][rondb-disk-storage-grow] and the data node volumes for the tables to come.
+Read the extent size of `ts_1`, in bytes, and the number of partitions per table:
+
+```sh
+NAMESPACE=hopsworks
+kubectl exec mysqlds-0 -n "$NAMESPACE" -c mysqld -- sh -c \
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -e "$1"' sh \
+  "SELECT DISTINCT EXTENT_SIZE FROM information_schema.FILES WHERE TABLESPACE_NAME = 'ts_1';
+   SELECT COUNT(*) / COUNT(DISTINCT table_id) AS partitions FROM ndbinfo.table_fragments"
+```
+
 ## 5.3.x to 5.4.x { #upgrade-53-to-54 }
 
 !!! info "5.4 is not released yet"
@@ -1352,6 +1374,206 @@ The 5.4 upgrade does not start while Envoy Gateway is off or a Knative-mode depl
 6. **Check your clients.**
     Envoy Gateway drops request headers whose names contain an underscore, see [Headers with underscores][upgrade-envoy-gateway], and a request path must name the project exactly, see [Expose the Gateway directly][envoy-gateway].
     Hopsworks and the Python clients cache the inference endpoint until they restart.
+
+### OpenSearch rolling updates { #upgrade-54-opensearch }
+
+Before installing or upgrading a multi-node OpenSearch cluster with chart 5.4 or later, allow the OpenSearch pods to reach the Kubernetes API over HTTPS.
+The chart grants their service account permission to read the OpenSearch StatefulSet.
+If a network policy blocks that request, startup or the rolling update can stall.
+
+Before upgrading, check that all members have joined, cluster health is green and project reads and writes succeed.
+An index with no replicas can be unavailable while its primary restarts.
+If the rollout stops, see [If a rolling update waits for readiness][opensearch-waiting-for-readiness].
+
+### Existing Triton runtime { #upgrade-triton-runtime }
+
+With KServe, 5.4 offers [Triton Inference Server][triton-admin] for model deployments by default, on NVIDIA's image.
+Set `global._kserve.servingruntime.tritonserver.enabled: false` to not offer it.
+
+5.4 installs a `ClusterServingRuntime` named `kserve-tritonserver` for it, also when it is not offered.
+`helm upgrade` stops with `invalid ownership metadata` when the Kubernetes cluster already has one that this release does not own.
+Before the upgrade, print the owner as `<namespace>/<release>`:
+
+```bash
+kubectl get clusterservingruntime kserve-tritonserver --ignore-not-found \
+  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}/{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+```
+
+No output, or this release, needs no action.
+Another name is the release that owns the runtime; a single `/` means that it was created without Helm.
+Agree with its owner on when to move it, then:
+
+1. Save the runtime under another name:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o json \
+      | jq '.metadata = {name: "custom-tritonserver"}' > custom-tritonserver.json
+    kubectl apply -f custom-tritonserver.json
+    ```
+
+2. List the InferenceServices that run on it:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.status.servingRuntimeName == null
+          and ([.spec.predictor.model.runtime, .status.clusterServingRuntimeName] | map(values) | unique)
+            == ["kserve-tritonserver"])
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    Move each one to the copy, which can restart its pods:
+
+    ```bash
+    kubectl patch inferenceservice <name> -n <namespace> --type merge \
+      -p '{"spec":{"predictor":{"model":{"runtime":"custom-tritonserver"}}}}'
+    ```
+
+    Services that name another runtime are not listed.
+
+3. List the InferenceServices whose `spec` names another runtime than the one KServe has recorded, when one of the two is `kserve-tritonserver`:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | .spec.predictor.model.runtime as $spec
+      | (.status.clusterServingRuntimeName // .status.servingRuntimeName) as $recorded
+      | select($spec != null and $recorded != null and $spec != $recorded
+          and ($spec == "kserve-tritonserver" or $recorded == "kserve-tritonserver"))
+      | "\(.metadata.namespace)/\(.metadata.name) spec=\($spec) recorded=\($recorded)"'
+    ```
+
+    KServe records the runtime once it has validated a change, so these services have a change that is pending or that failed.
+    Do not patch them from this list.
+    Settle each one with its owner, and repeat steps 2 and 3 until this step lists none, before you remove the runtime in step 5.
+
+4. List the Triton InferenceServices that name no runtime and for which KServe has recorded none, as versions before 0.16 never do:
+
+    ```bash
+    kubectl get inferenceservice -A -o json | jq -r '.items[]
+      | select(.spec.predictor.model.modelFormat.name == "triton" and .spec.predictor.model.runtime == null
+          and .status.clusterServingRuntimeName == null and .status.servingRuntimeName == null)
+      | .metadata.namespace + "/" + .metadata.name'
+    ```
+
+    KServe chose a runtime for each of them, which can be another one.
+    Compare the image of each service with the image of `kserve-tritonserver`, and move only the services that run it, with the `kubectl patch` of step 2:
+
+    ```bash
+    kubectl get clusterservingruntime kserve-tritonserver -o jsonpath='{.spec.containers[0].image}{"\n"}'
+    kubectl get deployment -n <namespace> -l serving.kserve.io/inferenceservice=<name> \
+      -o jsonpath='{.items[*].spec.template.spec.containers[?(@.name=="kserve-container")].image}{"\n"}'
+    ```
+
+5. Remove `kserve-tritonserver`.
+    When another release owns it, remove it from that release's chart or values and upgrade that release, because deleting only the object brings it back with that release's next upgrade.
+    Without a release, delete it:
+
+    ```bash
+    kubectl delete clusterservingruntime kserve-tritonserver
+    ```
+
+### Office editor { #upgrade-54-office-editor }
+
+5.4 adds the [Office editor][office-editor-admin], in which project members edit Word, Excel and PowerPoint files in the browser.
+The upgrade turns it on, except on a cluster that does not meet its [requirements][office-editor-requirements], such as OpenShift.
+Hopsworks starts an editor in a project when a member opens a document, so the upgrade itself adds no pods.
+
+To upgrade without it, add this to the values file you pass to the 5.4 `helm upgrade`:
+
+```yaml
+hopsworks:
+  office:
+    enabled: false
+```
+
+Add it for the 5.4 chart only, since a 5.3 chart refuses the value as unknown.
+Keep it in the values file for later upgrades, because without it the chart turns the editor on again.
+
+If you leave the editor on and pull images from your own registry, mirror the editor's image before the upgrade, see [Private registries and air gap][office-editor-registry].
+To turn the editor off after the upgrade, see [Turn it on or off][office-editor-enable].
+
+### Service logs { #upgrade-54-service-logs }
+
+5.4 changes how service logs are collected and indexed, for the [Service Logs][services-logs] pages.
+Before the upgrade, check these values if you set them:
+
+- `olk.filebeat.logs_locations`: a location of your own keeps its `logtype`, usually `log`, which leaves each line of a stack trace a line of its own.
+  Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
+- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map lands under `attrs`, as `attrs.<name>`, see [Services you add][services-logs-extend].
+  An entry for a service that Service Logs now covers no longer applies, and no entry applies to pods in project namespaces.
+- `olk.logstash.extraPipelines` entries with `logType: service`: these pipelines now get each JSON line as written, in `message`, rather than decoded into the event, so a condition on a key of the line no longer matches.
+  Decode the line in the pipeline first, with a `json` filter on `message`.
+- `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
+- `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
+
+During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
+Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and Filebeat then ships the lines written meanwhile from the container log files.
+Filebeat takes over the read positions of the `log` input, so it goes on from where that input stopped in each file, and the current day's `.services-*` index gets the new fields.
+A line sent but not yet acknowledged when a Filebeat or Logstash pod restarts can be indexed twice, and the lines a Logstash pod held in memory when it was killed are lost.
+A line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
+
+A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it with an incompatible value until then, so they are not indexed; this lists such fields:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
+```
+
+Logstash starts once the `install-opensearch-templates` init container of OpenSearch Dashboards has installed the index templates: until then the Logstash pods wait in `Init`, restarting the wait every 30 minutes, and collection pauses.
+If they stay there, read the logs of both init containers:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates
+kubectl logs -n <namespace> deploy/logstash-deployment -c logstash-init
+```
+
+Logstash collects its pipeline statistics again, on port 9600 of each Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused; this reads them from every pod:
+
+```bash
+for pod in $(kubectl get pods -n <namespace> -l app=logstash -o name); do
+  echo "$pod"
+  kubectl exec -n <namespace> "$pod" -- curl -s localhost:9600/_node/stats/pipelines/services.conf \
+    | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+done
+```
+
+The lines of jobs and Python apps no longer reach the service logs: they stay in the logs of the job or app.
+Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
+Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
+
+A rollback to a release whose Filebeat uses the `log` input, such as 5.3, needs the registry from before the take-over, or Filebeat ships each node's current container logs again.
+Filebeat keeps it as `registry/filebeat/log.json-<timestamp>.bak` in `/var/lib/filebeat-data/<namespace>` on each node; contact Hopsworks support to restore it before the rollback.
+
+### Built-in transformation functions in Arrow mode { #upgrade-54-arrow-transformation-functions }
+
+5.4 adds the [`arrow` execution mode](../../user_guides/fs/transformation_functions.md#arrow-mode) for transformation functions, and the built-in functions run in it.
+Feature views and feature groups that exist keep the functions they were created with, and so do the functions stored in the feature store of an existing project.
+
+- **Update cloned Python environments first.**
+  A client older than 5.4 cannot load a feature view or feature group with an Arrow function, which includes one created with a built-in function imported from the 5.4 library.
+  Before you create one, update the Hopsworks library in each environment and external client that trains, runs jobs or serves with it.
+  In a project created after the upgrade, such a client cannot list the stored transformation functions either, since the built-in ones are among them.
+- **Results that change.**
+  With a 32-bit float feature, the scalers compute in double precision.
+  `top_k_categorical_binner`, `impute_mode` and `impute_category` return strings, as they declare, for a feature of another type.
+- **Going back to 5.3.**
+  5.3 cannot read Arrow functions, and a project created on 5.4 stores the built-in functions as Arrow functions.
+  Going back means restoring the backup taken before the upgrade, as described in [New Cluster Restore][new-cluster-restore], which loses everything created or changed after the upgrade, in every project.
+
+### Columns of dropped and overwritten features { #upgrade-54-transformed-columns }
+
+With the 5.4 Python library, training data, its schema, feature vectors and batch data of a feature view have the same columns.
+They differed in two cases:
+
+- **A transformation function drops the output of another one.**
+  Feature vectors, the schema, and batch data created with Spark contained that output.
+  So did training data created with Spark, which includes `create_training_data` in a Python client, unless a function in the feature view needs statistics of another one's output.
+  They no longer do, as data created with the Python engine.
+- **The output of a transformation function has the name of its input.**
+  Feature vectors and the schema contained the feature twice, and now contain it once, after the features that are not transformed.
+  If the function also drops that input, data created with the Python engine lacked the output, and now contains it.
+
+Training data that is already written keeps its columns.
+Before updating the library of a deployment, check whether its model was trained on data with a column that this changes.
+If it was, create a new version of the training data with the 5.4 library, retrain the model on it, and serve it with that library.
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
@@ -1499,3 +1721,137 @@ Istio 1.30 supports Kubernetes 1.32 to 1.36, and Istio supports the 1.30 release
   Do not run `helm upgrade`, or an ArgoCD sync, with a release older than 5.2.6 afterwards: its hook installs Istio 1.29 over 1.30, a downgrade Istio does not support.
   To go back entirely, restore the backup on a new cluster, as described in [New Cluster Restore][new-cluster-restore].
   An in-place restore does not apply here, since it runs `helm upgrade` with the release of the backup, whose Istio install hook installs Istio 1.29 over 1.30.
+
+## Changes from 5.3.1 { #upgrade-changes-from-531 }
+
+These changes ship in 5.3.1.
+They apply to an upgrade from 5.2.x to 5.3.1 or later, and from 5.3.0 to a later 5.3 release.
+
+### RonDB disk tablespace size { #upgrade-rondb-tablespace-size }
+
+A new cluster gets 16 GiB for RonDB's disk tablespace `ts_1`, where it got 2 GiB, and a 50 GiB volume for each RonDB data node, where it got 30 GiB.
+The values are `rondb.rondb.resources.requests.storage.diskColumnGiB` and `rondb.rondb.resources.requests.storage.ndbmtdGiB`.
+[RonDB disk storage][rondb-disk-storage] describes what `ts_1` holds.
+
+An existing cluster keeps its tablespace and its volumes: RonDB creates `ts_1` only at an initial start of the cluster, and an upgrade with Helm keeps the size of the existing volume claims.
+Before the upgrade, set both values to the sizes the cluster was installed with, which are these unless your values set them:
+
+```yaml
+rondb:
+  rondb:
+    resources:
+      requests:
+        storage:
+          diskColumnGiB: 2
+          ndbmtdGiB: 30
+```
+
+- **`diskColumnGiB` keeps the RonDB configuration at the size of the existing `ts_1`.**
+  An in-place restore is an initial start of the cluster and creates `ts_1` from the values: with the new default it would create a 16 GiB data file on a volume sized for 2 GiB.
+  A changed size also restarts the RonDB management server, data nodes, MySQL servers and REST API servers once.
+- **`ndbmtdGiB` is needed under ArgoCD**, which cannot read the existing volume claims: with the new default the sync fails, because the RonDB chart refuses to render or Kubernetes refuses the changed volume claims of the `node-group` StatefulSets.
+  Read the size of the existing volume claim with:
+
+    ```sh
+    kubectl get statefulset node-group-0 -n hopsworks \
+      -o jsonpath='{.spec.volumeClaimTemplates[?(@.metadata.name=="rondb-ndbmtd")].spec.resources.requests.storage}'
+    ```
+
+- **To give an existing cluster more room**, grow its data node volumes and then [grow the tablespace][rondb-disk-storage-grow].
+  A cluster installed before 5.3.0 keeps its extents of 16 MiB, see [RonDB disk tablespace][upgrade-53-rondb-tablespace].
+
+## Changes from 5.3.2 { #upgrade-changes-from-532 }
+
+These changes ship in 5.3.2.
+They apply to an upgrade to 5.3.2 or later from 5.2.x, 5.3.0 or 5.3.1.
+The two semantic layer sections apply from 5.3.0 or 5.3.1, whose semantic layer runs MetricFlow v1.
+[Project Observers][upgrade-project-observers] also applies to an upgrade to 5.0.17, 5.1.4 or 5.2.10, or a later release of the same line.
+
+### Semantic layer on MetricFlow v2 { #upgrade-semantic-layer-v2 }
+
+5.3.2 moves the semantic layer from MetricFlow v1 to MetricFlow v2: definitions become `knowledge:` YAML of datasets, calculations, relationships and constellations, and queries become MetricFlow SQL, see [Write definitions][semantic-define-metrics] and [Query the semantic layer][semantic-query-metrics].
+The upgrade does not convert v1 definitions, and 5.3.2 does not read them.
+
+- **Memory.** The gateway container's memory limit is 5632 MiB per replica, up from 4 GiB, since it also runs the compiler processes, and its request 3200 MiB: check the node size, quotas and LimitRanges.
+  `helm upgrade` stops at render, with an error that names the values, when the heap, the Arrow buffers, the compiler processes and the JVM's own memory exceed the memory limit, or the heap cannot hold the caches and a JSON answer per query slot, counted at 4 times `maxJsonBytes`, see [Memory][semantic-admin-memory].
+  The 5.3 values `resources` of 4 GiB, `jvmOptions: -XX:MaxRAMPercentage=50` and `maxJsonBytes: 67108864` fail it: before the upgrade, remove them from your values, or set a memory limit of at least 4608 MiB, a `-XX:MaxRAMPercentage` of at most 36, and `maxJsonBytes: 16777216`, the new default.
+  `--reuse-values` keeps those 5.3 values and leaves out the new `compiler` values, which also stops it at render, so upgrade with `--reset-then-reuse-values` instead.
+- **Limits.** `helm upgrade` also stops at render, naming the values, when `rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction` is below 30002, which the new cluster variable `max_metrics_per_build` needs at its default, see [Metrics per build][semantic-admin-max-metrics], or when `semantic-gateway.queryTimeoutSeconds` is above 400 or `httpResponseTimeoutSeconds` above 1100, which the new `semantic_layer_history_grace_seconds` does not cover at its default, see [Cluster variables][semantic-admin-variables].
+- **Ingresses.** With the dbt-compatible layout on, set `hopsworks.semanticLayer.dbtCompatibleLayout.enabled` to `false` before the upgrade, or `helm upgrade` stops with an error that names it.
+  The upgrade deletes the Ingress `hopsworks-semantic-layer-graphql` and, with the layout on before, `hopsworks-semantic-layer-dbt-flight` and `hopsworks-semantic-layer-dbt-graphql`.
+  Under ArgoCD without automatic pruning, prune them in the sync, or delete them with `kubectl -n hopsworks delete ingress <name>`.
+  The layout's DNS record and TLS Secret can then be removed.
+  Arrow Flight SQL through nginx on port 443 goes with them: clients outside the cluster need the [Flight SQL load balancer][semantic-connect-admin-lb], `semantic-gateway.externalLoadBalancer`.
+- **Removed, with no replacement:** the REST paths under `/semantic-layer/v1/`, which answer 404; GraphQL; dbt's JDBC dialect, `{{ semantic_layer.query(...) }}`; the `metrics` table of Arrow Flight SQL; queries answered from an export's feature group.
+  dbt Semantic Layer clients, such as `dbt-sl-sdk` and dbt's Tableau and Power BI connectors, no longer connect: use an [Arrow Flight SQL client][semantic-connect-clients].
+- **Kept:** semantic projects, with their settings, owners and tags, their builds, the feature groups exports wrote, and the query history, whose v1 records keep their requests as they were.
+- **Clients.** Use the Hopsworks Python library 5.3.2 or later, with its MetricFlow SQL methods, such as `SemanticProject.query(sql)` and `catalog()`, in clients and in each project's `python-feature-pipeline` environment, which runs the export jobs; the v1 methods, such as `dimensions()` and `query(metrics=..., group_by=...)`, are removed.
+  The Superset image moves to 6.1.0.4, whose driver reads the v2 tables.
+
+### Semantic projects after the upgrade { #upgrade-semantic-projects-v2 }
+
+- **Rewrite each semantic project's definitions in v2, and compile it.**
+  Until it compiles, a semantic project whose current build is v1 answers every query with 409 and a message to compile the semantic project again, and a compile of v1 files is `INVALID` with an `UNSUPPORTED_FORMAT` issue.
+  [MetricFlow's v1 to v2 guide](https://github.com/dbt-labs/metricflow/blob/v2/docs/from_v1.md) maps the concepts: a semantic model becomes a dataset, a metric a calculation, `metric_time` a time column with `DATE_TRUNC`, and a saved query a [`.sql` file][semantic-saved-queries-define].
+- **Exports** move into the saved query's header, with `primary_key` and `event_time` named, see [Define an export][semantic-exports-define].
+  A v1 export's job stops once a build without it is served, and its feature group stays.
+  A v2 export with the `feature_group` and `version` of a v1 export of the same semantic project goes on writing that feature group, which refuses other columns: give it a `version` of its own, or delete the v1 export's feature group first.
+- **Superset.** Datasets, charts and dashboards on the v1 tables stop working: delete them, and create the dashboards again, see [Dashboards in Superset][semantic-superset-dashboards].
+  A new dashboard of a table that still has a v1 dataset, such as a saved query's, is refused with `SEMANTIC_LAYER_DATASET_CONFLICT` until that dataset is deleted.
+- **Ontology systems** need the ontology app of 5.3.2, semantic access for their app and their old definitions removed, see [Upgrade an ontology system][upgrade-an-ontology-system].
+- **Rollback.** Keep the v1 definition files, in a git branch or a folder of their own, until the cluster stays on 5.3.2.
+  5.3.1 does not read the builds 5.3.2 makes: after a rollback to 5.3.1, point each semantic project at its v1 files and compile it again.
+
+### Project Observers { #upgrade-project-observers }
+
+This section applies to a cluster whose projects have [Observers][observer-role], whatever the value of `enable_project_observer_role`.
+The variable controls only whether the role can be given: Observers added while it was `true` stay Observers after it is set to `false`.
+
+From 5.3.2, and from 5.0.17, 5.1.4 and 5.2.10 in the earlier releases, Observers can download their project certificates and read the project's feature data from their own machine, offline and online.
+Members who are Observers already get the same access with the upgrade.
+Before upgrading, check the Observers in each project's members list, and remove those who should not read its feature data.
+
+After the upgrade, Hopsworks gives existing Observers access to the online database project by project, in a background task that runs every 15 minutes, so on a cluster with many projects some wait longer.
+To give it to one project's Observers at once, call the REST API with an administrator's API key that has the `ADMIN` scope:
+
+```bash
+curl -X POST "https://<hopsworks>/hopsworks-api/api/admin/projects/<project id>/fix-permission" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers HTTP 204 when every member of the project has the access their role gives.
+
+The same task ends the online database access of a Python app that an Observer was the last to start.
+Have a Data owner or a Data scientist start the app again, which gives it access.
+
+### Superset content of Observers { #upgrade-observer-superset-content }
+
+This section applies to a cluster with Superset whose projects have [Observers][observer-role].
+
+After the upgrade, Hopsworks deletes the Superset connections of members who are Observers, with the datasets, charts, alerts and reports built on them, as changing a member to Observer does, see [What happens to a member's Superset content][member-superset-content].
+On 5.3.0 or 5.3.1, check before upgrading what each Observer would lose, with a Data owner's API key that has the `SUPERSET` scope:
+
+```bash
+curl "https://<hopsworks>/hopsworks-api/api/project/<project id>/superset/members/<email>/connection-impact?change=REMOVE" \
+  -H "Authorization: ApiKey $HOPSWORKS_API_KEY"
+```
+
+It answers the number of connections, and of the datasets, charts, alerts and reports on them, and of the dashboards that lose charts.
+5.2 has no such check.
+Before upgrading, export from Superset what an Observer built that should be kept.
+
+### Custom project roles { #upgrade-532-custom-roles }
+
+This section applies to a cluster with [custom project roles][custom-project-roles].
+
+Some actions move to another permission, so a custom role created before the upgrade can do things it could not before:
+
+| Action | Before | From 5.3.2 |
+| --- | --- | --- |
+| Switching a deployment's tracing on or off | _Model deployments: Create & edit_ | The base role: no custom role can remove it |
+| Issuing the key another agent sends notifications to a deployment with | _Model deployments: Create & edit_ | _Model inference: Send predictions_, which follows the base role |
+| Creating or customizing a deployment's chat app | _Model deployments: Create & edit_ | _Jobs: Create & edit_ |
+| Deleting a Gmail, Outlook or Confluence sync job | _Jobs: Delete_ | _Jobs: Create & edit_ |
+| Setting the compatibility level of the project's Kafka schemas | _Kafka: Manage schemas_ | _Project settings: Change_ |
+
+After the upgrade, review the permissions of each custom role, see [Change or delete a custom role][change-a-custom-project-role].

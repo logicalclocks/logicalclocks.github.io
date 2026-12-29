@@ -45,6 +45,33 @@ If no feature names are provided, the transformation function will default to us
         )
         ```
 
+An on-demand transformation can be an Arrow UDF.
+The arguments that come from the request are cast, since they have the type of the value the request carries:
+
+!!! example "Creating an on-demand transformation from an Arrow UDF"
+    === "Python"
+
+        ```python
+        import pyarrow as pa
+        import pyarrow.compute as pc
+        from hopsworks import udf
+
+
+        @udf(return_type=float, drop=["budget"], mode="arrow")
+        def budget_share(amount, budget):
+            return pc.divide(amount, pc.cast(budget, pa.float64()))
+
+
+        fg = feature_store.create_feature_group(
+            name="fg_transactions",
+            version=1,
+            online_enabled=True,
+            primary_key=["id"],
+            event_time="event_time",
+            transformation_functions=[budget_share],
+        )
+        ```
+
 ### Specifying input features
 
 The features to be used by the on-demand transformation function can be specified by providing the feature names as input to the transformation functions.

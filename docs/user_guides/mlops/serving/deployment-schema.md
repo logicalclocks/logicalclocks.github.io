@@ -107,7 +107,7 @@ Fields belong to one of four groups:
 | extra logging features | extra columns of the feature view's logging, minus the reserved ones | no |
 
 Request parameter types come from the annotations of the transformation function's arguments: `def amount_ratio(amount: float, budget: float)` records `budget` as `double`.
-An unannotated argument is reported as unresolved, and any value is accepted for it unless you refine the schema (Step 6).
+An unannotated argument, or one annotated as a `pandas.Series` or a `pyarrow.Array`, is reported as unresolved, and any value is accepted for it unless you refine the schema (Step 6).
 
 ### Step 5: Send requests
 

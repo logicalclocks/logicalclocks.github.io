@@ -187,6 +187,8 @@ The deployment's Grafana dashboard, opened with `View in Grafana` in the `Metric
 | `hopsworks_prediction_stage_seconds` | `stage`, `name` | Histogram of the time one request spent in a stage, `feature_lookup`, `transformations`, `model_predict` or `feature_log`, of the feature view or model `name` (`<name>:<version>`), with buckets ten a decade from 10 µs to 10 s |
 | `hopsworks_prediction_stage_window_min_seconds`, `hopsworks_prediction_stage_window_max_seconds` | `stage`, `name` | Fastest and slowest request in the stage in the current and the last complete 60 second window |
 
+A request for a batch of feature vectors runs each transformation function once for all of them, unless a Pandas UDF is attached, see [Performance tuning](../../fs/transformation_functions.md#transformation-functions-performance-tuning).
+The batch counts as one call per feature vector, each taking the average time of the batch, so counts and times stay per feature vector.
 The average time is `rate(..._seconds_total[5m]) / rate(..._calls_total[5m])`.
 `outputs` identifies a function, since one function can be attached to several features.
 

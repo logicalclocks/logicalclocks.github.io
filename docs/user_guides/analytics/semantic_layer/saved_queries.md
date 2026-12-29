@@ -1,67 +1,72 @@
 ---
-description: How to define saved queries in semantic YAML, list and run them from the CLI, Python, the UI and an agent, refine them, show their SQL, and chart them in Superset.
+description: How to define saved queries as MetricFlow SQL files with a config header, list and run them from the CLI, Python, the UI and an agent, read them as tables, show their SQL, and chart them in Superset.
 ---
 
 # Saved Queries { #semantic-saved-queries }
 
-A saved query is a metric query defined by name in the semantic project's YAML: its metrics, group-bys, filters, order and limit.
-It compiles with the build, and every client runs it by name, refined with its own group-bys, filters or limit.
-The examples use the `sales` semantic project of [Define metrics][semantic-define-metrics].
+A saved query is a MetricFlow SQL query its owners agreed on, kept as a `.sql` file in the semantic project and compiled with the build.
+Every client runs it by name, and reads it as a table in a statement of its own.
+The examples use the `shop` semantic project of [Write definitions][semantic-define-metrics].
 
 ## Define a saved query { #semantic-saved-queries-define }
 
-Saved queries go under `saved_queries:` in any YAML file under `model-paths`:
+`models/revenue_by_country.sql` is the saved query `revenue_by_country`:
 
-```yaml
-saved_queries:
-  - name: revenue_by_country
-    label: Revenue by country
-    description: Monthly revenue and orders per country, cancelled orders left out.
-    query_params:
-      metrics:
-        - revenue
-        - orders
-      group_by:
-        - TimeDimension('metric_time', 'month')
-        - Dimension('customer__country')
-      where:
-        - "{{ Dimension('order__status') }} != 'cancelled'"
-      order_by:
-        - TimeDimension('metric_time', 'month')
-        - Metric('revenue').descending(True)
-    config:
-      meta:
-        hopsworks:
-          tags:
-            domain: "sales"
+```sql
+{{ config(
+    metricflow=true,
+    label='Revenue by country',
+    description='Revenue of each country.',
+    meta={'hopsworks': {
+        'tags': {'owner': 'finance'},
+        'export': {'feature_group': 'revenue_by_country', 'version': 1, 'schedule': '0 0 3 * * ?',
+                   'primary_key': ['country']},
+    }},
+) }}
+SELECT customer.country AS country, AGG(revenue) AS revenue
+FROM orders
+GROUP BY 1
 ```
 
-| Key | Value |
-| --- | --- |
-| `name` | Lower case letters, digits and underscores, unique among the saved queries. |
-| `label`, `description` | Shown in the UI and in the listings; the label is the name when not set. |
-| `query_params.metrics` | Metric names. |
-| `query_params.group_by` | `Dimension('<entity>__<dimension>')`, `TimeDimension('<name>', '<grain>')` or `Entity('<entity>')`; a call takes `.grain('<grain>')` and `.date_part('<part>')`. |
-| `query_params.where` | Filters in the call syntax of queries, combined with `AND`. |
-| `query_params.order_by` | Metrics, as `Metric('<metric>')`, and group-bys of the saved query; `.descending(True)` sorts descending. |
-| `query_params.limit` | The most rows to return. |
-| `config.meta.hopsworks.tags` | Tags, tag schema name to value, checked against their schemas as the [tags of a metric][semantic-tags-metrics] are. |
+- The file's name without `.sql` is the saved query's name, under the [naming rule][semantic-define-names], and unique among the tables of the semantic project.
+- The file starts with the `config(...)` header, then holds one MetricFlow SQL query.
+- Only a file whose header sets `metricflow=true` is a saved query; other `.sql` files, such as dbt models, are not read.
+  A compile sends a `.sql` file only when its first 64 KiB start with a `{{ config(...) }}` header that names `metricflow`, and only those count against the file limits of [Project layout][semantic-define-layout].
 
-A compile checks each saved query, its metrics, group-bys, order and filters, under the `SAVED_QUERY` and `WHERE_FILTER` [rules][semantic-validation-rules], then plans it once, so a saved query that would fail is an error at its file and line.
-A saved query's `exports` write its rows into feature groups, see [Export to a feature group][semantic-saved-queries-exports].
+| Header argument | Value |
+| --- | --- |
+| `metricflow` | `true`, which marks the file as a saved query. |
+| `label`, `description` | Shown in the UI, the listings and search. |
+| `meta.hopsworks.tags` | Tags, tag schema name to value, checked against their schemas as the [tags of a metric][semantic-tags-metrics] are. |
+| `meta.hopsworks.export` | The saved query's [export][semantic-exports-define] into a feature group. |
+
+The header is read as literals and never evaluated: keyword arguments whose values are strings, numbers, `true`, `false`, `none`, lists and dicts.
+Other arguments, such as dbt's `materialized='table'`, are allowed and not read.
+A header that calls a function or names a variable, such as `label=env_var('LABEL')`, is a `SAVED_QUERY` error: ``the `config(...)` header cannot be read: a value is not a constant``.
+
+A compile checks each saved query, under the `SAVED_QUERY` [rule][semantic-validation-rules], at its file:
+
+- the query does not compile: the compiler's message, as for a [query][semantic-query-sql];
+- the query is past the statement limits of a query: `the statement is too large: ...`, see [Limits][semantic-query-limits];
+- the query reads another saved query: `a saved query cannot read another saved query: revenue_by_country`;
+- two output columns have one name: `the query has more than one column named total`;
+- the file holds no query after its header;
+- a dataset, entity or constellation has the name, under `UNIQUE_NAMES`: `` `orders` is declared as a saved query and as a dataset ``.
+
+Give every output column a name with `AS`, since a column is named after its expression otherwise, and an export and a Superset chart read the columns by name.
 
 ## List the saved queries { #semantic-saved-queries-list }
 
 === "CLI"
 
     ```bash
-    hops semantic saved-queries sales
+    hops semantic saved-queries shop
     ```
 
     ```text
-    NAME                LABEL               METRICS         GROUP-BYS
-    ------------------  ------------------  --------------  ------------------------------------
-    revenue_by_country  Revenue by country  revenue,orders  metric_time__month,customer__country
+    NAME                LABEL               COLUMNS          EXPORT
+    ------------------  ------------------  ---------------  ---------------------
+    revenue_by_country  Revenue by country  country,revenue  revenue_by_country v1
     ```
 
 === "Python"
@@ -71,17 +76,16 @@ A saved query's `exports` write its rows into feature groups, see [Export to a f
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    for saved in sales.list_saved_queries():
-        print(saved.name, saved.metrics, saved.group_by, saved.order_by)
+    shop = project.get_semantic_layer_api().get_project("shop")
+    for saved in shop.list_saved_queries():
+        print(saved["name"], saved["columns"], saved.get("export"))
     ```
 
     ```text
-    revenue_by_country ['revenue', 'orders'] ['metric_time__month', 'customer__country'] [{'name': 'metric_time__month', 'descending': False}, {'name': 'revenue', 'descending': True}]
+    revenue_by_country ['country', 'revenue'] {'name': 'revenue_by_country', 'exportAs': 'TABLE', 'featureGroup': 'revenue_by_country', 'version': 1, 'enabled': True, 'primaryKey': ['country'], 'schedule': '0 0 3 * * ?'}
     ```
 
-The listing names each group-by and order-by as a query does, such as `metric_time__month`.
-`hops semantic saved-queries sales --json` prints every field, and the gateway lists them at `GET saved-queries`:
+The gateway lists them at `GET saved-queries`:
 
 ```json
 {
@@ -91,36 +95,41 @@ The listing names each group-by and order-by as a query does, such as `metric_ti
     {
       "name": "revenue_by_country",
       "label": "Revenue by country",
-      "description": "Monthly revenue and orders per country, cancelled orders left out.",
-      "metrics": ["revenue", "orders"],
-      "groupBy": ["metric_time__month", "customer__country"],
-      "where": ["{{ Dimension('order__status') }} != 'cancelled'"],
-      "orderBy": [{"name": "metric_time__month"}, {"name": "revenue", "descending": true}],
-      "limit": null,
-      "tags": {"domain": "sales"},
-      "exports": []
+      "description": "Revenue of each country.",
+      "sql": "SELECT customer.country AS country, AGG(revenue) AS revenue\nFROM orders\nGROUP BY 1",
+      "file": "models/revenue_by_country.sql",
+      "columns": ["country", "revenue"],
+      "definition": "6a6acc3a2614975b3ed6bc19e4e295d06276e2254b1b572c51b4ef9782eb421a",
+      "tags": {"owner": "finance"},
+      "export": {
+        "name": "revenue_by_country",
+        "exportAs": "TABLE",
+        "featureGroup": "revenue_by_country",
+        "version": 1,
+        "enabled": true,
+        "primaryKey": ["country"],
+        "schedule": "0 0 3 * * ?"
+      }
     }
   ]
 }
 ```
 
-In the UI, the **Saved queries** card of the semantic project's overview lists them; clicking one shows its metrics, group-bys, filters, order, limit and tags, and the status of its exports.
+`definition` is a fingerprint of the compiled SQL and the export's settings: it changes when the saved query, a metric it reads or its export changes, and not with its label or formatting.
+In the UI, the **Saved queries** card of the semantic project's overview lists them; clicking one shows its SQL, its columns, its tags and the status of its export.
 
 ## Run a saved query { #semantic-saved-queries-run }
 
 === "CLI"
 
     ```bash
-    hops semantic query sales --saved-query revenue_by_country -o csv
+    hops semantic query shop --saved-query revenue_by_country -o csv
     ```
 
     ```text
-    metric_time__month,customer__country,revenue,orders
-    2026-01-01,SE,140.25,2
-    2026-01-01,DE,60.0,1
-    2026-02-01,SE,30.0,1
-    2026-02-01,DE,15.5,1
-    2026-03-01,US,55.75,1
+    country,revenue
+    SE,78.0
+    NO,8.0
     ```
 
 === "Python"
@@ -130,90 +139,37 @@ In the UI, the **Saved queries** card of the semantic project's overview lists t
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    df = sales.query(saved_query="revenue_by_country")
+    shop = project.get_semantic_layer_api().get_project("shop")
+    df = shop.query(saved_query="revenue_by_country")
     ```
 
-`--saved-query` takes the place of `--metrics`, and `saved_query=` of `metrics`; giving both is refused.
-An unknown saved query is 404 `SEMANTIC_LAYER_NOT_FOUND`:
+Over REST, the `query` body is `{"savedQuery": "revenue_by_country"}`, see [Query over REST][semantic-query-rest].
+An unknown saved query is 404 `SEMANTIC_LAYER_NOT_FOUND`.
+In the UI, **Run** in the saved query's sheet opens the [query page][semantic-query-ui] on its SQL, where edits do not change its file.
 
-```text
-Error: Semantic layer request on 'sales' failed (HTTP 404, SEMANTIC_LAYER_NOT_FOUND): no saved query 'revenue_by_region'
+## Read a saved query as a table { #semantic-saved-queries-refine }
+
+A statement reads a saved query as a table, with its output columns:
+
+```sql
+SELECT country, revenue
+FROM revenue_by_country
+WHERE country = 'SE'
 ```
 
-In the UI, **Run** in the saved query's sheet opens the query workbench on the saved query and runs it.
-Its metrics are fixed and its filters shown; the group-bys, order and limit picked there replace its own, and added filters narrow it.
-
-Over REST, the query body takes `"savedQuery": "<name>"` and no `metrics`, see [Query over REST][semantic-query-rest].
-
-## Refine a saved query { #semantic-saved-queries-refine }
-
-A query of a saved query can change it:
-
-| Part | A query that gives it |
+| country | revenue |
 | --- | --- |
-| Group-bys | Replace the saved ones. An empty list of group-bys asks for totals; leaving them out keeps the saved ones. |
-| Order | Replaces the saved order. A saved order by a group-by the query's group-bys leave out is dropped. |
-| Limit | Replaces the saved limit. |
-| `where` and structured filters | Are added to the saved filters, combined with `AND`. |
-| `having`, time range, offset, group limit | Apply as in any query; a saved query has none of its own. |
-| Metrics | Are refused: a saved query's metrics are its own. |
+| SE | 78.0 |
 
-```bash
-hops semantic query sales --saved-query revenue_by_country --group-by customer__country -o csv
-```
-
-```text
-customer__country,revenue,orders
-SE,170.25,3
-DE,75.5,2
-US,55.75,1
-```
-
-The saved order by month is dropped with the month, and the order by revenue, descending, stays.
-
-```bash
-hops semantic query sales --saved-query revenue_by_country \
-  --where "{{ Dimension('customer__country') }} = 'SE'" -o csv
-```
-
-```text
-metric_time__month,customer__country,revenue,orders
-2026-01-01,SE,140.25,2
-2026-02-01,SE,30.0,1
-```
-
-The totals of a saved query need an empty list of group-bys, which the CLI sends as `--group-by ""`:
-
-```bash
-hops semantic query sales --saved-query revenue_by_country --group-by ""
-```
-
-In Python, `group_by=[]`:
-
-```python
-import hopsworks
-
-
-project = hopsworks.login()
-sales = project.get_semantic_layer_api().get_project("sales")
-print(sales.query(saved_query="revenue_by_country", group_by=[]))
-```
-
-```text
-   revenue  orders
-0    301.5       6
-```
-
-Over REST, the body is `{"savedQuery": "revenue_by_country", "groupBy": []}`.
+The saved query's SQL runs as a subquery, so `WHERE` filters its rows after its metrics are computed, and a plain aggregate adds up its rows: `SELECT SUM(revenue) AS total FROM revenue_by_country` returns 86.0.
+Its columns are plain columns, so `AGG` does not read them, and a ratio summed over its rows is not the ratio of the sums: read such a metric from its dataset with `AGG` instead.
 
 ## Show the SQL { #semantic-saved-queries-sql }
 
 === "CLI"
 
     ```bash
-    hops semantic sql sales --saved-query revenue_by_country
-    hops semantic query sales --saved-query revenue_by_country --explain
+    hops semantic sql shop --saved-query revenue_by_country
     ```
 
 === "Python"
@@ -223,41 +179,17 @@ Over REST, the body is `{"savedQuery": "revenue_by_country", "groupBy": []}`.
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    print(sales.sql(saved_query="revenue_by_country"))
+    shop = project.get_semantic_layer_api().get_project("shop")
+    print(shop.sql(saved_query="revenue_by_country"))
     ```
 
-Both print the Trino SQL of the saved query, refined by the same options as a query, without running it.
-In the UI, **Show SQL** in the saved query's sheet shows it under the saved query's definition.
+Both print the compiled Trino SQL without running it.
+In the UI, **Show SQL** on the query page shows it under **Compiled SQL**.
 
 ## Export to a feature group { #semantic-saved-queries-exports }
 
-An export writes a saved query's rows into a feature group, which a job refreshes on a schedule or when a Data Owner runs it:
-
-```yaml
-saved_queries:
-  - name: daily_revenue_by_country
-    query_params:
-      metrics:
-        - revenue
-      group_by:
-        - TimeDimension('metric_time', 'day')
-        - Dimension('customer__country')
-    exports:
-      - name: revenue_by_country_daily
-        config:
-          export_as: table
-    config:
-      meta:
-        hopsworks:
-          exports:
-            revenue_by_country_daily:
-              schedule: "0 0 2 * * ?"
-              lookback: 7 days
-```
-
-The feature group is keyed by `customer__country`, with `metric_time__day` as its event time.
-[Metric exports][semantic-exports] covers the settings, the refreshes, who the job runs as, and the statuses.
+`meta.hopsworks.export` in the header makes a job write the saved query's rows into a feature group, on a schedule or when a Data owner runs it: `revenue_by_country` above writes the feature group `revenue_by_country`, version 1, keyed by `country`, every day at 03:00.
+[Exports][semantic-exports] covers the settings, the runs, who the job runs as, and the statuses.
 
 ## From an agent { #semantic-saved-queries-agent }
 
@@ -265,32 +197,31 @@ The Hopsworks MCP server has two READ tools for saved queries, among its [semant
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `list_saved_queries` | `semantic_project` | CSV with the columns name, label, description, metrics and group_by, the last two space-separated. |
-| `query_saved_query` | `semantic_project`, `name`, then `group_by`, `where` and `limit` (optional) | CSV of the rows. `group_by` replaces the saved group-bys, `where` adds to the saved filters, and `limit`, 100 by default, replaces the saved limit. |
+| `list_saved_queries` | `semantic_project` | CSV with the columns name, label, description, columns and sql. |
+| `run_saved_query` | `semantic_project`, `name`, then `limit` (optional, 100) | CSV of the rows. |
 
 ```json
-{"semantic_project": "sales", "name": "revenue_by_country", "group_by": ["customer__country"]}
+{"semantic_project": "shop", "name": "revenue_by_country"}
 ```
 
 ```text
-customer__country,revenue,orders
-SE,170.25,3
-DE,75.5,2
-US,55.75,1
+country,revenue
+SE,78.0
+NO,8.0
 ```
 
 ## Dashboards from a saved query { #semantic-saved-queries-dashboards }
 
-A Superset dashboard can chart a saved query instead of a list of metrics, see [Dashboards in Superset][semantic-superset-dashboards] for the prerequisites:
+A Superset dashboard can show a saved query's rows instead of a table's metrics, see [Dashboards in Superset][semantic-superset-dashboards] for the prerequisites:
 
 === "CLI"
 
     ```bash
-    hops semantic dashboard sales --saved-query revenue_by_country
+    hops semantic dashboard shop --saved-query revenue_by_country
     ```
 
     ```text
-    Created dashboard 14 "sales: Revenue by country": https://<hopsworks host>/hopsworks-api/superset/superset/dashboard/14/?projectId=119
+    Created dashboard 14 "shop: Revenue by country": https://<hopsworks host>/hopsworks-api/superset/superset/dashboard/14/?projectId=119
     ```
 
 === "Python"
@@ -300,34 +231,27 @@ A Superset dashboard can chart a saved query instead of a list of metrics, see [
 
 
     project = hopsworks.login()
-    sales = project.get_semantic_layer_api().get_project("sales")
-    dashboard = sales.create_dashboard(saved_query="revenue_by_country")
+    shop = project.get_semantic_layer_api().get_project("shop")
+    dashboard = shop.create_dashboard(saved_query="revenue_by_country")
     print(dashboard["url"])
     ```
 
-The dashboard has the layout of a dashboard of metrics, over the saved query's metrics, and is built on a dataset of the saved query's table on your connection, so every chart reads the saved query's rows, under its filters.
-The breakdown table and the filters use the saved query's categorical dimensions and entities, `customer__country` here.
+The dashboard is a table of the saved query's rows, on a dataset of its table on your connection.
 The title is `<semantic project>: <saved query label>` unless `--title` or `title=` gives one.
-
 In the UI, **Create dashboard** in the saved query's sheet opens the **Create a Superset dashboard** dialog on the saved query.
-Over REST, the dashboard request takes `{"savedQuery": "<name>", "title": "<title>"}` in place of `metrics` and `groupBy`.
+Over REST, the dashboard request takes `{"savedQuery": "<name>", "title": "<title>"}`.
 
 | Error | Status | Meaning |
 | --- | --- | --- |
 | `SEMANTIC_LAYER_NOT_FOUND` | 404 | No saved query of that name in the build that answers queries. |
-| `SEMANTIC_LAYER_ILLEGAL_ARGUMENT` | 400 | Metrics or group-bys given with the saved query, or a saved query with no metrics or more than eight. |
+| `SEMANTIC_LAYER_ILLEGAL_ARGUMENT` | 400 | A table, metrics, group-by columns or a time column given with the saved query. |
 
-The other errors are those of [a dashboard of metrics][semantic-superset-errors].
+The other errors are those of [a dashboard of a table][semantic-superset-errors].
 
 ## The Superset table of a saved query { #semantic-saved-queries-superset-table }
 
-Each saved query of a semantic project is a table on your [semantic connection][semantic-superset-connections] in Superset, in the semantic project's schema, named as the saved query, such as `revenue_by_country`, next to the `metrics` table.
-A chart on a dataset of it can pick:
-
-- the saved query's metrics, and no others, each as `SUM(<metric>)`;
-- its group-bys.
-
-The rows are the saved query's metrics and group-bys under the saved query's filters, with the chart's filters added; the saved query's order and limit do not apply, the chart's do, see [The tables][semantic-bi-tables].
+Each saved query of a semantic project is a table on your [semantic connection][semantic-superset-connections] in Superset, in the semantic project's schema, named as the saved query, such as `revenue_by_country`, next to its datasets, entities and constellations.
+A chart on a dataset of it reads the saved query's columns, and the chart's filters, grouping, order and limit apply to the saved query's rows.
 The connection lists the tables of the build that answers queries, so a saved query added or removed by a new build appears or disappears with it.
 
 !!! api "API reference"
@@ -337,6 +261,5 @@ The connection lists the tables of the build that answers queries, so a saved qu
         - <code class="doc-symbol doc-symbol-method"></code> [`query`][hopsworks_common.semantic_layer.SemanticProject.query]
         - <code class="doc-symbol doc-symbol-method"></code> [`sql`][hopsworks_common.semantic_layer.SemanticProject.sql]
         - <code class="doc-symbol doc-symbol-method"></code> [`create_dashboard`][hopsworks_common.semantic_layer.SemanticProject.create_dashboard]
-    - <code class="doc-symbol doc-symbol-class"></code> [`SemanticSavedQuery`][hopsworks_common.semantic_layer.SemanticSavedQuery]
 
     <a class="hops-api-cta" href="../../../../python-api/hopsworks/">Browse the full Python API :material-arrow-right:</a>
