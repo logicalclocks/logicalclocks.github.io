@@ -4,7 +4,7 @@ Values under `rondb` configure RonDB, the online feature store database, install
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.1` (Hopsworks `5.3.1`)._
+_Generated from the Hopsworks Helm chart `5.3.2` (Hopsworks `5.3.3`)._
 
 Always deployed.
 

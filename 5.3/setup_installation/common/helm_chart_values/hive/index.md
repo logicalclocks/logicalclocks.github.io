@@ -4,7 +4,7 @@ Values under `hive` configure the Hive metastore, which holds the table metadata
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.1` (Hopsworks `5.3.1`)._
+_Generated from the Hopsworks Helm chart `5.3.2` (Hopsworks `5.3.3`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 

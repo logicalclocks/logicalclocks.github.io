@@ -7,7 +7,7 @@ See [LLM Gateway][llm-gateway] for what the feature installs and what the cluste
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.1` (Hopsworks `5.3.1`)._
+_Generated from the Hopsworks Helm chart `5.3.2` (Hopsworks `5.3.3`)._
 
 ## aiGateway { #helm-values-hw-envoy-ai-gateway-aigateway }
 

@@ -4,7 +4,7 @@ Values under `hopsworks` configure the Hopsworks backend: the Payara worker and 
 
 <!-- BEGIN GENERATED VALUES -->
 
-_Generated from the Hopsworks Helm chart `5.3.1` (Hopsworks `5.3.1`)._
+_Generated from the Hopsworks Helm chart `5.3.2` (Hopsworks `5.3.3`)._
 
 Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopsworks.full_platform) is `true`.
 
@@ -434,6 +434,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ```yaml
     hopsworks:
       adminDebug:
+        allowedOrigins: []
         bundleMaxSize: 2Gi
         image: admin-debug
         logBundleResources:
@@ -456,6 +457,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
     ```
 
 <div class="hops-values" markdown>
+
+`hopsworks.adminDebug.allowedOrigins` <a class="headerlink" href="#helm.hopsworks.adminDebug.allowedOrigins" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.allowedOrigins }
+:   Type `list`, default `[]`.
+    Origins, as scheme://host\[:port\], a browser may open the debug terminal from besides the host its request reaches Hopsworks with. The terminal also accepts the hosts in X-Forwarded-Host and X-Original-Forwarded-Host, so list only an address of a front proxy that rewrites Host and sends neither, for example `https://hopsworks.example.com`. Written to admin_debug_allowed_origins, which the running instances read within 10 minutes of a change.
 
 `hopsworks.adminDebug.bundleMaxSize` <a class="headerlink" href="#helm.hopsworks.adminDebug.bundleMaxSize" title="Permanent link">#</a> { #helm.hopsworks.adminDebug.bundleMaxSize }
 :   Type `string`, default `"2Gi"`.
@@ -2852,25 +2857,9 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 
 <div class="hops-values" markdown>
 
-`hopsworks.semanticLayer.dbtCompatibleLayout.enabled` <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.enabled" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.enabled }
-:   Type `bool`, default `false`.
-    serve the semantic gateway the way dbt's Tableau and Power BI connectors expect: Arrow Flight SQL and GraphQL at /api/graphql on port 443 of one host, through two Ingresses sharing host and tlsSecret. Needs global._hopsworks.semanticLayer.enabled
-
-`hopsworks.semanticLayer.dbtCompatibleLayout.host` <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.host" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.host }
-:   Type `string`, default `""`.
-    host name the connectors are given; Power BI's connector accepts only names ending in .com
-
-`hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds` <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds }
-:   Type `int`, default `360`.
-    seconds nginx waits on a Flight call or a GraphQL request. Must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin
-
-`hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret` <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret }
-:   Type `string`, default `nil`.
-    Secret with the TLS certificate and key for host (kubernetes.io/tls). Null serves the ingress controller's default certificate
-
-`hopsworks.semanticLayer.graphqlIngress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.graphqlIngress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.graphqlIngress.annotations }
+`hopsworks.semanticLayer.ingress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.ingress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.ingress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/api/graphql (dbt's GraphQL metadata API) on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer, over ingress.annotations as for semanticLayer.ingress. The gateway serves TLS only. Timeouts and body size as for semanticLayer.ingress.
+    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer. They apply over ingress.annotations, so the main Ingress's access rules and load balancer settings hold here too, all but its session affinity (affinity*, session-cookie*, upstream-hash-by*), since any gateway replica answers any request; with an ingress class other than nginx, add that controller's backend TLS setting. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin. proxy-body-size keeps nginx's default against the main Ingress's unlimited one.
 
     ??? note "Default"
 
@@ -2882,9 +2871,25 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         nginx.ingress.kubernetes.io/ssl-redirect: 'true'
         ```
 
-`hopsworks.semanticLayer.ingress.annotations` <a class="headerlink" href="#helm.hopsworks.semanticLayer.ingress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.ingress.annotations }
+`hopsworks.semanticLayer.dbtCompatibleLayout.enabled` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.enabled" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.enabled }
+:   Type `bool`, default `false`.
+    DEPRECATED: true fails the render. The dbt-compatible layout and its two Ingresses are removed, since dbt's Tableau and Power BI connectors no longer connect. Kept so values carried from 5.3.1 still validate.
+
+`hopsworks.semanticLayer.dbtCompatibleLayout.host` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.host" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.host }
+:   Type `string`, default `""`.
+    DEPRECATED and read by nothing, like enabled.
+
+`hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.timeoutSeconds }
+:   Type `int`, default `360`.
+    DEPRECATED and read by nothing, like enabled.
+
+`hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.dbtCompatibleLayout.tlsSecret }
+:   Type `string`, default `nil`.
+    DEPRECATED and read by nothing, like enabled.
+
+`hopsworks.semanticLayer.graphqlIngress.annotations` <span class="hops-values-deprecated">Deprecated</span> <a class="headerlink" href="#helm.hopsworks.semanticLayer.graphqlIngress.annotations" title="Permanent link">#</a> { #helm.hopsworks.semanticLayer.graphqlIngress.annotations }
 :   Type `object`.
-    annotations of the Ingress that routes /semantic-layer/ on the ingress hosts to the semantic gateway, rendered while the release serves the semantic layer. They apply over ingress.annotations, so the main Ingress's access rules and load balancer settings hold here too, all but its session affinity (affinity*, session-cookie*, upstream-hash-by*), since any gateway replica answers any request; with an ingress class other than nginx, add that controller's backend TLS setting. The gateway serves TLS only. A JSON answer sends nothing until its query ends, so the read and send timeouts must exceed semantic-gateway.queryTimeoutSeconds plus the 30 s a query may wait for a slot: 360 is 300 + 30 and a 30 s margin. proxy-body-size keeps nginx's default against the main Ingress's unlimited one.
+    DEPRECATED and read by nothing: the GraphQL API and its Ingress are removed. Kept so values carried from 5.3.1 still validate.
 
     ??? note "Default"
 
@@ -3103,7 +3108,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         audit_log_size_limit: '256000000'
         base_buildkit_image: docker.hops.works/hopsworks/moby/buildkit:v0.35.1-rootless
         base_image_name: hopsworks-base
-        base_image_version: 5.3.1
+        base_image_version: 5.3.2
         cert_mater_delay: 3m
         certs_dir: /srv/hops/certs-dir
         check_nodemanagers_status: ''
@@ -3417,6 +3422,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         max_allowed_long_running_http_requests: '50'
         max_concurrent_base_sync_ops: '5'
         max_env_yml_byte_size: '20000'
+        max_metrics_per_build: '6000'
         max_num_proj_per_user: '10'
         max_status_poll_retry: '5'
         mount_hopsfs_in_python_job: true
@@ -3553,6 +3559,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
         semantic_layer_enabled: 'false'
         semantic_layer_gateway_cluster_url: ''
         semantic_layer_gateway_internal_url: ''
+        semantic_layer_history_grace_seconds: '1200'
         semantic_layer_staleness_check_seconds: '30'
         semantic_query_cleaner_batch_size: '1000'
         semantic_query_strip_details_after_days: '7'
@@ -3789,7 +3796,7 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 :   Type `string`, default `"hopsworks-base"`.
 
 `hopsworks.variables.base_image_version` <a class="headerlink" href="#helm.hopsworks.variables.base_image_version" title="Permanent link">#</a> { #helm.hopsworks.variables.base_image_version }
-:   Type `string`, default `"5.3.1"`.
+:   Type `string`, default `"5.3.2"`.
 
 `hopsworks.variables.cert_mater_delay` <a class="headerlink" href="#helm.hopsworks.variables.cert_mater_delay" title="Permanent link">#</a> { #helm.hopsworks.variables.cert_mater_delay }
 :   Type `string`, default `"3m"`.
@@ -4812,6 +4819,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.max_env_yml_byte_size` <a class="headerlink" href="#helm.hopsworks.variables.max_env_yml_byte_size" title="Permanent link">#</a> { #helm.hopsworks.variables.max_env_yml_byte_size }
 :   Type `string`, default `"20000"`.
 
+`hopsworks.variables.max_metrics_per_build` <a class="headerlink" href="#helm.hopsworks.variables.max_metrics_per_build" title="Permanent link">#</a> { #helm.hopsworks.variables.max_metrics_per_build }
+:   Type `string`, default `"6000"`.
+    Most metrics, saved queries and exports one build of a semantic project may define together; a larger build ends INVALID with TOO_MANY_METRICS. Serving a build takes 5 DML operations per definition, plus 2, in one RonDB transaction, so 5 x this + 2 must not exceed rondb.rondb.rondbConfig.MaxDMLOperationsPerTransaction (32768 by default), or the chart refuses to render. Raise both in the same helm upgrade; changing MaxDMLOperationsPerTransaction restarts the RonDB data nodes.
+
 `hopsworks.variables.max_num_proj_per_user` <a class="headerlink" href="#helm.hopsworks.variables.max_num_proj_per_user" title="Permanent link">#</a> { #helm.hopsworks.variables.max_num_proj_per_user }
 :   Type `string`, default `"10"`.
 
@@ -5266,6 +5277,10 @@ Deployed when [`global._hopsworks.full_platform`](global.md#helm.global._hopswor
 `hopsworks.variables.semantic_layer_gateway_internal_url` <a class="headerlink" href="#helm.hopsworks.variables.semantic_layer_gateway_internal_url" title="Permanent link">#</a> { #helm.hopsworks.variables.semantic_layer_gateway_internal_url }
 :   Type `string`, default `""`.
     URL the backend sends compile requests to. Empty means the internal port of the semantic-gateway Service in the release namespace, <https://semantic-gateway>.<namespace>.svc.cluster.local:18444.
+
+`hopsworks.variables.semantic_layer_history_grace_seconds` <a class="headerlink" href="#helm.hopsworks.variables.semantic_layer_history_grace_seconds" title="Permanent link">#</a> { #helm.hopsworks.variables.semantic_layer_history_grace_seconds }
+:   Type `string`, default `"1200"`.
+    Seconds after a member's semantic token expired during which the semantic gateway may still record that member's query in the query history, 0 to 86400. The gateway records a query once it has ended, which can be after its five-minute token expired. Unless 0, which turns the grace off, it must be at least the gateway's HTTP response timeout (semantic-gateway.httpResponseTimeoutSeconds, 900 by default, which follows queryTimeoutSeconds) plus 100 s of posting retries, or the chart refuses to render: raise it with those.
 
 `hopsworks.variables.semantic_layer_staleness_check_seconds` <a class="headerlink" href="#helm.hopsworks.variables.semantic_layer_staleness_check_seconds" title="Permanent link">#</a> { #helm.hopsworks.variables.semantic_layer_staleness_check_seconds }
 :   Type `string`, default `"30"`.
