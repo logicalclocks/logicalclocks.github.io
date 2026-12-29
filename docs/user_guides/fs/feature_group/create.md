@@ -180,7 +180,6 @@ For Python environments, only the stream API is supported (stream=True).
         primary_key=["location_id"],
         partition_key=["day"],
         event_time="event_time",
-        time_travel_format="HUDI",
     )
     ```
 
@@ -195,7 +194,6 @@ For Python environments, only the stream API is supported (stream=True).
         primary_key=["location_id"],
         partition_key=["day"],
         event_time="event_time",
-        time_travel_format="HUDI",
         stream=True,
     )
     ```
