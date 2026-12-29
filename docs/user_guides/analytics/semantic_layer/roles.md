@@ -12,13 +12,13 @@ The built-in roles are Data owner, Data scientist, Observer and Feature store re
 | Action | Data owner | Data scientist | Observer | Permission |
 | --- | --- | --- | --- | --- |
 | List semantic projects, open their overview, builds and tags, and read and validate the definition files | Yes | Yes | Yes | _View_ |
-| List metrics, dimensions and saved queries, and [query metrics][semantic-query-metrics] from the UI, Python, the CLI, [dbt clients][semantic-connect-clients] and [BI tools][semantic-bi-tools]: everything through the semantic layer gateway | Yes | Yes | No | _SQL queries: Run SQL_ |
+| Open the catalog and the saved queries, search them, and [query][semantic-query-metrics] from the UI, Python, the CLI, apps and [Arrow Flight SQL clients][semantic-connect-clients]: everything through the semantic gateway | Yes | Yes | No | _SQL queries: Run SQL_ |
 | Read the [connection details][semantic-connect-details] | Yes | Yes | Yes | _View_ |
 | Read the [query history][semantic-query-history] | Every member's | Their own | Their own | _View_ |
-| [Register][semantic-builds-register] a semantic project and change its root path, format and deployment mode | Yes | Yes | No | _Create & edit_ |
+| [Register][semantic-builds-register] a semantic project and change its root path and deployment mode | Yes | Yes | No | _Create & edit_ |
 | [Compile][semantic-builds-compile] and promote builds | Yes | Yes | No | _Create & edit_ |
 | Save and delete definition files in the [editor][semantic-editor] | Yes | Yes | No | _Create & edit_ |
-| Create [Superset dashboards][semantic-superset-dashboards] from metrics | Yes | Yes | No | _Create & edit_ |
+| Create [Superset dashboards][semantic-superset-dashboards] of metrics | Yes | Yes | No | _Create & edit_ |
 | Delete a semantic project, whoever owns it | Yes | Yes | No | _Delete_ |
 | [Transfer ownership][semantic-builds-owner-transfer] of a semantic project | Yes | No | No | _Run exports_, with _Jobs_ |
 | [Run an export now][semantic-exports-run] | Yes | No | No | _Run exports_, with _Jobs_ |
@@ -28,13 +28,15 @@ The built-in roles are Data owner, Data scientist, Observer and Feature store re
 - The Permission column names the _Semantic layer_ permission of a [custom project role][custom-project-roles] that the action needs, except _Jobs_, _Tags_ and _SQL queries: Run SQL_, which are permissions of their own.
   A custom role that removes the permission is refused with 403, in the UI and over REST, and the UI hides the buttons for it.
   _SQL queries: Run SQL_ follows the base role, so a custom role cannot remove it.
-- Everything through the semantic layer gateway needs _SQL queries: Run SQL_: metric queries, explore, SQL, Flight SQL, ODBC, and GraphQL including metadata.
+- Everything through the semantic gateway needs _SQL queries: Run SQL_: the catalog, the saved queries, search and queries, over REST and Arrow Flight SQL.
   The gateway runs queries on Trino as the member who asks, which is compute.
-  So Observers view semantic projects and validate their definitions, but cannot query through the gateway.
+  So Observers view semantic projects and validate their definitions, and the gateway refuses them with 403 `SEMANTIC_LAYER_FORBIDDEN`.
 - An Observer's Superset account has no connections, so they get no [semantic connection][semantic-superset-connections] in Superset.
-- The gateway keeps a member's session for up to about a minute, so a role change applies to queries through the gateway within about a minute.
+- The gateway keeps a member's session for up to about a minute, so a role change applies to the gateway within about a minute.
 - Feature store restricted members are refused every semantic layer request with 403 `SEMANTIC_LAYER_FORBIDDEN`, since a semantic project reads every feature of a feature group.
-- A metric query runs on Trino as the member who asks, so each member sees only the rows and columns their own Trino rules allow, see [Who a query runs as][semantic-overview-identity].
+- A query runs on Trino as the member who asks, so each member sees only the rows and columns their own Trino rules allow, see [Who a query runs as][semantic-overview-identity].
+  An app created with `semantic_access` queries as the member who sends each request, with that member's role, see [Query from an app][semantic-apps].
+  Only Data owners can turn semantic access on for an app, and change the code an app runs while it has it.
 
 ## Owner { #semantic-roles-owner }
 
@@ -51,7 +53,7 @@ Hopsworks reads and writes the definition files as the member who asks, so HopsF
 | --- | --- | --- |
 | Compile | 403 `SEMANTIC_LAYER_FORBIDDEN`, `Cannot read the root path ...`; no build is recorded, and the serving build stays as it is | Not needed |
 | Open the editor | 403 `SEMANTIC_LAYER_FORBIDDEN`, `Cannot read the files under ...` | The editor is [read only][semantic-editor-read-only] |
-| Query metrics, list metrics and saved queries | Not needed: they come from the served build | Not needed |
+| Query, read the catalog, the metrics and the saved queries | Not needed: they come from the served build | Not needed |
 
 A member's home folder under `Users/` is readable only by that member.
 Keep definitions that several members change in a shared dataset, such as `Resources`, or in a [git repository][semantic-init-repo-new] cloned in the project, so every Data owner and Data scientist can compile them.
@@ -63,5 +65,5 @@ An API key acts with its user's role, and needs:
 | Scope | For |
 | --- | --- |
 | `FEATURESTORE` | Semantic projects, builds, definition files, tags, exports and the query history. |
-| `TRINO` | Everything the semantic gateway answers, from listing metrics to running a query, since the gateway connects to Trino as the key's user. |
+| `TRINO` | Everything the semantic gateway answers, from the catalog to a query, since the gateway connects to Trino as the key's user. |
 | `JOB` | Running an export now. |
