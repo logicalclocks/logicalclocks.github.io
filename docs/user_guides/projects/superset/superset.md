@@ -275,6 +275,8 @@ Hover over it to see the list of projects.
 
 You do not need to be a member of a project to share a dashboard with it.
 Sharing attaches that project's role to the dashboard, so its members can open it from their own **Superset** page.
+Sharing a dashboard also gives those members read access to every dataset behind its charts, including rows and columns that no chart shows.
+To share only part of the data, build the dashboard on a feature group that holds only that part.
 
 #### Making Dashboards Public
 
