@@ -1575,6 +1575,38 @@ Training data that is already written keeps its columns.
 Before updating the library of a deployment, check whether its model was trained on data with a column that this changes.
 If it was, create a new version of the training data with the 5.4 library, retrain the model on it, and serve it with that library.
 
+### Prometheus collects only project namespaces { #upgrade-prometheus-namespace-scope }
+
+Releases before 5.4 collected metrics from every namespace of the cluster.
+From 5.4, Prometheus collects only from the Hopsworks namespace, the project namespaces its [namespace selector][prometheus-namespace-scope] selects, the namespaces of its satellites, and the platform namespaces: those without the selector's labels where a Service is annotated with `prometheus.io/scrape` or `prometheus.io/scrape_slow`.
+On the upgrade:
+
+- The Prometheus server restarts once and keeps its data volume.
+  A helper container in its pod writes the scoped configuration, and Prometheus starts once that configuration is written.
+- Every project namespace must carry the selector's labels.
+  By default these are the labels of project pod admission, so check them as described in [Additional upgrade prerequisites][upgrade-additional-prerequisites], also when you have turned that admission off.
+  A project namespace the selector misses loses its metrics, including those that model deployment autoscaling reads.
+  Give namespaces you provision in advance a label of your own, as described there, not `hopsworks.ai/project`: uninstalling Hopsworks deletes the namespaces that carry it.
+- On a cluster shared by several Hopsworks installations, set `global._hopsworks.tenant.id` in each, which adds the tenant label to the default selector unless you set `namespaceMatchLabels`.
+  Label the namespaces of each installation, its projects and its satellites with their tenant, `kubectl label namespace <namespace> hopsworks.ai/tenant=<tenant-id>`.
+  Otherwise each Prometheus collects the projects, or the namespace, of every installation.
+  Upgrade the installation that runs the prometheus-adapter last: it reads the autoscaling metrics of the other installations from their Prometheus, which it finds only once they run 5.4.
+- Workloads outside these namespaces are no longer collected; their stored series remain until the retention period ends.
+  The alerts on pods and workloads no longer cover them, except Kueue's when it is enabled, and OpenCost no longer attributes their costs.
+  To keep collecting a namespace, for example that of Velero or of an NVIDIA DCGM exporter installed without the GPU operator, add it to `prometheus.namespaceScope.extraNamespaces`.
+  To keep collecting every namespace as before, set `extraNamespaces: ["*"]` there.
+- Prometheus no longer stores the kubelets' own metrics, such as `kubelet_running_pods`, except the two kinds Hopsworks reads, `kubelet_node_name` and `kubelet_volume_stats_*`.
+  If dashboards or alerts of your own read others, name them in `prometheus.kubeletMetrics.extra`; `["*"]` keeps them all.
+- The limits of kube-state-metrics rise to 2 GiB of memory and 500m CPU; its requests stay the same.
+  On a cluster with thousands of other pods, also raise the limits of Prometheus, see [Memory sizing][prometheus-memory-sizing].
+- `prometheus.prometheus.server.configFromSecret` and `prometheus.prometheus.server.configMapOverrideName` fail rendering, because the helper generates the Prometheus configuration from the chart's values.
+  So do a disabled config reloader (`prometheus.prometheus.configmapReload.prometheus.enabled: false`), `prometheus.prometheus.server.defaultFlagsOverride`, a `config.file` in `prometheus.prometheus.server.extraArgs` or `extraFlags`, another `prometheus.prometheus.server.configPath`, and a selector that is not a valid Kubernetes label selector.
+- Values that set `server.extraInitContainers`, `server.extraVolumes` or `server.extraVolumeMounts`, or `extraVolumeMounts` or `extraVolumeDirs` of `configmapReload.prometheus`, under `prometheus.prometheus`, must restate the chart's entries, which wire in the helper; rendering fails otherwise.
+- `--reuse-values` keeps the earlier values of these settings and fails the same way, so upgrade with `--reset-then-reuse-values` instead.
+- With your own image registry, take the `server.extraInitContainers` entry under `prometheus.prometheus` from the `values.airgap.yaml` of the new chart: the helper's image, `hopsworks/hwutils`, does not follow `global._hopsworks.imageRegistry`.
+  Rendering fails when Prometheus itself comes from your registry and the helper does not.
+- With `prometheus.prometheus.rbac.create: false`, allow the service account of the Prometheus server to list namespaces, Services and pods in the whole cluster before the upgrade; Prometheus does not start without it.
+
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
 These changes ship in 5.0.16 and 5.1.4.
