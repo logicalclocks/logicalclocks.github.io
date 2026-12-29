@@ -60,6 +60,7 @@ The criteria described below apply to the comparison of a single scalar metric u
     Although all descriptive statistics are computed on the pre-defined windows of feature data, the comparison of statistics is performed only on one of the statistics metrics.
     In other words, **difference values are only computed for a single statistics metric**.
     You can select the targeted statistics metric using the `metric` parameter when calling the `compare_on` method.
+    A metric that is not computed on one of the windows, such as uniqueness when exact uniqueness is disabled, gives a result with no difference value and no shift.
 
 ??? no-icon "Threshold bounds"
 
@@ -71,8 +72,11 @@ The criteria described below apply to the comparison of a single scalar metric u
     _Difference_ values represent the amount of change in the detection statistics with regards to the reference values.
     They can be computed in absolute or relative terms, as specified in the `relative` boolean parameter when calling the `compare_on` method.
 
-    - **Absolute**: _$detection value - reference value$_
-    - **Relative**: _$(detection value - reference value) / reference value$_
+    - **Absolute**: _$|detection value - reference value|$_
+    - **Relative**: _$|detection value - reference value| / |reference value|$_
+
+    A relative difference against a reference value of 0 has no finite size, so any detection value other than 0 is a shift, and its result has no difference value.
+    A detection value of 0 against a reference value of 0 is a difference of 0.
 
 ??? no-icon "Strict or relaxed"
 
