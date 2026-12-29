@@ -420,10 +420,10 @@ While it is off:
 
 - The ext_proc sidecar gets `OTEL_TRACES_EXPORTER=none` and exports no spans.
 - The chart renders neither the trace collector nor the Job that creates its table.
-- The `envoy-ai-gateway-config` ConfigMap carries `tracing: "false"`, so the backend answers both trace pages with no traces and never queries the table.
+- The `envoy-ai-gateway-config` ConfigMap carries `tracing: "false"`, so the backend never queries the table and the trace pages say that tracing is off.
 
 The sidecar's Prometheus metrics, the access logs and the rate limits work the same either way.
-Turning tracing off stops new spans and empties the trace pages, and the table and its rows stay until the TTL deletes them.
+Turning tracing off stops new spans and hides the recorded ones from the trace pages, and the table and its rows stay until the TTL deletes them.
 
 ### What a span holds
 
