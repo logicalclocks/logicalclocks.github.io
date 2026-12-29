@@ -385,6 +385,7 @@ nav:
               - Dedicated Node Pools: setup_installation/admin/node_pools.md
               - Compute Allocation: setup_installation/admin/compute_allocation.md
               - Kubernetes Scheduling: setup_installation/admin/kubernetes_scheduling.md
+              - Node Clock Synchronisation: setup_installation/admin/node_time_sync.md
               - KEDA Autoscaling: setup_installation/admin/keda.md
               - GPU Scheduling with Run:ai: setup_installation/admin/run_ai.md
               - Python Build Performance: setup_installation/admin/build_performance.md

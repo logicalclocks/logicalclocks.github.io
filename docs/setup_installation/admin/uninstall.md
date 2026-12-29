@@ -61,6 +61,7 @@ After the release's resources are deleted:
 - with `hopsworks.cleanupOnUninstall.enabled`, `true` by default, Secrets and ConfigMaps that services and setup Jobs created at runtime, such as webhook certificates, Consul tokens and the semantic gateway's signing key, are deleted, and so are the ServiceAccount, Role and RoleBinding of the signing key's hook Job;
 - the data volumes listed under `wipeDataOnUninstall` are deleted, and so are the Kafka node pools;
 - the KEDA CustomResourceDefinitions are deleted;
+- the Kyverno policy exception of the [node-time-sync][node-time-sync] pods is deleted;
 - the HopsFS CSIDriver object and, on OpenShift, the SCC the chart ships are deleted, as described in [HopsFS CSI Driver][hopsfs-csi-uninstall];
 - the `wipeWhenUninstall` Job runs last.
 
