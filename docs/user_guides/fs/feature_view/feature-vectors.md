@@ -14,6 +14,7 @@ If you need to get more familiar with the concept of feature vectors, you can re
 ## Retrieval
 
 You can get back feature vectors from either python or java client by providing the primary key value(s) for the feature view.
+The Java client raises an error for a feature view with [collected](./query.md#collect-recent-rows) or [aggregated](./query.md#aggregate-rows-by-entity) features, which only the Python client can read.
 Filters on regular point-read features are not applied when feature vectors are returned.
 Filters attached to a collected or aggregated query node are applied before collecting or aggregating its rows.
 If you need to retrieve a complete value of feature vectors without missing values, the required `entry` are [FeatureView.primary_keys][hsfs.feature_view.FeatureView.primary_keys].
@@ -107,7 +108,7 @@ Reading a feature view this way requires:
 - RonDB 26.10 and the REST client.
 - A `limit`, which the REST server caps at 10000 by default.
 - A root feature group whose primary key ends in its event time, after the entity key columns.
-- An ordered online index on that primary key, set when creating the feature group with `OnlineConfig(primary_key_index_type="ORDERED")`. Feature groups with TTL enabled have one by default.
+- An ordered online index on that primary key, which a feature group with TTL enabled has by default and any other gets with `OnlineConfig(primary_key_index_type="ORDERED")` when it is created.
 - Every joined feature group joined on the entity key.
 - No filters, aggregations or embedding features in the feature view.
 
@@ -433,9 +434,15 @@ It requires a direct SQL connection to your RonDB cluster and uses python asynci
 The REST client is an alternative implementation connecting to [RonDB Feature Vector Server](./feature-server.md).
 Perfect if you want to avoid exposing ports of your database cluster directly to clients.
 This implementation is available as of Hopsworks 3.7.
-Collected rows use an ordered RonDB index scan, while aggregate and supported nested-join queries are pushed down through RonSQL.
-Snowflake feature views can use the REST client when every nested hop joins the complete primary key, all nested joins use the same join type (all inner or all left), and the subtree stays within one feature store.
-Use the SQL client for right or full joins, subtrees mixing inner and left joins, cross-feature-store nested joins, collected or aggregated feature groups with a filter on a string feature, or another query shape that cannot be served through REST.
+Collected, aggregated and supported nested-join features are read with RonSQL queries that run in RonDB, which requires RonDB 26.10.
+Snowflake feature views can use the REST client when every nested hop joins the complete primary key on columns of the same type, all nested joins use the same join type (all inner or all left), and the subtree stays within one feature store.
+Use the SQL client for:
+
+- Right or full nested joins, subtrees mixing inner and left joins, and cross-feature-store nested joins.
+- Collected or aggregated feature groups with a filter on a string feature.
+- The `min` or `max` of a string feature.
+- Collected, aggregated or nested features that were added to their feature group with a default value.
+- Collected, aggregated or nested features whose name, including the join prefix, is longer than 64 characters.
 
 Initialise the client by calling the `init_serving` method on the Feature View object before starting to fetch feature vectors.
 This will initialise the chosen client, test the connection, and initialise the transformation functions registered with the Feature View.

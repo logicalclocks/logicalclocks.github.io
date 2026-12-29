@@ -10,7 +10,7 @@ The `collect` operation returns the most recent N matching rows for an entity as
 The `aggregate` operation returns scalar count, sum, minimum, maximum, or average features over an entity's matching rows and optional event-time window, as well as the greatest or least value across several columns.
 Hopsworks applies the same operations when creating offline training data to prevent training-serving skew.
 
-The online API serves regular features with primary-key reads, collected history with ordered index scans, and aggregate or supported nested-join features with pushdown queries in RonDB.
+The online API serves regular features with primary-key reads, and collected, aggregated and supported nested-join features with queries that run in RonDB.
 The entity key identifies the feature vector, while a collected feature's event-time ordering column remains inside the collected rows and is not required from the caller.
 
 ## Feature Vectors

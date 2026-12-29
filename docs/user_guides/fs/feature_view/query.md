@@ -212,8 +212,10 @@ Now, you have the benefit that in online inference you only need to pass two ser
 
 The Python SQL client executes each nested subtree as one SQL statement.
 The Python REST client pushes supported nested subtrees to RonDB through RonSQL, so callers provide the same root serving keys for either client.
-REST serving requires every nested join to cover the child feature group's complete primary key and all feature groups in the subtree to belong to the same feature store.
+REST serving of nested joins requires RonDB 26.10.
+Every nested join must cover the child feature group's complete primary key with join columns of the same type, and all feature groups in the subtree must belong to the same feature store.
 Inner and left joins are supported, and all nested joins in a subtree must use the same join type, because a subtree mixing them cannot be split into independent REST queries without changing which rows an inner-join miss removes.
+When all joins of a subtree are inner joins and one of them finds no row, both clients leave out every feature of the subtree, including those of the feature group at its root.
 Right joins, full joins, subtrees mixing inner and left joins, and cross-feature-store nested joins require the SQL client.
 
 #### Filter
@@ -306,16 +308,27 @@ This preserves the relationship between values in the same source row, including
 
 `collect` is a non-terminal query operation, so you can filter the source rows before collecting them and join other feature groups afterward.
 Filters are applied before the row limit, which means the result contains the most recent N rows that match the filter.
+Collected features are served by the Python client only.
+The REST client needs RonDB 26.10 to serve them.
+
 When a collected or aggregated feature group is joined to the root with a point-in-time join, its filter can only compare its own features: conditions on the features of another feature group belong in the filter of the query, and creating the feature view fails otherwise.
-For online serving, filters on a collected or aggregated feature group must be AND-combined comparisons of a feature against a value, because OR conditions and feature-to-feature comparisons cannot be applied to the online statement without breaking the match with offline training data.
-A comparison on a boolean feature cannot be applied online either, because the online clients represent boolean values differently.
-In a feature view with nested joins, no filter can be applied to a collected or aggregated feature group online yet.
-Online serving refuses such a feature view when it is initialised, with the error that names the filter.
+For online serving, filters on a collected or aggregated feature group must be AND-combined comparisons of a feature against a value.
+The following filters on such a feature group work in training data and batch data, but cannot be served online:
+
+- Conditions combined with OR.
+- Comparisons of two features.
+- `isin` and comparisons with a null value.
+- Comparisons on a boolean feature, because the online clients represent boolean values differently.
+- Comparisons with a number written in exponent form, such as `1e-07`.
+- Comparisons on a feature that is stored offline only.
+
+Initialising online serving fails for a feature view with such a filter.
 
 String comparisons in the filters of a collected or aggregated feature group are case-sensitive online, as they are in training data: a filter on `"grocery"` does not match `"Grocery"`.
 Trailing spaces and accents count as well.
 Such a filter requires the SQL client, because the online store compares strings in REST requests without regard to case.
-The REST client also cannot serve a collected or aggregated feature that was added to the feature group with a default value, because the online store does not hold the default of the earlier rows.
+A feature that was added to the feature group with a default value has that default in the rows written before, in training data and through the SQL client.
+The REST client cannot serve such a feature when it is collected or aggregated, because the online store does not hold the default of the earlier rows.
 In both cases the REST client raises an error that points to the SQL client.
 
 ```python
@@ -346,8 +359,8 @@ A transformation function that runs as an [Arrow UDF](../transformation_function
 
 Labels and helper columns cannot be collected because a collected output is an input feature containing several historical rows.
 Complex-typed value features (arrays, maps, structs, and binary) cannot be collected on an online-enabled feature group, because the online clients cannot yet decode them inside the collected rows.
-The value of `n` must be a positive integer and cannot exceed the maximum configured by the Hopsworks administrator.
-The product of `n` and the number of selected features is also capped, because point-in-time training data materializes that many values for every source event.
+The value of `n` must be a positive integer and cannot exceed `featurestore_max_collect_n`, which the Hopsworks administrator can change and is 1000 by default.
+The product of `n` and the number of selected features cannot exceed `featurestore_max_collect_cells`, 20000 by default, because point-in-time training data materializes that many values for every source event.
 
 When time-to-live is enabled on the source feature group, training data leaves out the events that online serving would have expired.
 In point-in-time training data, each row collects or aggregates only the events younger than the time-to-live at the row's own event time, so rows older than the time-to-live keep the history they had then.
@@ -372,6 +385,9 @@ The operation supports `count`, `sum`, `min`, `max`, and `avg`.
 Use the special `"*"` key with `count` to count rows.
 Use a comma-separated feature key with `greatest` or `least` to aggregate the row-wise greatest or least value.
 A row in which one of those features is missing does not take part.
+Aggregated features are served by the Python client only, and the REST client needs RonDB 26.10 to serve them.
+
+In this example `amount` and `fee` are integers, in cents:
 
 ```python
 from datetime import timedelta
@@ -395,6 +411,7 @@ query = (
 Each feature and function pair creates one scalar output feature.
 For example, the query above creates `amount_count`, `amount_sum`, `amount_avg`, `count`, and `amount_fee_greatest`.
 The functions are type-checked when the feature view is created: `sum` and `avg` require numeric features, `min` and `max` accept any non-complex feature, and `greatest` and `least` require integer features.
+The `min` and `max` of a string feature compare exactly, with uppercase before lowercase, in training data and online, and online they require the SQL client.
 The event-time feature is consumed by the aggregation and is not an output, and labels and helper columns cannot be aggregated.
 The output types are the same on every engine and path: `count` outputs are `bigint`; `sum` widens integer sources to `bigint`, float sources to `double`, and `decimal(p,s)` sources to `decimal(p+10,s)`; `avg` returns `double`, or `decimal(p+4,s+4)` for decimal sources; `min` and `max` keep the source feature type, and `greatest` and `least` return the widest of their features' types.
 Decimal precision and scale are capped at 38.
