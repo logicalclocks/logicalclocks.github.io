@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later, also [Credentials of workloads][upgrade-532-workload-credentials], and with Observers in projects, [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled, and the calls refused to code running in Hopsworks are made outside it. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade turns the [Office editor][upgrade-54-office-editor] on unless its values turn it off. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1470,6 +1470,77 @@ Agree with its owner on when to move it, then:
     ```bash
     kubectl delete clusterservingruntime kserve-tritonserver
     ```
+
+### Office editor { #upgrade-54-office-editor }
+
+5.4 adds the [Office editor][office-editor-admin], in which project members edit Word, Excel and PowerPoint files in the browser.
+The upgrade turns it on, except on a cluster that does not meet its [requirements][office-editor-requirements], such as OpenShift.
+Hopsworks starts an editor in a project when a member opens a document, so the upgrade itself adds no pods.
+
+To upgrade without it, add this to the values file you pass to the 5.4 `helm upgrade`:
+
+```yaml
+hopsworks:
+  office:
+    enabled: false
+```
+
+Add it for the 5.4 chart only, since a 5.3 chart refuses the value as unknown.
+Keep it in the values file for later upgrades, because without it the chart turns the editor on again.
+
+If you leave the editor on and pull images from your own registry, mirror the editor's image before the upgrade, see [Private registries and air gap][office-editor-registry].
+To turn the editor off after the upgrade, see [Turn it on or off][office-editor-enable].
+
+### Service logs { #upgrade-54-service-logs }
+
+5.4 changes how service logs are collected and indexed, for the [Service Logs][services-logs] pages.
+Before the upgrade, check these values if you set them:
+
+- `olk.filebeat.logs_locations`: a location of your own keeps its `logtype`, usually `log`, which leaves each line of a stack trace a line of its own.
+  Set `logtype: filestream`, the chart's default, to join them; `filestream` reads the CRI and Docker log formats and takes over the read positions of the `log` input.
+- `olk.logstash.extendServicesPipeline`: `mutateRenameFields` also renames the keys of JSON lines, and a rename into a field the index does not map lands under `attrs`, as `attrs.<name>`, see [Services you add][services-logs-extend].
+  An entry for a service that Service Logs now covers no longer applies, and no entry applies to pods in project namespaces.
+- `olk.logstash.extraPipelines` entries with `logType: service`: these pipelines now get each JSON line as written, in `message`, rather than decoded into the event, so a condition on a key of the line no longer matches.
+  Decode the line in the pipeline first, with a `json` filter on `message`.
+- `docker-registry.config`: the registry's S3 log level is now `docker-registry.s3LogLevel`, `off` by default, and a `REGISTRY_STORAGE_S3_LOGLEVEL` entry in your `config` list takes precedence over it.
+- `airflow.common.core_config.logging_config_class` is no longer used: Airflow writes its logs as one JSON object per line.
+
+During the upgrade, the upgraded Filebeat pods send only to Logstash pods of the new version, at `filebeat.logstash-beats-v2.service.consul`, so Consul's catalog sync (`consul.consul.syncCatalog.enabled`) must stay on, as it is for the current Logstash address.
+Until the new Logstash is ready, Filebeat holds its lines and sends them again: service log collection pauses for the few minutes Logstash takes to start, and Filebeat then ships the lines written meanwhile from the container log files.
+Filebeat takes over the read positions of the `log` input, so it goes on from where that input stopped in each file, and the current day's `.services-*` index gets the new fields.
+A line sent but not yet acknowledged when a Filebeat or Logstash pod restarts can be indexed twice, and the lines a Logstash pod held in memory when it was killed are lost.
+A line in a container log file that is removed before Filebeat reads it, such as during a long pause, is not indexed.
+
+A field that index already holds with another type keeps it until the next UTC day, and OpenSearch refuses the lines that set it with an incompatible value until then, so they are not indexed; this lists such fields:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates | grep 'keeps its mapping'
+```
+
+Logstash starts once the `install-opensearch-templates` init container of OpenSearch Dashboards has installed the index templates: until then the Logstash pods wait in `Init`, restarting the wait every 30 minutes, and collection pauses.
+If they stay there, read the logs of both init containers:
+
+```bash
+kubectl logs -n <namespace> deploy/opensearch-dashboard -c install-opensearch-templates
+kubectl logs -n <namespace> deploy/logstash-deployment -c logstash-init
+```
+
+Logstash collects its pipeline statistics again, on port 9600 of each Logstash pod, where `non_retryable_failures` counts the lines OpenSearch refused; this reads them from every pod:
+
+```bash
+for pod in $(kubectl get pods -n <namespace> -l app=logstash -o name); do
+  echo "$pod"
+  kubectl exec -n <namespace> "$pod" -- curl -s localhost:9600/_node/stats/pipelines/services.conf \
+    | jq '.pipelines["services.conf"].plugins.outputs[] | select(.id == "output-services") | .documents'
+done
+```
+
+The lines of jobs and Python apps no longer reach the service logs: they stay in the logs of the job or app.
+Kafka's quota plugin, `io.strimzi.kafka.quotas`, now logs at `WARN`, so its `INFO` lines no longer reach the service logs.
+Lines indexed before the upgrade lack most of the fields the Service Logs pages filter on: read them in [Discover][services-logs-discover].
+
+A rollback to a release whose Filebeat uses the `log` input, such as 5.3, needs the registry from before the take-over, or Filebeat ships each node's current container logs again.
+Filebeat keeps it as `registry/filebeat/log.json-<timestamp>.bak` in `/var/lib/filebeat-data/<namespace>` on each node; contact Hopsworks support to restore it before the rollback.
 
 ### Built-in transformation functions in Arrow mode { #upgrade-54-arrow-transformation-functions }
 
