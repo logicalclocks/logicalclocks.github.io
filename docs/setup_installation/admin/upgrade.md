@@ -23,7 +23,7 @@ Every upgrade starts with [Before every upgrade][upgrade-before-every-upgrade].
 | Patch upgrade to the latest 5.2 release | Before the upgrade, the Changes from 5.2.x sections of the releases it crosses, in the 5.2 docs: [5.2.2][docs-52-upgrade-changes-from-522] · [5.2.3][docs-52-upgrade-changes-from-523] · [5.2.4][docs-52-upgrade-changes-from-524] · [5.2.5][docs-52-upgrade-changes-from-525] · [5.2.6][docs-52-upgrade-changes-from-526] · [5.2.7][docs-52-upgrade-changes-from-527] · [5.2.10][docs-52-upgrade-changes-from-5210]; from 5.2.0, [Feature groups shared with a subset of their features][upgrade-trino-subset-shares] and the OpenSearch [security configuration][opensearch-security-configuration] check after the roll; crossing 5.2.4 with satellites, central before its satellites ([Strimzi 1.3][upgrade-strimzi-13]); crossing 5.2.6, [Istio 1.30][upgrade-istio-130] on this page. |
 | [5.2.x to 5.3.x][upgrade-52-to-53] | The whole section, read before the upgrade: many of its changes need a step before `helm upgrade`, in its values or after it, such as [Additional upgrade prerequisites][upgrade-additional-prerequisites], [Envoy Gateway][upgrade-envoy-gateway], [LLM Gateway][upgrade-llm-gateway], [Local storage engines on the SQL nodes][upgrade-serving-storage-engines], [RonDB disk tablespace][upgrade-53-rondb-tablespace], [Logstash 9][upgrade-logstash-9] and [Jupyter servers][upgrade-53-jupyter-servers]; to 5.3.1 or later, also [Changes from 5.3.1][upgrade-changes-from-531]; to 5.3.2 or later with Observers in projects, also [Changes from 5.3.2][upgrade-changes-from-532]. |
 | Patch upgrade to the latest 5.3 release | Crossing 5.3.1, [Changes from 5.3.1][upgrade-changes-from-531], whose RonDB sizes go in the values before the upgrade; crossing 5.3.2, [Changes from 5.3.2][upgrade-changes-from-532]: before the upgrade, its semantic gateway memory, semantic layer limits and dbt-compatible layout are checked in the values and, with Observers in projects, its members check runs; after it, the semantic projects are rewritten and compiled. |
-| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade turns the [Office editor][upgrade-54-office-editor] on unless its values turn it off. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. |
+| [5.3.x to 5.4.x][upgrade-53-to-54], prepared on 5.3 | The whole section, including the [OpenSearch checks][upgrade-54-opensearch] and an existing [Triton runtime][upgrade-triton-runtime], while still on 5.3. The upgrade turns the [Office editor][upgrade-54-office-editor] on unless its values turn it off. The upgrade does not start while [Envoy Gateway][upgrade-envoy-gateway] is off or a Knative-mode deployment is running. The Kubernetes cluster moves to [1.38][upgrade-kubernetes-138] only after the upgrade. |
 
 [docs-52-upgrade-changes-from-522]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-522
 [docs-52-upgrade-changes-from-523]: https://docs.hopsworks.ai/5.2/setup_installation/admin/upgrade/#upgrade-changes-from-523
@@ -1574,6 +1574,11 @@ They differed in two cases:
 Training data that is already written keeps its columns.
 Before updating the library of a deployment, check whether its model was trained on data with a column that this changes.
 If it was, create a new version of the training data with the 5.4 library, retrain the model on it, and serve it with that library.
+
+### Kubernetes 1.38 { #upgrade-kubernetes-138 }
+
+5.4 supports Kubernetes up to 1.38, but 5.3.x stops at 1.37.
+Upgrade Hopsworks to 5.4.x before you move the Kubernetes cluster to 1.38.
 
 ## Changes from 5.0.16 { #upgrade-changes-from-5016 }
 
