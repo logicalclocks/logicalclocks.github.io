@@ -1111,12 +1111,13 @@ The system's owner also reads the graph store itself, in the system's directory,
 Only Data owners and the system's owner use **Settings > Cypher**, because relate cannot cap the memory one statement takes.
 The chat agent also reads the graph with Cypher, the graph store itself, for any member who may chat, one statement at a time, for at most 10 seconds each.
 What the chat agent changes in the ontology is what the member who asks may change in the app.
-Its shell runs commands in the agent's own pod as the member who deployed it, whoever asks, so run a production system as a service account with the access its chat needs and no more.
+It reads tables and metrics from the semantic layer as the member who asks, so it returns the rows that member may read, and it runs no commands.
 Edits to the ontology include certifying and removing many terms at once and the **Commands** of the **Taxonomy** and **Processes** views.
 Only a Data owner adds files for indexing, starts **Index now** or removes a documents entry, since each makes the owner's documents job read files and spends the system's model and embedding budget.
-Observers and Feature store restricted members get no chat and no dashboard because both answer with the login of the member who runs the app, and no sample values because they cannot preview data sources in Hopsworks.
+Observers and Feature store restricted members get no chat, no dashboard and no sample values, because they cannot preview data sources in Hopsworks.
 Only Data owners and Data scientists can mint the proxy token, so only they can use `hops ontology` and the MCP tools; an API key needs the `JOB` scope.
-The app, and the jobs it starts, run as the member who last started or redeployed the app, and so does the SQL of every chat question and dashboard tile, whichever member asks.
+The app, and the jobs it starts, run as the member who last started or redeployed the app.
+The SQL of a chat question or a dashboard tile runs as the member who asks; the passages of documents and the spellings of entities are looked up as the member who runs the app, in feature groups the system builds for itself.
 
 #### The language of the ontology app
 
@@ -1294,12 +1295,13 @@ The agent picks what a question needs:
 
 - the app's planner, for a number, a trend, a list, a chart or what the documents say: the rest of this section describes its answers;
 - the ontology graph, with Cypher or by name, for what a term means, how items relate, a process's steps or a business rule;
-- the semantic layer, for the metrics and fields that exist, and for rows with a statement of its own when the planner has none, always as you, so it reads what you may read;
-- the [context files][context-files-of-an-ontology] and Markdown views of the ontology, which it reads as files, and the `hops-` skills of the Hopsworks client;
-- a shell in its own pod, with Python and the `hops` and `relate` command lines, and a directory of the conversation's own, deleted a day after the conversation's last question: it reads tables, which are feature groups, with `hops fg`;
+- the semantic layer, for the tables, metrics and fields that exist, a look at a table's rows, and a statement of its own when the planner has none, always as you, so it reads what you may read;
+- the [context files][context-files-of-an-ontology] and Markdown views of the ontology, which it reads as files, beside a directory of the conversation's own, deleted a day after the conversation's last question;
 - the model's own knowledge, for a question that is not about the organisation.
 
-Every answer ends with where it came from, worked out from the tools the agent called: from your data, the ontology, your documents, the context files, commands it ran, or the model's general knowledge.
+The agent knows the tables of the ontology, not the project's other feature groups, and it runs no commands or programs: use the [Terminal](../compute/terminal.md) for those, where they run as you.
+
+Every answer ends with where it came from, worked out from the tools the agent called: from your data, the ontology, your documents, the context files, or the model's general knowledge.
 A figure in the answer that no tool gave is listed as worked out by the model.
 
 Asked to, the agent changes the ontology for you, within your role in the app: terms with their definitions, synonyms and relations, acronyms, processes with their steps, roles, systems and rules, and the context files.
