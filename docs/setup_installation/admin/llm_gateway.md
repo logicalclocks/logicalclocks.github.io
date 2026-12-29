@@ -101,6 +101,7 @@ To check the result:
 - The six CustomResourceDefinitions (CRDs) of the LLM Gateway, 2 MB together, shipped in the `envoy-ai-gateway-crds` image and applied by the `envoy-ai-gateway-crd-install` hook Job, for the reason given under [CustomResourceDefinitions][envoy-gateway-crds].
 - The Secret `ai-gateway-controller-file-id-encryption`, with a random seed the controller reads, created by the same hook Job when it is absent and kept on later upgrades.
   With hooks disabled, create a Secret with a random value under the key `seed` in the release namespace and name it in `hw-envoy-gateway.aiGateway.controller.fileIDEncryption.existingSecret`; the chart never creates or deletes a Secret named there.
+  The hook Job stops the install or upgrade when the Secret it reads has an empty `seed`.
 
 The AI Gateway is separate from `kserve-ingress-gateway` on purpose.
 The controller injects the ext_proc sidecar into the Envoy pods of the Gateway that carries AI routes, and rolls them when the first route attaches, when the last one goes and whenever the sidecar's image, resources or GatewayConfig change.
