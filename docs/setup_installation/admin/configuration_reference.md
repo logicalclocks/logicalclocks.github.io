@@ -135,9 +135,6 @@ See [Cluster Configuration][cluster-configuration] for how to view and change th
 | `docker_cgroup_cpu_period` | String | `100000` | Settings.java |
 | `docker_cgroup_enabled` | Boolean | `false` | Settings.java |
 | `docker_cgroup_parent` | String | `docker.slice` | Settings.java |
-| `docker_job_mount_allowed` | Boolean | `true` | Settings.java |
-| `docker_job_mounts_list` | String | *(empty string)* | Settings.java |
-| `docker_job_uid_strict` | Boolean | `true` | Settings.java |
 | `docker_namespace` | String | *(empty string)* | Settings.java |
 | `docker_operations_allow_hermetic_custom_commands` | Boolean | `false` | Settings.java |
 | `docker_operations_backoff_limit` | Integer | `0` | Settings.java |

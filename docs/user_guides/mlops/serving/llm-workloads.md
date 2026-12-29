@@ -87,7 +87,7 @@ The model takes precedence over the user's own Claude login and over the provide
 A task whose model cannot be honoured does not start, and says why: for example when the gateway is off for the project, or the model has stopped.
 A task whose environment was built from an agent-job image older than this support is refused for the same reason, because that image would let your Claude settings choose the provider. Rebuild the environment from the current image.
 Other coding agents keep their own login and model.
-vLLM deployments and Docker jobs don't.
+vLLM deployments don't.
 None are set while the LLM Gateway is turned off for the cluster or the project.
 Their presence doesn't mean the model answers, since the project's default model may be missing or stopped.
 For a workload that uses the default, `get_workload_llm_client()` checks it for you, and `get_llm_models()["default_routable"]` tells you whether `default` answers now.

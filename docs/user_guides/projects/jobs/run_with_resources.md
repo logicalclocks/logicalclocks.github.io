@@ -112,7 +112,6 @@ Memory is in MB, as in the job configuration.
 | --- | --- |
 | Python, Jupyter Notebook, ingestion and agent jobs | `resourceConfig`: `cores`, `memory`, `gpus`, `shmSize`, `diskGb` |
 | | `hopsfsMountConfig`: `memory`, `cores`, `namenodeConnections` |
-| Docker | `resourceConfig`: `cores`, `memory`, `gpus`, `shmSize`, `diskGb` |
 | Spark and PySpark | `spark.driver.cores`, `spark.driver.memory`, `spark.driver.memoryOverheadFactor`, `driverDiskGb` |
 | | `spark.executor.cores`, `spark.executor.memory`, `spark.executor.memoryOverheadFactor`, `executorDiskGb`, `spark.executor.instances` |
 | | `spark.dynamicAllocation.enabled`, `spark.dynamicAllocation.minExecutors`, `spark.dynamicAllocation.maxExecutors`, `spark.dynamicAllocation.initialExecutors` |
@@ -121,8 +120,6 @@ Memory is in MB, as in the job configuration.
 | | `hopsfsMountConfig`: `memory`, `cores`, `namenodeConnections` |
 
 A field that is not in the list for the job's type, or a value that is not valid for the field, is refused when the execution is started, and nothing runs.
-
-A Docker job does not mount HopsFS, so it takes no `hopsfsMountConfig`.
 
 !!! note "Ingestion jobs with several tables"
     A table that has resources of its own keeps them.
