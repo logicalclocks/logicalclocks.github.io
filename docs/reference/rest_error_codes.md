@@ -1177,7 +1177,7 @@ Do not hand-edit the tables below; regenerate them instead.
 | 270390 | `QUERY_NEEDS_SOURCE_CREDENTIALS` | 403 FORBIDDEN | The query reads a feature group stored in a data source whose credentials your project role does not get. |
 | 270391 | `COLLECT_UNSUPPORTED_ONLINE_FILTER` | 400 BAD_REQUEST | The feature view's filters cannot be applied to the online collect/aggregation statement, so online serving would not match offline training data. Remove the unsupported filter (OR conditions, feature-to-feature comparisons, and snowflake-schema filters are not servable online) or drop collect/aggregate from the filtered feature group. |
 | 270392 | `COLLECT_TOO_WIDE` | 400 BAD_REQUEST | collect N times the selected feature count exceeds the maximum collected cells per row: point-in-time training data materializes that many values for EVERY source event. Reduce N or select fewer columns on the collect feature group. |
-| 270393 | `PUSHDOWN_PIT_UNSUPPORTED` | 400 BAD_REQUEST | This collect/aggregate query shape cannot be served point-in-time correct yet, and serving it with the non-point-in-time query would silently leak future data into training rows. |
+| 270394 | `PUSHDOWN_PIT_UNSUPPORTED` | 400 BAD_REQUEST | This collect/aggregate query shape cannot be served point-in-time correct yet, and serving it with the non-point-in-time query would silently leak future data into training rows. |
 
 ## AirflowErrorCode
 
