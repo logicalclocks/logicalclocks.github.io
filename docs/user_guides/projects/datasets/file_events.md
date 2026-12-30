@@ -63,13 +63,14 @@ dataset_api = project.get_dataset_api()
 
 
 def mounted(path):
-    # The job finds the files of the project below /hopsfs.
+    # Where the files of the project are for a Python job, unless your administrator has changed it.
     return path.replace(f"/Projects/{project.name}/", "/hopsfs/", 1)
 
 
 for event in dataset_api.get_callback_events():
     if event.type == "overflow":
         # Events are missing, so look at the files themselves.
+        os.stat(mounted(event.path))
         for directory, _, names in os.walk(mounted(event.path)):
             for name in names:
                 if name.endswith(".pdf"):
@@ -107,6 +108,7 @@ By default one run is active at a time: events that come meanwhile wait, and the
   With 1, every file has a run of its own.
   A directory that is moved is one event here, with all its files.
 - `max_active_runs` is the number of unfinished executions of the job at which events wait, 1 by default and up to 100.
+  Executions that a member or a schedule starts count as well, but do not wait themselves.
   With more than 1, two runs can handle events of the same file at the same time.
 
 ### When something goes wrong
@@ -168,7 +170,8 @@ Events are missing when Kafka deleted them before they were read, when more chan
 
 - **Uploads**: an upload through Hopsworks first makes an empty file with the final name, and replaces it when all the data has arrived.
   `watch` shows this as a `created` event of size 0, a `deleted` event, and a `created` event with the size of the file.
-  A callback starts no run for an empty file that another file has replaced since, or that has a `<name>.temp` beside it, as during an upload.
+  A callback starts no run for an empty file that has a `<name>.temp` beside it, as during an upload.
+  When its rule has the event `moved_to`, it starts none for an empty file that another file has replaced since either.
 - **Names that uploads use**: an upload keeps its parts in a directory named after the file, `<name>.temp`, in files whose names are numbers.
   Creating, changing or deleting a directory whose name ends in `.temp`, or a file in it whose name is a number, causes no event, whoever does it.
 - **Overwritten files**: a file that is overwritten is a new file with the same path, so it comes as `created`.

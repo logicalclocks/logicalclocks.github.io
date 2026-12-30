@@ -76,8 +76,8 @@ These alerts are part of the Prometheus that Hopsworks installs:
 | Alert | What to do |
 | ----- | ---------- |
 | `EpipeEventsDown` | No instance publishes events. Look at the pods of `epipe-deployment` and their logs. |
-| `EpipeEventsFallBehind` | Events wait longer than usual, or Kafka does not take an `overflow` event. Check that the Kafka brokers are up and keep up, and that the topics exist. |
-| `EpipeEventsOverflow` | More changes waited than HopsFS keeps, so events were left out. The readers got an `overflow` event for each dataset, and list its files. |
+| `EpipeEventsFallBehind` | Events wait longer than usual, or there are `overflow` events to send all the time. Check that the Kafka brokers are up and keep up, and that the topics exist. |
+| `EpipeEventsOverflow` | Events were left out: more changes waited than HopsFS keeps, Kafka refused some, or all data nodes of RonDB were away. The readers of the datasets got an `overflow` event, and list the files. |
 | `EpipeEventsRefused` | Kafka refused events, for example because a topic was deleted. The log of ePipe names the dataset by its inode id, and Kafka's reason. |
 
 HopsFS keeps up to 500000 changes that wait to be published, so that an outage of Kafka cannot fill RonDB.
