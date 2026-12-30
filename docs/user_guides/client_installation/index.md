@@ -814,7 +814,7 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 
 #### Index documents from the app
 
-The app's **Data** page has two tabs at its top, above the catalog's tree: **Catalog**, the databases, schemas and tables, at `/data`, and **Documents**, with the number of indexed files, at `/data?view=documents`.
+The app's **Data** page has three tabs at its top, above the catalog's tree: **Catalog**, the databases, schemas and tables, at `/data`, **Documents**, with the number of indexed files, at `/data?view=documents`, and **Context**, what the chat agent reads ([Context files of an ontology][context-files-of-an-ontology]), at `/data?view=context`.
 **Documents** shows what the system indexes, to every member, across the page, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
 The filter above the tabs, **All**, **Glossary**, **Guide**, **Policy** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
 The URL keeps the tab, the filter and the file whose details are open, such as `/data?view=documents&tab=files&kind=glossary&file=<document id>`, and the browser remembers the last filter, which applies when the URL names none.
@@ -1163,7 +1163,7 @@ Its pages:
   **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
   A Data owner checks files there to remove them ([Remove documents][remove-documents]).
   The section is open at first, and the browser remembers whether you collapsed it.
-- **Data**: two tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
+- **Data**: three tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]), and **Context**, what the chat agent reads ([Context files of an ontology][context-files-of-an-ontology]).
 - **History**, for Data owners: the questions asked in the last 30 days, and who asked them.
 - **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings**, **Context** and **Cypher**; Data scientists have **Settings** with **Context** ([Context files of an ontology][context-files-of-an-ontology]), the system's owner also has it with **Cypher**, whatever their project role, and other members do not see it.
 
@@ -1306,6 +1306,7 @@ A figure in the answer that no tool gave is listed as worked out by the model.
 
 Asked to, the agent changes the ontology for you, within your role in the app: terms with their definitions, synonyms and relations, acronyms, processes with their steps, roles, systems and rules, and the context files.
 "Add customer number as a synonym of Customer ID" or "certify the process Closing a month" is written at once, as a new generation that a Data owner can undo ([Restore an earlier generation][restore-an-earlier-generation]), and the answer says what changed.
+When the app did not say whether it made a change, because it stopped or took too long, the answer names that change, so you can look before you ask for it again.
 It does not change tags or the rules that set them, since those decide who sees what.
 
 Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
@@ -1376,12 +1377,13 @@ The Hopsworks MCP server, `hopsworks-mcp`, which ships with the `hopsworks` libr
 
 Context files are Markdown the chat agent reads beside the ontology.
 A Data owner or Data scientist writes them in **Settings > Context**, or asks the chat agent to; only a Data owner writes a policy, makes a document a policy or a policy something else, and adds, edits, removes, certifies or rejects the rules of a policy document.
-A file somebody else changed since you opened it is not replaced: the page says so, and you make your change in the file as it is now.
+A file somebody else changed since you opened it is neither replaced nor deleted: the page says so, and you make your change in the file as it is now.
+The agent's changes are held to the same: it reads the file as it is before it replaces or deletes it.
 Every member sees what the agent reads in **Data > Context**: the context files under `/context/` and the ontology as Markdown under `/views/`, as the latest generation of the ontology holds them, each file rendered and its links followed.
 
 | Path | What it is | When the agent reads it |
 | --- | --- | --- |
-| `AGENTS.md` | How to answer from this ontology and how to work in Hopsworks; the system starts with a default one, which names the project and the project user the agent runs as | On every turn |
+| `AGENTS.md` | How to answer from this ontology; the system starts with a default one, which says which tool answers which kind of question | On every turn |
 | `policies/<name>.md` | Rules that bind every answer they apply to | On every turn |
 | `skills/<name>/SKILL.md` | A procedure for a kind of question, with files beside it in `skills/<name>/references/` | Its description on every turn, the file when the description fits the question |
 | `guides/<name>.md` | How the organisation works | When it looks for it |
