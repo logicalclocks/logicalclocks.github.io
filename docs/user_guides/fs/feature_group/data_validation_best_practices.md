@@ -114,13 +114,19 @@ This ensures data quality standards are upheld for every insertion and provide d
 
 Aborting insertions of DataFrames which do not satisfy the data quality standards can lead to data loss in your materialization job.
 To avoid such loss we recommend creating a duplicate Feature Group with the same Expectation Suite in `"ALWAYS"` mode which will hold the rejected data.
+When `fg_prod` rejects a DataFrame, `insert` raises a [`DataValidationException`][hopsworks.client.exceptions.DataValidationException] instead of returning, so catch it to write the DataFrame to the duplicate:
 
 ```python
-job, report = fg_prod.insert(df)
+from hopsworks.client.exceptions import DataValidationException
 
-if report["success"] is False:
-    job, report = fg_rejected.insert(df)
+
+try:
+    fg_prod.insert(df)
+except DataValidationException:
+    fg_rejected.insert(df)
 ```
+
+If both Feature Groups have a validation failure alert, a rejected DataFrame fires both, since the duplicate validates it against the same Expectation Suite and it fails there too, even though `"ALWAYS"` ingests it.
 
 ### Take Advantage of the Validation History
 
