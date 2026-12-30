@@ -180,6 +180,7 @@ nav:
           - Search: user_guides/projects/search.md
           - Dataset Sharing: user_guides/projects/datasets/sharing.md
           - Edit Office Documents: user_guides/projects/datasets/office_documents.md
+          - React to File Changes: user_guides/projects/datasets/file_events.md
           - Kafka:
               - Create Schema: user_guides/projects/kafka/create_schema.md
               - Create Topic: user_guides/projects/kafka/create_topic.md
@@ -392,6 +393,7 @@ nav:
               - HopsFS CSI Driver: setup_installation/admin/hopsfs_csi.md
               - OnlineFS: setup_installation/admin/onlinefs.md
               - Kafka Quotas: setup_installation/admin/kafka_quotas.md
+              - File Events: setup_installation/admin/file_events.md
               - External Kafka Cluster: setup_installation/on_prem/external_kafka_cluster.md
       - Optional Services:
           - LLM Gateway: setup_installation/admin/llm_gateway.md
