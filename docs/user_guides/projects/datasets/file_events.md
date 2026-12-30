@@ -42,7 +42,7 @@ The rule covers `Resources/invoices` with everything below it, and every change 
 Ask for both `created` and `moved_to` to hear of every file that is added, since a file can also be moved into the directory.
 
 A rule can cover any dataset that the project owns except `Users`, where members keep private files.
-A dataset can have up to 100 rules, unless your administrator has [set another limit][file-events-limit].
+A project can have up to 100 rules, unless your administrator has [set another limit][file-events-limit].
 
 ### Step 2: Write the job
 
