@@ -13,7 +13,8 @@ Then either let Hopsworks [run a job](#run-a-job-when-files-arrive) on the event
 ## Prerequisites
 
 - An administrator has turned on [file events][file-events-admin] for the cluster.
-- The `hopsworks` Python client is version 5.4 or later, in your program and in the environment of the job.
+- The `hopsworks` Python client is version 5.4 or later, in your program and in the environment of the job, with `confluent-kafka` installed.
+- The directory to watch exists, and so does the job that is to run.
 - To create, change or delete a rule, you have the [Data owner][data-owner] role.
   All members can read the events, which name the files of the directory.
 - To create a callback, your role allows you to run jobs.
@@ -41,12 +42,15 @@ The rule covers `Resources/invoices` with everything below it, and every change 
 Ask for both `created` and `moved_to` to hear of every file that is added, since a file can also be moved into the directory.
 
 A rule can cover any dataset that the project owns except `Users`, where members keep private files.
+A dataset can have up to 100 rules, unless your administrator has [set another limit][file-events-limit].
 
 ### Step 2: Write the job
 
 The job asks for the events it was started for:
 
 ```python
+import os
+
 import hopsworks
 
 
@@ -57,17 +61,26 @@ def add_to_index(path):
 project = hopsworks.login()
 dataset_api = project.get_dataset_api()
 
+
+def mounted(path):
+    # The job finds the files of the project below /hopsfs.
+    return path.replace(f"/Projects/{project.name}/", "/hopsfs/", 1)
+
+
 for event in dataset_api.get_callback_events():
     if event.type == "overflow":
         # Events are missing, so look at the files themselves.
-        for path in dataset_api.list(event.path):
-            add_to_index(path)
+        for directory, _, names in os.walk(mounted(event.path)):
+            for name in names:
+                if name.endswith(".pdf"):
+                    add_to_index(os.path.join(directory, name))
     else:
-        add_to_index(event.path)
+        add_to_index(mounted(event.path))
 ```
 
-Python, PySpark, Spark, Docker, Ray and agent jobs get their events.
+Python, PySpark, Spark, Ray and agent jobs get their events.
 An ingestion job is started too, but cannot ask for them.
+Docker jobs, Python apps and agent evaluations cannot have a callback.
 A program in another language finds what to read in the environment variable `HOPS_FILE_EVENTS`, as JSON: the `rule`, the `topic`, and the `ranges` of it, each with the partition, the first offset and the offset after the last.
 
 !!! warning "Write to a directory outside the rule"
@@ -149,11 +162,15 @@ A topic holds the events of all rules of the project, and the field `rules` of a
 | `moved_to` | A file or directory got its path. |
 | `attributes` | The owner, group or permissions changed. |
 | `tagged` | A tag or another extended attribute was attached, changed or removed. |
-| `overflow` | Events are missing: Kafka deleted them before they were read, or HopsFS had too many waiting. List the directory in `path`. |
+| `overflow` | Events are missing. List the directory in `path`, with all below it. |
+
+Events are missing when Kafka deleted them before they were read, when more changes waited than HopsFS keeps, when Kafka refused one, for example because the topic was deleted, or when all data nodes of RonDB failed at the same time.
 
 - **Uploads**: an upload through Hopsworks first makes an empty file with the final name, and replaces it when all the data has arrived.
   `watch` shows this as a `created` event of size 0, a `deleted` event, and a `created` event with the size of the file.
-  A callback starts no run for the empty file.
+  A callback starts no run for an empty file that another file has replaced since, or that has a `<name>.temp` beside it, as during an upload.
+- **Names that uploads use**: an upload keeps its parts in a directory named after the file, `<name>.temp`, in files whose names are numbers.
+  Creating, changing or deleting a directory whose name ends in `.temp`, or a file in it whose name is a number, causes no event, whoever does it.
 - **Overwritten files**: a file that is overwritten is a new file with the same path, so it comes as `created`.
 - **Directories**: a directory that is moved out of the rule is one event, and one that is deleted has an event for each file below it as well.
   When a directory is moved to where the rule sees it, each file it holds comes as a `moved_to` of its own.

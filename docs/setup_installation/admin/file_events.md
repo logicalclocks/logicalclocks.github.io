@@ -47,6 +47,20 @@ The Kafka brokers restart one at a time when `events` is switched on or off, bec
 A topic whose name ends in `_file_events` can be read by the members of its project, and only Hopsworks writes to it.
 Before you turn file events on, move applications that write to a topic of your own with such a name to another one.
 
+## Limit the rules of a dataset { #file-events-limit }
+
+Each change of a file is compared with all rules of its dataset, so a dataset can have only so many: 100 by default, and up to 1000.
+The limit is the same for all datasets of the cluster:
+
+```yaml
+hopsworks:
+  variables:
+    file_events_max_rules_per_dataset: "20"
+```
+
+You can also change the variable `file_events_max_rules_per_dataset` in the [cluster configuration](variables.md), until the next `helm upgrade` sets it to the value in the file.
+A lower limit leaves the rules that a dataset already has, and refuses new ones.
+
 ## One or two instances { #file-events-instances }
 
 With two instances, one publishes file events and the other updates the search index.
@@ -62,9 +76,9 @@ These alerts are part of the Prometheus that Hopsworks installs:
 | Alert | What to do |
 | ----- | ---------- |
 | `EpipeEventsDown` | No instance publishes events. Look at the pods of `epipe-deployment` and their logs. |
-| `EpipeEventsFallBehind` | Events wait longer than usual. Check that the Kafka brokers are up and keep up. |
+| `EpipeEventsFallBehind` | Events wait longer than usual, or Kafka does not take an `overflow` event. Check that the Kafka brokers are up and keep up, and that the topics exist. |
 | `EpipeEventsOverflow` | More changes waited than HopsFS keeps, so events were left out. The readers got an `overflow` event for each dataset, and list its files. |
-| `EpipeEventsRefused` | Kafka refused events, for example because a topic was deleted. The log of ePipe names the topic. |
+| `EpipeEventsRefused` | Kafka refused events, for example because a topic was deleted. The log of ePipe names the dataset by its inode id, and Kafka's reason. |
 
 HopsFS keeps up to 500000 changes that wait to be published, so that an outage of Kafka cannot fill RonDB.
 To change the limit, set `dfs.namenode.file-events.max-waiting` in the configuration of the NameNodes.
