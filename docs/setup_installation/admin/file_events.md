@@ -61,6 +61,25 @@ hopsworks:
 You can also change the variable `file_events_max_rules_per_project` in the [cluster configuration](variables.md), until the next `helm upgrade` sets it to the value in the file.
 A lower limit leaves the rules that a project already has, and refuses new ones.
 
+## Limit the emails to a receiver { #file-events-email }
+
+Users can have Hopsworks [send an alert][file-event-alerts] when files change.
+An alert receiver with an email address gets one message an hour at most, whatever the number of callbacks that use it.
+The message tells of everything since the one before.
+Set another time in minutes, from 1 to 1440, for all projects of the cluster:
+
+```yaml
+hopsworks:
+  variables:
+    file_events_email_interval_minutes: "30"
+```
+
+You can also change the variable `file_events_email_interval_minutes` in the [cluster configuration](variables.md), until the next `helm upgrade` sets it to the value in the file.
+A receiver that has had a message waits as long as the setting said at that time.
+
+Receivers without an email address, such as a Slack channel, get one message a minute at most.
+The alerts of jobs, feature groups and the rest of Hopsworks have no such limit.
+
 ## One or two instances { #file-events-instances }
 
 With two instances, one publishes file events and the other updates the search index.

@@ -8,7 +8,7 @@ description: How to run a job, send an alert or react in your own program when f
 
 Hopsworks can publish the changes of files in your project's datasets to Kafka, a fraction of a second after they happen.
 You choose which with a _rule_, which names a directory and, if you like, the types of change and a file name suffix.
-Then let Hopsworks [run a job](#run-a-job-when-files-arrive) or [send an alert](#send-an-alert-when-files-change) on the events of the rule, or [read them](#read-the-events-in-your-own-program) in a program of your own.
+Then let Hopsworks [run a job](#run-a-job-when-files-arrive) or [send an alert][file-event-alerts] on the events of the rule, or [read them](#read-the-events-in-your-own-program) in a program of your own.
 
 ## Prerequisites
 
@@ -130,7 +130,7 @@ By default one run is active at a time: events that come meanwhile wait, and the
 - **Events wait longer than Kafka keeps them**, 7 days unless your administrator changed it.
   The next run gets an `overflow` event.
 
-## Send an alert when files change
+## Send an alert when files change { #file-event-alerts }
 
 A callback can send an [alert](../alerts/index.md) instead of running a job.
 It needs a [rule](#step-1-create-a-rule) and one of the project's [alert receivers](../alerts/index.md#alert-receivers), for example a Slack channel or an email address:
@@ -152,15 +152,27 @@ The alert says how many events there were of each type, names the files of the f
 A directory that is moved with its files counts as one event.
 To hear of some changes only, name them in the rule, such as `events=["created", "moved_to", "deleted"]`.
 
-The first alert is sent within seconds of an event.
-After an alert the callback waits a minute, and the next one covers everything that came in the meantime.
-Many thousands of events are spread over several alerts, a minute apart.
+The first alert is sent within seconds of an event, or a few minutes after the first callback for the receiver was created.
+After it, the receiver waits before it gets the next one, which covers everything that came in the meantime:
+
+- **An hour** when the receiver has an email address, also when it has a Slack channel or something else as well.
+  An administrator can [set another time][file-events-email].
+- **A minute** when it has none.
+
+The callbacks that use the same receiver share this limit, and their alerts come in one message.
+To hear of changes sooner than by email, use a receiver of its own for Slack or a webhook.
+
+An email configuration with `send_resolved` turned on sends a second message about 5 minutes after each alert, to say that the alert is over.
+Leave it off, as it is by default.
+
 When an alert cannot be sent, the events wait, and Hopsworks tries again at least every 5 minutes.
-After an interruption of Hopsworks an alert can come twice.
+After an interruption of Hopsworks or of Alertmanager an alert can come twice.
 
 The receiver can also be one that an administrator has set up for all projects, such as `global-receiver__slack`.
-Such a receiver gets the alerts of a project together, so all but the first can come up to 5 minutes later.
+Such a receiver gets the alerts of all projects in one message.
 
+A callback that is given another rule tells of the events of the new rule only, also of those that were waiting.
+A callback that is deleted no longer tells of the events that were waiting.
 A callback is deleted together with its receiver.
 
 To run a job and send an alert on the same events, create two callbacks for the rule.
