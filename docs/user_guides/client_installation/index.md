@@ -1111,6 +1111,7 @@ The system's owner also reads the graph store itself, in the system's directory,
 Only Data owners and the system's owner use **Settings > Cypher**, because relate cannot cap the memory one statement takes.
 The chat agent also reads the graph with Cypher, the graph store itself, for any member who may chat, one statement at a time, for at most 10 seconds each.
 What the chat agent changes in the ontology is what the member who asks may change in the app.
+What every member's later answers follow, it only proposes: the member confirms it first ([Context files of an ontology][context-files-of-an-ontology]).
 It reads tables and metrics from the semantic layer as the member who asks, so it returns the rows that member may read, and it runs no commands.
 Edits to the ontology include certifying and removing many terms at once and the **Commands** of the **Taxonomy** and **Processes** views.
 Only a Data owner adds files for indexing, starts **Index now** or removes a documents entry, since each makes the owner's documents job read files and spends the system's model and embedding budget.
@@ -1404,6 +1405,17 @@ The business rules of documents read as `policy` join the policies, in `policies
 The agent's prompt holds up to 32,000 characters of policies; past that it names the rest, for the agent to read before it answers.
 While the agent cannot read the context files, it says so and answers nothing, rather than answer without the policies.
 A policy says how the agent answers, and grants no access: a member's role and the semantic layer decide what an answer may show.
+
+When the chat agent changes `AGENTS.md`, a skill, a policy or a rule of a policy document, nothing is written yet.
+A dialog opens with its answer and shows the lines the change removes and adds:
+
+- **Confirm** makes the change, as the member who asked and with the role they have then. The agent follows it in about a minute.
+- **Discard** drops it.
+- **Later** closes the dialog and leaves the change waiting, for a day at most. **Review** under the answer opens it again.
+
+Only the member who asked sees the change, and answering "yes" in the chat does not confirm it.
+A change to a file or a rule that somebody else changed since the agent read it is refused: ask the agent again.
+A guide, and what else the agent changes in the ontology, is written at once.
 
 The files are kept in the ontology graph, so each change is a generation, with who made it, and restoring an earlier generation brings back the files it had.
 The agent reads them from the project's copy of the ontology, about a minute after a change, where every member of the project can read them too: `context/` in the newest directory of `Resources/ontology/<name>/graph/`, beside `views/`, the ontology as Markdown.
