@@ -1,5 +1,5 @@
 ---
-description: How to run a job, or react in your own program, when files in a dataset are added, changed, moved or deleted.
+description: How to run a job, send an alert or react in your own program when files in a dataset are added, changed, moved or deleted.
 ---
 
 # React to file changes { #file-events }
@@ -8,7 +8,7 @@ description: How to run a job, or react in your own program, when files in a dat
 
 Hopsworks can publish the changes of files in your project's datasets to Kafka, a fraction of a second after they happen.
 You choose which with a _rule_, which names a directory and, if you like, the types of change and a file name suffix.
-Then either let Hopsworks [run a job](#run-a-job-when-files-arrive) on the events of the rule, or [read them](#read-the-events-in-your-own-program) in a program of your own.
+Then let Hopsworks [run a job](#run-a-job-when-files-arrive) or [send an alert](#send-an-alert-when-files-change) on the events of the rule, or [read them](#read-the-events-in-your-own-program) in a program of your own.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ Then either let Hopsworks [run a job](#run-a-job-when-files-arrive) on the event
 - The directory to watch exists, and so does the job that is to run.
 - To create, change or delete a rule, you have the [Data owner][data-owner] role.
   All members can read the events, which name the files of the directory.
-- To create a callback, your role allows you to run jobs.
+- To create a callback, your role allows you to run jobs, or to create alerts for a callback that sends one.
 
 ## Run a job when files arrive
 
@@ -67,11 +67,15 @@ def mounted(path):
     return path.replace(f"/Projects/{project.name}/", "/hopsfs/", 1)
 
 
+def fail(error):
+    # os.walk would leave out a directory that it cannot read.
+    raise error
+
+
 for event in dataset_api.get_callback_events():
     if event.type == "overflow":
         # Events are missing, so look at the files themselves.
-        os.stat(mounted(event.path))
-        for directory, _, names in os.walk(mounted(event.path)):
+        for directory, _, names in os.walk(mounted(event.path), onerror=fail):
             for name in names:
                 if name.endswith(".pdf"):
                     add_to_index(os.path.join(directory, name))
@@ -125,6 +129,37 @@ By default one run is active at a time: events that come meanwhile wait, and the
 - **Events wait longer than Kafka keeps them**, 7 days unless your administrator changed it.
   The next run gets an `overflow` event.
 
+## Send an alert when files change
+
+A callback can send an [alert](../alerts/index.md) instead of running a job.
+It needs a [rule](#step-1-create-a-rule) and one of the project's [alert receivers](../alerts/index.md#alert-receivers), for example a Slack channel or an email address:
+
+```python
+import hopsworks
+
+
+project = hopsworks.login()
+dataset_api = project.get_dataset_api()
+
+dataset_api.create_event_rule("contracts", "Resources/contracts")
+dataset_api.create_event_callback(
+    "tell-legal", rule="contracts", receiver="legal-email", severity="warning"
+)
+```
+
+The alert says how many files were created, modified, deleted and so on, names the first ten, and links to the directory.
+To hear of some changes only, name them in the rule, such as `events=["created", "moved_to", "deleted"]`.
+
+The first alert is sent within seconds of an event.
+After an alert the callback waits a minute, and the next one covers everything that came in the meantime, up to 10000 events.
+When an alert cannot be sent, the events wait, and Hopsworks tries again at least every 5 minutes.
+After an interruption of Hopsworks an alert can come twice.
+
+The receiver can also be one that an administrator has set up for all projects, such as `global-receiver__slack`.
+A callback is deleted together with its receiver.
+
+To run a job and send an alert on the same events, create two callbacks for the rule.
+
 ## Read the events in your own program
 
 A program that runs all the time, such as an app or a deployment, reads the events as they happen:
@@ -172,12 +207,15 @@ Events are missing when Kafka deleted them before they were read, when more chan
   `watch` shows this as a `created` event of size 0, a `deleted` event, and a `created` event with the size of the file.
   A callback starts no run for an empty file that has a `<name>.temp` beside it, as during an upload.
   When its rule has the event `moved_to`, it starts none for an empty file that another file has replaced since either.
+  The `deleted` event of an empty file starts none when another file has its name by then.
+  An alert leaves out the same events.
 - **Names that uploads use**: an upload keeps its parts in a directory named after the file, `<name>.temp`, in files whose names are numbers.
   Creating, changing or deleting a directory whose name ends in `.temp`, or a file in it whose name is a number, causes no event, whoever does it.
 - **Overwritten files**: a file that is overwritten is a new file with the same path, so it comes as `created`.
 - **Directories**: a directory that is moved out of the rule is one event, and one that is deleted has an event for each file below it as well.
   When a directory is moved to where the rule sees it, each file it holds comes as a `moved_to` of its own.
 - **Order**: the events of one file come in the order of the changes, those of different files not always.
+  The order is kept for as long as the topic has the same number of partitions.
 
 !!! api "API reference"
 

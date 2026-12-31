@@ -57,6 +57,8 @@ A receiver that is not yet loaded is shown as disabled in the receiver dropdown,
   <figcaption>A pending receiver cannot be selected until it is loaded</figcaption>
 </figure>
 
+You can also be told when files in a dataset are added, changed or deleted: see [Send an alert when files change](../datasets/file_events.md#send-an-alert-when-files-change).
+
 Each configured global alert shows a _Route_ status that mirrors the receiver status, so you can confirm that the route is loaded in the Alert manager.
 
 ## Triggered alerts (debugging)
