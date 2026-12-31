@@ -1308,6 +1308,7 @@ A figure in the answer that no tool gave is listed as worked out by the model.
 Asked to, the agent changes the ontology for you, within your role in the app: terms with their definitions, synonyms and relations, acronyms, processes with their steps, roles, systems and rules, and the context files.
 "Add customer number as a synonym of Customer ID" or "certify the process Closing a month" is written at once, as a new generation that a Data owner can undo ([Restore an earlier generation][restore-an-earlier-generation]), and the answer says what changed.
 When the app did not say whether it made a change, because it stopped or took too long, the answer names that change, so you can look before you ask for it again.
+An answer that ends with "Nothing was changed in the ontology." changed nothing and proposed nothing: ask again.
 It does not change tags or the rules that set them, since those decide who sees what.
 
 Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
