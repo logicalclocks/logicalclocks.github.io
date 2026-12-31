@@ -17,7 +17,8 @@ Then let Hopsworks [run a job](#run-a-job-when-files-arrive) or [send an alert](
 - The directory to watch exists, and so does the job that is to run.
 - To create, change or delete a rule, you have the [Data owner][data-owner] role.
   All members can read the events, which name the files of the directory.
-- To create a callback, your role allows you to run jobs, or to create alerts for a callback that sends one.
+- To create a callback, your role allows you to run jobs.
+  For one that sends an alert, it also allows you to create alerts.
 
 ## Run a job when files arrive
 
@@ -147,15 +148,19 @@ dataset_api.create_event_callback(
 )
 ```
 
-The alert says how many files were created, modified, deleted and so on, names the first ten, and links to the directory.
+The alert says how many events there were of each type, names the files of the first ten, and links to the directory.
+A directory that is moved with its files counts as one event.
 To hear of some changes only, name them in the rule, such as `events=["created", "moved_to", "deleted"]`.
 
 The first alert is sent within seconds of an event.
-After an alert the callback waits a minute, and the next one covers everything that came in the meantime, up to 10000 events.
+After an alert the callback waits a minute, and the next one covers everything that came in the meantime.
+Many thousands of events are spread over several alerts, a minute apart.
 When an alert cannot be sent, the events wait, and Hopsworks tries again at least every 5 minutes.
 After an interruption of Hopsworks an alert can come twice.
 
 The receiver can also be one that an administrator has set up for all projects, such as `global-receiver__slack`.
+Such a receiver gets the alerts of a project together, so all but the first can come up to 5 minutes later.
+
 A callback is deleted together with its receiver.
 
 To run a job and send an alert on the same events, create two callbacks for the rule.
