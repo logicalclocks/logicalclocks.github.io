@@ -443,7 +443,7 @@ The vectors store holds the text each object was embedded as, the columns' sampl
 - **The semantic layer and Trino**: both must be switched on in the cluster; the build checks them first.
 - **A Trino catalog per data source**: the build uses the project's catalog created from the data source, or creates one, which needs a Data owner.
   On a cluster with dynamic catalogs a new catalog answers within about a minute; on one with static catalogs it is loaded only at Trino's next restart ([When the catalog goes live][when-the-catalog-goes-live]), and the build stops until then.
-- **Models, LLMs on the LLM gateway and the embedding model on CPU by default**: the system uses an LLM, for SQL generation and compilation, a fast LLM, for descriptions, personal data detection, foreign key suggestions, follow-up questions and charts, and an embedding model.
+- **Models, LLMs on the LLM gateway and the embedding model on CPU by default**: the system uses an LLM, for SQL generation, compilation and the chat agent, a fast LLM, for descriptions, personal data detection, foreign key suggestions, follow-up questions and charts, and an embedding model.
   By default both LLMs are models on the project's [LLM gateway][llm-gateway], one OpenAI-compatible endpoint per project, where a cluster administrator registers external providers, such as OpenAI, with their keys and grants their models to projects, and a Data owner may register providers for the project, and the embedding model runs on CPU in the app and its jobs.
   The form picks each LLM from the project's models: the project's default model (the form's default), a provider's model named `<provider>/<model>` after the provider's name as it was registered, such as `openai/gpt-5.4` for the LLM and `openai/gpt-5.4-mini` for the fast LLM, or a vLLM deployment of the project.
   An embedding model on the gateway is named the same way, such as `openai/text-embedding-3-small` with the **Embedding dimension** 1024.
@@ -534,9 +534,9 @@ As with the e5 models, entity resolution never joins two spellings on the simila
 
 - **Basics**: **Name**, which is also the system's directory, the app's name, the prefix of its jobs, feature groups and tables, and, as `hops-<name>`, its new GitHub repository; **Create new GitHub repo**; **Who asks questions, and about what?**, such as "sales managers ask about orders, customers and stock levels", from which the build draws its test questions; and **UI language**, English (the default), French, Spanish, German or Italian, the language of the app's own text ([The language of the ontology app][the-language-of-the-ontology-app]). The form preselects the first of your browser's languages that is one of the five, with a line under the field that says so, and English otherwise; a draft or a blueprint's answer replaces it, and `hops factory run` offers English.
 - **Sources**: **Data sources**, one entry per data source, with **Data source name**, **Tables**, a comma-separated list of table names or empty for every table the data source lists, **Leave out**, comma-separated names or patterns such as `tmp_*` that every table leaves out, and **Database**, only when the data source lists several databases; **Feature groups**, picked each at a version; **Every feature group of the project**, instead of the picked ones; and **Leave out feature groups**, comma-separated names or patterns that every feature group leaves out.
-- **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
+- **Documents**, collapsed: **Documents**, the files and directories of the project to index for search, each with what it is, a glossary, a guide or processes, both, a policy, or other ([Choose the documents][choose-the-documents]); **Scan PDF pages without text**, off by default; and **Language of the documents**, such as `sv` or `en`.
 - **Semantic project**, collapsed: **Semantic project**, a new one, named `<name_>` or as you type it, or one of the project's own semantic projects ([The semantic project of an ontology][the-semantic-project-of-an-ontology]); **Builds served**, **Each valid build** (the default, the semantic layer's `FOLLOW` mode) or **Only a build a Data owner promotes** (`PINNED`), for a new project only; and **Describe new mounts with Platform Intelligence**, on by default, which samples up to 50 rows per new table before personal-data detection, for the project's default LLM, which Platform Intelligence calls, to write the feature descriptions ([Sources of an ontology][sources-of-an-ontology]).
-- **Models**, collapsed: **LLM, for SQL generation and compilation**, a model on the project's LLM gateway (the default) or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, picked from the project's models, the project's default model by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, picked the same way; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
+- **Models**, collapsed: **LLM, for SQL generation, compilation and the chat agent**, a model on the project's LLM gateway (the default) or Nemotron 3.5 Lightning 30B (FP8) served in the project with vLLM, and **LLM on the LLM gateway**, picked from the project's models, the project's default model by default; **Fast LLM, for descriptions, personal data detection, follow-up questions and charts**, the same choices with the same vLLM deployment as a local LLM, and **Fast LLM on the LLM gateway**, picked the same way; **Vision model, for scanned pages**, empty for the LLM itself; **Embedding model**, a sentence-transformers model on CPU in the app and its jobs (the default), the same model on a Python deployment of the project, a model on the LLM gateway, or Nemotron 3.5 Embed 1B served in the project with vLLM, and **Embedding model on the LLM gateway**, `openai/text-embedding-3-small` by default; **Embedding model on CPU**, `intfloat/multilingual-e5-base` (the default), `intfloat/multilingual-e5-small`, or a sentence-transformers model already in the project's Model Registry, with **Embedding model in the Model Registry**, **Its version in the Model Registry**, **Its query prefix** and **Its passage prefix**; **Embedding dimension**, 1024 (the default) or 2048, the local model's only size; and the **Hugging Face token**.
 - **Schedule**, collapsed: when ingest and compile run, **Every day** (the default, at 02:00 and 03:00 UTC), **Every week** (Mondays at the same times) or **Only when started by hand or from the app**; and **Detect personal data**, off by default, which tags the columns that hold personal data and leaves their sample values out of the catalog and the embeddings.
 
 The build runs these phases, and records what each one checked and made in the system's `system.yaml`:
@@ -623,7 +623,7 @@ A system indexes documents of its project for search, files and directories, eac
 language: sv                           # optional: the system's language; taken from the documents when absent
 documents:
   - path: Resources/handbooks          # a directory, read with its subdirectories, or one file
-    kinds: [glossary, guide]           # required: glossary, guide, both, other alone, or auto alone for the app to classify
+    kinds: [glossary, guide]           # required: glossary, guide, both, policy, other alone, or auto alone for the app to classify
     scan: false                        # read PDF pages without text with the vision model
     include: ["*.pdf", "*.docx"]       # optional patterns below the directory; every file when absent
     exclude: ["drafts/*", "old_returns.pdf"]   # optional
@@ -648,7 +648,7 @@ A file two entries cover belongs to the entry with the longer path, so a file na
 
 Every file an entry covers in a format the documents job reads, listed below, is indexed for search: its text is split into passages, which are embedded and stored in the system's passages feature group, where the app's chat searches them and cites them in its answers.
 The Data owners and Data scientists of the project can search and read the passages.
-Glossaries and guides are also read for terms, processes, roles and rules; a file of kind `other` is only indexed.
+Glossaries, guides and policies are also read for terms, processes, roles and rules; a file of kind `other` is only indexed.
 
 The kind says what the ontology takes from a document, and is your word: **Classify** only proposes one, which you keep or change:
 
@@ -656,7 +656,8 @@ The kind says what the ontology takes from a document, and is your word: **Class
 | --- | --- | --- |
 | `glossary` | A glossary, a code list or a data dictionary | Terms with their definitions, synonyms and codes, acronyms, and from a data dictionary the descriptions of the system's tables and columns |
 | `guide` | A how-to or handbook | Processes with their steps, the roles that perform them and the systems they use, and business rules |
-| `other` | Any other text the chat should search, such as notices or policies | Nothing: its passages are searched and cited, and nothing is extracted from them |
+| `policy` | A policy, a regulation or house rules | What a guide gives, and its business rules bind every answer of the chat agent ([Context files of an ontology][context-files-of-an-ontology]) |
+| `other` | Any other text the chat should search, such as notices | Nothing: its passages are searched and cited, and nothing is extracted from them |
 
 A file can be both, `kinds: [glossary, guide]`; `other` stands alone, and `[other, guide]` is refused.
 An entry with `kinds: [auto]`, alone, which the build writes for an item left without a kind, is classified by the first documents run from the beginning of its files' text, before they are read; the run keeps the kinds it chose, and the owner changes a document's kinds in the app's **Data > Documents**.
@@ -729,7 +730,7 @@ The runs asked for, whether a run is open and who holds it, are a row of the app
 
 The form's **Documents** field picks files and directories of the project together: **Add files or directories** opens the file browser, where Ctrl-click selects several.
 Only the project's own files can be chosen, not those of a dataset shared with it.
-Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide** and **Other**, or none: an item left without a kind says that the app classifies it from its text when the system first reads the documents, and the build writes it as an entry with `kinds: [auto]`.
+Each item has a kind, chosen from **Glossary**, **Guide or processes**, **Both a glossary and a guide**, **Policy** and **Other**, or none: an item left without a kind says that the app classifies it from its text when the system first reads the documents, and the build writes it as an entry with `kinds: [auto]`.
 
 - **Classify** asks the project's default LLM, through Platform Intelligence, what each item is; it runs on what you add and again when you press it, shows its reason in gray under the item, and never changes a kind you chose.
   Pressed, it classifies the items still without a kind, or every item when each has one, 50 at a time until all are done, and says which items the model could not classify.
@@ -755,7 +756,7 @@ After reading the files, the job extracts what each document states into the ont
 
 - from a glossary, terms with their definitions and synonyms, translations among them, the codes that stand for a term, and acronyms; a term of a document is matched to a term of the ontology by its name, its synonyms, the translations the document gives, or its meaning when every word of one of its names is a word of one of that term's names (Order line matches Sales Order Line), adds its definition and synonyms to it, and is a new term otherwise; each term of a document that matches adds its own definition, and the term shows first the one a member certified, then the one that matched by name;
 - from a data dictionary, a glossary whose headings or tables name the system's tables and columns, their descriptions, read in code without the LLM, as are the rows of a table that name the system's columns as `table.column`; these replace the descriptions compile generated, never one a member wrote, in the semantic project and on the feature groups;
-- from a guide, processes with their steps in order, the roles that perform the steps, the systems the steps use, and business rules about the terms, tables and columns they name;
+- from a guide or a policy, processes with their steps in order, the roles that perform the steps, the systems the steps use, and business rules about the terms, tables and columns they name;
 - from either, how terms relate: `IS_A` (a corporate customer is a kind of customer), `PART_OF` (an order line is part of a sales order), and `RELATED_TO` with the relationship's name and cardinality as the document states them (a customer places sales orders, one to many).
   A relation makes no term: it is kept only when each of its ends is a term of the ontology or a term a document defines, and is left out otherwise, counted under the reason of its end, such as `relation: a term no document defines`.
 
@@ -813,9 +814,9 @@ With `--json` the answer's `passages` are the passages as the app gives them, wi
 
 #### Index documents from the app
 
-The app's **Data** page has two tabs at its top, above the catalog's tree: **Catalog**, the databases, schemas and tables, at `/data`, and **Documents**, with the number of indexed files, at `/data?view=documents`.
+The app's **Data** page has three tabs at its top, above the catalog's tree: **Catalog**, the databases, schemas and tables, at `/data`, **Documents**, with the number of indexed files, at `/data?view=documents`, and **Context**, what the chat agent reads ([Context files of an ontology][context-files-of-an-ontology]), at `/data?view=context`.
 **Documents** shows what the system indexes, to every member, across the page, in three tabs: **Files**, the indexed files as folders and files with the details of each ([The Documents page][the-documents-page]), **Entries** and **Extracted items**.
-The filter above the tabs, **All**, **Glossary**, **Guide** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
+The filter above the tabs, **All**, **Glossary**, **Guide**, **Policy** or **Other**, applies to every tab, and a document read as both glossary and guide shows under each.
 The URL keeps the tab, the filter and the file whose details are open, such as `/data?view=documents&tab=files&kind=glossary&file=<document id>`, and the browser remembers the last filter, which applies when the URL names none.
 
 **Entries** lists each `documents` entry of `ontology.yaml` with its path, its kinds, how many files it lists, with its subdirectories or in the directory only, and its patterns, and under it:
@@ -930,7 +931,7 @@ Only those patterns go, and only for a file that an added entry selects, by its 
 
 Selecting a file opens its details beside the tree, to every member: its name and path, **Open in the file browser**, which opens it in the Hopsworks file browser in a new tab, what it is **Read as**, its **Entry**, or that it is in none, its state, its pages with text, scanned, skipped and failed, its passages, when it was extracted and with which extraction version, when it was read, whether a scan of it is asked for, its statements by state, and the error of a file that failed.
 **What it gave the ontology** groups what the file states by kind, such as **Terms**, **Processes** and **Business rules**, each group with its count and each statement with its review state and a link to where the app shows it, the **Terms** page or a view of the **Exploration** page.
-A Data owner or Data scientist changes what a document is read as, glossary, guide, both or other, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
+A Data owner or Data scientist changes what a document is read as, glossary, guide, both, policy or other, a policy only a Data owner, with **Save kinds** or back to its entry's with **Use the entry's kinds**, which the next documents run extracts it again as, and asks for a scan of a PDF's skipped pages with **Ask for a scan**, which the next run does.
 
 **Extracted items** lists what the documents state, by kind, state and document, each with its citation, and **Certify** and **Reject** for a Data owner or Data scientist; under a kind filter, only what the documents of that kind state.
 A citation's file name, in the chat's **Citations**, in **Extracted items**, on a statement's card on the **Exploration** page and on a term's page, opens the file's details in **Files**.
@@ -943,6 +944,7 @@ The **Exploration** page draws what the documents state:
 - **Processes**: each process as its steps in order, in a lane per role, with the systems each step uses and the business rules of its document.
 
 A view the documents give nothing for is not offered, except the **Taxonomy** and **Processes** views for Data owners and Data scientists ([Change the ontology in words][change-the-ontology-in-words]).
+In the **Taxonomy** and **Processes** views each term, link, step, role and system a document states carries its review state: a check when certified, a dashed circle and a dashed border or line while it waits for review, and a cross and a dotted border or line when rejected; the legend above the view says which is which.
 Selecting a node or a link opens its card with its statements, their citations, and **Certify** and **Reject**.
 
 From a terminal, as a Data owner or Data scientist:
@@ -1100,24 +1102,29 @@ The Hopsworks app proxy signs the caller's name into every request, and the app 
 
 | Project role | In the app | `hops ontology` and the MCP tools | The ontology graph, with Cypher |
 | --- | --- | --- | --- |
-| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **History** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
-| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog and the ontology, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy, not in the app |
+| Data owner | Everything: chat, the dashboard and drafted metrics, edits to the catalog, the ontology and its context files, policies included, saved analyses, what documents state with its quotes, certifying and rejecting it, adding files for indexing, **History** and **Settings** | Yes | The project's copy, also in **Settings > Cypher** |
+| Data scientist | Chat, the dashboard and drafted metrics, edits to the catalog, the ontology and its context files other than policies, saved analyses, and what documents state with its quotes, certifying and rejecting it | Yes | The project's copy, not in the app |
 | Observer, Feature store restricted | The catalog, the terms, tags and saved analyses, read-only and without sample values, and what documents state without its quotes; no chat and no dashboard | No | The project's copy, not in the app |
 | Not a member | Refused | No | No |
 
 The system's owner also reads the graph store itself, in the system's directory, which holds what the project's copy leaves out, and in the app's **Settings > Cypher** too, whatever the owner's project role ([Read the ontology graph][read-the-ontology-graph]).
 Only Data owners and the system's owner use **Settings > Cypher**, because relate cannot cap the memory one statement takes.
+The chat agent also reads the graph with Cypher, the graph store itself, for any member who may chat, one statement at a time, for at most 10 seconds each.
+What the chat agent changes in the ontology is what the member who asks may change in the app.
+What every member's later answers follow, it only proposes: the member confirms it first ([Context files of an ontology][context-files-of-an-ontology]).
+It reads tables and metrics from the semantic layer as the member who asks, so it returns the rows that member may read, and it runs no commands.
 Edits to the ontology include certifying and removing many terms at once and the **Commands** of the **Taxonomy** and **Processes** views.
 Only a Data owner adds files for indexing, starts **Index now** or removes a documents entry, since each makes the owner's documents job read files and spends the system's model and embedding budget.
-Observers and Feature store restricted members get no chat and no dashboard because both answer with the login of the member who runs the app, and no sample values because they cannot preview data sources in Hopsworks.
+Observers and Feature store restricted members get no chat, no dashboard and no sample values, because they cannot preview data sources in Hopsworks.
 Only Data owners and Data scientists can mint the proxy token, so only they can use `hops ontology` and the MCP tools; an API key needs the `JOB` scope.
-The app, and the jobs it starts, run as the member who last started or redeployed the app, and so does the SQL of every chat question and dashboard tile, whichever member asks.
+The app, and the jobs it starts, run as the member who last started or redeployed the app.
+The SQL of a chat question or a dashboard tile runs as the member who asks; the passages of documents and the spellings of entities are looked up as the member who runs the app, in feature groups the system builds for itself.
 
 #### The language of the ontology app
 
 The app's own text, its menus, labels, buttons, help and the messages it writes itself, is in the **UI language** the form chose: English, French, Spanish, German or Italian.
 The app ships it in English; for another language, the build creates the job `<name>-translate` and runs it before the app first starts, so the first page a member sees is in that language.
-The job sends the English text to the system's LLM, the **LLM, for SQL generation and compilation**, in batches, and checks each answer: it keeps every placeholder, such as a count or a name, the product names Hopsworks, RonDB, Cypher, SQL and LLM, and the plural forms the language needs.
+The job sends the English text to the system's LLM, the **LLM, for SQL generation, compilation and the chat agent**, in batches, and checks each answer: it keeps every placeholder, such as a count or a name, the product names Hopsworks, RonDB, Cypher, SQL and LLM, and the plural forms the language needs.
 A text whose answer fails a check is asked once more, and then stays in English.
 The job's last log line says how many texts it translated, how many stayed in English, and how many requests it sent the LLM, one per batch with the second asks.
 It writes the translation to `ui/messages.<language>.json` in the system's directory, which the app reads as it starts, and shows the English of any text the file lacks or whose translation fails a check of the job as it is now.
@@ -1157,9 +1164,9 @@ Its pages:
   **Manage documents** opens **Data > Documents** ([Index documents from the app][index-documents-from-the-app]), and a system with no documents configured gets one line that says so.
   A Data owner checks files there to remove them ([Remove documents][remove-documents]).
   The section is open at first, and the browser remembers whether you collapsed it.
-- **Data**: two tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, and **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]).
+- **Data**: three tabs, **Catalog**, the catalog of the feature store, its sources, the feature groups and their features, **Documents**, what the system indexes for search ([Index documents from the app][index-documents-from-the-app]), and **Context**, what the chat agent reads ([Context files of an ontology][context-files-of-an-ontology]).
 - **History**, for Data owners: the questions asked in the last 30 days, and who asked them.
-- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings** and **Cypher**; the system's owner also has **Settings** with **Cypher**, whatever their project role, and other members do not see it.
+- **Settings**, for Data owners: **Sources**, **Tags**, **Rules**, **PII Settings**, **Semantic Input**, **Semantic Compilation**, **Agent Settings**, **Context** and **Cypher**; Data scientists have **Settings** with **Context** ([Context files of an ontology][context-files-of-an-ontology]), the system's owner also has it with **Cypher**, whatever their project role, and other members do not see it.
 
 The **Terms** and **Analysis** pages open on a compact list, one row an item, with a checkbox on each row for a Data owner or Data scientist, a checkbox in the header for every row loaded, and a bar that acts on the selection, at most 200 at a time.
 The **Detailed** switch, off when a page opens, shows each item as a card instead; search, scrolling for more and a link to one item work in both.
@@ -1281,13 +1288,35 @@ Only a count has a number to draw: asked for as a chart, in the question or late
 
 The **Chat** page is the chat of the system's agent, an [agent deployment][share-an-agent-through-a-chat-app] the build creates beside the app.
 The agent keeps each member's conversations, listed beside the chat, so a conversation left and opened again continues where it stopped.
-It runs no model of its own: for each question it asks the app, which plans and answers it, and shows the app's steps as they are taken.
+It works on a question with the system's LLM, the **LLM, for SQL generation, compilation and the chat agent** of the form, which should be a model that calls tools well, and shows its steps as they are taken.
+While that model cannot be reached, the app plans and answers each question alone.
 The agent answers a question only with the member's session the app keeps for the **Chat** page, so that the question runs as that member: a question from the Hopsworks agent panel, another agent or an evaluation carries none, and gets a reply that says to ask on the app's **Chat** page, with the page's address once the app has started.
-Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
-A question a new conversation offers, one of the questions the ontology suggested, is answered by its saved query without a plan, and is a turn of the conversation like any other, so the next question can change it or ask about its result.
-While the agent's chat app is not serving, the **Chat** page is the app's own chat, which answers the same way and records no trace or feedback.
 
-A question is planned with its conversation's last turns: each earlier question, its answer, its semantic query and the rows it showed, up to five turns, eight rows a turn and 8,000 characters, the oldest left out first.
+The agent picks what a question needs:
+
+- the app's planner, for a number, a trend, a list, a chart or what the documents say: the rest of this section describes its answers;
+- the ontology graph, with Cypher or by name, for what a term means, how items relate, a process's steps or a business rule;
+- the semantic layer, for the tables, metrics and fields that exist, a look at a table's rows, and a statement of its own when the planner has none, always as you, so it reads what you may read;
+- the [context files][context-files-of-an-ontology] and Markdown views of the ontology, which it reads as files, beside a directory of the conversation's own, deleted a day after the conversation's last question;
+- the model's own knowledge, for a question that is not about the organisation.
+
+The agent knows the tables of the ontology, not the project's other feature groups, and it runs no commands or programs: use the [Terminal](../compute/terminal.md) for those, where they run as you.
+
+Every answer ends with where it came from, worked out from the tools the agent called: from your data, the ontology, your documents, the context files, or the model's general knowledge.
+A figure in the answer that no tool gave is listed as worked out by the model.
+
+Asked to, the agent changes the ontology for you, within your role in the app: terms with their definitions, synonyms and relations, acronyms, processes with their steps, roles, systems and rules, and the context files.
+"Add customer number as a synonym of Customer ID" or "certify the process Closing a month" is written at once, as a new generation that a Data owner can undo ([Restore an earlier generation][restore-an-earlier-generation]), and the answer says what changed.
+When the app did not say whether it made a change, because it stopped or took too long, the answer names that change, so you can look before you ask for it again.
+An answer that ends with "Nothing was changed in the ontology." changed nothing and proposed nothing: ask again.
+It does not change tags or the rules that set them, since those decide who sees what.
+
+Under a reply, **Good response** records the thumbs up at once and **Bad response** opens a form for what was wrong and the answer it should have given; both are recorded with the turn's trace, which a Data owner or Data scientist reads on the agent's page under **Deployments**.
+**Settings > Context** lists what the answers marked wrong had used.
+A question a new conversation offers, one of the questions the ontology suggested, goes to the app as it is written, which answers it with its saved query without a plan, and is a turn of the conversation like any other, so the next question can change it or ask about its result.
+While the agent's chat app is not serving, the **Chat** page is the app's own chat, which answers with the planner alone and records no trace or feedback; `hops ontology ask` asks the planner too.
+
+The app plans a question with its conversation's last turns: each earlier question, its answer, its semantic query and the rows it showed, up to five turns, eight rows a turn and 8,000 characters, the oldest left out first.
 So a follow-up such as "by month", "only 2025", "top 5 instead" or "and for Georgia?" changes the earlier query rather than starting a new one, and a new question that names no earlier turn does not inherit its filters.
 
 A question about what was already shown runs no query:
@@ -1345,6 +1374,56 @@ The Hopsworks MCP server, `hopsworks-mcp`, which ships with the `hopsworks` libr
 | `ask_question` | The answer, its semantic query, its SQL, up to 100 rows, a drafted metric when no metric answers, and the passages of documents it cites; it takes tens of seconds and reports each step as progress |
 | `list_documents` | The documents the system reads, with their kinds, pages, passages and statements by state |
 | `list_document_items` | What the documents state, by kind, state and document, each with its citation |
+
+#### Context files of an ontology
+
+Context files are Markdown the chat agent reads beside the ontology.
+A Data owner or Data scientist writes them in **Settings > Context**, or asks the chat agent to; only a Data owner writes a policy, makes a document a policy or a policy something else, and adds, edits, removes, certifies or rejects the rules of a policy document.
+A file somebody else changed since you opened it is neither replaced nor deleted: the page says so, and you make your change in the file as it is now.
+The agent's changes are held to the same: it reads the file as it is before it replaces or deletes it.
+Every member sees what the agent reads in **Data > Context**: the context files under `/context/` and the ontology as Markdown under `/views/`, as the latest generation of the ontology holds them, each file rendered and its links followed.
+The files under `/views/` are generated from the ontology and read-only: change the ontology, and they follow in about a minute.
+In them, `[not reviewed]` follows what nobody has certified yet.
+
+| Path | What it is | When the agent reads it |
+| --- | --- | --- |
+| `AGENTS.md` | How to answer from this ontology; the system starts with a default one, which says which tool answers which kind of question | On every turn |
+| `policies/<name>.md` | Rules that bind every answer they apply to | On every turn |
+| `skills/<name>/SKILL.md` | A procedure for a kind of question, with files beside it in `skills/<name>/references/` | Its description on every turn, the file when the description fits the question |
+| `guides/<name>.md` | How the organisation works | When it looks for it |
+
+Paths are in lower case, apart from `AGENTS.md` and `SKILL.md`, and a file holds up to 100,000 characters.
+A `SKILL.md` starts with front matter that names the skill and says when it is used:
+
+```markdown
+---
+name: month-end
+description: How to answer questions about closing a month
+---
+
+Compare the month with the same month a year earlier, and leave out orders that are still open.
+```
+
+The business rules of documents read as `policy` join the policies, in `policies/_documents.md`.
+The agent's prompt holds up to 32,000 characters of policies; past that it names the rest, for the agent to read before it answers.
+While the agent cannot read the context files, it says so and answers nothing, rather than answer without the policies.
+A policy says how the agent answers, and grants no access: a member's role and the semantic layer decide what an answer may show.
+
+When the chat agent changes `AGENTS.md`, a skill, a policy or a rule of a policy document, nothing is written yet.
+A dialog opens with its answer and shows the lines the change removes and adds:
+
+- **Confirm** makes the change, as the member who asked and with the role they have then. The agent follows it in about a minute.
+- **Discard** drops it.
+- **Later** closes the dialog and leaves the change waiting, for a day at most. **Review** under the answer opens it again.
+
+Only the member who asked sees the change, and answering "yes" in the chat does not confirm it.
+A change to a file or a rule that somebody else changed since the agent read it is refused: ask the agent again.
+A guide, and what else the agent changes in the ontology, is written at once.
+
+The files are kept in the ontology graph, so each change is a generation, with who made it, and restoring an earlier generation brings back the files it had.
+The agent reads them from the project's copy of the ontology, about a minute after a change, where every member of the project can read them too: `context/` in the newest directory of `Resources/ontology/<name>/graph/`, beside `views/`, the ontology as Markdown.
+
+**What wrong answers used**, on the same page, ranks the metrics and context files that the newest answers marked wrong had drawn on, with their questions, and lists those answered from the model's general knowledge, where the ontology may lack what was asked.
 
 #### The dashboard of an ontology
 
@@ -1606,6 +1685,8 @@ The project's copy is built from the new generation as the app starts, or when t
 Until then, relate 1.5.0 in a terminal or a job refuses to open the older checkpoints and copies: run `hops ontology checkpoint` again once the app serves, and never open a checkpoint writable to get past the refusal, since it would no longer match its `publication.json`.
 Move a system to an environment with relate 1.5.0 while none of its jobs runs: a job still running on relate 1.4.0 holds the lease and goes on publishing what relate 1.5.0 cannot read, and the app stops waiting for it after 30 s and does not start.
 Once the system has moved, relate 1.4.0, in a terminal started before the upgrade or an environment cloned before it, cannot open the generations it publishes.
+relate 1.7.0 opens the stores relate 1.5.0 wrote as they are, so a system on relate 1.5.0 moves to it without such a step.
+relate 1.5.0 cannot open what relate 1.7.0 writes, so a system is not moved back once its app has served on relate 1.7.0.
 An upgrade of Hopsworks does not upgrade a cloned environment ([Concerning upgrades][concerning-upgrades]): a system built in an `ontology-<commit>` clone keeps running in it, and a system built after the upgrade runs in `python-agent-pipeline` when the upgraded image ships the app the release pins, or gets a new clone.
 An environment cloned before the upgrade keeps the relate it was cloned with, so it cannot open the graph of a system that a newer relate writes; clone the environment again from the upgraded base environment to read it.
 
