@@ -355,8 +355,13 @@ The primary key also needs an ordered index, which a feature group with time-to-
 To attach the history to another feature group, such as one with labels, join the collected query directly to it on the entity key.
 The ordering feature is not part of that key.
 A row whose entity has no matching events gets an empty array, in training data, batch data and online serving alike.
+A [transformation function](../transformation_functions.md#specifying-execution-modes) in Python mode receives the collected feature as a list of dictionaries, and one in Pandas mode as a Series of such lists, in training data, batch data and online inference alike.
+An entity without events has the empty list, so test for it with `if not history`.
+In PySpark, a function in Pandas mode gets the integers of a collected field that has a missing value as floats, which are not exact above 2^53.
+Use Python or Arrow mode for such identifiers.
 A transformation function that runs as an [Arrow UDF](../transformation_functions.md#arrow-mode) receives the collected feature as a `pyarrow.ListArray` of structs.
 
+A feature whose name starts with `hopsworks_collect_`, `hopsworks_count_`, `hopsworks_label_` or `hopsworks_tl_` cannot be collected or aggregated, and an aggregation cannot have an output with the name of a primary key or event time feature of its feature group.
 Labels and helper columns cannot be collected because a collected output is an input feature containing several historical rows.
 Complex-typed value features (arrays, maps, structs, and binary) cannot be collected on an online-enabled feature group, because the online clients cannot yet decode them inside the collected rows.
 The value of `n` must be a positive integer and cannot exceed `featurestore_max_collect_n`, which the Hopsworks administrator can change and is 1000 by default.

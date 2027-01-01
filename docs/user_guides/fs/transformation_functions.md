@@ -195,6 +195,9 @@ The transformation function can be configured to always execute as a Python UDF 
             return feature1 + 1, feature2 + 1, feature3 + 1
         ```
 
+A missing value is `None` in online inference, in PySpark and with Polars DataFrames.
+In training or batch data read into pandas, a missing number is NaN and the other values of an integer column with missing values are floats, so test for a missing value with `pandas.isna`.
+
 #### Pandas Mode
 
 The transformation function can be configured to always execute as a Pandas UDF by setting the `mode` parameter of the `@udf` decorator to `pandas`.
