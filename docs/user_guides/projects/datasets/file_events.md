@@ -202,6 +202,9 @@ With `timeout=60`, the loop ends after 60 seconds without an event, which suits 
 An event counts as read when the loop asks for the next one.
 A program that stops in the middle of an event gets it again when it runs the next time.
 
+`watch` goes on after Kafka or Hopsworks was away for a while, and logs a warning when it happens.
+It ends with an error when Kafka refuses the program, when the topic does not exist for two minutes, or some minutes after the rule was deleted.
+
 Any other Kafka client can read the topic too: `dataset_api.get_event_rule("new-invoices").topic` is its name, and each record is one event as JSON.
 A topic holds the events of all rules of the project, and the field `rules` of a record names the rules it matched.
 
@@ -233,6 +236,8 @@ Events are missing when Kafka deleted them before they were read, when more chan
   When a directory is moved to where the rule sees it, each file it holds comes as a `moved_to` of its own.
 - **Order**: the events of one file come in the order of the changes, those of different files not always.
   The order is kept for as long as the topic has the same number of partitions.
+  When a data node of RonDB fails, an event can come a minute or two late, after newer events of the same file.
+  Its `sequence` is lower than theirs then, so compare the `sequence` when only the latest state of a file matters.
 
 !!! api "API reference"
 
