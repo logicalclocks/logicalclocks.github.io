@@ -1382,6 +1382,8 @@ A Data owner or Data scientist writes them in **Settings > Context**, or asks th
 A file somebody else changed since you opened it is neither replaced nor deleted: the page says so, and you make your change in the file as it is now.
 The agent's changes are held to the same: it reads the file as it is before it replaces or deletes it.
 Every member sees what the agent reads in **Data > Context**: the context files under `/context/` and the ontology as Markdown under `/views/`, as the latest generation of the ontology holds them, each file rendered and its links followed.
+The files under `/views/` are generated from the ontology and read-only: change the ontology, and they follow in about a minute.
+In them, `[not reviewed]` follows what nobody has certified yet.
 
 | Path | What it is | When the agent reads it |
 | --- | --- | --- |
