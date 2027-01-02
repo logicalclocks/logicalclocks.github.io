@@ -8,7 +8,7 @@ With file events, project members have the changes of files in their datasets pu
 [React to file changes][file-events] describes it for members.
 
 HopsFS records the changes in RonDB, and a service called ePipe publishes them to a topic of the project, named after the project with `_file_events` at the end.
-HopsFS records changes only in datasets that a member created a rule for, so datasets without one cost nothing extra.
+HopsFS records changes only in datasets that a member created a watch for, so datasets without one cost nothing extra.
 
 ## Turn it on { #file-events-enable }
 
@@ -47,9 +47,9 @@ The Kafka brokers restart one at a time when `events` is switched on or off, bec
 A topic whose name ends in `_file_events` can be read by the members of its project, and only Hopsworks writes to it.
 Before you turn file events on, move applications that write to a topic of your own with such a name to another one.
 
-## Limit the rules of a project { #file-events-limit }
+## Limit the watches of a project { #file-events-limit }
 
-Each change of a file is compared with all rules of its dataset, so a project can have only so many rules: 100 by default, and up to 1000.
+Each change of a file is compared with all watches of its dataset, so a project can have only so many watches: 100 by default, and up to 1000.
 The limit is the same for all projects of the cluster:
 
 ```yaml
@@ -59,7 +59,7 @@ hopsworks:
 ```
 
 You can also change the variable `file_events_max_rules_per_project` in the [cluster configuration](variables.md), until the next `helm upgrade` sets it to the value in the file.
-A lower limit leaves the rules that a project already has, and refuses new ones.
+A lower limit leaves the watches that a project already has, and refuses new ones.
 
 ## Limit the emails to a receiver { #file-events-email }
 
@@ -104,11 +104,11 @@ To change the limit, set `dfs.namenode.file-events.max-waiting` in the configura
 
 ## Turn it off { #file-events-disable }
 
-Have the members delete their rules first, with [`delete_event_rule`][hopsworks.core.dataset_api.DatasetApi.delete_event_rule], since HopsFS goes on recording the changes that a rule covers.
+Have the members delete their watches first, with [`delete_event_watch`][hopsworks.core.dataset_api.DatasetApi.delete_event_watch], since HopsFS goes on recording the changes that a watch covers.
 Then set `events.enabled` to `false` and run `helm upgrade`.
 
 ## External Kafka { #file-events-external-kafka }
 
 File events are published to the Kafka cluster that Hopsworks installs.
-A project with a `kafka_connector` data source to an [external Kafka cluster][external-kafka-cluster] cannot create rules, because its clients read from the other cluster.
-Delete the rules of a project before you add such a data source to it.
+A project with a `kafka_connector` data source to an [external Kafka cluster][external-kafka-cluster] cannot create watches, because its clients read from the other cluster.
+Delete the watches of a project before you add such a data source to it.
